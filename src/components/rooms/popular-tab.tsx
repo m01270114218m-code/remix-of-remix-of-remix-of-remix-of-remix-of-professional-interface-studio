@@ -112,7 +112,9 @@ function RoomCard({
               <Equalizer />
             </span>
           ) : null}
-          {card.publicId !== undefined ? (
+          {(card.supportTotal ?? 0) > 0 ? (
+            <span className="absolute bottom-1.5 right-2 rounded-full bg-scrim/85 px-1.5 py-0.5 text-[10px] font-bold text-gold-light" dir="ltr">دعم {Number(card.supportTotal).toLocaleString("en-US")}</span>
+          ) : card.publicId !== undefined ? (
             <span className="absolute bottom-1.5 right-2 text-xs font-semibold text-on-media text-outline-dark" dir="ltr">
               ID:{card.publicId}
             </span>
