@@ -23,6 +23,7 @@ export type CardUser = {
 /** What the room owner can do to the person on the card. */
 export type OwnerControls = {
   admin: boolean;
+  canManageAdmins: boolean;
   micMuted: boolean;
   onMute: () => void;
   onUnseat: () => void;
@@ -181,9 +182,11 @@ export function UserCard({
             <Control label="إنزال من الميك" onClick={manage.onUnseat}>
               <Armchair className="size-6" aria-hidden />
             </Control>
-            <Control label={manage.admin ? "إزالة المشرف" : "تعيين مشرف"} active={manage.admin} onClick={manage.onAdmin}>
-              <ShieldCheck className="size-6" aria-hidden />
-            </Control>
+            {manage.canManageAdmins ? (
+              <Control label={manage.admin ? "إزالة المشرف" : "تعيين مشرف"} active={manage.admin} onClick={manage.onAdmin}>
+                <ShieldCheck className="size-6" aria-hidden />
+              </Control>
+            ) : null}
             <Control label="طرد" danger onClick={() => setAsk("kick")}>
               <LogOut className="size-6" aria-hidden />
             </Control>
