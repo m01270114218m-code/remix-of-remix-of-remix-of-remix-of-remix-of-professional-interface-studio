@@ -256,7 +256,7 @@ export function PopularTab() {
                 onClick={() => setChip(c)}
                 aria-pressed={active}
                 className={`flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm ${
-                  active ? "btn-gold" : "border border-chip-border bg-chip text-ink-soft"
+                  active ? "btn-gold" : "border border-white/40 bg-white/20 text-on-media text-outline-dark"
                 }`}
               >
                 {c === "شائع" ? <span aria-hidden="true">🔥</span> : null}
