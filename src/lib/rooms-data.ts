@@ -66,7 +66,7 @@ export async function fetchProfile(userId: string) {
   return unwrap(
     await supabase
       .from("profiles")
-      .select("id, display_name, avatar_url, public_id, bio, vip, gift_value, role, account_status, setup_complete, level, coins, diamonds")
+      .select("id, display_name, name, avatar_url, avatar, uid, bio, vip, gift_value, role, account_status, setup_complete, level, coins, diamonds, country, location")
       .eq("id", userId)
       .maybeSingle(),
   );
