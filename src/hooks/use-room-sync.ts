@@ -59,7 +59,7 @@ export function useRoomSync(roomId: string, userId: string) {
       ...giftRows.flatMap((event) => [event.sender_id, event.receiver_id]),
     ])];
     const profileRows = profileIds.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,gift_value").in("id", profileIds)
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,gift_value,uid").in("id", profileIds)
       : { data: [], error: null };
     if (profileRows.error) throw profileRows.error;
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
@@ -71,6 +71,7 @@ export function useRoomSync(roomId: string, userId: string) {
       return [{
         seat: occupiedSeat ? occupiedSeat.seat_number + 1 : 0,
         uid: m.user_id,
+        publicId: String(p.uid ?? ""),
         name: p.display_name || p.name || "مستخدم",
         img: p.avatar_url || p.avatar || "",
         vip: p.vip || 0,
