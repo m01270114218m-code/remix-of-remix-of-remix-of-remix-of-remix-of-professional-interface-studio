@@ -63,13 +63,16 @@ function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
 export async function fetchProfile(userId: string) {
   // The legacy public.profiles schema has no gender or birthday columns.
   // Selecting either makes PostgREST reject the entire profile row.
-  return unwrap(
+  const profile = unwrap(
     await supabase
       .from("profiles")
-      .select("id, display_name, name, avatar_url, avatar, uid, bio, vip, gift_value, role, account_status, setup_complete, level, coins, diamonds, country, location")
+      .select("id, display_name, name, avatar_url, avatar, uid, bio, vip, gift_value, role, account_status, setup_complete, level, coins, diamonds, country, location, metadata")
       .eq("id", userId)
       .maybeSingle(),
   );
+  if (!profile) return profile;
+  const metadata = profile.metadata && typeof profile.metadata === "object" ? profile.metadata as Record<string, unknown> : {};
+  return { ...profile, gender: typeof metadata.gender === "string" ? metadata.gender : null, birthday: typeof metadata.birthday === "string" ? metadata.birthday : null };
 }
 
 export async function fetchMyRoom(userId: string) {
@@ -293,7 +296,15 @@ export function asGender(value: string | null | undefined): Gender | null {
 }
 
 export async function updateProfile(userId: string, values: { display_name?: string; bio?: string; gender?: Gender; birthday?: string; country?: string }) {
-  unwrap(await supabase.from("profiles").update(values).eq("id", userId));
+  const { gender, birthday, ...columns } = values;
+  const update: Record<string, unknown> = { ...columns, updated_at: new Date().toISOString() };
+  if (gender !== undefined || birthday !== undefined) {
+    const current = unwrap(await supabase.from("profiles").select("metadata").eq("id", userId).single());
+    const metadata = current?.metadata && typeof current.metadata === "object" ? current.metadata as Record<string, unknown> : {};
+    update.metadata = { ...metadata, ...(gender !== undefined ? { gender } : {}), ...(birthday !== undefined ? { birthday } : {}) };
+  }
+  const saved = unwrap(await supabase.from("profiles").update(update).eq("id", userId).select("id").maybeSingle());
+  if (!saved?.id) throw new Error("لم يتم حفظ البيانات؛ تأكد من تسجيل الدخول ثم حاول مرة أخرى");
 }
 
 /** Full years between a yyyy-mm-dd birthday and today. */
