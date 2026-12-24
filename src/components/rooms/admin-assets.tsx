@@ -13,6 +13,7 @@ const sections = [
   { value: "gift", label: "هدايا", category: "gift", kind: "gift" },
   { value: "frame", label: "إطارات", category: "frame", kind: "frame" },
   { value: "entry", label: "دخوليات", category: "entrance", kind: "entry" },
+  { value: "emoji", label: "إيموجي", category: "icon", kind: null },
   { value: "vip", label: "VIP", category: "vip", kind: "vip" },
   { value: "bubble", label: "فقاعات", category: "other", kind: "bubble" },
   { value: "banner", label: "إعلانات وبنرات", category: "banner", kind: "banner" },
@@ -43,6 +44,7 @@ export function AdminAssets() {
   const queryClient = useQueryClient();
   const { user } = useAuthUser();
   const [section, setSection] = useState<(typeof sections)[number]["value"]>("gift");
+  const [filterSection, setFilterSection] = useState<string>("gift");
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("0");
   const [file, setFile] = useState<File | null>(null);
@@ -157,6 +159,25 @@ export function AdminAssets() {
     onError: () => toast.error("تعذّر تحديث حالة الأصل"),
   });
 
+  const removeAsset = useMutation({
+    mutationFn: async (asset: any) => {
+      const storage = db.storage.from("app-assets");
+      const { error: catalogError } = await db.from("app_catalog").delete().eq("asset_id", asset.id);
+      if (catalogError) throw catalogError;
+      const { error: assetError } = await db.from("app_assets").delete().eq("id", asset.id);
+      if (assetError) throw assetError;
+      if (asset.storage_path) {
+        const { error: storageError } = await storage.remove([asset.storage_path]);
+        if (storageError) throw storageError;
+      }
+    },
+    onSuccess: async () => {
+      toast.success("تم حذف الأصل من المكتبة");
+      await refresh();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر حذف الأصل"),
+  });
+
   const grant = useMutation({
     mutationFn: async () => {
       const target = Number(uid.trim());
@@ -178,6 +199,7 @@ export function AdminAssets() {
   });
 
   const selected = useMemo(() => catalog.data?.find((x: any) => x.id === catalogId), [catalog.data, catalogId]);
+  const visibleAssets = (assets.data ?? []).filter((asset: any) => filterSection === "all" || asset.section === filterSection);
 
   const editCatalog = useMutation({
     mutationFn: async () => {
@@ -245,10 +267,14 @@ export function AdminAssets() {
       ) : null}
 
       <section className={`${card} space-y-2`}>
-        <div className="flex items-center justify-between"><h2 className="font-bold">الأصول المرفوعة</h2><button type="button" onClick={() => void refresh()} className={secondary}>تحديث</button></div>
+        <div className="flex items-center justify-between"><h2 className="font-bold">مكتبة الأصول حسب النوع</h2><button type="button" onClick={() => void refresh()} className={secondary}>تحديث</button></div>
+        <select value={filterSection} onChange={(e) => setFilterSection(e.target.value)} className="h-10 w-full rounded-xl bg-surface px-3 text-sm" aria-label="تصفية الأصول حسب القسم">
+          <option value="all">كل الأقسام</option>
+          {sections.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+        </select>
         {assets.isPending ? <p className="py-6 text-center text-sm text-ink-soft">جارٍ تحميل المكتبة…</p> : assets.isError ? <p className="py-6 text-center text-sm text-destructive">تعذّر تحميل المكتبة</p> : null}
         <ul className="space-y-2">
-          {(assets.data ?? []).map((a: any) => (
+          {visibleAssets.map((a: any) => (
             <li key={a.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-surface p-2">
               <div className="grid size-14 place-items-center overflow-hidden rounded-lg bg-page">
                 {a.preview && a.mime_type?.includes("svga") ? <SvgaAssetPlayer src={a.preview} className="size-full" loops={1} /> : a.preview && a.mime_type?.startsWith("video/") ? <video src={a.preview} muted autoPlay loop playsInline className="size-full object-contain" /> : a.preview && a.mime_type?.startsWith("image/") ? <img src={a.preview} alt="" className="size-full object-contain" /> : a.preview && a.mime_type?.startsWith("audio/") ? <audio src={a.preview} controls className="w-full" /> : <span className="px-1 text-center text-[10px] font-bold">{labelForMime(a.mime_type ?? "")}</span>}
@@ -258,7 +284,12 @@ export function AdminAssets() {
                 <p className="truncate text-xs text-ink-soft">{a.section} · {a.mime_type}</p>
                 <p className="text-xs">{a.is_active ? "نشط" : "موقوف"}</p>
               </div>
-              <button type="button" disabled={toggle.isPending} onClick={() => toggle.mutate(a)} className={secondary}>{a.is_active ? "إيقاف" : "تفعيل"}</button>
+              <div className="flex flex-col gap-1">
+                <button type="button" disabled={toggle.isPending} onClick={() => toggle.mutate(a)} className={secondary}>{a.is_active ? "إيقاف" : "تفعيل"}</button>
+                <button type="button" disabled={removeAsset.isPending} onClick={() => {
+                  if (window.confirm(`حذف الأصل «${a.title}» نهائيًا؟ سيُحذف أيضًا من كتالوج المتجر ومن مقتنيات المستخدمين.`)) removeAsset.mutate(a);
+                }} className="h-8 rounded-full border border-destructive px-3 text-sm text-destructive disabled:opacity-50">حذف</button>
+              </div>
             </li>
           ))}
         </ul>
