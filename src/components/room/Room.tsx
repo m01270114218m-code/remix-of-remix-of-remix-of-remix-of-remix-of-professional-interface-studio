@@ -932,7 +932,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
           <div className="relative grid size-64 place-items-center overflow-hidden rounded-2xl bg-black/15">
             {entryEffect.asset.mimeType.includes("svga") ? <SvgaAssetPlayer src={entryEffect.asset.url} className="size-full" loops={1} /> :
               entryEffect.asset.mimeType.startsWith("video/") ? <video src={entryEffect.asset.url} autoPlay muted playsInline className="size-full object-contain" /> :
-              entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span></div> :
+              entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span><audio src={entryEffect.asset.url} autoPlay /></div> :
               <img src={entryEffect.asset.url} alt="" className="size-full object-contain" /> }
           </div>
           <span className="absolute top-full mt-2 rounded-full bg-black/55 px-4 py-1 text-sm font-bold text-white">{entryEffect.guest.name}</span>
