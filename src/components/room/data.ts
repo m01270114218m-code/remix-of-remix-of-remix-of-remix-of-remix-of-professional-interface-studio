@@ -117,7 +117,7 @@ export const START_COINS = 500000;
 export const FRAMED_VIP = 6;
 
 /** Other accounts already sitting in the room. */
-export type Guest = { seat: number; name: string; img: string; uid: string; vip: number; wealth: number; city: string; gifts: number; fans: number };
+export type Guest = { seat: number; name: string; img: string; uid: string; publicId?: string; vip: number; wealth: number; city: string; gifts: number; fans: number };
 /** The seat value of someone who is in the room but not on the mic. */
 export const OFF_MIC = 0;
 export const GUESTS: Guest[] = [];
