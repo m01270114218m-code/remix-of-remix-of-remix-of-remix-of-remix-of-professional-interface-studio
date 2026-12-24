@@ -177,6 +177,7 @@ export function RoomInfo({
   banned,
   admins,
   canManageMembers,
+  canEditRoom,
   tag,
   onChange,
   onClose,
@@ -194,6 +195,7 @@ export function RoomInfo({
   banned: Member[];
   admins: string[];
   canManageMembers: boolean;
+  canEditRoom: boolean;
   tag: MemberTag;
   onChange: (i: RoomInfoState) => void;
   onClose: () => void;
@@ -335,7 +337,7 @@ export function RoomInfo({
 
   return (
     <Shell title="معلومات الغرفة" onBack={onClose}>
-      <input
+      {canEditRoom && <input
         ref={fileRef}
         type="file"
         accept="image/*"
@@ -346,7 +348,7 @@ export function RoomInfo({
           e.target.value = "";
           if (f) onCover(f);
         }}
-      />
+      />}
       <Group>
         <InfoRow label="غطاء الغرفة" onClick={canEditRoom ? () => fileRef.current?.click() : undefined}>
           {coverUrl ? (
@@ -366,7 +368,7 @@ export function RoomInfo({
         <InfoRow label="خلفية الغرفة" onClick={canEditRoom ? onBackground : undefined} />
         <InfoRow label="غرفة خاصة">
           {info.isPrivate && <span className="flex items-center gap-1 text-xs"><Lock className="size-3.5" aria-hidden /> مقفلة بكلمة مرور</span>}
-          <button
+          {canEditRoom ? <button
             type="button"
             role="switch"
             aria-checked={info.isPrivate}
@@ -375,17 +377,17 @@ export function RoomInfo({
             className={cn("flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors", info.isPrivate ? "justify-end bg-primary" : "justify-start bg-sheet-line")}
           >
             <span className="size-6 rounded-full bg-sheet shadow" />
-          </button>
+          </button> : <span className="text-xs text-sheet-muted">{info.isPrivate ? "مقفلة" : "عامة"}</span>}
         </InfoRow>
       </Group>
       <Group>
         <InfoRow label="قائمة الأعضاء" value={`${members.length} شخص`} onClick={() => setView("members")} />
         <InfoRow
           label="علامة العضو"
-          onClick={() => {
+          onClick={canEditRoom ? () => {
             setDraftTag(tag);
             setView("tag");
-          }}
+          } : undefined}
         >
           <TagBadge tag={tag} />
         </InfoRow>
