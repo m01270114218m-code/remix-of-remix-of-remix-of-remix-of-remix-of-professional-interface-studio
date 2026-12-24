@@ -21,7 +21,6 @@ import { toast } from "sonner";
 
 import { useMic } from "@/hooks/use-mic";
 import { useRoomSync } from "@/hooks/use-room-sync";
-import "./room.css";
 import {
   buy,
   createRoom,
