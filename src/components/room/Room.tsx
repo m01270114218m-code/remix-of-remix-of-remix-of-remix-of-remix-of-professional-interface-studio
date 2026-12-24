@@ -833,11 +833,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const isRoomAdmin = admins.includes(authUserId);
   const canManageRoomSeats = isRoomOwner || isRoomAdmin;
   const onTool = (a: ToolAction) => {
-    if (["background", "frame", "public", "settings"].includes(a) && !isRoomOwner) {
+    if (["background", "frame", "public"].includes(a) && !isRoomOwner) {
       toast.error("إعدادات الغرفة من صلاحية صاحب الغرفة فقط");
       return;
     }
-    if (["chat", "log"].includes(a) && !canManageRoomSeats) {
+    if (["chat", "log", "settings"].includes(a) && !canManageRoomSeats) {
       toast.error("إدارة الدردشة وسجل القيود من صلاحية صاحب الغرفة والمشرف فقط");
       return;
     }
