@@ -119,7 +119,7 @@ export function Sheet({
       <div
         role="dialog"
         aria-label={label}
-        className={cn("no-scrollbar relative max-h-[80%] animate-sheet-up overflow-y-auto rounded-t-3xl bg-white text-slate-900 shadow-[0_-8px_30px_rgba(0,0,0,0.14)]", className)}
+        className={cn("no-scrollbar relative max-h-[80%] animate-sheet-up overflow-y-auto rounded-t-3xl bg-panel", className)}
       >
         {children}
       </div>
@@ -662,7 +662,7 @@ export function ToolsPanel({
     { a: "pk", label: "PK الغرفة", i: 2 },
   ];
   return (
-    <Sheet label="أدوات الغرفة" onClose={onClose} className="px-4 pb-8 pt-5">
+    <Sheet label="أدوات الغرفة" onClose={onClose} className="bg-white px-4 pb-8 pt-5 text-slate-900">
       <h2 className="text-xl font-bold">ترفيه</h2>
       <div className="mt-4 grid grid-cols-5 gap-y-4">
         {fun.map((f) => (
@@ -677,14 +677,14 @@ export function ToolsPanel({
         <ToolButton label="موسيقى" onClick={() => onAction("music")}><Music className="size-6" /></ToolButton>
         {isRoomOwner && <ToolButton label="خلفية الغرفة" onClick={() => onAction("background")}><Shirt className="size-6" /></ToolButton>}
         {isRoomOwner && <ToolButton label="إطار الغطاء" onClick={() => onAction("frame")}><ImagePlus className="size-6" /></ToolButton>}
-        <ToolButton label="فيديو" badge="NEW" onClick={() => onAction("video")}><Video className="size-6" /></ToolButton>
+        {isRoomOwner && <ToolButton label="فيديو" badge="NEW" onClick={() => onAction("video")}><Video className="size-6" /></ToolButton>}
         {isRoomOwner && <ToolButton label={isPrivate ? "غرفة خاصة" : "غرفة عامة"} active={isPrivate} onClick={() => onAction("public")}>
           {isPrivate ? <Lock className="size-6" /> : <LockOpen className="size-6" />}
         </ToolButton>}
-        <ToolButton label="طلب الميك" active={requestMode} onClick={() => onAction("request")}><Armchair className="size-6" /></ToolButton>
-        <ToolButton label="العداد" badge="جميع" sub={showHearts ? "مفعّل" : "متوقف"} onClick={() => onAction("counter")}>
+        {isRoomOwner && <ToolButton label="طلب الميك" active={requestMode} onClick={() => onAction("request")}><Armchair className="size-6" /></ToolButton>}
+        {isRoomOwner && <ToolButton label="العداد" badge="جميع" sub={showHearts ? "مفعّل" : "متوقف"} onClick={() => onAction("counter")}>
           <ListChecks className="size-6" />
-        </ToolButton>
+        </ToolButton>}
         {canManageRoom && <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>}
         {canManageRoom && <ToolButton label="اعدادات" onClick={() => onAction("settings")}><Hexagon className="size-6" /></ToolButton>}
         {canManageRoom && <ToolButton label="سجل تشغيلات الغرفه" onClick={() => onAction("log")}><History className="size-6" /></ToolButton>}
