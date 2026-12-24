@@ -482,16 +482,19 @@ export async function unbanUser(userId: string) {
 }
 
 export async function fetchBans() {
-  return (
-    unwrap(
-      await supabase
-        .from("user_bans")
-        .select("user_id, created_at, banned:profiles!user_bans_user_id_fkey(display_name, avatar_url, public_id)")
-        .order("created_at", { ascending: false })
-        .order("user_id")
-        .limit(200),
-    ) ?? []
-  );
+  const rows = unwrap(
+    await supabase
+      .from("profiles")
+      .select("id, updated_at, display_name, avatar_url, uid")
+      .eq("banned", true)
+      .order("updated_at", { ascending: false })
+      .limit(200),
+  ) ?? [];
+  return rows.map((profile) => ({
+    user_id: profile.id,
+    created_at: profile.updated_at,
+    banned: { display_name: profile.display_name, avatar_url: profile.avatar_url, public_id: profile.uid },
+  }));
 }
 
 export async function fetchAllSuggestions() {
