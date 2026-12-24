@@ -60,6 +60,7 @@ export function UserCard({
   mine,
   followed,
   onClose,
+  onOpenProfile,
   onGift,
   onFollow,
   onMention,
@@ -73,6 +74,7 @@ export function UserCard({
   mine: boolean;
   followed: boolean;
   onClose: () => void;
+  onOpenProfile: () => void;
   onGift: () => void;
   onFollow: () => void;
   onMention: () => void;
@@ -89,16 +91,16 @@ export function UserCard({
         <div className="absolute inset-x-0 -top-20 mx-auto size-40">
           {user.vip >= FRAMED_VIP ? (
             <>
-              <span className="absolute start-[24%] top-[23%] aspect-square w-[52%] rounded-full">
+              <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[24%] top-[23%] aspect-square w-[52%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
                 <img src={user.img} alt="" className="size-full rounded-full object-cover" />
                 {frame ? <AvatarFrame asset={frame} /> : <img src={IMG.vipFrame} alt={`VIP${user.vip}`} className="absolute inset-0 size-full object-contain drop-shadow-xl" />}
-              </span>
+              </button>
             </>
           ) : (
-            <span className="absolute start-[22%] top-[21%] block aspect-square w-[56%] rounded-full">
+            <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[22%] top-[21%] block aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <img src={user.img} alt="" className="size-full rounded-full object-cover ring-2 ring-gold" />
               {frame ? <AvatarFrame asset={frame} /> : null}
-            </span>
+            </button>
           )}
         </div>
         {!mine && (
