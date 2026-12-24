@@ -556,10 +556,10 @@ html, body {
   --coin-foreground: oklch(0.22 0.03 90);
   --panel: oklch(0.11 0.004 160);
   --panel-soft: oklch(0.2 0.006 160);
-  --sheet: oklch(1 0 0);
-  --sheet-foreground: oklch(0.27 0 0);
-  --sheet-muted: oklch(0.62 0 0);
-  --sheet-line: oklch(0.95 0 0);
+  --sheet: oklch(0.105 0.004 160);
+  --sheet-foreground: oklch(0.985 0 0);
+  --sheet-muted: oklch(0.76 0.01 160);
+  --sheet-line: oklch(0.24 0.008 160);
   --heart: oklch(0.68 0.24 0);
   --cover: oklch(0.62 0.15 135);
   --mint: oklch(0.86 0.07 178);
