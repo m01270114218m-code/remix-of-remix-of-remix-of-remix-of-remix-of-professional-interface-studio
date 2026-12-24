@@ -28,7 +28,6 @@ import {
   isLuxuryGift,
   giftTier,
   leaveSeat,
-  seatGuest,
   vacateSeat,
   ranking,
   resetHearts,
@@ -1520,9 +1519,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             else setInviteSeat(seatForMenu.no);
           }}
           onLock={() => {
-            void supabase.rpc("set_room_seat", { p_room_id: roomId, p_seat_number: seatForMenu.no - 1, p_user_id: null, p_seat_status: seatForMenu.locked ? "available" : "locked" }).then(({ error }) => error ? toast.error(error.message) : roomSync.refresh());
-            setRoom((r) => toggleLock(r, seatForMenu.no));
-            setSeatMenu(null);
+            void supabase.rpc("set_room_seat", { p_room_id: roomId, p_seat_number: seatForMenu.no - 1, p_user_id: null, p_seat_status: seatForMenu.locked ? "available" : "locked" }).then(async ({ error }) => {
+              if (error) return toast.error(error.message);
+              setSeatMenu(null);
+              await roomSync.refresh();
+            });
           }}
           onMove={() => {
             if (seatForMenu.locked) toast("المقعد مغلق، افتحه أولاً");
