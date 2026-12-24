@@ -9,10 +9,24 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const asset = (path: string) => new URL(path, import.meta.url).pathname;
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+  },
+  vite: {
+    // The merged UI refers to these legacy names; reuse the exact 3D assets already
+    // present in src/assets/3d instead of changing any screens or visual styling.
+    resolve: {
+      alias: [
+        { find: "@/assets/icon3d-reward.webp", replacement: asset("./src/assets/3d/rewards.webp") },
+        { find: "@/assets/icon3d-task.webp", replacement: asset("./src/assets/3d/tasks.webp") },
+        { find: "@/assets/icon3d-family.webp", replacement: asset("./src/assets/3d/family.webp") },
+        { find: "@/assets/icon3d-cp.webp", replacement: asset("./src/assets/3d/cp.webp") },
+      ],
+    },
   },
 });
