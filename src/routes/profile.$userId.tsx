@@ -16,7 +16,7 @@ import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
 import { findStoreItem } from "@/lib/store-catalog";
 import { vipEmblem } from "@/lib/vip-catalog";
-import { ageFrom, asGender, banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileStats, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileStats, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -166,8 +166,6 @@ function ProfilePage() {
               );
 
   const p = profile.data;
-  const gender = asGender(p?.gender);
-  const age = p?.birthday && today ? ageFrom(p.birthday, today) : null;
   const emblem = vipEmblem(vipLevel) ?? vipEmblem(1);
   const barVars = { "--bar": p?.bio ? "4.75rem" : "3rem" } as CSSProperties;
 
@@ -180,7 +178,7 @@ function ProfilePage() {
               <Link to="/" search={{ tab: "me" }} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
                 <ChevronRight className="size-7" strokeWidth={2.6} />
               </Link>
-              <p className="truncate text-center text-[17px] font-bold">{p.display_name}</p>
+              <p className="truncate text-center text-[17px] font-bold">{p.display_name ?? p.name ?? "مستخدم"}</p>
               {own ? (
                 <Link to="/profile/info" aria-label="تعديل الملف الشخصي" className="grid size-9 place-items-center">
                   <SquarePen className="size-6" />
@@ -243,7 +241,7 @@ function ProfilePage() {
                 <span />
               )}
               <span className="relative">
-                <img src={p.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-[5.5rem] rounded-full object-cover shadow-md" />
+                <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-[5.5rem] rounded-full object-cover shadow-md" />
                 <AvatarFrame src={frame} />
                 <span className="absolute bottom-1 left-1 size-3.5 rounded-full bg-online ring-2 ring-surface" aria-hidden="true" />
               </span>
@@ -258,7 +256,7 @@ function ProfilePage() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await navigator.clipboard.writeText(String(p.public_id));
+                    await navigator.clipboard.writeText(String(p.uid));
                     toast("تم نسخ المعرّف");
                   }}
                   aria-label="نسخ المعرّف"
@@ -266,7 +264,7 @@ function ProfilePage() {
                   dir="ltr"
                 >
                   <Copy className="size-3.5" />
-                  UID:{p.public_id}
+                  UID:{p.uid}
                 </button>
                 {gender || age !== null ? (
                   <span

@@ -69,12 +69,13 @@ export function MeTab() {
   const myAgency = useQuery({ queryKey: keys.myAgency(userId), queryFn: () => fetchMyAgency(userId), enabled: !!user });
   const agent = useQuery({ queryKey: keys.agent(userId), queryFn: () => fetchAgent(userId), enabled: !!user });
 
-  const name = user ? (profile.data?.display_name ?? "…") : "زائر";
-  const uid = profile.data?.public_id;
+  const name = user ? (profile.data?.display_name ?? profile.data?.name ?? user.email?.split("@")[0] ?? "مستخدم") : "زائر";
+  // The legacy public.profiles table exposes the public numeric account ID as uid.
+  const uid = profile.data?.uid;
 
   const avatar = (
     <span className="relative block">
-      <img src={profile.data?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
+      <img src={profile.data?.avatar_url ?? profile.data?.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
       <AvatarFrame src={frame} />
     </span>
   );

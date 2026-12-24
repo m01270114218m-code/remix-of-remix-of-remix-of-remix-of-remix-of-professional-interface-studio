@@ -17,6 +17,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
+import { RoomWarmupGate } from "@/components/room/room-warmup";
 
 function NotFoundComponent() {
   return (
@@ -156,7 +157,7 @@ function AuthenticatedRoutes() {
     return <div className="flex min-h-dvh items-center justify-center bg-stage text-ink" dir="rtl">جارٍ التحقق من تسجيل الدخول…</div>;
   }
   if (!user) return <Navigate to="/auth" replace />;
-  return <Outlet />;
+  return <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
 }
 
 function RootComponent() {
