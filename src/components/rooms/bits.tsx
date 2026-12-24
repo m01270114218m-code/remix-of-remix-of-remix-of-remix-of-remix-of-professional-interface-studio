@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { vipEmblem } from "@/lib/vip-catalog";
 import { Crown, Medal } from "lucide-react";
 
 import emptyArt from "@/assets/empty.webp";
@@ -80,7 +81,7 @@ export function UserBadges({ className = "", vip: VIP = 0 }: { className?: strin
       </li>
       {VIP > 0 ? (
         <li className={vipPill} aria-label={`لقب VIP المستوى ${VIP}`}>
-          <Crown className="size-3.5" />
+          <img src={vipEmblem(VIP) ?? vipEmblem(1) ?? ""} alt="" className="size-5 shrink-0 object-contain" />
           <span>لقب VIP</span>
           <span className="rounded bg-white/15 px-1" dir="ltr">Lv.{VIP}</span>
         </li>
@@ -107,7 +108,7 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
-  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 size-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain";
+  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-10 size-[155%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain";
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={1} />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass} />;
   if (asset.mimeType.startsWith("audio/")) return null;
