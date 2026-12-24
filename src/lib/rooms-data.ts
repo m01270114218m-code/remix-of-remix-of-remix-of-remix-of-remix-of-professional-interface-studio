@@ -600,6 +600,10 @@ export async function decideRecharge(requestId: string, approve: boolean) {
 
 /** Buys a store item for its listed price; the database refuses when the balance is short. */
 export async function buyStoreItem(itemId: string) {
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId)) {
+    unwrap(await supabase.rpc("purchase_catalog_item_with_vip_discount", { p_catalog_id: itemId }));
+    return;
+  }
   unwrap(await supabase.rpc("buy_store_item", { _item_id: itemId }));
 }
 
