@@ -753,7 +753,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   }
 
   return (
-    <main className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background">
+    <main className="voice-room relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background">
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
       <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
       <img
