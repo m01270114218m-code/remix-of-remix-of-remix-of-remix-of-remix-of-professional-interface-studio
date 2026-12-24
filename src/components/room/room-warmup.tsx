@@ -40,7 +40,15 @@ function preloadRoomAssets() {
   return preloadPromise;
 }
 
-export function RoomWarmupGate({ pathname, children }: { pathname: string; children: ReactNode }) {
+export function RoomWarmupGate({
+  pathname,
+  children,
+  busy = false,
+}: {
+  pathname: string;
+  children: ReactNode;
+  busy?: boolean;
+}) {
   const [visible, setVisible] = useState(false);
   const previousPath = useRef<string | null>(null);
   const started = useRef(false);
@@ -64,14 +72,16 @@ export function RoomWarmupGate({ pathname, children }: { pathname: string; child
     return () => window.clearTimeout(timer);
   }, [pathname]);
 
+  const showLoader = visible || (busy && pathname !== "/auth");
+
   return (
     <>
       {children}
-      {visible ? (
+      {showLoader ? (
         <div
           role="status"
           aria-live="polite"
-          aria-label="جارٍ تجهيز التطبيق وتحميل أصول الغرف"
+          aria-label="جارٍ تحميل التطبيق والانتظار"
           className="fixed inset-0 z-[10000] flex min-h-dvh items-center justify-center overflow-hidden bg-[#06352f] text-white"
           dir="rtl"
         >

@@ -1,5 +1,5 @@
 import { Toaster } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -81,27 +81,19 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "الوحدة العربية" },
       { name: "description", content: "تطبيق الوحدة العربية للغرف الصوتية والتواصل." },
-      
       { name: "theme-color", content: "#1f6f5c" },
       { property: "og:title", content: "الوحدة العربية" },
       { property: "og:description", content: "تطبيق الوحدة العربية للغرف الصوتية والتواصل." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -134,6 +126,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function AuthenticatedRoutes() {
   const { user, loading } = useAuthUser();
   const queryClient = useQueryClient();
+  const fetching = useIsFetching();
+  const mutating = useIsMutating();
   useEffect(() => {
     if (!user) return;
     const channel = supabase.channel(`account-live:${user.id}`)
@@ -148,16 +142,21 @@ function AuthenticatedRoutes() {
     return () => { void supabase.removeChannel(channel); };
   }, [user?.id, queryClient]);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const busy = loading || fetching > 0 || mutating > 0;
 
   if (pathname === "/auth") {
     if (!loading && user) return <Navigate to="/" replace />;
     return <Outlet />;
   }
   if (loading) {
-    return <div className="flex min-h-dvh items-center justify-center bg-stage text-ink" dir="rtl">جارٍ التحقق من تسجيل الدخول…</div>;
+    return (
+      <RoomWarmupGate pathname={pathname} busy>
+        <div className="min-h-dvh bg-stage" />
+      </RoomWarmupGate>
+    );
   }
   if (!user) return <Navigate to="/auth" replace />;
-  return <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
+  return <RoomWarmupGate pathname={pathname} busy={busy}><Outlet /></RoomWarmupGate>;
 }
 
 function RootComponent() {
@@ -176,7 +175,6 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthenticatedRoutes />
       <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
     </QueryClientProvider>
