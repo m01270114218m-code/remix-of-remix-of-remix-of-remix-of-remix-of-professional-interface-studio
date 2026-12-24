@@ -277,7 +277,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const [tag, setTag] = useState(DEFAULT_TAG);
   const [seatOf, setSeatOf] = useState<Record<string, number | null>>(() => Object.fromEntries(GUESTS.map((g) => [g.uid, g.seat === OFF_MIC ? null : g.seat])));
   const [admins, setAdmins] = useState<string[]>([]);
-  const [micMuted, setMicMuted] = useState<string[]>([]);
+  const micMuted = roomSync.seats.filter((seat) => seat.seat_status === "muted" && seat.user_id).map((seat) => seat.user_id as string);
   const [kicked, setKicked] = useState<string[]>([]);
   const [muted, setMuted] = useState(false);
   const [showHearts, setShowHearts] = useState(true);
@@ -1106,14 +1106,20 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
             setCardSeat(null);
             toast("تم إرسال البلاغ");
           }}
-          {...(cardUser.no !== room.mySeat && {
+          {...(cardUser.no !== room.mySeat && (authUserId === roomOwnerId || admins.includes(authUserId)) && {
             manage: {
               admin: admins.includes(cardUser.uid),
               canManageAdmins: authUserId === roomOwnerId,
               micMuted: micMuted.includes(cardUser.uid),
               onMute: () => {
-                toast(micMuted.includes(cardUser.uid) ? `تم إلغاء كتم ${cardUser.name}` : `تم كتم ميك ${cardUser.name}`);
-                setMicMuted((l) => toggleMember(l, cardUser.uid, roomOwnerId));
+                const seat = roomSync.seats.find((row) => row.user_id === cardUser.uid);
+                if (!seat) return toast.error("المستخدم ليس على الميك");
+                const nextStatus = micMuted.includes(cardUser.uid) ? "occupied" : "muted";
+                void (supabase as any).rpc("set_room_seat", { p_room_id: roomId, p_seat_number: seat.seat_number, p_user_id: cardUser.uid, p_seat_status: nextStatus }).then(async ({ error }: { error: { message: string } | null }) => {
+                  if (error) return toast.error(error.message);
+                  toast.success(nextStatus === "muted" ? "تم كتم الميك" : "تم إلغاء كتم الميك");
+                  await roomSync.refresh();
+                });
               },
               onAdmin: () => {
                 if (authUserId !== roomOwnerId) return toast.error("إضافة المشرفين من صلاحية صاحب الغرفة فقط");
@@ -1125,9 +1131,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
                 });
               },
               onUnseat: () => {
-                unseat(cardUser.uid);
-                setCardSeat(null);
-                toast(`تم إنزال ${cardUser.name} من الميك`);
+                const seat = roomSync.seats.find((row) => row.user_id === cardUser.uid);
+                if (!seat) return;
+                void (supabase as any).rpc("set_room_seat", { p_room_id: roomId, p_seat_number: seat.seat_number, p_user_id: null, p_seat_status: "available" }).then(async ({ error }: { error: { message: string } | null }) => {
+                  if (error) return toast.error(error.message);
+                  setCardSeat(null);
+                  toast.success("تم إنزال " + cardUser.name + " من الميك");
+                  await roomSync.refresh();
+                });
               },
               onKick: () => {
                 void (supabase as any).rpc("kick_room_member", { p_room_id: roomId, p_user_id: cardUser.uid }).then(async ({ error }: { error: { message: string } | null }) => {
