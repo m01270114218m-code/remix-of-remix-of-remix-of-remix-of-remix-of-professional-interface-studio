@@ -91,13 +91,13 @@ export function UserCard({
         <div className="absolute inset-x-0 -top-20 mx-auto size-40">
           {user.vip >= FRAMED_VIP ? (
             <>
-              <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[24%] top-[23%] aspect-square w-[52%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[24%] top-[23%] aspect-square w-[52%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-black">
                 <img src={user.img} alt="" className="size-full rounded-full object-cover" />
                 {frame ? <AvatarFrame asset={frame} /> : <img src={IMG.vipFrame} alt={`VIP${user.vip}`} className="absolute inset-0 size-full object-contain drop-shadow-xl" />}
               </button>
             </>
           ) : (
-            <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[22%] top-[21%] block aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[22%] top-[21%] block aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-black">
               <img src={user.img} alt="" className="size-full rounded-full object-cover ring-2 ring-gold" />
               {frame ? <AvatarFrame asset={frame} /> : null}
             </button>
