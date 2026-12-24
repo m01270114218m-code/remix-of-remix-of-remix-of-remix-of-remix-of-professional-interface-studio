@@ -1,0 +1,1246 @@
+import {
+  Flag,
+  Flame,
+  Heart,
+  History,
+  Home,
+  LayoutGrid,
+  Lock,
+  Mail,
+  MessageCircleMore,
+  Mic,
+  MicOff,
+  Power,
+  Send,
+  Smile,
+  Trophy,
+  Users,
+} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { useMic } from "@/hooks/use-mic";
+import {
+  buy,
+  createRoom,
+  banMember,
+  isLuxuryGift,
+  giftTier,
+  canEnter,
+  leaveSeat,
+  seatGuest,
+  toggleMember,
+  vacateSeat,
+  ranking,
+  resetHearts,
+  roomLevel,
+  sendGiftToMany,
+  setMic,
+  setSeatCount,
+  takeSeat,
+  toggleLock,
+  totalHearts,
+  type Seat,
+} from "@/lib/room";
+import { cn } from "@/lib/utils";
+
+import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_FEED, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, OFF_MIC, ROOM_MODES, START_COINS, WINNERS, type Background, type Gift, type Guest } from "./data";
+import {
+  Coin,
+  EmojiPanel,
+  GamesPanel,
+  GiftBanner,
+  GiftFlight,
+  GiftsPanel,
+  ComboButton,
+  InboxPanel,
+  LevelPanel,
+  PartiesDrawer,
+  SeatMenu,
+  Sprite,
+  ToolsPanel,
+  type Recipient,
+  type ToolAction,
+} from "./panels";
+
+import { LuckyBagSheet, PkSheet, PkTimer, RoomModeSheet } from "./fun-panels";
+import { Sheet } from "./panels";
+import { PasswordDialog, RoomInfo, TagBadge, type Member, type RoomInfoState } from "./info-pages";
+import { UserCard, type CardUser } from "./user-card";
+import { InviteSheet } from "./invite-sheet";
+import { WorldGiftBanner, type Broadcast } from "./world-banner";
+import { BackgroundPage, FramesPage, MusicSheet, type Track } from "./room-pages";
+import {
+  ChatSettingsSheet,
+  ConfirmDialog,
+  CounterSheet,
+  EffectsSheet,
+  FramesSheet,
+  PrivateNotice,
+  RestrictionsSheet,
+  VideoDialog,
+  type EffectFlags,
+} from "./tool-panels";
+
+type Panel =
+  | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
+  | "mode" | "luckyBag" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music";
+type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string };
+type Tab = "all" | "chat" | "gift";
+/** How long the repeat-send button stays after a gift. */
+const COMBO_SECONDS = 5;
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "all", label: "الكل" },
+  { id: "chat", label: "الدردشة" },
+  { id: "gift", label: "المكافآت" },
+];
+
+function SofaIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <path d="M7 5h10a3 3 0 0 1 3 3v2.2a2.5 2.5 0 0 0-2 2.45V14H6v-1.35a2.5 2.5 0 0 0-2-2.45V8a3 3 0 0 1 3-3Z" />
+      <path d="M3.5 11.5A1.5 1.5 0 0 1 5 13v2h14v-2a1.5 1.5 0 0 1 3 0v4a1 1 0 0 1-1 1h-1v1.2a.8.8 0 0 1-1.6 0V18H5.6v1.2a.8.8 0 0 1-1.6 0V18H3a1 1 0 0 1-1-1v-4a1.5 1.5 0 0 1 1.5-1.5Z" />
+    </svg>
+  );
+}
+
+/** A seated person's photo: the winged VIP frame for top VIPs, a gold ring for everyone else. */
+function SeatPhoto({ src, name, vip }: { src: string; name: string; vip: number }) {
+  if (vip < FRAMED_VIP) {
+    return (
+      <span className="gold-ring block size-full rounded-full p-[2.5px]">
+        <img src={src} alt={name} className="size-full rounded-full object-cover" />
+      </span>
+    );
+  }
+  return (
+    <span className="pointer-events-none absolute start-1/2 top-1/2 block size-[160%] -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2">
+      <img src={src} alt={name} className="absolute start-[24%] top-[23%] aspect-square w-[52%] rounded-full object-cover" />
+      <img src={IMG.vipFrame} alt="" className="absolute inset-0 size-full drop-shadow-md" />
+    </span>
+  );
+}
+
+function SeatView({
+  seat,
+  guest,
+  compact,
+  mine,
+  guestAdmin,
+  guestMuted,
+  micOn,
+  speaking,
+  staticFrame,
+  emoji,
+  showHearts,
+  onClick,
+}: {
+  seat: Seat;
+  guest: Guest | undefined;
+  compact: boolean;
+  mine: boolean;
+  guestAdmin: boolean;
+  guestMuted: boolean;
+  micOn: boolean;
+  speaking: boolean;
+  staticFrame: boolean;
+  emoji: string | null;
+  showHearts: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center">
+      <button
+        type="button"
+        onClick={onClick}
+        data-seat={seat.no}
+        aria-label={mine ? "مقعدي" : guest ? `ملف ${guest.name}` : `المقعد ${seat.no}${seat.locked ? " مغلق" : ""}`}
+        className={cn("relative flex items-center justify-center rounded-full", compact ? "size-10" : "size-12")}
+      >
+        {mine && micOn && speaking && !staticFrame && (
+          <>
+            <span className="absolute inset-0 animate-mic-ripple rounded-full border-2 border-mint" />
+            <span className="absolute inset-0 animate-mic-ripple rounded-full border-2 border-mint [animation-delay:0.5s]" />
+          </>
+        )}
+        {mine || guest ? (
+          <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} vip={mine ? ME.vip : (guest?.vip ?? 0)} />
+        ) : (
+          <span className="seat-glass relative flex size-full items-center justify-center overflow-hidden rounded-full">
+            <span aria-hidden className="seat-shine absolute inset-x-[14%] top-[5%] h-[42%] rounded-full" />
+            {seat.locked ? (
+              <Lock className="seat-icon relative size-5 fill-foreground/80 text-foreground/80" aria-hidden />
+            ) : (
+              <SofaIcon className="seat-icon relative size-6 text-foreground/80" />
+            )}
+          </span>
+        )}
+        {mine && !micOn && (
+          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-primary px-1.5 py-px text-[9px] shadow ring-1 ring-gold/70">
+            <MicOff className="size-3 text-destructive" aria-label="الميك مغلق" />
+          </span>
+        )}
+        {guest && (guestAdmin || guestMuted) && (
+          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-primary px-1.5 py-px text-[9px] shadow ring-1 ring-gold/70">
+            {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-destructive" aria-label="الميك مكتوم" />}
+          </span>
+        )}
+        {mine && emoji && <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
+      </button>
+      <p className={cn("flex max-w-full items-center gap-1 px-1 leading-[14px]", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
+        {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
+        <span className="truncate" dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
+      </p>
+      {showHearts && (
+        <span dir="ltr" className={cn("flex h-3 w-[43px] items-center justify-between rounded-full bg-panel/35 ps-2.5 text-[9px] leading-none", compact ? "mt-0.5" : "mt-1")}>
+          <span>{seat.hearts}</span>
+          <Heart className="heart-3d size-3.5 fill-heart text-heart" aria-hidden />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The strip crossing the top of the room: game winners and luxury gifts take turns; my own luxury gift shows at once. */
+function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boolean; own: Broadcast | null; onHide: () => void }) {
+  const [tick, setTick] = useState(0);
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setAllowed(true);
+    const id = window.setInterval(() => setTick((t) => t + 1), 6000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (own && luxury) return <WorldGiftBanner key={own.id} item={own} />;
+  if (!allowed || tick % 2 === 0) return null;
+  const turn = Math.floor(tick / 2);
+  if (luxury && (!wins || turn % 2 === 0)) {
+    const item = LUXURY_FEED[Math.floor(wins ? turn / 2 : turn) % LUXURY_FEED.length];
+    return item ? <WorldGiftBanner key={tick} item={item} /> : null;
+  }
+  const w = WINNERS[Math.floor(turn / 2) % WINNERS.length];
+  if (!wins || !w) return null;
+  return (
+    <button
+      key={tick}
+      type="button"
+      onClick={onHide}
+      aria-label="إخفاء شريط الفائزين"
+      className="absolute inset-x-5 top-0 z-20 flex h-20 animate-banner-pass items-center justify-center gap-1.5 bg-[length:100%_100%] bg-no-repeat px-[15%] text-[11px] font-bold drop-shadow-lg"
+      style={{ backgroundImage: `url(${IMG.winBanner})` }}
+    >
+      <Sprite url={IMG.games} cols={4} rows={4} index={w.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
+      <span className="truncate">
+        {w.name} <span className="text-gold">كسب</span> <span className="font-bold text-coin" dir="ltr">{w.amount}</span> في {w.game}
+      </span>
+    </button>
+  );
+}
+
+export function Room() {
+  const [room, setRoom] = useState(() =>
+    setSeatCount(createRoom(START_COINS, GUESTS.filter((g) => g.seat !== OFF_MIC).map((g) => g.seat)), ROOM_MODES.find((m) => m.id === DEFAULT_MODE)?.seats ?? 8),
+  );
+  const [modeId, setModeId] = useState(DEFAULT_MODE);
+  const [pk, setPk] = useState<{ endsAt: number; size: string } | null>(null);
+  const [giftTo, setGiftTo] = useState<number[] | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [seatMenu, setSeatMenu] = useState<number | null>(null);
+  const [cardSeat, setCardSeat] = useState<number | null>(null);
+  const [following, setFollowing] = useState<string[]>([]);
+  const [tab, setTab] = useState<Tab>("all");
+  const [msgs, setMsgs] = useState<Msg[]>([
+    { id: 1, kind: "system", text: ANNOUNCEMENT },
+    { id: 2, kind: "share", text: "أبلغ المعجبين للمساعدة في جعل الغرفة أكثر شعبية" },
+    { id: 3, kind: "join", text: `${ME.name} دخل الغرفة` },
+  ]);
+  const [info, setInfo] = useState<RoomInfoState>({
+    name: "تحدثوا بحرية",
+    topic: "تعالوا إلى الميكروفون معًا وتحدثوا بحرية",
+    notice: "",
+    isPrivate: false,
+  });
+  const [fx, setFx] = useState<EffectFlags>({ entry: false, gift: false, lucky: false });
+  const [staticFrames, setStaticFrames] = useState(false);
+  const [ownersOnly, setOwnersOnly] = useState(false);
+  const [requestMode, setRequestMode] = useState(false);
+  const [privNotice, setPrivNotice] = useState<string | null>(null);
+  const [password, setPassword] = useState<string | null>(null);
+  const [askPassword, setAskPassword] = useState(false);
+  const [attempt, setAttempt] = useState("");
+  const [wrongPassword, setWrongPassword] = useState(false);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [banned, setBanned] = useState<string[]>([]);
+  const [tag, setTag] = useState(DEFAULT_TAG);
+  const [seatOf, setSeatOf] = useState<Record<string, number | null>>(() => Object.fromEntries(GUESTS.map((g) => [g.uid, g.seat === OFF_MIC ? null : g.seat])));
+  const [admins, setAdmins] = useState<string[]>([]);
+  const [micMuted, setMicMuted] = useState<string[]>([]);
+  const [kicked, setKicked] = useState<string[]>([]);
+  const [muted, setMuted] = useState(false);
+  const [showHearts, setShowHearts] = useState(true);
+  const [bgId, setBgId] = useState("default");
+  const [ownedBgs, setOwnedBgs] = useState<string[]>(["default"]);
+  const [customBg, setCustomBg] = useState<string | null>(null);
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [playing, setPlaying] = useState<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const trackId = useRef(0);
+  const currentTrack = tracks.find((t) => t.id === playing)?.url;
+  const [unread, setUnread] = useState(1);
+  const [followed, setFollowed] = useState(false);
+  const [exited, setExited] = useState(false);
+  const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
+  const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean }[]>([]);
+  const flightId = useRef(0);
+  const [banner, setBanner] = useState<{ gift: Gift; targets: number[]; total: number } | null>(null);
+  const [inviteSeat, setInviteSeat] = useState<number | null>(null);
+  const [cast, setCast] = useState<Broadcast | null>(null);
+  const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; count: number; msgId: number } | null>(null);
+  const [draft, setDraft] = useState("");
+  const idRef = useRef(3);
+  const listRef = useRef<HTMLDivElement>(null);
+  const mic = useMic();
+
+  const close = useCallback(() => setPanel(null), []);
+  const closeInvite = useCallback(() => setInviteSeat(null), []);
+  const endPk = useCallback((finished: boolean) => {
+    setPk(null);
+    toast(finished ? "انتهى وقت PK" : "تم إنهاء PK");
+  }, []);
+  const addMsg = (kind: Msg["kind"], text: string) => {
+    idRef.current += 1;
+    const id = idRef.current;
+    setMsgs((m) => [...m, { id, kind, text }]);
+    return id;
+  };
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [msgs, tab]);
+
+  useEffect(() => {
+    if (!seatEmoji) return;
+    const t = window.setTimeout(() => setSeatEmoji(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [seatEmoji]);
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (!currentTrack) {
+      a.pause();
+      return;
+    }
+    a.src = currentTrack;
+    a.play().catch(() => setPlaying(null));
+  }, [currentTrack]);
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.muted = muted;
+  }, [muted]);
+  useEffect(() => {
+    if (!privNotice) return;
+    const t = window.setTimeout(() => setPrivNotice(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [privNotice]);
+  useEffect(() => {
+    if (!cast) return;
+    const t = window.setTimeout(() => setCast(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [cast]);
+  useEffect(() => {
+    if (!banner) return;
+    const t = window.setTimeout(() => setBanner(null), 3500);
+    return () => window.clearTimeout(t);
+  }, [banner]);
+  useEffect(() => {
+    if (!combo) return;
+    const t = window.setTimeout(() => setCombo(null), COMBO_SECONDS * 1000);
+    return () => window.clearTimeout(t);
+  }, [combo]);
+
+  const toggleMic = async () => {
+    if (room.micOn) {
+      mic.stop();
+      setRoom((r) => setMic(r, false));
+      return;
+    }
+    if (room.mySeat === null) {
+      const free = room.seats.find((s) => !s.locked && !s.occupied);
+      if (!free) {
+        toast("لا يوجد مقعد متاح");
+        return;
+      }
+      setRoom((r) => takeSeat(r, free.no));
+    }
+    try {
+      await mic.start();
+      setRoom((r) => setMic(r, true));
+    } catch {
+      toast.error("لم يتم السماح باستخدام الميكروفون. فعّل الإذن من إعدادات المتصفح.");
+    }
+  };
+
+  const leaveMic = () => {
+    mic.stop();
+    setRoom(leaveSeat);
+    setCardSeat(null);
+    close();
+  };
+
+  /** The other account sitting on a seat right now, if any. */
+  const guestAt = (no: number) =>
+    no !== room.mySeat && room.seats.some((s) => s.no === no && s.occupied)
+      ? GUESTS.find((g) => seatOf[g.uid] === no && !banned.includes(g.uid) && !kicked.includes(g.uid))
+      : undefined;
+  /** Takes another account off the mic; they stay in the room. */
+  const unseat = (id: string) => {
+    const no = seatOf[id];
+    if (typeof no === "number") setRoom((r) => vacateSeat(r, no));
+    setSeatOf((m) => ({ ...m, [id]: null }));
+  };
+  /** People in the room who are not on a seat and can be invited onto the mic. */
+  const offMic = GUESTS.filter((g) => !banned.includes(g.uid) && !kicked.includes(g.uid) && guestAt(seatOf[g.uid] ?? 0) !== g);
+  const everyone: Member[] = [
+    { id: ME.uid, name: ME.name, img: IMG.avatar, owner: true },
+    ...GUESTS.map((g) => ({ id: g.uid, name: g.name, img: g.img, owner: false })),
+  ];
+  const members = everyone.filter((m) => !banned.includes(m.id));
+  const banFromRoom = (id: string) => {
+    setBanned((b) => banMember(b, id, ME.uid));
+    unseat(id);
+    toast("تم حظر العضو");
+  };
+  const unban = (id: string) => {
+    setBanned((b) => b.filter((x) => x !== id));
+    setKicked((k) => k.filter((x) => x !== id));
+    toast("تم إلغاء الحظر، يمكنك دعوته على الميك");
+  };
+  /** Everyone on a seat can receive a gift; the other accounts come first. */
+  const recipients: Recipient[] = room.seats
+    .filter((s) => s.occupied)
+    .map((s) => {
+      const g = guestAt(s.no);
+      return g ? { no: s.no, name: g.name, img: g.img } : { no: s.no, name: ME.name, img: IMG.avatar };
+    })
+    .sort((a, b) => Number(a.no === room.mySeat) - Number(b.no === room.mySeat));
+  const firstRecipient = recipients[0];
+  const openGifts = (targets?: number[]) => {
+    setGiftTo(targets ?? null);
+    setPanel("gifts");
+  };
+
+  const onSeat = (seat: Seat) => {
+    if (seat.no === room.mySeat || guestAt(seat.no)) setCardSeat(seat.no);
+    else setSeatMenu(seat.no);
+  };
+
+  /** Pays for the gift; returns false (with a notice) when it cannot be sent. */
+  const payGift = (gift: Gift, qty: number, targets: number[]) => {
+    const still = targets.filter((no) => recipients.some((r) => r.no === no));
+    if (still.length === 0) {
+      toast("لا يوجد أحد على الميك لاستقبال الهدية");
+      return false;
+    }
+    const res = sendGiftToMany(room, still, gift.price, qty);
+    if (!res.ok) {
+      toast.error("رصيدك غير كافٍ");
+      return false;
+    }
+    setRoom(res.room);
+    return true;
+  };
+  const giftText = (gift: Gift, n: number, targets: number[]) => {
+    const names = recipients.filter((r) => targets.includes(r.no)).map((r) => r.name);
+    return `${ME.name} أرسل ${gift.name} ×${n} إلى ${names.length === recipients.length && names.length > 1 ? "الجميع" : names.join("، ")}`;
+  };
+
+  /** Announces the gift in every room the moment the amount sent becomes a luxury one. */
+  const announce = (gift: Gift, qty: number, targets: number[], before: number) => {
+    const n = targets.length;
+    if (!isLuxuryGift(gift.price, qty, n, LUXURY_GIFT_MIN)) return;
+    if (giftTier(gift.price * qty * n, LUXURY_TIERS) <= giftTier(gift.price * before * n, LUXURY_TIERS)) return;
+    const names = recipients.filter((r) => targets.includes(r.no)).map((r) => r.name);
+    const to = names.length === recipients.length && names.length > 1 ? "الجميع" : names.join("، ");
+    setCast({ id: Date.now(), from: ME.name, img: IMG.avatar, to, gift, qty, room: info.name, total: gift.price * qty * n });
+  };
+
+  /** Plays the gift on screen; several can be in the air at once when sends are repeated quickly. */
+  const showGift = (gift: Gift, targets: number[], fast: boolean) => {
+    if (fx.gift) return;
+    flightId.current += 1;
+    const id = flightId.current;
+    setFlights((f) => [...f, { id, gift, targets, fast }]);
+    window.setTimeout(() => setFlights((f) => f.filter((x) => x.id !== id)), fast ? 600 : 2000);
+  };
+
+  const onSendGift = (gift: Gift, qty: number, targets: number[]) => {
+    if (!payGift(gift, qty, targets)) return;
+    const msgId = addMsg("gift", giftText(gift, qty, targets));
+    showGift(gift, targets, false);
+    setBanner({ gift, targets, total: qty });
+    announce(gift, qty, targets, 0);
+    setCombo({ gift, qty, targets, count: 1, msgId });
+    close();
+  };
+
+  const onComboSend = () => {
+    if (!combo) return;
+    if (!payGift(combo.gift, combo.qty, combo.targets)) {
+      setCombo(null);
+      return;
+    }
+    const count = combo.count + 1;
+    const text = giftText(combo.gift, combo.qty * count, combo.targets);
+    setMsgs((m) => m.map((x) => (x.id === combo.msgId ? { ...x, text } : x)));
+    showGift(combo.gift, combo.targets, true);
+    setBanner({ gift: combo.gift, targets: combo.targets, total: combo.qty * count });
+    announce(combo.gift, combo.qty * count, combo.targets, combo.qty * combo.count);
+    setCombo({ ...combo, count });
+  };
+
+  const onEmoji = (e: string) => {
+    if (room.mySeat !== null) setSeatEmoji(e);
+    else addMsg("chat", e);
+    close();
+  };
+
+  const sendChat = () => {
+    const text = draft.trim().slice(0, 200);
+    if (!text) return;
+    addMsg("chat", text);
+    setDraft("");
+    close();
+  };
+
+  const soon = () => toast("هذه الميزة غير متاحة بعد");
+  const pickBg = (bg: Background) => {
+    if (!ownedBgs.includes(bg.id)) {
+      const res = buy(room, bg.price);
+      if (!res.ok) {
+        toast.error("رصيدك غير كافٍ");
+        return;
+      }
+      setRoom(res.room);
+      setOwnedBgs((o) => [...o, bg.id]);
+    }
+    setBgId(bg.id);
+    toast("تم تغيير خلفية الغرفة");
+  };
+  const customBgPick = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("اختر ملف صورة");
+      return;
+    }
+    const res = buy(room, CUSTOM_BG_PRICE);
+    if (!res.ok) {
+      toast.error("رصيدك غير كافٍ");
+      return;
+    }
+    setRoom(res.room);
+    setCustomBg(URL.createObjectURL(file));
+    setBgId("custom");
+    toast("تم تغيير خلفية الغرفة");
+  };
+  const addTracks = (files: File[]) => {
+    const added = files
+      .filter((f) => f.type.startsWith("audio/"))
+      .map((f) => ({ id: (trackId.current += 1), name: f.name.replace(/\.[^.]+$/, ""), url: URL.createObjectURL(f) }));
+    if (added.length === 0) {
+      toast.error("اختر ملفًا صوتيًا");
+      return;
+    }
+    setTracks((t) => [...t, ...added]);
+  };
+  const bgSrc = bgId === "custom" && customBg ? customBg : (BACKGROUNDS.find((b) => b.id === bgId)?.img ?? IMG.bg);
+
+  const lockRoom = (pass: string) => {
+    setPassword(pass);
+    setInfo((i) => ({ ...i, isPrivate: true }));
+    setAskPassword(false);
+    setPrivNotice(pass);
+  };
+  const setPrivate = (on: boolean) => {
+    if (on) {
+      setAskPassword(true);
+      return;
+    }
+    setPassword(null);
+    setPrivNotice(null);
+    setInfo((i) => ({ ...i, isPrivate: false }));
+    toast("تم تعيينها كغرفة عامة");
+  };
+  const pickCover = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("اختر ملف صورة");
+      return;
+    }
+    setCoverUrl(URL.createObjectURL(file));
+    toast("تم تغيير صورة الغرفة");
+  };
+
+  const onTool = (a: ToolAction) => {
+    switch (a) {
+      case "background":
+        setPanel("backgrounds");
+        break;
+      case "frame":
+        setPanel("coverFrames");
+        break;
+      case "music":
+        setPanel("music");
+        break;
+      case "public":
+        if (!info.isPrivate) close();
+        setPrivate(!info.isPrivate);
+        break;
+      case "request":
+        setPanel("request");
+        break;
+      case "counter":
+        setPanel("counter");
+        break;
+      case "chat":
+        setPanel("chatSettings");
+        break;
+      case "log":
+        setPanel("log");
+        break;
+      case "video":
+        setPanel("video");
+        break;
+      case "frameSettings":
+        setPanel("frames");
+        break;
+      case "number":
+        addMsg("lucky", String(1 + Math.floor(Math.random() * 99)));
+        close();
+        break;
+      case "settings":
+        setPanel("info");
+        break;
+      case "mute":
+        setMuted((v) => !v);
+        break;
+      case "effects":
+        setPanel("effects");
+        break;
+      case "lucky":
+        setPanel("luckyBag");
+        break;
+      case "mode":
+        setPanel("mode");
+        break;
+      case "pk":
+        setPanel("pk");
+        break;
+      default:
+        soon();
+    }
+  };
+
+  const cardGuest = cardSeat === null || cardSeat === room.mySeat ? undefined : guestAt(cardSeat);
+  const cardUser: CardUser | null =
+    cardSeat === null
+      ? null
+      : cardSeat === room.mySeat
+        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: ME.uid, vip: ME.vip, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
+        : cardGuest
+          ? { no: cardSeat, ...cardGuest }
+          : null;
+  const seatForMenu = room.seats.find((s) => s.no === seatMenu);
+  const hearts = totalHearts(room);
+  const level = roomLevel(hearts, LEVELS.map((l) => l.need));
+  const seatCount = room.seats.length;
+  const fiveCols = seatCount % 5 === 0;
+  const compact = seatCount > 8 && !fiveCols;
+  const visible = msgs.filter((m) => tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky"));
+
+  if (exited) {
+    return (
+      <main className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col items-center justify-center gap-5 bg-background px-8 text-center">
+        <h1 className="text-2xl font-bold">لقد غادرت الغرفة</h1>
+        <p className="text-muted-foreground">{info.name}</p>
+        <form
+          className="flex w-full flex-col items-center gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!canEnter(password, attempt)) {
+              setWrongPassword(true);
+              return;
+            }
+            setAttempt("");
+            setWrongPassword(false);
+            setExited(false);
+          }}
+        >
+          {password !== null && (
+            <>
+              <label htmlFor="enter-password" className="flex items-center gap-2 text-sm text-foreground/75">
+                <Lock className="size-4 text-gold" aria-hidden /> غرفة خاصة: اكتب كلمة المرور للدخول
+              </label>
+              <input
+                id="enter-password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                dir="ltr"
+                value={attempt}
+                onChange={(e) => {
+                  setAttempt(e.target.value.replace(/\D/g, "").slice(0, 4));
+                  setWrongPassword(false);
+                }}
+                className="w-48 rounded-xl bg-foreground/8 py-2.5 text-center text-2xl font-bold tracking-[0.5em] outline-hidden ring-1 ring-gold/40 focus:ring-gold"
+              />
+              {wrongPassword && <p role="alert" className="text-sm text-destructive">كلمة المرور غير صحيحة</p>}
+            </>
+          )}
+          <button type="submit" className="gold-button rounded-full px-8 py-2.5 text-lg font-bold">
+            العودة إلى الغرفة
+          </button>
+        </form>
+      </main>
+    );
+  }
+
+  return (
+    <main className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background">
+      <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
+      <img
+        src={bgSrc}
+        alt=""
+        fetchPriority="high"
+        className="absolute inset-0 size-full object-cover"
+      />
+      <audio ref={audioRef} loop className="hidden" />
+
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={cast} onHide={() => setFx((f) => ({ ...f, lucky: true }))} />}
+
+      {/* Header */}
+      <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
+        <div className="flex w-[54%] min-w-0 shrink-0 items-center gap-1.5 rounded-xl bg-foreground/10 p-1">
+          <button
+            type="button"
+            aria-label="معلومات الغرفة"
+            onClick={() => setPanel("info")}
+            className="cover-3d flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-base"
+          >
+            {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" /> : "م"}
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1 text-[11px] leading-tight">
+              {info.isPrivate && <Lock className="size-2.5 shrink-0 text-gold" aria-label="غرفة خاصة" />}
+              <span className="truncate">{info.name}</span>
+            </p>
+            <button type="button" onClick={() => setPanel("level")} aria-label="مستوى الغرفة" className="block text-[10px] leading-tight text-foreground/85" dir="ltr">
+              ID:{ME.uid} LV.{level}
+            </button>
+          </div>
+          <button
+            type="button"
+            aria-label={followed ? "إلغاء المتابعة" : "متابعة الغرفة"}
+            aria-pressed={followed}
+            onClick={() => setFollowed((v) => !v)}
+            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/15"
+          >
+            <Heart className={cn("size-4 text-heart", followed && "fill-heart")} />
+          </button>
+        </div>
+        <span className="flex-1" />
+        <button type="button" aria-label="إبلاغ المعجبين" onClick={() => toast("تم إبلاغ المعجبين")}><Flag className="size-5" strokeWidth={2.5} /></button>
+        <button type="button" aria-label="سجل الغرفة" onClick={() => toast("لا يوجد سجل بعد")} ><History className="size-5" strokeWidth={2.5} /></button>
+        <button type="button" aria-label="الخروج" onClick={() => setPanel("parties")} ><Power className="size-5" strokeWidth={2.5} /></button>
+      </header>
+
+      <div className="relative z-10 mt-2.5 flex items-center justify-between px-3">
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="شعبية الغرفة" onClick={() => setPanel("level")} className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 px-2 text-[10px]">
+            <Flame className="size-3.5 fill-gold text-destructive" /> <span dir="ltr">{hearts}</span>
+          </button>
+          <button type="button" onClick={() => setPanel("ranking")} className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 px-2 text-[10px]">
+            <Trophy className="size-3.5 fill-gold text-gold" aria-hidden /> القائمة اليومية
+          </button>
+          {pk && <PkTimer endsAt={pk.endsAt} size={pk.size} onEnd={endPk} />}
+        </div>
+        <span className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 ps-0.5 pe-2 text-[10px]">
+          <img src={IMG.avatar} alt="" className="size-4 rounded-full object-cover" />
+          <Users className="size-3" aria-hidden /> {members.filter((m) => !kicked.includes(m.id)).length}
+        </span>
+      </div>
+
+      {/* Seats */}
+      <section aria-label="المقاعد" className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[46%] shrink-0 overflow-y-auto overflow-x-hidden pb-1 pt-2.5", fiveCols ? "grid-cols-5" : "grid-cols-4", compact || seatCount > 10 ? "gap-y-2" : "gap-y-[19px]")}>
+        {room.seats.map((s) => (
+          <SeatView
+            key={s.no}
+            seat={s}
+            compact={compact}
+            guest={s.no === room.mySeat ? undefined : guestAt(s.no)}
+            mine={s.no === room.mySeat}
+            guestAdmin={admins.includes(guestAt(s.no)?.uid ?? "")}
+            guestMuted={micMuted.includes(guestAt(s.no)?.uid ?? "")}
+            micOn={room.micOn}
+            speaking={mic.speaking}
+            staticFrame={staticFrames}
+            emoji={seatEmoji}
+            showHearts={showHearts}
+            onClick={() => onSeat(s)}
+          />
+        ))}
+      </section>
+
+      {/* Messages */}
+      <div className="relative z-10 mt-5 flex min-h-0 flex-1 gap-2 px-3">
+        <div role="tablist" aria-label="تصفية الرسائل" className="flex shrink-0 flex-col gap-2.5">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "flex w-[22px] items-center justify-center rounded-full py-4 text-xs [writing-mode:vertical-rl]",
+                tab === t.id ? "tab-active" : "tab-pill",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div ref={listRef} className="no-scrollbar me-[26%] min-w-0 flex-1 space-y-2 overflow-y-auto pb-2">
+          {visible.length === 0 && <p className="rounded-md bg-foreground/10 px-2.5 py-1.5 text-[11.5px] text-foreground/70">لا توجد رسائل هنا بعد</p>}
+          {visible.map((m) =>
+            m.kind === "chat" || m.kind === "lucky" ? (
+              <div key={m.id} className="flex items-start gap-1.5">
+                <img src={IMG.avatar} alt="" className="size-6 shrink-0 rounded-full object-cover" />
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] leading-4 text-foreground/70">{ME.name}</p>
+                  <TagBadge tag={tag} />
+                  <div className="mt-1 w-fit max-w-full rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4">
+                    {m.kind === "lucky" ? (
+                      <p className="flex items-center gap-2">
+                        رقم الحظ <span className="lucky-number text-2xl font-black leading-none" dir="ltr">{m.text}</span>
+                      </p>
+                    ) : (
+                      <p className="break-words">{m.text}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                key={m.id}
+                className={cn(
+                  "w-fit max-w-full rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4",
+                  (m.kind === "system" || m.kind === "join") && "text-mint",
+                  m.kind === "gift" && "text-coin",
+                )}
+              >
+                {m.kind === "share" ? (
+                  <button type="button" onClick={() => toast("تم إبلاغ المعجبين")} className="flex items-center gap-3 text-start">
+                    <span>{m.text}</span>
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/25">
+                      <Flag className="size-3.5 fill-foreground" aria-hidden />
+                    </span>
+                  </button>
+                ) : (
+                  m.text
+                )}
+              </div>
+            ),
+          )}
+        </div>
+        <div className="absolute bottom-2 left-1.5 flex flex-col items-start gap-2">
+          <button type="button" aria-label="صندوق مستوى الغرفة" onClick={() => setPanel("level")}>
+            <img src={IMG.chestGreen} alt="" className="w-[53px]" />
+          </button>
+          <button type="button" aria-label="فعالية مغامرة عيد الميلاد" onClick={() => openGifts()} className="block">
+            <img src={IMG.event} alt="" className="h-12 w-[77px] rounded-md object-cover" />
+            <span className="mt-1.5 flex justify-center gap-1.5" aria-hidden>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <span key={i} className={cn("size-1 rounded-full", i === 0 ? "bg-primary" : "bg-foreground/40")} />
+              ))}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom bar */}
+      <nav aria-label="أدوات الغرفة" className="relative z-10 flex items-center gap-[15px] pb-5 ps-[18px] pe-[11px] pt-2">
+        <button type="button" aria-label="اكتب رسالة" onClick={() => setPanel("input")}><MessageCircleMore className="size-[26px] drop-shadow-md" /></button>
+        <button type="button" aria-label="الإيموجي" onClick={() => setPanel("emoji")}><Smile className="size-[26px] drop-shadow-md" /></button>
+        <button
+          type="button"
+          aria-label={room.micOn ? "إغلاق الميكروفون" : "فتح الميكروفون"}
+          aria-pressed={room.micOn}
+          onClick={() => void toggleMic()}
+          className="relative"
+        >
+          <Mic className="size-[26px] drop-shadow-md" />
+          {!room.micOn && <span className="absolute inset-y-0 start-1/2 w-[3px] -translate-x-1/2 -rotate-45 rounded bg-destructive rtl:translate-x-1/2" aria-hidden />}
+        </button>
+        <button
+          type="button"
+          aria-label="الرسائل"
+          onClick={() => {
+            setUnread(0);
+            setPanel("inbox");
+          }}
+          className="relative"
+        >
+          <Mail className="size-[26px] drop-shadow-md" />
+          {unread > 0 && (
+            <span className="absolute -top-1.5 -start-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px]">{unread}</span>
+          )}
+        </button>
+        <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
+        <span className="flex-1" />
+        <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={IMG.gamepad} alt="" className="w-[35px]" /></button>
+        <button type="button" aria-label="الهدايا" onClick={() => openGifts()}><img src={IMG.gift} alt="" className="w-8" /></button>
+      </nav>
+
+      {/* Gift effect */}
+      {banner && !fx.gift && (
+        <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} />
+      )}
+      {flights.map((f) => (
+        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} />
+      ))}
+
+      {combo && panel === null && (
+        <ComboButton gift={combo.gift} count={combo.count} seconds={COMBO_SECONDS} onSend={onComboSend} />
+      )}
+
+      {/* Panels */}
+      {panel === "input" && (
+        <div className="absolute inset-0 z-40 flex flex-col justify-end">
+          <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={close} />
+          <form
+            className="relative flex animate-sheet-up items-center gap-3 bg-sheet px-4 py-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendChat();
+            }}
+          >
+            <input
+              autoFocus
+              aria-label="رسالة"
+              placeholder="لندردش"
+              maxLength={200}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              className="min-w-0 flex-1 bg-transparent py-2 text-lg text-sheet-foreground outline-hidden placeholder:text-sheet-muted"
+            />
+            <button
+              type="submit"
+              aria-label="إرسال"
+              disabled={!draft.trim()}
+              className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:bg-sheet-line disabled:text-sheet-muted"
+            >
+              <Send className="size-5 -scale-x-100" />
+            </button>
+          </form>
+        </div>
+      )}
+      {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
+      {panel === "games" && <GamesPanel onClose={close} onPick={(g) => toast(`لعبة ${g} غير متاحة بعد`)} />}
+      {panel === "gifts" && (
+        <GiftsPanel
+          onClose={close}
+          coins={room.coins}
+          recipients={recipients}
+          initial={giftTo ?? (firstRecipient ? [firstRecipient.no] : [])}
+          onSend={onSendGift}
+        />
+      )}
+      {panel === "mode" && (
+        <RoomModeSheet
+          current={modeId}
+          onClose={close}
+          onConfirm={(m) => {
+            if (room.mySeat !== null && room.mySeat > m.seats) mic.stop();
+            setRoom((r) => setSeatCount(r, m.seats));
+            setModeId(m.id);
+            toast(`تم تغيير نمط الغرفة إلى ${m.label}`);
+            close();
+          }}
+        />
+      )}
+      {panel === "luckyBag" && (
+        <LuckyBagSheet
+          onClose={close}
+          onSend={(bag, price, count, delay) => {
+            const res = buy(room, price * count);
+            if (!res.ok) {
+              toast.error("رصيدك غير كافٍ");
+              return;
+            }
+            setRoom(res.room);
+            addMsg("gift", `${ME.name} أرسل ${bag}: ${count} × ${price}${delay ? ` (تُفتح بعد ${delay} دقيقة)` : ""}`);
+            close();
+          }}
+        />
+      )}
+      {panel === "pk" && (
+        <PkSheet
+          onClose={close}
+          onStart={(minutes, size) => {
+            setPk({ endsAt: Date.now() + minutes * 60000, size });
+            addMsg("system", `بدأ PK ${size} لمدة ${minutes} دقيقة`);
+            close();
+          }}
+        />
+      )}
+      {panel === "tools" && (
+        <ToolsPanel onClose={close} onAction={onTool} isPrivate={info.isPrivate} muted={muted} effects={!fx.entry && !fx.gift && !fx.lucky} showHearts={showHearts} requestMode={requestMode} />
+      )}
+      {panel === "level" && (
+        <LevelPanel
+          onClose={close}
+          hearts={hearts}
+          level={level}
+          onGifts={() => openGifts()}
+          onHelp={() => toast("أرسل الهدايا داخل الغرفة لرفع مستواها")}
+        />
+      )}
+      {panel === "ranking" && (
+        <Sheet label="القائمة اليومية" onClose={close} className="px-4 pb-8 pt-5">
+          <h2 className="flex items-center justify-center gap-2 text-lg font-bold text-gold">
+            <Trophy className="size-5 fill-gold" aria-hidden /> القائمة اليومية
+          </h2>
+          <ol className="mt-4 space-y-2">
+            {ranking(room).map((s, i) => {
+              const r = recipients.find((x) => x.no === s.no);
+              if (!r) return null;
+              return (
+                <li key={s.no} className="flex items-center gap-3 rounded-xl bg-panel-soft px-3 py-2">
+                  <span className={cn("w-5 text-center font-black", i === 0 ? "text-gold" : "text-foreground/60")} dir="ltr">{i + 1}</span>
+                  <img src={r.img} alt="" className="size-9 rounded-full object-cover" />
+                  <span className="min-w-0 flex-1 truncate text-sm" dir="auto">{r.name}</span>
+                  <span className="flex items-center gap-1 text-sm" dir="ltr">
+                    {s.hearts} <Heart className="size-4 fill-heart text-heart" aria-hidden />
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Sheet>
+      )}
+      {cardUser && panel === null && (
+        <UserCard
+          user={cardUser}
+          tag={tag}
+          mine={cardUser.no === room.mySeat}
+          followed={following.includes(cardUser.uid)}
+          onClose={() => setCardSeat(null)}
+          onLeave={leaveMic}
+          onGift={() => {
+            setCardSeat(null);
+            openGifts([cardUser.no]);
+          }}
+          onFollow={() => setFollowing((f) => (f.includes(cardUser.uid) ? f.filter((u) => u !== cardUser.uid) : [...f, cardUser.uid]))}
+          onMention={() => {
+            setCardSeat(null);
+            setDraft(`@${cardUser.name} `);
+            setPanel("input");
+          }}
+          onReport={() => {
+            setCardSeat(null);
+            toast("تم إرسال البلاغ");
+          }}
+          {...(cardUser.no !== room.mySeat && {
+            manage: {
+              admin: admins.includes(cardUser.uid),
+              micMuted: micMuted.includes(cardUser.uid),
+              onMute: () => {
+                toast(micMuted.includes(cardUser.uid) ? `تم إلغاء كتم ${cardUser.name}` : `تم كتم ميك ${cardUser.name}`);
+                setMicMuted((l) => toggleMember(l, cardUser.uid, ME.uid));
+              },
+              onAdmin: () => {
+                toast(admins.includes(cardUser.uid) ? `${cardUser.name} لم يعد مشرفًا` : `${cardUser.name} أصبح مشرفًا`);
+                setAdmins((l) => toggleMember(l, cardUser.uid, ME.uid));
+              },
+              onUnseat: () => {
+                unseat(cardUser.uid);
+                setCardSeat(null);
+                toast(`تم إنزال ${cardUser.name} من الميك`);
+              },
+              onKick: () => {
+                unseat(cardUser.uid);
+                setKicked((k) => [...k, cardUser.uid]);
+                setCardSeat(null);
+                toast(`تم طرد ${cardUser.name} من الغرفة`);
+              },
+              onBan: () => {
+                banFromRoom(cardUser.uid);
+                setCardSeat(null);
+              },
+            },
+          })}
+        />
+      )}
+      {panel === "inbox" && <InboxPanel onClose={close} />}
+      {panel === "parties" && (
+        <PartiesDrawer
+          onClose={close}
+          onExit={() => {
+            mic.stop();
+            setPlaying(null);
+            setRoom((r) => setMic(r, false));
+            close();
+            setExited(true);
+          }}
+          onPick={(n) => toast(`غرفة «${n}» غير متاحة بعد`)}
+        />
+      )}
+      {panel === "effects" && <EffectsSheet onClose={close} flags={fx} onChange={setFx} />}
+      {panel === "frames" && <FramesSheet onClose={close} checked={staticFrames} onChange={setStaticFrames} />}
+      {panel === "log" && <RestrictionsSheet onClose={close} />}
+      {panel === "chatSettings" && (
+        <ChatSettingsSheet
+          onClose={close}
+          ownersOnly={ownersOnly}
+          onToggle={() => {
+            toast(ownersOnly ? "يمكن للجميع التحدث في الدردشة الآن" : "الدردشة الآن لصاحب الغرفة والمشرف فقط");
+            setOwnersOnly((v) => !v);
+            close();
+          }}
+          onClear={() => {
+            setMsgs((m) => m.filter((x) => x.kind === "system"));
+            toast("تم مسح سجل الشات العام");
+            close();
+          }}
+        />
+      )}
+      {panel === "counter" && (
+        <CounterSheet
+          onClose={close}
+          running={showHearts}
+          onReset={() => {
+            setRoom(resetHearts);
+            toast("تمت إعادة تعيين العداد");
+            close();
+          }}
+          onToggle={() => {
+            setShowHearts((v) => !v);
+            close();
+          }}
+        />
+      )}
+      {panel === "request" && (
+        <ConfirmDialog
+          label="طلب الميك"
+          stacked
+          onClose={close}
+          onConfirm={() => {
+            toast(requestMode ? "تم التحويل إلى الميك الحر" : "تم التحويل إلى طلب الميك");
+            setRequestMode((v) => !v);
+            close();
+          }}
+        >
+          {requestMode
+            ? "هل تريد تحويله إلى الميك الحر؟ (أخذ الميك لا يحتاج الى الطلب)"
+            : "هل تريد تحويله إلى طلب الميك؟ (أخذ الميك يحتاج الى الطلب)"}
+        </ConfirmDialog>
+      )}
+      {panel === "video" && (
+        <VideoDialog
+          onClose={close}
+          onConfirm={(reset) => {
+            if (reset) setRoom(resetHearts);
+            close();
+            toast("البث بالفيديو غير متاح بعد");
+          }}
+        />
+      )}
+      {panel === "info" && (
+        <RoomInfo
+          info={info}
+          level={level}
+          coverUrl={coverUrl}
+          members={members}
+          banned={everyone.filter((m) => banned.includes(m.id))}
+          admins={admins}
+          tag={tag}
+          onChange={setInfo}
+          onClose={close}
+          onBackground={() => setPanel("backgrounds")}
+          onCover={pickCover}
+          onPrivate={setPrivate}
+          onBan={banFromRoom}
+          onUnban={unban}
+          onTag={(t) => {
+            setTag(t);
+            toast("تم حفظ علامة العضو");
+          }}
+        />
+      )}
+      {askPassword && <PasswordDialog onClose={() => setAskPassword(false)} onConfirm={lockRoom} />}
+      {panel === "backgrounds" && (
+        <BackgroundPage
+          coins={room.coins}
+          current={bgId}
+          owned={ownedBgs}
+          customUrl={customBg}
+          onPick={pickBg}
+          onCustom={customBgPick}
+          onClose={close}
+        />
+      )}
+      {panel === "coverFrames" && (
+        <FramesPage coins={room.coins} onClose={close} onPick={(n) => toast(`إطار ${n} يُفتح عبر النشاطات`)} />
+      )}
+      {panel === "music" && (
+        <MusicSheet
+          onClose={close}
+          tracks={tracks}
+          playing={playing}
+          onAdd={addTracks}
+          onToggle={(id) => setPlaying((p) => (p === id ? null : id))}
+          onRemove={(id) => {
+            setPlaying((p) => (p === id ? null : p));
+            setTracks((t) => t.filter((x) => x.id !== id));
+          }}
+        />
+      )}
+      {privNotice && <PrivateNotice password={privNotice} />}
+
+      {inviteSeat !== null && (
+        <InviteSheet
+          seatNo={inviteSeat}
+          people={offMic}
+          onClose={closeInvite}
+          onInvite={(g) => {
+            setRoom((r) => seatGuest(r, inviteSeat));
+            setSeatOf((m) => ({ ...Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v === inviteSeat ? null : v])), [g.uid]: inviteSeat }));
+            setInviteSeat(null);
+            toast(`تمت دعوة ${g.name} على الميك`);
+          }}
+        />
+      )}
+      {seatForMenu && (
+        <SeatMenu
+          locked={seatForMenu.locked}
+          onClose={() => setSeatMenu(null)}
+          onInvite={() => {
+            setSeatMenu(null);
+            if (seatForMenu.locked) toast("المقعد مغلق، افتحه أولاً");
+            else setInviteSeat(seatForMenu.no);
+          }}
+          onLock={() => {
+            setRoom((r) => toggleLock(r, seatForMenu.no));
+            setSeatMenu(null);
+          }}
+          onMove={() => {
+            if (seatForMenu.locked) toast("المقعد مغلق، افتحه أولاً");
+            else setRoom((r) => takeSeat(r, seatForMenu.no));
+            setSeatMenu(null);
+          }}
+        />
+      )}
+      <span className="sr-only" aria-live="polite">
+        <Coin /> {room.coins}
+      </span>
+    </main>
+  );
+}
