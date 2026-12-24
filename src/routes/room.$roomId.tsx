@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchCoinBalance, fetchProfile } from "@/lib/rooms-data";
@@ -12,20 +11,6 @@ export const Route = createFileRoute("/room/$roomId")({ component: VoiceRoomRout
 function VoiceRoomRoute() {
   const { roomId } = Route.useParams();
   const { user, loading } = useAuthUser();
-  const queryClient = useQueryClient();
-
-  useEffect(() => {
-    if (!user) return;
-    const channel = supabase.channel(`account-live:${user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "wallets", filter: `user_id=eq.${user.id}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: ["wallet", user.id] });
-      })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [user?.id, queryClient]);
   const room = useQuery({
     queryKey: ["voice-room-record", roomId],
     queryFn: async () => {
