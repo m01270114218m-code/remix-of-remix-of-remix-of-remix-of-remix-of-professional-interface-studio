@@ -29,7 +29,6 @@ import {
   canEnter,
   leaveSeat,
   seatGuest,
-  toggleMember,
   vacateSeat,
   ranking,
   resetHearts,
@@ -428,12 +427,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     no !== room.mySeat && room.seats.some((s) => s.no === no && s.occupied)
       ? roomSync.guests.find((g) => seatOf[g.uid] === no && !banned.includes(g.uid) && !kicked.includes(g.uid))
       : undefined;
-  /** Takes another account off the mic; they stay in the room. */
-  const unseat = (id: string) => {
-    const no = seatOf[id];
-    if (typeof no === "number") setRoom((r) => vacateSeat(r, no));
-    setSeatOf((m) => ({ ...m, [id]: null }));
-  };
   /** People in the room who are not on a seat and can be invited onto the mic. */
   const offMic = roomSync.guests.filter((g) => g.uid !== authUserId && !banned.includes(g.uid) && !kicked.includes(g.uid) && !seatOf[g.uid]);
   const everyone: Member[] = [
