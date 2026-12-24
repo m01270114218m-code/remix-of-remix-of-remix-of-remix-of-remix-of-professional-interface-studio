@@ -65,7 +65,8 @@ export function EmptyPanel({ text }: { text: string }) {
 const LEVEL: number = 0;
 const BADGES: number = 0;
 
-const pill = "flex h-5 items-center gap-1 rounded-full bg-gold px-2 text-xs font-bold text-gold-brown";
+const badgePill = "flex h-5 items-center gap-1 rounded-full bg-teal px-2 text-xs font-bold text-on-media";
+const vipPill = "flex h-5 items-center gap-1 rounded-full bg-teal-deep px-2 text-xs font-extrabold tracking-wide text-white ring-1 ring-white/25";
 
 /** The level pill shown beside a user's ID, followed by VIP and badges once the account has any. */
 export function UserBadges({ className = "", vip: VIP = 0 }: { className?: string; vip?: number }) {
@@ -76,13 +77,13 @@ export function UserBadges({ className = "", vip: VIP = 0 }: { className?: strin
         {LEVEL}
       </li>
       {VIP > 0 ? (
-        <li className={pill} aria-label={`VIP ${VIP}`} dir="ltr">
+        <li className={vipPill} aria-label={`VIP ${VIP}`} dir="ltr">
           <Crown className="size-3.5" />
           VIP{VIP}
         </li>
       ) : null}
       {BADGES > 0 ? (
-        <li className={pill} aria-label={`الشارات ${BADGES}`}>
+        <li className={badgePill} aria-label={`الشارات ${BADGES}`}>
           <Medal className="size-3.5" />
           {BADGES}
         </li>
