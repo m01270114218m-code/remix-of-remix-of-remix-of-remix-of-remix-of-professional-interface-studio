@@ -129,7 +129,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --input: oklch(0 0 0 / 15%);
   --ring: oklch(0.551 0.027 264.364);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
@@ -536,19 +536,19 @@ html, body {
 .voice-room {
   color-scheme: dark;
   --background: oklch(0.19 0.045 160);
-  --foreground: oklch(0.985 0 0);
+  --foreground: oklch(0.02 0 0);
   --card: oklch(0.16 0.01 160);
-  --card-foreground: oklch(0.985 0 0);
+  --card-foreground: oklch(0.02 0 0);
   --primary: oklch(0.5 0.085 178);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.02 0 0);
   --secondary: oklch(0.25 0.02 160);
-  --secondary-foreground: oklch(0.985 0 0);
+  --secondary-foreground: oklch(0.02 0 0);
   --muted: oklch(0.24 0.015 160);
   --muted-foreground: oklch(0.72 0.02 160);
   --accent: oklch(0.27 0.02 160);
-  --accent-foreground: oklch(0.985 0 0);
+  --accent-foreground: oklch(0.02 0 0);
   --destructive: oklch(0.62 0.24 25);
-  --border: oklch(1 0 0 / 12%);
+  --border: oklch(0 0 0 / 12%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.82 0.13 88);
   --gold: oklch(0.82 0.13 88);
@@ -556,10 +556,10 @@ html, body {
   --coin-foreground: oklch(0.22 0.03 90);
   --panel: oklch(0.11 0.004 160);
   --panel-soft: oklch(0.2 0.006 160);
-  --sheet: oklch(1 0 0);
-  --sheet-foreground: oklch(0.27 0 0);
+  --sheet: oklch(0.02 0 0);
+  --sheet-foreground: oklch(0.98 0 0);
   --sheet-muted: oklch(0.62 0 0);
-  --sheet-line: oklch(0.95 0 0);
+  --sheet-line: oklch(0.08 0 0);
   --heart: oklch(0.68 0.24 0);
   --cover: oklch(0.62 0.15 135);
   --mint: oklch(0.86 0.07 178);
@@ -568,8 +568,8 @@ html, body {
 .voice-room {
   --font-sans: "Tajawal", ui-sans-serif, system-ui, sans-serif;
   font-family: "Tajawal", ui-sans-serif, system-ui, sans-serif;
-  background-color: #fff;
-  box-shadow: 0 0 0 100vmax #fff;
+  background-color: #000;
+  box-shadow: 0 0 0 100vmax #000;
 }
 
 @keyframes sheet-up {
@@ -1009,13 +1009,10 @@ html, body {
 }
 
 
-/* Voice-room chrome uses a consistent white foreground across web and Android WebView. */
+/* Inverted room palette: inherited text and icons are black; explicit contrast utilities remain in control. */
 .voice-room {
-  color: #fff;
-}
-.voice-room :is(p, span, button, label, small, strong, h1, h2, h3, li, a) {
-  color: #fff !important;
+  color: #000;
 }
 .voice-room :is(svg) {
-  color: #fff !important;
+  color: inherit;
 }
