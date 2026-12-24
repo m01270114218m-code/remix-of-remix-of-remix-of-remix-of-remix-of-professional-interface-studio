@@ -60,7 +60,7 @@ export function AdminAssets() {
     queryFn: async () => {
       const { data, error } = await db.from("app_assets")
         .select("id,title,section,category,mime_type,storage_path,is_active,created_at")
-        .order("created_at", { ascending: false }).limit(100);
+        .order("created_at", { ascending: false }).limit(1000);
       if (error) throw error;
       const rows = data ?? [];
       const signed = rows.length ? await db.storage.from("app-assets").createSignedUrls(rows.map((a: any) => a.storage_path), 3600) : { data: [] };
@@ -74,7 +74,7 @@ export function AdminAssets() {
     queryFn: async () => {
       const { data, error } = await db.from("app_catalog")
         .select("id,kind,name,price,enabled,asset_id")
-        .eq("enabled", true).order("kind").order("name").limit(500);
+        .order("kind").order("name").limit(1000);
       if (error) throw error;
       return data ?? [];
     },
