@@ -142,7 +142,7 @@ export function MeTab() {
                   UID:{uid}
                 </button>
               ) : null}
-              <UserBadges />
+              <UserBadges vip={Number(profile.data?.vip ?? 0)} />
             </div>
           ) : null}
         </div>

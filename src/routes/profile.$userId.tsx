@@ -101,10 +101,6 @@ function ProfilePage() {
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
 
-  // Age depends on the visitor's clock, so it is worked out after the page loads.
-  const [today, setToday] = useState<Date | null>(null);
-  useEffect(() => setToday(new Date()), []);
-
   const navigate = useNavigate();
   const following = useQuery({ queryKey: keys.userFollowing(userId), queryFn: () => fetchUserFollowingCount(userId) });
   const followable = canFollow(user?.id ?? null, userId);
@@ -250,7 +246,7 @@ function ProfilePage() {
 
             <div className="flex flex-col items-center px-4 text-center">
               <h1 className="mt-5 max-w-full truncate text-xl font-bold">
-                {p.display_name}
+                {p.display_name ?? p.name ?? "مستخدم"}
               </h1>
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -266,16 +262,7 @@ function ProfilePage() {
                   <Copy className="size-3.5" />
                   UID:{p.uid}
                 </button>
-                {gender || age !== null ? (
-                  <span
-                    dir="ltr"
-                    aria-label={[gender === "female" ? "أنثى" : gender === "male" ? "ذكر" : "", age !== null ? `${age} سنة` : ""].filter(Boolean).join("، ")}
-                    className={`flex h-5 items-center gap-1 rounded-full px-2 text-xs font-bold text-on-media ${gender === "female" ? "bg-female" : "bg-male"}`}
-                  >
-                    {gender ? <span aria-hidden="true">{gender === "female" ? "♀" : "♂"}</span> : null}
-                    {age}
-                  </span>
-                ) : null}
+                
               </div>
 
               <dl className="mt-5 flex items-center justify-center gap-6 text-sm">
@@ -349,8 +336,8 @@ function ProfilePage() {
                   </h2>
                   <div className="plate-cp grid h-28 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-2xl px-5">
                     <div className="flex w-16 min-w-0 flex-col items-center gap-1 justify-self-start">
-                      <img src={p.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-14 rounded-full object-cover ring-2 ring-female" />
-                      <p className="w-full truncate text-center text-xs font-bold text-on-media">{p.display_name}</p>
+                      <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-14 rounded-full object-cover ring-2 ring-female" />
+                      <p className="w-full truncate text-center text-xs font-bold text-on-media">{p.display_name ?? p.name ?? "مستخدم"}</p>
                     </div>
                     <span className="frame-gold grid size-16 place-items-center rounded-full shadow-md" aria-hidden="true">
                       <Heart className="size-9 text-female" fill="currentColor" />
@@ -402,7 +389,7 @@ function ProfilePage() {
                       <ul className="grid grid-cols-3 gap-1.5">
                         {gallery.map((ph) => (
                           <li key={ph.slot}>
-                            <img src={ph.url} alt={`صورة من ملف ${p.display_name}`} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                            <img src={ph.url} alt={`صورة من ملف ${p.display_name ?? p.name ?? "مستخدم"}`} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
                           </li>
                         ))}
                       </ul>
