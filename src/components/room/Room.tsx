@@ -282,7 +282,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [ownersOnly, setOwnersOnly] = useState(false);
   const [requestMode, setRequestMode] = useState(false);
   const [askPassword, setAskPassword] = useState(false);
-  const [askPassword, setAskPassword] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const banned = roomSync.banned;
   const [tag, setTag] = useState(DEFAULT_TAG);
