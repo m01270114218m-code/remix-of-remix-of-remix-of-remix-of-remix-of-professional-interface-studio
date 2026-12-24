@@ -177,7 +177,7 @@ export function PopularTab() {
       title: r.name,
       owner: r.owner?.display_name ?? "",
       avatar: r.owner?.avatar_url ?? mask,
-      cover: null,
+      cover: r.cover_url ?? r.cover ?? null,
       roomId: r.id,
       ownerId: r.owner_id,
     })),
