@@ -16,7 +16,7 @@ export function useRoomSync(roomId: string, userId: string) {
   const refresh = useCallback(async () => {
     const [seatResult, memberResult, chatResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
-      supabase.from("room_members").select("user_id,profiles!room_members_user_id_fkey(id,display_name,avatar_url,vip,public_id,gift_value)").eq("room_id", roomId),
+      supabase.from("room_members").select("user_id,profiles!room_members_user_id_fkey(id,display_name,name,avatar_url,avatar,vip,gift_value)").eq("room_id", roomId),
       supabase.from("chat_messages").select("id,sender_id,body,created_at,profiles!chat_messages_sender_id_fkey(display_name)").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
     ]);
     if (seatResult.error) throw seatResult.error;
@@ -31,8 +31,8 @@ export function useRoomSync(roomId: string, userId: string) {
       return [{
         seat: occupiedSeat ? occupiedSeat.seat_number + 1 : 0,
         uid: m.user_id,
-        name: p.display_name || "مستخدم",
-        img: p.avatar_url || "",
+        name: p.display_name || p.name || "مستخدم",
+        img: p.avatar_url || p.avatar || "",
         vip: p.vip || 0,
         wealth: 0,
         city: "",
