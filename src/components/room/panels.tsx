@@ -417,6 +417,7 @@ export function GiftFlight({ gift, targets, fast }: { gift: Gift; targets: numbe
   }, [targets, fast]);
   return (
     <div ref={ref} className="pointer-events-none absolute inset-0 z-30">
+      {gift.imageUrl && gift.mediaType?.startsWith("audio/") ? <audio src={gift.imageUrl} autoPlay /> : null}
       {moves?.map((m) => (
         <span
           key={m.no}
