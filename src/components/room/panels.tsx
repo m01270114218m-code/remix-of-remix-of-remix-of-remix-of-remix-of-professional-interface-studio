@@ -185,10 +185,12 @@ export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 const QUANTITIES = [1, 10, 66, 99];
 
 export function GiftVisual({ gift, className }: { gift: Gift; className?: string }) {
+  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay loop muted playsInline className={cn("object-contain", className)} />;
+  if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
+  if (gift.mediaType?.startsWith("audio/")) return <span className={cn("flex items-center justify-center text-3xl", className)} aria-label="هدية صوتية">🔊</span>;
+  if (gift.mediaType?.includes("svga")) return <span className={cn("flex items-center justify-center text-[10px] font-bold", className)}>SVGA</span>;
   if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
-  return (
-    <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />
-  );
+  return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
 }
 
 export type Recipient = { no: number; name: string; img: string };
@@ -199,12 +201,14 @@ export function GiftsPanel({
   recipients,
   initial,
   onSend,
+  catalogGifts = [],
 }: {
   onClose: () => void;
   coins: number;
   recipients: Recipient[];
   initial: number[];
   onSend: (gift: Gift, qty: number, targets: number[]) => void;
+  catalogGifts?: Gift[];
 }) {
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(0);
@@ -212,7 +216,8 @@ export function GiftsPanel({
   const [selected, setSelected] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<number[]>(initial);
-  const current = GIFT_TABS[tab];
+  const tabs = catalogGifts.length ? [{ id: "all", label: "الكل", gifts: catalogGifts }] : GIFT_TABS;
+  const current = tabs[tab];
   const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
   const goToPage = (i: number) => pagesRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
   const gift = current?.gifts.find((g) => g.id === selected) ?? null;
@@ -269,7 +274,7 @@ export function GiftsPanel({
         </span>
       </div>
       <div role="tablist" aria-label="أقسام الهدايا" className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 pb-2">
-        {GIFT_TABS.map((t, i) => (
+        {tabs.map((t, i) => (
           <button
             key={t.id}
             type="button"
