@@ -1059,6 +1059,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
           recipients={recipients}
           initial={giftTo ?? (firstRecipient ? [firstRecipient.no] : [])}
           onSend={onSendGift}
+          catalogGifts={catalogGifts}
         />
       )}
       {panel === "mode" && (
