@@ -658,9 +658,9 @@ export function ToolsPanel({
   requestMode: boolean;
 }) {
   const fun: { a: ToolAction; label: string; i: number }[] = [
-    { a: "mode", label: "نمط الغرفة", i: 0 },
+    ...(canManageRoom ? [{ a: "mode" as ToolAction, label: "نمط الغرفة", i: 0 }] : []),
     { a: "lucky", label: "حزمة الحظ", i: 1 },
-    { a: "pk", label: "PK الغرفة", i: 2 },
+    ...(canManageRoom ? [{ a: "pk" as ToolAction, label: "PK الغرفة", i: 2 }] : []),
   ];
   return (
     <Sheet label="أدوات الغرفة" onClose={onClose} className="px-4 pb-8 pt-5">
