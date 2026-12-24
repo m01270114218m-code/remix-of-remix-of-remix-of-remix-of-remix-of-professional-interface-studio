@@ -832,6 +832,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const isRoomAdmin = admins.includes(authUserId);
   const canManageRoomSeats = isRoomOwner || isRoomAdmin;
   const onTool = (a: ToolAction) => {
+    if (["mode", "pk"].includes(a) && !canManageRoomSeats) {
+      toast.error("نمط الغرفة وPK من صلاحية صاحب الغرفة والمشرف فقط");
+      return;
+    }
     if (["counter", "request", "video"].includes(a) && !isRoomOwner) {
       toast.error("هذه الأدوات من صلاحية صاحب الغرفة فقط");
       return;
@@ -1231,6 +1235,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           current={modeId}
           onClose={close}
           onConfirm={(m) => {
+            if (!canManageRoomSeats) { toast.error("تغيير نمط الغرفة من صلاحية صاحب الغرفة والمشرف فقط"); return; }
             if (room.mySeat !== null && room.mySeat > m.seats) mic.stop();
             setRoom((r) => setSeatCount(r, m.seats));
             setModeId(m.id);
@@ -1258,6 +1263,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <PkSheet
           onClose={close}
           onStart={(minutes, size) => {
+            if (!canManageRoomSeats) { toast.error("PK من صلاحية صاحب الغرفة والمشرف فقط"); return; }
             setPk({ endsAt: Date.now() + minutes * 60000, size });
             addMsg("system", `بدأ PK ${size} لمدة ${minutes} دقيقة`);
             close();
@@ -1373,7 +1379,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           })}
         />
       )}
-      {panel === "inbox" && <InboxPanel onClose={close} />}
+      {panel === "inbox" && <InboxPanel onClose={close} userId={authUserId} />}
       {panel === "parties" && (
         <PartiesDrawer
           onClose={close}
