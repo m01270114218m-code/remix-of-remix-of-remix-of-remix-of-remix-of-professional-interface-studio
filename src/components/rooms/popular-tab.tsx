@@ -144,7 +144,6 @@ function RoomCard({
 export function PopularTab() {
   const [chip, setChip] = useState("شائع");
   const [sort, setSort] = useState<"new" | "support" | "online">("new");
-  const [sort, setSort] = useState<"new" | "support" | "online">("new");
   const [playing, setPlaying] = useState(false);
 
   // Decided after mount: the server cannot read the visitor's motion setting.
@@ -275,7 +274,7 @@ export function PopularTab() {
                   active ? "btn-gold" : "border border-white/40 bg-white/20 text-on-media text-outline-dark"
                 }`}
               >
-                {c === "شائع" ? <span aria-hidden="true">🔥</span> : null}
+                {c === "شائع" ? <span aria-hidden="true">🔥</span> : <span aria-hidden="true">{countries.find((country) => country.label === c)?.flag}</span>}
                 {c}
               </button>
             );
