@@ -187,13 +187,13 @@ function SeatView({
           </span>
         )}
         {mine && !micOn && (
-          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-black/20 px-1.5 py-px text-[9px] shadow ring-1 ring-black/35">
-            <MicOff className="size-3 text-black/85 opacity-80" aria-label="الميك مغلق" />
+          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
+            <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مغلق" />
           </span>
         )}
         {guest && (guestAdmin || guestMuted) && (
-          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-black/20 px-1.5 py-px text-[9px] shadow ring-1 ring-black/35">
-            {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-black/85 opacity-80" aria-label="الميك مكتوم" />}
+          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
+            {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مكتوم" />}
           </span>
         )}
         {mine && emoji && <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
@@ -936,7 +936,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   }
 
   return (
-    <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black">
+    <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-white">
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
           <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
@@ -945,7 +945,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             ) : entryEffect.asset.mimeType.startsWith("video/") ? (
               <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={() => setEntryEffect(null)} className="block max-h-[62dvh] max-w-[88vw] object-contain" />
             ) : entryEffect.asset.mimeType.startsWith("audio/") ? (
-              <div className="grid place-items-center gap-2 rounded-2xl bg-black/20 p-6 text-black">
+              <div className="grid place-items-center gap-2 text-white">
                 <span className="text-4xl">♫</span>
                 <audio src={entryEffect.asset.url} autoPlay onEnded={() => setEntryEffect(null)} />
               </div>
@@ -953,7 +953,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
               <img src={entryEffect.asset.url} alt="" className="block max-h-[62dvh] max-w-[88vw] object-contain" />
             )}
           </div>
-          <span className="absolute top-full mt-2 rounded-full bg-black/90 px-4 py-1 text-sm font-bold text-white shadow">{entryEffect.guest.name}</span>
+          <span className="absolute top-full mt-2 rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">{entryEffect.guest.name}</span>
         </div>
       ) : null}
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
@@ -1078,11 +1078,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                   if (!sender) return;
                   setCardSeat(null);
                   setSelectedCardUser({ no: sender.seat, ...sender });
-                }} className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-black">
+                }} className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
                   <span className="relative block size-6"><img src={m.senderId === authUserId ? (user.avatarUrl || IMG.avatar) : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.img || IMG.avatar)} alt="" className="size-full rounded-full object-cover" /><AvatarFrame asset={seatFrames[m.senderId ?? ""] ?? null} /></span>
                 </button>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] leading-4 text-black">{m.senderName ?? ME.name}</p>
+                  <p className="truncate text-[11px] leading-4 text-white">{m.senderName ?? ME.name}</p>
                   <TagBadge tag={tag} />
                   <div className="mt-1 w-fit max-w-full rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4">
                     {m.kind === "lucky" ? (
