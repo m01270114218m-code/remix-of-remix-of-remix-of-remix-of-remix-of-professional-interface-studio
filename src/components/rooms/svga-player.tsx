@@ -76,7 +76,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       try { player?.clear(); } catch { /* optional cleanup */ }
       parser = undefined;
     };
-  }, [src, loops]);
+  }, [src, loops, staticFrame, muteAudio]);
 
   return <div ref={host} className={`relative overflow-hidden ${className}`} aria-label="رسوم متحركة SVGA" />;
 }
