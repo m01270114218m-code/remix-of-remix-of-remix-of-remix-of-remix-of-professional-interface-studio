@@ -1,4 +1,4 @@
-import { ChevronRight, CircleHelp, X } from "lucide-react";
+import { ChevronRight, CircleHelp, Timer, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
