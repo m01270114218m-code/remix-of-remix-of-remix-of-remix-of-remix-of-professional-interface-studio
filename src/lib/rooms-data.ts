@@ -506,7 +506,7 @@ export async function fetchCharismaRanking() {
 
 /** Whether the account is a manager; the database enforces it on every manager action. */
 export async function fetchIsAdmin(userId: string) {
-  return count(await supabase.from("user_roles").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("role", "admin")) > 0;
+  return count(await supabase.from("user_roles").select("id", { count: "exact", head: true }).eq("user_id", userId).in("role", ["admin", "super_admin"])) > 0;
 }
 
 /** Only a manager can ban, and never their own account. */
