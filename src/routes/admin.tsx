@@ -8,18 +8,19 @@ import coin from "@/assets/coin.webp";
 import mask from "@/assets/mask.webp";
 import { RecordsEmpty, RecordsScreen } from "@/components/rooms/records-screen";
 import { AdminAgencies, AdminAgents, AdminEvents } from "@/components/rooms/admin-panels";
+import { AdminAssets } from "@/components/rooms/admin-assets";
 import { icon3d } from "@/components/rooms/icons3d";
 import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { RECHARGE_STATUS_LABEL, asRechargeStatus, formatEgp, priceForCoins } from "@/lib/wallet-catalog";
 import { decideRecharge, deleteRoom, fetchAllRecharges, fetchAllSuggestions, fetchBans, fetchRooms, keys, timeAgo, unbanUser } from "@/lib/rooms-data";
 
-type Tab = "recharge" | "rooms" | "bans" | "agencies" | "agents" | "events";
+type Tab = "recharge" | "rooms" | "bans" | "agencies" | "agents" | "events" | "assets";
 
 export const Route = createFileRoute("/admin")({
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const tab = search["tab"];
-    return tab === "recharge" || tab === "rooms" || tab === "bans" || tab === "agencies" || tab === "agents" || tab === "events" ? { tab } : {};
+    return tab === "recharge" || tab === "rooms" || tab === "bans" || tab === "agencies" || tab === "agents" || tab === "events" || tab === "assets" ? { tab } : {};
   },
   head: () => ({
     meta: [{ title: "لوحة المدير — غرف الصوت" }, { name: "description", content: "إدارة الوكالات ووكلاء الشحن والفعاليات والشحن والغرف والحسابات." }, { name: "robots", content: "noindex" }],
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/admin")({
 
 const tabs: { label: string; icon: string; tab?: Tab }[] = [
   { label: "الوكالات", icon: icon3d.agency, tab: "agencies" },
+  { label: "الأصول والهدايا", icon: icon3d.bag, tab: "assets" },
   { label: "وكلاء الشحن", icon: icon3d.agent, tab: "agents" },
   { label: "الشحن", icon: icon3d.coin, tab: "recharge" },
   { label: "الفعاليات", icon: icon3d.announce, tab: "events" },
@@ -73,7 +75,9 @@ function AdminPage() {
             ))}
           </nav>
           <div className="px-3.5 pt-3">
-            {tab === "agencies" ? (
+            {tab === "assets" ? (
+              <AdminAssets />
+            ) : tab === "agencies" ? (
               <AdminAgencies />
             ) : tab === "agents" ? (
               <AdminAgents />
