@@ -217,7 +217,7 @@ export function GiftsPanel({
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<number[]>(initial);
   const tabs = catalogGifts.length ? [{ id: "all", label: "الكل", gifts: catalogGifts }] : GIFT_TABS;
-  const current = tabs[tab];
+  const current = tabs[tab] ?? tabs[0];
   const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
   const goToPage = (i: number) => pagesRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
   const gift = current?.gifts.find((g) => g.id === selected) ?? null;
