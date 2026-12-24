@@ -185,8 +185,30 @@ export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 /* ---------- Gifts ---------- */
 const QUANTITIES = [1, 10, 66, 99];
 
+function StaticGiftImage({ src, className }: { src: string; className?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const image = new Image();
+    let timer = 0;
+    image.onload = () => {
+      timer = window.setTimeout(() => {
+        const node = canvas.current;
+        const context = node?.getContext("2d");
+        if (!node || !context) return;
+        node.width = image.naturalWidth;
+        node.height = image.naturalHeight;
+        context.drawImage(image, 0, 0);
+      }, 900);
+    };
+    image.src = src;
+    return () => { image.onload = null; if (timer) window.clearTimeout(timer); };
+  }, [src]);
+  return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="معاينة ثابتة للهدية" />;
+}
+
 export function GiftVisual({ gift, className, staticPreview = false }: { gift: Gift; className?: string; staticPreview?: boolean }) {
   if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={!staticPreview} muted playsInline preload="auto" onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
+  if (gift.imageUrl && gift.mediaType === "image/gif" && staticPreview) return <StaticGiftImage src={gift.imageUrl} className={className} />;
   if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
   if (gift.mediaType?.startsWith("audio/")) return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
   if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio />;
@@ -423,7 +445,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
   const first = moves?.[0];
   const sprayCount = Math.min(Math.max(0, qty - 1), 8);
   return (
-    <div ref={ref} className="pointer-events-none absolute inset-0 z-30">
+    <div ref={ref} data-fast={fast} className="pointer-events-none absolute inset-0 z-30">
       {first ? (
         <span
           className="absolute left-1/2 top-1/2 -ml-24 -mt-24 block size-48 animate-gift-to-seat"
