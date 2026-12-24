@@ -240,7 +240,7 @@ function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boole
   );
 }
 
-export function Room({ roomId, user, authUserId }: { roomId: string; user: RoomIdentity; authUserId: string }) {
+export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string }) {
   setRoomUser(user);
   const [room, setRoom] = useState(() =>
     setSeatCount(createRoom(user.coins, GUESTS.filter((g) => g.seat !== OFF_MIC).map((g) => g.seat)), ROOM_MODES.find((m) => m.id === DEFAULT_MODE)?.seats ?? 8),
@@ -426,12 +426,12 @@ export function Room({ roomId, user, authUserId }: { roomId: string; user: RoomI
   /** People in the room who are not on a seat and can be invited onto the mic. */
   const offMic = roomSync.guests.filter((g) => g.uid !== authUserId && !banned.includes(g.uid) && !kicked.includes(g.uid) && !seatOf[g.uid]);
   const everyone: Member[] = [
-    { id: ME.uid, name: ME.name, img: IMG.avatar, owner: true },
+    { id: authUserId, name: ME.name, img: IMG.avatar, owner: authUserId === roomOwnerId },
     ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, name: g.name, img: g.img, owner: false })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id));
   const banFromRoom = (id: string) => {
-    setBanned((b) => banMember(b, id, ME.uid));
+    setBanned((b) => banMember(b, id, roomOwnerId));
     unseat(id);
     toast("تم حظر العضو");
   };
@@ -666,7 +666,7 @@ export function Room({ roomId, user, authUserId }: { roomId: string; user: RoomI
     cardSeat === null
       ? null
       : cardSeat === room.mySeat
-        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: ME.uid, vip: ME.vip, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
+        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, vip: ME.vip, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
         : cardGuest
           ? { no: cardSeat, ...cardGuest }
           : null;
@@ -1078,7 +1078,7 @@ export function Room({ roomId, user, authUserId }: { roomId: string; user: RoomI
               micMuted: micMuted.includes(cardUser.uid),
               onMute: () => {
                 toast(micMuted.includes(cardUser.uid) ? `تم إلغاء كتم ${cardUser.name}` : `تم كتم ميك ${cardUser.name}`);
-                setMicMuted((l) => toggleMember(l, cardUser.uid, ME.uid));
+                setMicMuted((l) => toggleMember(l, cardUser.uid, roomOwnerId));
               },
               onAdmin: () => {
                 toast(admins.includes(cardUser.uid) ? `${cardUser.name} لم يعد مشرفًا` : `${cardUser.name} أصبح مشرفًا`);
