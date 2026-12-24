@@ -128,7 +128,7 @@ export async function fetchRooms() {
     const owner = byId.get(room.owner_id);
     return {
       ...room,
-      country: room.country ?? owner?.country ?? null,
+      country: owner?.country ?? room.country ?? null,
       onlineCount: onlineByRoom.get(room.id)?.size ?? 0,
       supportTotal: supportByRoom.get(room.id) ?? 0,
       owner: owner ? {
