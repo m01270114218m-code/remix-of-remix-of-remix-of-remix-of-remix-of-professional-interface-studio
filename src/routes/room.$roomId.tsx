@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/room/$roomId")({ component: VoiceRoomRout
 
 function VoiceRoomRoute() {
   const { roomId } = Route.useParams();
+  const navigate = useNavigate();
   const { user, loading } = useAuthUser();
   const room = useQuery({
     queryKey: ["voice-room-record", roomId],
@@ -42,5 +43,5 @@ function VoiceRoomRoute() {
     coins: wallet.data ?? 0,
     roomName: room.data.name,
   };
-  return <div className="voice-room min-h-dvh"><Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} /></div>;
+  return <div className="voice-room min-h-dvh"><Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} onExitRoom={() => void navigate({ to: "/" })} /></div>;
 }
