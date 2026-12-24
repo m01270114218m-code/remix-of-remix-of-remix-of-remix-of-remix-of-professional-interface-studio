@@ -35,7 +35,7 @@ function ensurePlayerLibrary() {
   return playerLibrary;
 }
 
-export function SvgaAssetPlayer({ src, className = "", loops = 1 }: { src: string; className?: string; loops?: number }) {
+export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,11 +49,17 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1 }: { src: strin
       player = new SVGA.Player(host.current);
       parser = new SVGA.Parser(host.current);
       player.loops = loops;
-      player.clearsAfterStop = true;
-      parser.load(src, (videoItem: unknown) => {
+      player.clearsAfterStop = !staticFrame;
+      if (muteAudio) player.setVolume?.(0);
+      parser.load(src, (videoItem: any) => {
         if (cancelled) return;
         player.setVideoItem(videoItem);
-        player.startAnimation();
+        if (staticFrame && typeof player.stepToFrame === "function") {
+          player.stepToFrame(Math.max(0, Number(videoItem?.frames ?? 1) - 1));
+        } else {
+          player.startAnimation();
+          if (staticFrame) window.setTimeout(() => { if (!cancelled) player?.stopAnimation?.(); }, 2500);
+        }
       }, (error: Error) => {
         if (!cancelled) console.error("[SVGA] Failed to parse asset", error);
       });
