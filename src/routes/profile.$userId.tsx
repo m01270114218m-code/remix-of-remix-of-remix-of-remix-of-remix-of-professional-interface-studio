@@ -10,11 +10,11 @@ import crest from "@/assets/gift-crest.webp";
 import mask from "@/assets/mask.webp";
 import { AvatarFrame, EmptyPanel, FamilyLogo, UserBadges } from "@/components/rooms/bits";
 import { MomentFeed } from "@/components/rooms/moment-feed";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
-import { findStoreItem } from "@/lib/store-catalog";
 import { vipEmblem } from "@/lib/vip-catalog";
 import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileStats, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
@@ -114,7 +114,7 @@ function ProfilePage() {
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
   const entries = useQuery({ queryKey: keys.entries(userId), queryFn: () => fetchEntries(userId) });
-  const entryItems = (entries.data ?? []).flatMap((id) => findStoreItem(id)?.item ?? []);
+  const entryItems = entries.data ?? [];
 
   // Once the name and signature scroll under the top edge, a compact bar with the name and signature takes over.
   const dividerRef = useRef<HTMLDivElement>(null);
@@ -238,7 +238,7 @@ function ProfilePage() {
               )}
               <span className="relative">
                 <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-[5.5rem] rounded-full object-cover shadow-md" />
-                <AvatarFrame src={frame} />
+                <AvatarFrame asset={frame} />
                 <span className="absolute bottom-1 left-1 size-3.5 rounded-full bg-online ring-2 ring-surface" aria-hidden="true" />
               </span>
               {cpNode}
@@ -421,7 +421,7 @@ function ProfilePage() {
                       {entryItems.slice(0, 4).map((item) => (
                         <li key={item.id} className="min-w-0 text-center">
                           <span className="frame-gold block aspect-square rounded-md p-1 shadow-sm">
-                            <img src={item.image} alt="" loading="lazy" className="size-full rounded-sm bg-gold-brown object-cover" />
+                            {item.mimeType.includes("svga") ? <SvgaAssetPlayer src={item.url} className="size-full" loops={1} /> : item.mimeType.startsWith("video/") ? <video src={item.url} autoPlay loop muted playsInline className="size-full object-contain" /> : item.mimeType.startsWith("audio/") ? <audio src={item.url} controls className="w-full" /> : <img src={item.url} alt="" loading="lazy" className="size-full rounded-sm bg-gold-brown object-cover" />}
                           </span>
                           <p className="mt-1 truncate text-xs text-ink-soft">{item.name}</p>
                         </li>
