@@ -12,6 +12,7 @@ export function useRoomSync(roomId: string, userId: string) {
   const [members, setMembers] = useState<Guest[]>([]);
   const [admins, setAdmins] = useState<string[]>([]);
   const [banned, setBanned] = useState<string[]>([]);
+  const [bannedMembers, setBannedMembers] = useState<{ id: string; name: string; img: string }[]>([]);
   const [room, setRoom] = useState<RoomRow | null>(null);
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -38,7 +39,13 @@ export function useRoomSync(roomId: string, userId: string) {
     const memberRows = memberResult.data ?? [];
     const moderatorIds = new Set((moderatorResult.data ?? []).map((row) => row.user_id));
     setAdmins(memberRows.filter((member) => member.role === "admin" || moderatorIds.has(member.user_id)).map((member) => member.user_id));
-    setBanned((banResult.data ?? []).map((row) => row.user_id));
+    const bannedIds = (banResult.data ?? []).map((row) => row.user_id);
+    setBanned(bannedIds);
+    const bannedProfiles = bannedIds.length
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar").in("id", bannedIds)
+      : { data: [], error: null };
+    if (bannedProfiles.error) throw bannedProfiles.error;
+    setBannedMembers((bannedProfiles.data ?? []).map((profile) => ({ id: profile.id, name: profile.display_name || profile.name || "مستخدم", img: profile.avatar_url || profile.avatar || "" })));
     setRoom(roomResult.data as RoomRow);
     const profileIds = [...new Set([
       ...memberRows.map((member) => member.user_id),
@@ -161,5 +168,5 @@ export function useRoomSync(roomId: string, userId: string) {
   }, [roomId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, admins, banned, room, messages, ready, syncError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, admins, banned, bannedMembers, room, messages, ready, syncError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
