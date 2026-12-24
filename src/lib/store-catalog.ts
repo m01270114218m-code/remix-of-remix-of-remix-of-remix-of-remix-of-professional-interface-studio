@@ -18,7 +18,7 @@ import pagePalace from "@/assets/page-palace.webp";
 import pageRose from "@/assets/page-rose.webp";
 
 export type Category = "frame" | "entry" | "gate" | "page" | "bubble";
-export type Item = { id: string; name: string; image: string; price: number };
+export type Item = { id: string; name: string; image: string; price: number; mediaType?: string; durationDays?: number | null };
 
 export const STORE_DAYS = 7;
 
