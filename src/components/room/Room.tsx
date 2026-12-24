@@ -391,7 +391,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
       if (!active || !assets[0]) return;
       if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
       setEntryEffect({ guest: entering, asset: assets[0] });
-      entryTimer.current = window.setTimeout(() => { if (active) setEntryEffect(null); }, 4500);
+      entryTimer.current = window.setTimeout(() => setEntryEffect(null), 4500);
     }).catch((error) => console.warn("[room-entry] Could not load entrance asset", error));
     return () => { active = false; };
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.wealth, user.city, user.gifts, user.fans]);
