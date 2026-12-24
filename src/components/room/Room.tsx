@@ -43,6 +43,8 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchEntries, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_FEED, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, WINNERS, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
 import {
@@ -304,6 +306,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const mic = useMic(roomId, authUserId);
   const roomSync = useRoomSync(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
+  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
+  const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
 
   useEffect(() => {
@@ -357,6 +361,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
       void supabase.removeChannel(channel);
     };
   }, []);
+  useEffect(() => {
+    if (!roomSync.ready) return;
+    const currentIds = new Set(roomSync.guests.map((guest) => guest.uid));
+    const previousIds = previousRoomMemberIds.current;
+    previousRoomMemberIds.current = currentIds;
+    if (!previousIds) return;
+    const joined = roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid));
+    const guest = joined.at(-1);
+    if (!guest) return;
+    let active = true;
+    void fetchEntries(guest.uid).then((assets) => {
+      if (!active || !assets[0]) return;
+      setEntryEffect({ guest, asset: assets[0] });
+      window.setTimeout(() => { if (active) setEntryEffect(null); }, 4500);
+    }).catch((error) => console.warn("[room-entry] Could not load entrance asset", error));
+    return () => { active = false; };
+  }, [roomSync.ready, roomSync.guests, authUserId]);
   useEffect(() => {
     if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
@@ -865,6 +886,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
 
   return (
     <main className="voice-room relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background">
+      {entryEffect ? (
+        <div className="pointer-events-none absolute inset-x-0 top-[28%] z-40 flex justify-center">
+          <div className="relative grid size-64 place-items-center overflow-hidden rounded-2xl bg-black/15">
+            {entryEffect.asset.mimeType.includes("svga") ? <SvgaAssetPlayer src={entryEffect.asset.url} className="size-full" loops={1} /> :
+              entryEffect.asset.mimeType.startsWith("video/") ? <video src={entryEffect.asset.url} autoPlay playsInline className="size-full object-contain" /> :
+              entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span><audio src={entryEffect.asset.url} autoPlay /></div> :
+              <img src={entryEffect.asset.url} alt="" className="size-full object-contain" /> }
+          </div>
+          <span className="absolute top-full mt-2 rounded-full bg-black/55 px-4 py-1 text-sm font-bold text-white">{entryEffect.guest.name}</span>
+        </div>
+      ) : null}
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
       <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
       <img
