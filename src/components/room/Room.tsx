@@ -198,7 +198,7 @@ function SeatView({
         )}
         {mine && emoji && <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
       </button>
-      <p className={cn("flex max-w-full items-center gap-1 px-1 leading-[14px]", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
+      <p className={cn("flex max-w-full items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 leading-[14px] text-white shadow-sm", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
         {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
         <span className="truncate" dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
       </p>
@@ -962,7 +962,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
               <img src={entryEffect.asset.url} alt="" className="block max-h-[62dvh] max-w-[88vw] object-contain" />
             )}
           </div>
-          <span className="absolute top-full mt-2 rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">{entryEffect.guest.name}</span>
+          <span className="absolute top-full mt-2 rounded-full border border-white/15 bg-black/85 px-4 py-1 text-sm font-bold text-white shadow-lg">{entryEffect.guest.name}</span>
         </div>
       ) : null}
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
