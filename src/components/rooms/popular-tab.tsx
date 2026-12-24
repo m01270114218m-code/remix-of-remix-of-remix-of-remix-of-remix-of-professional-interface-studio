@@ -48,6 +48,9 @@ type Card = {
   publicId?: number;
   roomId?: string;
   ownerId?: string;
+  country?: string | null;
+  onlineCount?: number;
+  supportTotal?: number;
 };
 
 const sampleRooms: Card[] = [
@@ -103,9 +106,9 @@ function RoomCard({
               LV.{card.level}
             </span>
           ) : null}
-          {card.count !== undefined ? (
+          {(card.onlineCount ?? 0) > 0 ? (
             <span className="absolute bottom-1.5 left-2 flex items-center gap-1.5 text-sm font-bold text-on-media text-outline-dark" dir="ltr">
-              {card.count}
+              {card.onlineCount}
               <Equalizer />
             </span>
           ) : null}
@@ -140,6 +143,7 @@ function RoomCard({
 
 export function PopularTab() {
   const [chip, setChip] = useState("شائع");
+  const [sort, setSort] = useState<"new" | "support" | "online">("new");
   const [sort, setSort] = useState<"new" | "support" | "online">("new");
   const [playing, setPlaying] = useState(false);
 
@@ -182,8 +186,15 @@ export function PopularTab() {
       cover: r.cover_url ?? r.cover ?? null,
       roomId: r.id,
       ownerId: r.owner_id,
+      country: r.country ?? r.owner?.country ?? null,
+      onlineCount: r.onlineCount ?? 0,
+      supportTotal: r.supportTotal ?? 0,
     })),
   ];
+
+  const selectedCountry = countries.find((country) => country.label === chip)?.flag;
+  const visibleCards = cards.filter((card) => !selectedCountry || card.country === selectedCountry);
+  const sortedCards = [...visibleCards].sort((a, b) => sort === "support" ? (b.supportTotal ?? 0) - (a.supportTotal ?? 0) : sort === "online" ? (b.onlineCount ?? 0) - (a.onlineCount ?? 0) : 0);
 
   return (
     <>
@@ -252,7 +263,7 @@ export function PopularTab() {
 
       <div className="relative mt-3">
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 pl-16">
-          {["شائع", ...countries].map((c) => {
+          {["شائع", ...countries.map((country) => country.label)].map((c) => {
             const active = c === chip;
             return (
               <button
@@ -277,8 +288,13 @@ export function PopularTab() {
         </div>
       </div>
 
+      <div className="mt-2 flex items-center gap-2 px-3" role="group" aria-label="ترتيب الغرف">
+        {[{ id: "new", label: "كل الغرف" }, { id: "support", label: "الأعلى دعماً" }, { id: "online", label: "المتواجدون" }].map((item) => (
+          <button key={item.id} type="button" onClick={() => setSort(item.id as "new" | "support" | "online")} aria-pressed={sort === item.id} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${sort === item.id ? "btn-gold" : "bg-white/20 text-on-media"}`}>{item.label}</button>
+        ))}
+      </div>
       <section className="mt-3 grid grid-cols-2 items-end gap-x-2.5 gap-y-3 px-3" aria-label="الغرف">
-        {cards.map((card, i) => {
+        {sortedCards.map((card, i) => {
           const roomId = card.roomId;
           const canFollow = roomId !== undefined && card.ownerId !== userId;
           const followed = roomId !== undefined && followedIds.has(roomId);
@@ -301,6 +317,7 @@ export function PopularTab() {
           );
         })}
       </section>
+      {sortedCards.length === 0 ? <p className="px-4 py-10 text-center text-sm text-on-media/80">لا توجد غرف في هذه الدولة حتى الآن</p> : null}
     </>
   );
 }
