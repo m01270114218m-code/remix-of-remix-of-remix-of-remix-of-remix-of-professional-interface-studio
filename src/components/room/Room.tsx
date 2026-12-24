@@ -946,7 +946,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
               <img src={entryEffect.asset.url} alt="" className="block max-h-[62dvh] max-w-[88vw] object-contain" />
             )}
           </div>
-          <span className="absolute top-full mt-2 rounded-full bg-black/90 px-4 py-1 text-sm font-bold text-black shadow">{entryEffect.guest.name}</span>
+          <span className="absolute top-full mt-2 rounded-full bg-black/90 px-4 py-1 text-sm font-bold text-white shadow">{entryEffect.guest.name}</span>
         </div>
       ) : null}
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
