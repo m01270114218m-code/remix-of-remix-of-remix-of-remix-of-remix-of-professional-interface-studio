@@ -195,7 +195,7 @@ function SeatView({
           </span>
         )}
         {guest && (guestAdmin || guestMuted) && (
-          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-primary px-1.5 py-px text-[9px] shadow ring-1 ring-gold/70">
+          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
             {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مكتوم" />}
           </span>
         )}
