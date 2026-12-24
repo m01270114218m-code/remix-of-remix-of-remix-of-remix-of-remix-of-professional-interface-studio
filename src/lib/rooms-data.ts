@@ -471,12 +471,14 @@ export async function fetchIsBanned(userId: string) {
   return count(await supabase.from("user_bans").select("user_id", { count: "exact", head: true }).eq("user_id", userId)) > 0;
 }
 
-export async function banUser(adminId: string, userId: string) {
-  unwrap(await supabase.from("user_bans").upsert({ user_id: userId, banned_by: adminId }, { ignoreDuplicates: true }));
+export async function banUser(_adminId: string, userId: string) {
+  const db = supabase as any;
+  unwrap(await db.rpc("admin_set_user_ban", { p_user_id: userId, p_banned: true, p_reason: "حظر من لوحة الإدارة" }));
 }
 
 export async function unbanUser(userId: string) {
-  unwrap(await supabase.from("user_bans").delete().eq("user_id", userId));
+  const db = supabase as any;
+  unwrap(await db.rpc("admin_set_user_ban", { p_user_id: userId, p_banned: false, p_reason: "فك الحظر من لوحة الإدارة" }));
 }
 
 export async function fetchBans() {
