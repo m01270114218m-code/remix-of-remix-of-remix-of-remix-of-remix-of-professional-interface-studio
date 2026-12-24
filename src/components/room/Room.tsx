@@ -304,6 +304,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const mic = useMic(roomId, authUserId);
   const roomSync = useRoomSync(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
+  const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
 
   useEffect(() => {
     let active = true;
@@ -588,6 +589,31 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     setFlights((f) => [...f, { id, gift, targets, fast }]);
     window.setTimeout(() => setFlights((f) => f.filter((x) => x.id !== id)), fast ? 600 : 2000);
   };
+
+  useEffect(() => {
+    const tracker = seenGiftEvents.current;
+    if (!tracker.initialized) {
+      roomSync.giftEvents.forEach((event) => tracker.ids.add(event.id));
+      tracker.initialized = true;
+      return;
+    }
+    for (const event of roomSync.giftEvents) {
+      if (tracker.ids.has(event.id)) continue;
+      tracker.ids.add(event.id);
+      if (event.senderId === authUserId) continue;
+      const receiver = roomSync.guests.find((guest) => guest.uid === event.receiverId);
+      if (!receiver?.seat) continue;
+      const gift = catalogGifts.find((item) => item.catalogId === event.catalogId) ?? {
+        id: event.catalogId,
+        catalogId: event.catalogId,
+        name: event.giftName,
+        price: event.totalPrice,
+      };
+      showGift(gift, [receiver.seat], false);
+      addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
+      setBanner({ gift, targets: [receiver.seat], total: event.quantity });
+    }
+  }, [roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
 
   const onSendGift = async (gift: Gift, qty: number, targets: number[]) => {
     if (!(await payGift(gift, qty, targets))) return;
