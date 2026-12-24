@@ -1495,10 +1495,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           people={offMic}
           onClose={closeInvite}
           onInvite={(g) => {
-            setRoom((r) => seatGuest(r, inviteSeat));
-            setSeatOf((m) => ({ ...Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v === inviteSeat ? null : v])), [g.uid]: inviteSeat }));
-            setInviteSeat(null);
-            toast(`تمت دعوة ${g.name} على الميك`);
+            void (supabase as any).rpc("set_room_seat", {
+              p_room_id: roomId,
+              p_seat_number: inviteSeat - 1,
+              p_user_id: g.uid,
+              p_seat_status: "occupied",
+            }).then(async ({ error }: { error: { message: string } | null }) => {
+              if (error) return toast.error(error.message);
+              setInviteSeat(null);
+              await roomSync.refresh();
+              toast.success(`تمت دعوة ${g.name} على الميك`);
+            });
           }}
         />
       )}
