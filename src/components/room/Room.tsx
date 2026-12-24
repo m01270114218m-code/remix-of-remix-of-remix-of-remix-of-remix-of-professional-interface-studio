@@ -328,7 +328,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
         .in("id", assetIds);
       if (assetsError) throw assetsError;
       const paths = (assets ?? []).map((asset: any) => asset.storage_path).filter(Boolean);
-      const signed = paths.length ? await supabase.storage.from("app-assets").createSignedUrls(paths, 3600) : { data: [], error: null };
+      const signed = paths.length ? await supabase.storage.from("app-assets").createSignedUrls(paths, 604800) : { data: [], error: null };
       if (signed.error) throw signed.error;
       const urls = new Map((signed.data ?? []).map((entry: any) => [entry.path, entry.signedUrl]));
       const byId = new Map((assets ?? []).map((asset: any) => [asset.id, asset]));
