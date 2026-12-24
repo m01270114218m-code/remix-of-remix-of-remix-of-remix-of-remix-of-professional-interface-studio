@@ -1278,7 +1278,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} assets={emojiAssets} />}
       {panel === "games" && <GamesPanel onClose={close} onPick={(game) => setPanel(game === "roulette77" ? "roulette" : "farmWheel")} />}
-      {(panel === "roulette" || panel === "farmWheel") && <GameEmbedPanel game={panel === "roulette" ? "roulette77" : "farmWheel"} user={user} onClose={close} onWalletUpdated={refreshGameWallet} />}
+      {(panel === "roulette" || panel === "farmWheel") && <GameEmbedPanel game={panel === "roulette" ? "roulette77" : "farmWheel"} user={user} onClose={close} onWalletUpdated={refreshGameWallet} onOpenWallet={() => { close(); void navigate({ to: "/wallet", search: {} }); }} />}
       {panel === "gifts" && (
         <GiftsPanel
           onClose={close}
