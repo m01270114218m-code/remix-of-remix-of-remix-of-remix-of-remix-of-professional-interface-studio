@@ -226,7 +226,8 @@ function Edit({ userId }: { userId: string }) {
               </div>
               <SheetDescription className="sr-only">{FIELD_HINT[field]}</SheetDescription>
               {field === "country" ? (
-                <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="الدولة">
+                <p className="mt-4 text-xs text-ink-soft">{FIELD_HINT.country}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="الدولة">
                   {[["🇪🇬", "مصر"], ["🇾🇪", "اليمن"], ["🇩🇿", "الجزائر"], ["🇦🇪", "الإمارات"], ["🇯🇴", "الأردن"], ["🇸🇦", "السعودية"], ["🇮🇶", "العراق"], ["🇲🇦", "المغرب"]].map(([flag, label]) => (
                     <button key={flag} type="button" role="radio" aria-checked={draft === flag} onClick={() => setDraft(flag)} className={`flex h-11 items-center justify-center gap-2 rounded-full border text-base ${draft === flag ? "border-teal bg-teal text-on-media" : "border-chip-border bg-surface"}`}><span>{flag}</span>{label}</button>
                   ))}
