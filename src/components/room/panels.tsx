@@ -206,12 +206,12 @@ function StaticGiftImage({ src, className }: { src: string; className?: string }
   return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="معاينة ثابتة للهدية" />;
 }
 
-export function GiftVisual({ gift, className, staticPreview = false }: { gift: Gift; className?: string; staticPreview?: boolean }) {
-  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={!staticPreview} muted playsInline preload="auto" onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
+export function GiftVisual({ gift, className, staticPreview = false, playAudio = false }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean }) {
+  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={false} muted={!playAudio || staticPreview} playsInline preload="auto" onEnded={(e) => e.currentTarget.pause()} onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
   if (gift.imageUrl && gift.mediaType === "image/gif" && staticPreview) return <StaticGiftImage src={gift.imageUrl} className={className} />;
   if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
-  if (gift.mediaType?.startsWith("audio/")) return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
-  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio />;
+  if (gift.mediaType?.startsWith("audio/")) return <><Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />{playAudio && gift.imageUrl ? <audio src={gift.imageUrl} autoPlay /> : null}</>;
+  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} muteAudio={!playAudio || staticPreview} />;
   if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
   return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
 }
@@ -451,7 +451,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
           className="absolute left-1/2 top-1/2 -ml-24 -mt-24 block size-48 animate-gift-to-seat"
           style={{ "--dx": `${first.dx}px`, "--dy": `${first.dy}px` } as CSSProperties}
         >
-          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
+          <GiftVisual gift={gift} playAudio className="gift-glow size-full text-9xl" />
         </span>
       ) : null}
       {sprayCount > 0 ? Array.from({ length: sprayCount }, (_, i) => {
