@@ -192,12 +192,12 @@ function SeatView({
         )}
         {mine && !micOn && (
           <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
-            <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مغلق" />
+            <MicOff className="size-3 text-black/85 opacity-80" aria-label="الميك مغلق" />
           </span>
         )}
         {guest && (guestAdmin || guestMuted) && (
           <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
-            {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مكتوم" />}
+            {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-black/85 opacity-80" aria-label="الميك مكتوم" />}
           </span>
         )}
         {mine && emoji && <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
@@ -939,7 +939,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           <div className="relative grid size-64 place-items-center overflow-hidden rounded-2xl bg-white/10">
             {entryEffect.asset.mimeType.includes("svga") ? <SvgaAssetPlayer src={entryEffect.asset.url} className="size-full" loops={1} /> :
               entryEffect.asset.mimeType.startsWith("video/") ? <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={(e) => e.currentTarget.pause()} className="size-full object-contain" /> :
-              entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span><audio src={entryEffect.asset.url} autoPlay /></div> :
+              entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-black"><span className="text-4xl">♫</span><audio src={entryEffect.asset.url} autoPlay /></div> :
               <img src={entryEffect.asset.url} alt="" className="size-full object-contain" /> }
           </div>
           <span className="absolute top-full mt-2 rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">{entryEffect.guest.name}</span>
@@ -1071,7 +1071,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                   <span className="relative block size-6"><img src={m.senderId === authUserId ? (user.avatarUrl || IMG.avatar) : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.img || IMG.avatar)} alt="" className="size-full rounded-full object-cover" /><AvatarFrame asset={seatFrames[m.senderId ?? ""] ?? null} /></span>
                 </button>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] leading-4 text-white">{m.senderName ?? ME.name}</p>
+                  <p className="truncate text-[11px] leading-4 text-black">{m.senderName ?? ME.name}</p>
                   <TagBadge tag={tag} />
                   <div className="mt-1 w-fit max-w-full rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4">
                     {m.kind === "lucky" ? (
