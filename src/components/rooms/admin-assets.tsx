@@ -21,6 +21,14 @@ const sections = [
   { value: "badge", label: "شارات", category: "icon", kind: "badge" },
   { value: "sound", label: "أصوات", category: "sound", kind: null },
   { value: "music", label: "موسيقى", category: "sound", kind: null },
+  { value: "bar_lucky", label: "شرائط الحظ", category: "bar_lucky", kind: "entry_bar" },
+  { value: "event", label: "الأحداث", category: "event", kind: "event" },
+  { value: "level", label: "المستويات", category: "level", kind: "level" },
+  { value: "seat", label: "المقاعد", category: "seat", kind: "seat" },
+  { value: "sid", label: "أرقام التعريف", category: "sid", kind: "sid" },
+  { value: "splash", label: "شاشات البداية", category: "splash", kind: null },
+  { value: "welcome", label: "الترحيب", category: "welcome", kind: "welcome" },
+  { value: "profile_card", label: "البطاقات الشخصية", category: "profile_card", kind: null },
   { value: "general", label: "أصول عامة", category: "other", kind: null },
 ] as const;
 
