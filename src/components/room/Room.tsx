@@ -708,14 +708,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       if (event.senderId === authUserId) continue;
       const receiver = roomSync.guests.find((guest) => guest.uid === event.receiverId);
       if (!receiver?.seat) continue;
-      const gift = catalogGifts.find((item) => item.catalogId === event.catalogId) ?? {
-        id: event.catalogId,
-        catalogId: event.catalogId,
-        name: event.giftName,
-        price: event.totalPrice,
-      };
-      showGift(gift, [receiver.seat], false, event.quantity);
+      const gift = catalogGifts.find((item) => item.catalogId === event.catalogId);
       addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
+      if (!gift) continue;
+      showGift(gift, [receiver.seat], false, event.quantity);
       setBanner({ gift, targets: [receiver.seat], total: event.quantity });
     }
   }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
