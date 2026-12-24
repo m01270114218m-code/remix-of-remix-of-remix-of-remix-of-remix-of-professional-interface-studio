@@ -146,6 +146,7 @@ export function RoomInfo({
   members,
   banned,
   admins,
+  canManageMembers,
   tag,
   onChange,
   onClose,
@@ -162,6 +163,7 @@ export function RoomInfo({
   members: Member[];
   banned: Member[];
   admins: string[];
+  canManageMembers: boolean;
   tag: MemberTag;
   onChange: (i: RoomInfoState) => void;
   onClose: () => void;
@@ -189,7 +191,7 @@ export function RoomInfo({
           <ul className="divide-y divide-sheet-line">
             {members.map((m) => (
               <MemberRow key={m.id} m={m} tag={tag} admin={admins.includes(m.id)}>
-                {!m.owner && (
+                {canManageMembers && !m.owner && (
                   <button
                     type="button"
                     aria-label={`حظر ${m.name}`}
@@ -233,14 +235,14 @@ export function RoomInfo({
             <ul className="divide-y divide-sheet-line">
               {banned.map((m) => (
                 <MemberRow key={m.id} m={m} tag={tag}>
-                  <button
+                  {canManageMembers ? <button
                     type="button"
                     aria-label={`إلغاء حظر ${m.name}`}
                     onClick={() => onUnban(m.id)}
                     className="shrink-0 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground"
                   >
                     إلغاء الحظر
-                  </button>
+                  </button> : null}
                 </MemberRow>
               ))}
             </ul>
