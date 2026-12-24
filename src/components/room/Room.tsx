@@ -45,7 +45,7 @@ import { fetchEntries, fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-
 import { AvatarFrame } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_FEED, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, WINNERS, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
+import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
 import {
   Coin,
   EmojiPanel,
@@ -215,40 +215,9 @@ function SeatView({
   );
 }
 
-/** The strip crossing the top of the room: game winners and luxury gifts take turns; my own luxury gift shows at once. */
-function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boolean; own: Broadcast | null; onHide: () => void }) {
-  const [tick, setTick] = useState(0);
-  const [allowed, setAllowed] = useState(false);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setAllowed(true);
-    const id = window.setInterval(() => setTick((t) => t + 1), 6000);
-    return () => window.clearInterval(id);
-  }, []);
-  if (own && luxury) return <WorldGiftBanner key={own.id} item={own} />;
-  if (!allowed || tick % 2 === 0) return null;
-  const turn = Math.floor(tick / 2);
-  if (luxury && (!wins || turn % 2 === 0)) {
-    const item = LUXURY_FEED[Math.floor(wins ? turn / 2 : turn) % LUXURY_FEED.length];
-    return item ? <WorldGiftBanner key={tick} item={item} /> : null;
-  }
-  const w = WINNERS[Math.floor(turn / 2) % WINNERS.length];
-  if (!wins || !w) return null;
-  return (
-    <button
-      key={tick}
-      type="button"
-      onClick={onHide}
-      aria-label="إخفاء شريط الفائزين"
-      className="absolute inset-x-5 top-0 z-20 flex h-20 animate-banner-pass items-center justify-center gap-1.5 bg-[length:100%_100%] bg-no-repeat px-[15%] text-[11px] font-bold drop-shadow-lg"
-      style={{ backgroundImage: `url(${IMG.winBanner})` }}
-    >
-      <Sprite url={IMG.games} cols={4} rows={4} index={w.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
-      <span className="truncate">
-        {w.name} <span className="text-gold">كسب</span> <span className="font-bold text-coin" dir="ltr">{w.amount}</span> في {w.game}
-      </span>
-    </button>
-  );
+/** Only announce real gift sends from the live room; no seeded/demo winners or gifts. */
+function WinBanner({ own }: { own: Broadcast | null }) {
+  return own ? <WorldGiftBanner key={own.id} item={own} /> : null;
 }
 
 export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void }) {
@@ -1029,7 +998,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={cast} onHide={() => setFx((f) => ({ ...f, lucky: true }))} />}
+      {cast && <WinBanner own={cast} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
