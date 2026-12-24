@@ -37,11 +37,11 @@
   --coin: oklch(0.88 0.17 98);
   --coin-foreground: oklch(0.22 0.03 90);
   --panel: oklch(0.11 0.004 160);
-  --panel-soft: oklch(0.2 0.006 160);
+  --panel-soft: oklch(0.13 0.004 160);
   --sheet: oklch(0.09 0.004 160);
   --sheet-foreground: oklch(0.985 0 0);
   --sheet-muted: oklch(0.7 0.01 160);
-  --sheet-line: oklch(1 0 0 / 12%);
+  --sheet-line: oklch(0.18 0.003 160);
   --heart: oklch(0.68 0.24 0);
   --cover: oklch(0.62 0.15 135);
   --mint: oklch(0.86 0.07 178);
@@ -54,6 +54,19 @@
   --scrim: oklch(0.04 0 0 / 0.88);
 }
 
+ .voice-room [role="dialog"] {
+  background-color: #050505 !important;
+  color: #fff;
+}
+.voice-room [role="dialog"] .bg-sheet-line {
+  background-color: #111 !important;
+}
+.voice-room [role="dialog"] input,
+.voice-room [role="dialog"] textarea,
+.voice-room [role="dialog"] select {
+  background-color: #101010 !important;
+  color: #fff !important;
+}
 .voice-room {
   font-family: var(--font-sans);
   background-color: oklch(0.08 0.01 160);
@@ -106,7 +119,7 @@
   85% { transform: translate(var(--dx), var(--dy)) scale(0.55); opacity: 1; }
   100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
 }
-@utility animate-gift-spray { animation: gift-spray 0.55s cubic-bezier(0.3, 0.6, 0.4, 1) both; }
+@utility animate-gift-spray { animation: gift-spray 0.32s cubic-bezier(0.18, 0.72, 0.22, 1) both; }
 @utility animate-gift-to-seat { animation: gift-to-seat 2s cubic-bezier(0.5, 0, 0.3, 1) both; }
 @utility gift-glow {
   filter: drop-shadow(0 6px 14px oklch(0 0 0 / 55%)) drop-shadow(0 0 18px oklch(0.85 0.15 90 / 45%));
