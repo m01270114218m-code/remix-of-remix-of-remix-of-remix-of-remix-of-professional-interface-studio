@@ -27,7 +27,7 @@ import {
   EyeOff,
   Eye,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { icon3d } from "@/components/rooms/icons3d";
 
@@ -978,7 +978,7 @@ export function InboxPanel({ onClose, userId, initialUserId }: { onClose: () => 
   }, [userId]);
   useEffect(() => { if (initialUserId && initialUserId !== userId) void openPeer(initialUserId); }, [initialUserId, userId]);
   const thread = threads.find((x) => x.id === selected);
-  const sendReply = async (event: React.FormEvent) => {
+  const sendReply = async (event: FormEvent) => {
     event.preventDefault();
     const body = draft.trim().slice(0, 2000);
     if (!body || !thread || sending) return;
