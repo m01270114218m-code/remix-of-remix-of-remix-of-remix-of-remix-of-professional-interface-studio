@@ -26,17 +26,20 @@ import {
   X,
   EyeOff,
   Eye,
+  Dices,
+  Sprout,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { icon3d } from "@/components/rooms/icons3d";
+import type { RoomIdentity } from "./data";
 
 import { giftTier, toPages } from "@/lib/room";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { EMOJI_TABS, GAMES, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, VIP_GIFT_IDS, type Gift } from "./data";
+import { EMOJI_TABS, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, VIP_GIFT_IDS, type Gift } from "./data";
 
 const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
 
@@ -168,20 +171,77 @@ export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (
   );
 }
 
-/* ---------- Games ---------- */
-export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (name: string) => void }) {
+/* ---------- Room games ---------- */
+export type RoomGameId = "roulette77" | "farmWheel";
+
+export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (name: RoomGameId) => void }) {
   return (
-    <Sheet label="الألعاب المصغرة" onClose={onClose} className="px-4 pb-8 pt-5">
-      <h2 className="text-xl font-bold">الألعاب المصغرة</h2>
-      <div className="mt-5 grid grid-cols-4 gap-x-2 gap-y-5" dir="ltr">
-        {GAMES.map((g, i) => (
-          <button key={g} type="button" onClick={() => onPick(g)} className="flex flex-col items-center gap-2">
-            <Sprite url={IMG.games} cols={4} rows={4} index={i} className="size-16 rounded-xl ring-2 ring-gold" />
-            <span className="max-w-full truncate text-sm text-foreground/90">{g}</span>
-          </button>
-        ))}
+    <Sheet label="ألعاب الغرفة" onClose={onClose} className="px-4 pb-8 pt-5">
+      <h2 className="text-xl font-bold">ألعاب الغرفة</h2>
+      <p className="mt-1 text-xs text-muted-foreground">الألعاب المتصلة برصيد حسابك الحقيقي</p>
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => onPick("roulette77")} className="flex flex-col items-center gap-2 rounded-2xl border border-gold/40 bg-panel-soft p-4">
+          <span className="grid size-16 place-items-center rounded-2xl bg-black text-gold"><Dices className="size-10"/></span>
+          <b className="text-sm">Roulette 77</b>
+          <span className="text-[11px] text-muted-foreground">بطيخ · زيتون · 77</span>
+        </button>
+        <button type="button" onClick={() => onPick("farmWheel")} className="flex flex-col items-center gap-2 rounded-2xl border border-gold/40 bg-panel-soft p-4">
+          <span className="grid size-16 place-items-center rounded-2xl bg-black text-gold"><Sprout className="size-10"/></span>
+          <b className="text-sm">عجلة المزرعة</b>
+          <span className="text-[11px] text-muted-foreground">رهان ونتائج مشتركة</span>
+        </button>
       </div>
     </Sheet>
+  );
+}
+
+export function GameEmbedPanel({ game, user, onClose, onWalletUpdated }: { game: RoomGameId; user: RoomIdentity; onClose: () => void; onWalletUpdated: () => void }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [status, setStatus] = useState("جارٍ توصيل حسابك بالمحفظة…");
+  const gameUrl = game === "roulette77" ? "https://vox-royale-roulette-77-mu.vercel.app/?embed=room" : "https://vox-royale-farm-wheel.vercel.app/?embed=room";
+  const targetOrigin = game === "roulette77" ? "https://vox-royale-roulette-77-mu.vercel.app" : "https://vox-royale-farm-wheel.vercel.app";
+  const readyType = game === "roulette77" ? "VOX_ROULETTE_READY" : "VOX_FARM_WHEEL_READY";
+  const authType = game === "roulette77" ? "VOX_ROULETTE_AUTH" : "VOX_FARM_WHEEL_AUTH";
+  useEffect(() => {
+    let active = true;
+    const handle = async (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow || event.origin !== targetOrigin || !event.data) return;
+      if (event.data.type === (game === "roulette77" ? "VOX_ROULETTE_WALLET_UPDATED" : "VOX_FARM_WHEEL_WALLET_UPDATED")) {
+        onWalletUpdated();
+        return;
+      }
+      if (event.data.type !== readyType) return;
+      const { data, error } = await supabase.auth.getSession();
+      if (!active) return;
+      const session = data.session;
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      if (error || !session?.access_token || !session.refresh_token || !supabaseUrl || !publishableKey) {
+        setStatus("تعذر توصيل جلسة الحساب. أعد فتح اللعبة.");
+        return;
+      }
+      frame.current?.contentWindow?.postMessage({
+        type: authType,
+        accessToken: session.access_token,
+        refreshToken: session.refresh_token,
+        supabaseUrl,
+        publishableKey,
+        user: { id: session.user.id, name: user.name, avatar: user.avatarUrl || "" },
+      }, targetOrigin);
+      setStatus("تم إرسال جلسة الحساب؛ جارٍ التحقق من الاتصال…");
+    };
+    window.addEventListener("message", handle);
+    return () => { active = false; window.removeEventListener("message", handle); };
+  }, [game, targetOrigin, readyType, authType, user.name, user.avatarUrl, onWalletUpdated]);
+  return (
+    <div role="dialog" aria-label={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"} className="absolute inset-0 z-[80] flex flex-col bg-black text-white">
+      <header className="flex h-11 shrink-0 items-center justify-between border-b border-white/10 bg-black px-3">
+        <button type="button" onClick={onClose} className="rounded-full bg-panel-soft px-3 py-1.5 text-xs">إغلاق اللعبة</button>
+        <b className="text-sm">{game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}</b>
+        <span className="max-w-[42%] truncate text-[10px] text-white/60">{status}</span>
+      </header>
+      <iframe ref={frame} title={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"} src={gameUrl} className="min-h-0 flex-1 border-0 bg-black" allow="autoplay; fullscreen" />
+    </div>
   );
 }
 
@@ -470,7 +530,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
     );
   }, [targets]);
   const first = moves?.[0];
-  const sprayCount = Math.min(Math.max(0, qty - 1), 12);
+  const sprayCount = Math.min(Math.max(0, qty - 1), 24);
   return (
     <div ref={ref} data-fast={fast} className="pointer-events-none absolute inset-0 z-30">
       {first ? (
@@ -490,7 +550,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
             style={{
               "--dx": `${target?.dx ?? 0}px`,
               "--dy": `${target?.dy ?? 0}px`,
-              animationDelay: `${1.12 + i * 0.075}s`,
+              animationDelay: `${2.05 + i * 0.025}s`,
             } as CSSProperties}
           >
             <GiftVisual gift={gift} className="gift-glow size-full" />
