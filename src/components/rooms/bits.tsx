@@ -66,6 +66,7 @@ const LEVEL: number = 0;
 const BADGES: number = 0;
 
 const pill = "flex h-5 items-center gap-1 rounded-full bg-gold px-2 text-xs font-bold text-gold-brown";
+const vipTitlePill = "flex h-5 items-center gap-1 rounded-md border border-teal/50 bg-teal-deep px-2 text-[11px] font-black tracking-wide text-white shadow-sm";
 
 /** The level pill shown beside a user's ID, followed by VIP and badges once the account has any. */
 export function UserBadges({ className = "", vip: VIP = 0 }: { className?: string; vip?: number }) {
@@ -76,7 +77,7 @@ export function UserBadges({ className = "", vip: VIP = 0 }: { className?: strin
         {LEVEL}
       </li>
       {VIP > 0 ? (
-        <li className={pill} aria-label={`VIP ${VIP}`} dir="ltr">
+        <li className={vipTitlePill} aria-label={`لقب VIP ${VIP}`} dir="ltr">
           <Crown className="size-3.5" />
           VIP{VIP}
         </li>
