@@ -3,29 +3,39 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Guest } from "@/components/room/data";
 
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
+type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; updated_at: string };
 type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string };
 type RoomMessage = { id: string; senderId: string; text: string; senderName: string; createdAt: string };
 
 export function useRoomSync(roomId: string, userId: string) {
   const [seats, setSeats] = useState<SeatRow[]>([]);
   const [members, setMembers] = useState<Guest[]>([]);
+  const [admins, setAdmins] = useState<string[]>([]);
+  const [room, setRoom] = useState<RoomRow | null>(null);
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [messages, setMessages] = useState<RoomMessage[]>([]);
 
   const refresh = useCallback(async () => {
-    const [seatResult, memberResult, chatResult] = await Promise.all([
+    const [seatResult, memberResult, chatResult, moderatorResult, roomResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
-      supabase.from("room_members").select("user_id").eq("room_id", roomId),
+      supabase.from("room_members").select("user_id,role").eq("room_id", roomId),
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
+      supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
+      supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,updated_at").eq("id", roomId).single(),
     ]);
     if (seatResult.error) throw seatResult.error;
     if (memberResult.error) throw memberResult.error;
     if (chatResult.error) throw chatResult.error;
+    if (moderatorResult.error) throw moderatorResult.error;
+    if (roomResult.error) throw roomResult.error;
 
     const seatRows = (seatResult.data ?? []) as SeatRow[];
     const chatRows = (chatResult.data ?? []) as ChatRow[];
     const memberRows = memberResult.data ?? [];
+    const moderatorIds = new Set((moderatorResult.data ?? []).map((row) => row.user_id));
+    setAdmins(memberRows.filter((member) => member.role === "admin" || moderatorIds.has(member.user_id)).map((member) => member.user_id));
+    setRoom(roomResult.data as RoomRow);
     const profileIds = [...new Set([
       ...memberRows.map((member) => member.user_id),
       ...chatRows.map((message) => message.sender_id),
@@ -68,7 +78,9 @@ export function useRoomSync(roomId: string, userId: string) {
     const channel = supabase.channel(`room-state:${roomId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); });
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_moderators", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); });
 
     const waitForSubscription = () => new Promise<void>((resolve, reject) => {
       const timeout = window.setTimeout(() => reject(new Error("انتهت مهلة الاتصال المباشر بالغرفة. تحقق من اتصال الإنترنت ثم أعد المحاولة.")), 15000);
@@ -144,5 +156,5 @@ export function useRoomSync(roomId: string, userId: string) {
   }, [roomId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, messages, ready, syncError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, admins, room, messages, ready, syncError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
