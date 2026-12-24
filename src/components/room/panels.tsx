@@ -980,7 +980,7 @@ export function InboxPanel({ onClose, userId, initialUserId }: { onClose: () => 
   const thread = threads.find((x) => x.id === selected);
   const sendReply = async (event: FormEvent) => {
     event.preventDefault();
-    const body = draft.trim().slice(0, 2000);
+    const body = draft.trim().slice(0, 500);
     if (!body || !thread || sending) return;
     setSending(true);
     try {
@@ -1020,7 +1020,7 @@ export function InboxPanel({ onClose, userId, initialUserId }: { onClose: () => 
             {thread.messages.length === 0 && <p className="py-5 text-center text-xs text-muted-foreground">ابدأ المحادثة برسالة</p>}
           </div>
           <form onSubmit={sendReply} className="mt-3 flex items-center gap-2 border-t border-sheet-line pt-3">
-            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2000} placeholder="اكتب ردك…" className="h-10 min-w-0 flex-1 rounded-full border border-sheet-line bg-panel-soft px-4 text-sm text-sheet-foreground outline-none placeholder:text-sheet-muted"/>
+            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} placeholder="اكتب ردك…" className="h-10 min-w-0 flex-1 rounded-full border border-sheet-line bg-panel-soft px-4 text-sm text-sheet-foreground outline-none placeholder:text-sheet-muted"/>
             <button type="submit" disabled={!draft.trim() || sending} className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"><MessageSquareText className="size-4"/></button>
           </form>
         </>
