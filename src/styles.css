@@ -1007,3 +1007,15 @@ html, body {
   background: oklch(1 0 0 / 6%);
   box-shadow: inset 0 0 0 1px oklch(0.82 0.13 88 / 28%);
 }
+
+
+/* Voice-room chrome uses a consistent white foreground across web and Android WebView. */
+.voice-room {
+  color: #fff;
+}
+.voice-room :is(p, span, button, label, small, strong, h1, h2, h3, li, a) {
+  color: #fff !important;
+}
+.voice-room :is(svg) {
+  color: #fff !important;
+}
