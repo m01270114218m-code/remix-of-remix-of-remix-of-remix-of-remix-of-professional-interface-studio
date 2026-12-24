@@ -9,7 +9,7 @@ import { fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Country = "eg" | "dz" | "ae" | "jo" | "ye";
+export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma";
 
 const flagBg: Record<Country, string> = {
   eg: "linear-gradient(180deg, oklch(0.55 0.22 27) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
@@ -17,8 +17,11 @@ const flagBg: Record<Country, string> = {
   ae: "linear-gradient(90deg, oklch(0.55 0.22 27) 0 28%, transparent 28%), linear-gradient(180deg, oklch(0.5 0.14 150) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
   jo: "linear-gradient(180deg, oklch(0.15 0 0) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.5 0.14 150) 66.6%)",
   ye: "linear-gradient(180deg, oklch(0.55 0.22 27) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
+  sa: "linear-gradient(180deg, oklch(0.48 0.14 150), oklch(0.42 0.13 150))",
+  iq: "linear-gradient(180deg, oklch(0.55 0.22 27) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
+  ma: "linear-gradient(180deg, oklch(0.55 0.22 27), oklch(0.5 0.2 25))",
 };
-const flagName: Record<Country, string> = { eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن", ye: "اليمن" };
+const flagName: Record<Country, string> = { eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن", ye: "اليمن", sa: "السعودية", iq: "العراق", ma: "المغرب" };
 
 export function Flag({ country }: { country: Country }) {
   return (
