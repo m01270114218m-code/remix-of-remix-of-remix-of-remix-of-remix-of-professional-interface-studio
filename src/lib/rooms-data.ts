@@ -65,18 +65,18 @@ export async function fetchProfile(userId: string) {
 }
 
 export async function fetchMyRoom(userId: string) {
-  return unwrap(await supabase.from("rooms").select("id, name, public_id").eq("owner_id", userId).maybeSingle());
+  return unwrap(await supabase.from("rooms").select("id, name").eq("owner_id", userId).maybeSingle());
 }
 
 export async function createRoom(userId: string, name: string) {
-  return unwrap(await supabase.from("rooms").insert({ owner_id: userId, name }).select("id, name, public_id").single());
+  return unwrap(await supabase.from("rooms").insert({ owner_id: userId, name }).select("id, name").single());
 }
 
 export async function fetchRooms() {
   return unwrap(
     await supabase
       .from("rooms")
-      .select("id, name, public_id, owner_id, owner:profiles!rooms_owner_id_fkey(display_name, avatar_url)")
+      .select("id, name, owner_id, owner:profiles!rooms_owner_id_fkey(display_name, avatar_url)")
       .order("created_at", { ascending: false })
       .order("id")
       .limit(20),
@@ -87,7 +87,7 @@ export async function fetchFollowing(userId: string) {
   return unwrap(
     await supabase
       .from("room_follows")
-      .select("room_id, room:rooms!room_follows_room_id_fkey(id, name, public_id, owner:profiles!rooms_owner_id_fkey(display_name))")
+      .select("room_id, room:rooms!room_follows_room_id_fkey(id, name, owner:profiles!rooms_owner_id_fkey(display_name))")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(50),
