@@ -44,7 +44,6 @@ export function RoomWarmupGate({
 }: {
   pathname: string;
   children: ReactNode;
-  busy?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
   const previousPath = useRef<string | null>(null);
@@ -83,13 +82,13 @@ export function RoomWarmupGate({
             <img
               src={logo}
               alt="Yaman Live"
-              className="h-[172px] w-[172px] animate-[yaman-logo-pulse_1640ms_ease-in-out_infinite] object-contain"
+              className="yaman-loading-motion h-[172px] w-[172px] animate-[yaman-logo-pulse_1640ms_ease-in-out_infinite] object-contain"
             />
             <div className="mt-4 flex items-center gap-2" aria-hidden="true">
               {[0, 1, 2].map((dot) => (
                 <span
                   key={dot}
-                  className="size-1.5 rounded-full bg-[#ffc72c] animate-[yaman-loading-dot_860ms_ease-in-out_infinite]"
+                  className="yaman-loading-motion size-1.5 rounded-full bg-[#ffc72c] animate-[yaman-loading-dot_860ms_ease-in-out_infinite]"
                   style={{ animationDelay: `${dot * 170}ms` }}
                 />
               ))}
@@ -105,8 +104,7 @@ export function RoomWarmupGate({
               50% { opacity: 1; transform: scale(1.1); }
             }
             @media (prefers-reduced-motion: reduce) {
-              .animate-\\[yaman-logo-pulse_1640ms_ease-in-out_infinite\\],
-              .animate-\\[yaman-loading-dot_860ms_ease-in-out_infinite\\] {
+              .yaman-loading-motion {
                 animation: none !important;
               }
             }

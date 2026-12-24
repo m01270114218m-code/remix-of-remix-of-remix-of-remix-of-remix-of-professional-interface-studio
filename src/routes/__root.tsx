@@ -145,13 +145,7 @@ function AuthenticatedRoutes() {
     if (!loading && user) return <Navigate to="/" replace />;
     return <Outlet />;
   }
-  if (loading) {
-    return (
-      <RoomWarmupGate pathname={pathname}>
-        <div className="min-h-dvh bg-stage" />
-      </RoomWarmupGate>
-    );
-  }
+  if (loading) return <div className="min-h-dvh bg-stage" />;
   if (!user) return <Navigate to="/auth" replace />;
   return <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
 }
