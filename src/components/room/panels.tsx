@@ -28,6 +28,8 @@ import {
   Eye,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { icon3d } from "@/components/rooms/icons3d";
 
 import { giftTier, toPages } from "@/lib/room";
 import { supabase } from "@/integrations/supabase/client";
@@ -916,10 +918,12 @@ export function PartiesDrawer({
 type PrivateInboxMessage = { id: string; conversation_id: string; sender_id: string; body: string | null; media_url: string | null; message_type: string; created_at: string };
 type PrivateInboxThread = { id: string; userId: string; name: string; avatar: string; preview: string; messages: PrivateInboxMessage[] };
 
-export function InboxPanel({ onClose, userId }: { onClose: () => void; userId: string }) {
+export function InboxPanel({ onClose, userId, initialUserId }: { onClose: () => void; userId: string; initialUserId?: string }) {
   const [threads, setThreads] = useState<PrivateInboxThread[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const load = async () => {
     setLoading(true); setError("");
@@ -948,30 +952,87 @@ export function InboxPanel({ onClose, userId }: { onClose: () => void; userId: s
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل الرسائل الخاصة"); }
     finally { setLoading(false); }
   };
-  useEffect(() => { void load(); const channel = supabase.channel("private-inbox-"+userId).on("postgres_changes",{event:"*",schema:"public",table:"private_messages"},()=>void load()).subscribe(); return () => { void supabase.removeChannel(channel); }; }, [userId]);
+  const openPeer = async (peerId: string) => {
+    if (!peerId || peerId === userId) return;
+    setLoading(true); setError("");
+    try {
+      const { data: conversationId, error: conversationError } = await (supabase as any).rpc("get_or_create_private_conversation", { p_other_user_id: peerId });
+      if (conversationError) throw conversationError;
+      const [{ data: messages, error: messagesError }, { data: profile, error: profileError }] = await Promise.all([
+        (supabase as any).from("private_messages").select("id,conversation_id,sender_id,body,media_url,message_type,created_at").eq("conversation_id", conversationId).is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
+        (supabase as any).from("profiles").select("id,display_name,name,avatar_url,avatar").eq("id", peerId).single(),
+      ]);
+      if (messagesError) throw messagesError; if (profileError) throw profileError;
+      const thread = { id: conversationId, userId: peerId, name: profile.display_name || profile.name || "مستخدم", avatar: profile.avatar_url || profile.avatar || "", preview: messages?.at(-1)?.body || "ابدأ المحادثة", messages: messages ?? [] } as PrivateInboxThread;
+      setThreads((current) => [thread, ...current.filter((x) => x.id !== conversationId)]);
+      setSelected(conversationId);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر فتح المحادثة"); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => {
+    void load();
+    const channel = supabase.channel("private-inbox-" + userId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "private_messages" }, () => { void load(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [userId]);
+  useEffect(() => { if (initialUserId && initialUserId !== userId) void openPeer(initialUserId); }, [initialUserId, userId]);
   const thread = threads.find((x) => x.id === selected);
+  const sendReply = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const body = draft.trim().slice(0, 2000);
+    if (!body || !thread || sending) return;
+    setSending(true);
+    try {
+      const { error: sendError } = await (supabase as any).from("private_messages").insert({
+        conversation_id: thread.id, sender_id: userId, body, message_type: "text",
+      });
+      if (sendError) throw sendError;
+      setDraft("");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر إرسال الرد"); }
+    finally { setSending(false); }
+  };
   return (
-    <Sheet label="الرسائل الخاصة" onClose={onClose} className="mx-auto mb-5 w-[94%] max-h-[72%] rounded-2xl border border-gold/30 px-3 pb-4 pt-3 shadow-2xl">
+    <Sheet label="الرسائل الخاصة" onClose={onClose} className="mx-auto mb-5 w-[94%] max-h-[78%] rounded-2xl border border-gold/30 px-3 pb-4 pt-3 shadow-2xl">
       <div className="mb-3 flex items-center justify-between">
         {thread ? <button type="button" onClick={() => setSelected(null)} className="text-sm text-gold">رجوع</button> : <span className="text-xs text-muted-foreground">محادثاتك الخاصة</span>}
-        <h2 className="text-lg font-black">{thread?.name ?? "الرسائل الخاصة"}</h2>
+        <h2 className="text-lg font-black">{thread?.name ?? "الرسائل"}</h2>
         <button type="button" onClick={() => void load()} className="rounded-full bg-panel-soft px-3 py-1 text-xs">تحديث</button>
       </div>
+      {!thread && (
+        <div className="mb-3 grid grid-cols-4 gap-2 rounded-xl bg-panel-soft px-2 py-3">
+          <Link to="/cp" onClick={onClose} className="flex flex-col items-center gap-1"><img src={icon3d.relation} alt="" className="size-10 object-contain"/><span className="text-[11px]">العلاقة</span></Link>
+          <Link to="/records/rewards" search={{}} onClick={onClose} className="flex flex-col items-center gap-1"><img src={icon3d.rewards} alt="" className="size-10 object-contain"/><span className="text-[11px]">المكافأة</span></Link>
+          <Link to="/settings/about" onClick={onClose} className="flex flex-col items-center gap-1"><img src={icon3d.official} alt="" className="size-10 object-contain"/><span className="text-[11px]">رسمي</span></Link>
+          <Link to="/events" onClick={onClose} className="flex flex-col items-center gap-1"><img src={icon3d.announce} alt="" className="size-10 object-contain"/><span className="text-[11px]">إعلان</span></Link>
+        </div>
+      )}
       {loading ? <p className="py-8 text-center text-sm text-muted-foreground">جارٍ تحميل الرسائل…</p> :
-        error ? <p className="py-8 text-center text-xs text-destructive">{error}</p> :
-        thread ? <div className="max-h-[52dvh] space-y-2 overflow-y-auto">
-          {thread.messages.map((m) => <div key={m.id} className={cn("max-w-[88%] rounded-xl px-3 py-2 text-sm",m.sender_id===userId?"ms-auto bg-primary text-primary-foreground":"me-auto bg-panel-soft")}>
-            {m.body || (m.media_url ? <a href={m.media_url} target="_blank" rel="noreferrer" className="text-gold underline">عرض المرفق</a> : "رسالة")}
-            <time className="mt-1 block text-[9px] opacity-60" dir="ltr">{new Date(m.created_at).toLocaleString("ar-EG")}</time>
-          </div>)}
-        </div> :
-        <div className="max-h-[54dvh] space-y-2 overflow-y-auto">
-          {threads.length===0 ? <p className="py-8 text-center text-sm text-muted-foreground">لا توجد محادثات خاصة</p> : threads.map((t) => <button key={t.id} type="button" onClick={() => setSelected(t.id)} className="flex w-full items-center gap-3 rounded-xl border border-border/40 bg-panel-soft p-2.5 text-start">
+        error ? <p className="py-3 text-center text-xs text-destructive">{error}</p> : null}
+      {!loading && thread ? (
+        <>
+          <div className="max-h-[43dvh] space-y-2 overflow-y-auto py-1">
+            {thread.messages.map((m) => <div key={m.id} className={cn("max-w-[88%] rounded-xl px-3 py-2 text-sm", m.sender_id === userId ? "ms-auto bg-primary text-primary-foreground" : "me-auto bg-panel-soft")}>
+              {m.body || (m.media_url ? <a href={m.media_url} target="_blank" rel="noreferrer" className="text-gold underline">عرض المرفق</a> : "رسالة")}
+              <time className="mt-1 block text-[9px] opacity-60" dir="ltr">{new Date(m.created_at).toLocaleString("ar-EG")}</time>
+            </div>)}
+            {thread.messages.length === 0 && <p className="py-5 text-center text-xs text-muted-foreground">ابدأ المحادثة برسالة</p>}
+          </div>
+          <form onSubmit={sendReply} className="mt-3 flex items-center gap-2 border-t border-sheet-line pt-3">
+            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2000} placeholder="اكتب ردك…" className="h-10 min-w-0 flex-1 rounded-full border border-sheet-line bg-panel-soft px-4 text-sm text-sheet-foreground outline-none placeholder:text-sheet-muted"/>
+            <button type="submit" disabled={!draft.trim() || sending} className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"><MessageSquareText className="size-4"/></button>
+          </form>
+        </>
+      ) : !loading && !thread ? (
+        <div className="max-h-[45dvh] space-y-2 overflow-y-auto">
+          {threads.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">لا توجد محادثات خاصة بعد</p> : threads.map((t) => <button key={t.id} type="button" onClick={() => setSelected(t.id)} className="flex w-full items-center gap-3 rounded-xl border border-border/40 bg-panel-soft p-2.5 text-start">
             {t.avatar ? <img src={t.avatar} alt="" className="size-10 rounded-full object-cover"/> : <span className="grid size-10 place-items-center rounded-full bg-primary"><MessageSquareText className="size-5"/></span>}
             <span className="min-w-0 flex-1"><b className="block truncate text-sm">{t.name}</b><small className="block truncate text-muted-foreground">{t.preview}</small></span>
             <ChevronLeft className="size-4 text-gold"/>
           </button>)}
-        </div>}
+        </div>
+      ) : null}
     </Sheet>
   );
 }
