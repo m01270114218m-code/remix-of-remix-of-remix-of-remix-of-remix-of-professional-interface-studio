@@ -3,6 +3,8 @@ import { Crown, Medal } from "lucide-react";
 
 import emptyArt from "@/assets/empty.webp";
 import { WealthEmblem } from "./wealth-emblem";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
+import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 export type Country = "eg" | "dz" | "ae" | "jo";
 
@@ -103,8 +105,11 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 }
 
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
-export function AvatarFrame({ src }: { src: string | null }) {
-  return src ? (
-    <img src={src} alt="" className="pointer-events-none absolute left-1/2 top-1/2 size-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain" />
-  ) : null;
+export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
+  if (!asset) return null;
+  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 size-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain";
+  if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={1} />;
+  if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass} />;
+  if (asset.mimeType.startsWith("audio/")) return null;
+  return <img src={asset.url} alt="" loading="lazy" className={frameClass} />;
 }
