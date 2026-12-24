@@ -96,15 +96,16 @@ export async function fetchRooms() {
   const [profiles, members, gifts] = await Promise.all([
     ownerIds.length
       ? supabase.from("profiles").select("id, display_name, name, avatar_url, avatar, country").in("id", ownerIds)
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [] as any[], error: null }),
     supabase.from("room_members").select("room_id,user_id,last_seen_at").in("room_id", roomIds)
       .gte("last_seen_at", new Date(Date.now() - 120_000).toISOString()),
     supabase.from("room_gift_events").select("room_id,total_price,is_refunded,created_at").in("room_id", roomIds)
       .gte("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()),
   ]);
   const profileRows = unwrap(profiles) ?? [];
-  const memberRows = unwrap(members) ?? [];
-  const giftRows = unwrap(gifts) ?? [];
+  // Optional activity tables must never hide the room directory if their read policy is stricter.
+  const memberRows = members.error ? [] : members.data ?? [];
+  const giftRows = gifts.error ? [] : gifts.data ?? [];
   const byId = new Map(profileRows.map((profile) => [profile.id, profile]));
   const onlineByRoom = new Map<string, Set<string>>();
   for (const member of memberRows) {
