@@ -104,6 +104,40 @@ function Chips<T extends number>({
   );
 }
 
+
+export function LuckyBagCountdown({ bag, winners, price, endsAt, onClose }: { bag: string; winners: number; price: number; endsAt: number; onClose: () => void }) {
+  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLeft(Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))), 250);
+    return () => window.clearInterval(timer);
+  }, [endsAt]);
+  const mm = String(Math.floor(left / 60)).padStart(2, "0");
+  const ss = String(left % 60).padStart(2, "0");
+  return (
+    <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/65 p-5 backdrop-blur-sm">
+      <div className="relative w-full max-w-[340px] overflow-hidden rounded-[28px] border border-amber-300/70 bg-gradient-to-b from-emerald-950 via-emerald-900 to-black p-5 text-center text-white shadow-[0_0_45px_rgba(234,179,8,.3)]">
+        <div className="pointer-events-none absolute inset-2 rounded-[22px] border border-amber-300/30"/>
+        <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute end-4 top-4 z-10 rounded-full bg-black/30 p-1"><X className="size-5"/></button>
+        <div className="mx-auto grid size-24 place-items-center rounded-full border-2 border-amber-300 bg-gradient-to-br from-yellow-300 via-amber-500 to-amber-900 shadow-[0_0_30px_rgba(251,191,36,.45)]">
+          <span className="text-5xl drop-shadow-lg">🎁</span>
+        </div>
+        <p className="mt-3 text-xs font-bold tracking-[.2em] text-amber-200">LUCKY TREASURE</p>
+        <h2 className="mt-1 text-2xl font-black text-amber-100">{bag}</h2>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="rounded-xl border border-amber-200/20 bg-white/10 p-2"><b className="block text-xl text-amber-200" dir="ltr">{winners}</b><span className="text-[11px]">عدد المحظوظين</span></div>
+          <div className="rounded-xl border border-amber-200/20 bg-white/10 p-2"><b className="block text-xl text-amber-200" dir="ltr">{price}</b><span className="text-[11px]">قيمة الوحدة</span></div>
+        </div>
+        {!opened ? <>
+          <p className="mt-4 text-xs text-emerald-100/80">{left > 0 ? "استعدوا… ستُفتح الحقيبة عند انتهاء العد التنازلي" : "انتهى العد التنازلي! الحقيبة جاهزة للفتح"}</p>
+          <div className="mx-auto mt-2 flex w-fit items-center gap-2 rounded-full border border-amber-300/60 bg-black/35 px-5 py-2 text-3xl font-black tabular-nums text-amber-200" dir="ltr"><Timer className="size-5"/>{mm}:{ss}</div>
+          <button type="button" disabled={left>0} onClick={() => setOpened(true)} className="gold-button mt-4 w-full rounded-full py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-40">افتح الحقيبة</button>
+        </> : <div className="mt-4 rounded-xl border border-amber-300/40 bg-amber-300/10 p-3"><p className="font-bold text-amber-100">تم فتح الحقيبة</p><p className="mt-1 text-xs text-white/70">بانتظار إعلان نتيجة التوزيع من خدمة الجوائز المشتركة.</p></div>}
+      </div>
+    </div>
+  );
+}
+
 export function LuckyBagSheet({
   onClose,
   onSend,
