@@ -1066,7 +1066,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                   setCardSeat(null);
                   setSelectedCardUser({ no: sender.seat, ...sender });
                 }} className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-                  <img src={m.senderId === authUserId ? (user.avatarUrl || IMG.avatar) : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.img || IMG.avatar)} alt="" className="size-6 rounded-full object-cover" />
+                  <span className="relative block size-6"><img src={m.senderId === authUserId ? (user.avatarUrl || IMG.avatar) : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.img || IMG.avatar)} alt="" className="size-full rounded-full object-cover" /><AvatarFrame asset={seatFrames[m.senderId ?? ""] ?? null} /></span>
                 </button>
                 <div className="min-w-0">
                   <p className="truncate text-[11px] leading-4 text-white">{m.senderName ?? ME.name}</p>
