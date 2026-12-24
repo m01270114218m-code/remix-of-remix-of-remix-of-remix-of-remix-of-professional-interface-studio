@@ -4,7 +4,8 @@ import { Medal } from "lucide-react";
 import emptyArt from "@/assets/empty.webp";
 import { WealthEmblem } from "./wealth-emblem";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
-import type { ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { useQuery } from "@tanstack/react-query";
 
 export type Country = "eg" | "dz" | "ae" | "jo";
 
@@ -90,6 +91,13 @@ export function UserBadges({ className = "", vip: VIP = 0 }: { className?: strin
       ) : null}
     </ul>
   );
+}
+
+
+/** Shared profile avatar: every viewer resolves the same equipped frame from Supabase. */
+export function ProfileAvatar({ userId, src, className = "size-6", imageClassName = "" }: { userId?: string | null; src: string; className?: string; imageClassName?: string }) {
+  const frame = useQuery({ queryKey: ["profile-frame", userId], queryFn: () => fetchFrame(userId!), enabled: !!userId, staleTime: 60_000 }).data ?? null;
+  return <span className={"relative inline-block shrink-0 " + className}><img src={src} alt="" loading="lazy" className={"size-full rounded-full object-cover " + imageClassName} /><AvatarFrame asset={frame} /></span>;
 }
 
 /** A family's logo, or its first letter on a tile when it has none. */
