@@ -25,14 +25,14 @@ export const Route = createFileRoute("/profile/edit")({
   ),
 });
 
-type Field = "name" | "gender" | "birthday" | "bio";
-const FIELD_TITLE: Record<Field, string> = { name: "تغيير الاسم المستعار", gender: "تغيير الجنس", birthday: "تغيير تاريخ الميلاد", bio: "تغيير السيرة الذاتية" };
-const FIELD_LABEL: Record<Field, string> = { name: "الاسم المستعار", gender: "جنس", birthday: "عيد الميلاد", bio: "التوقيع" };
+type Field = "name" | "gender" | "birthday" | "bio" | "country";
+const FIELD_TITLE: Record<Field, string> = { name: "تغيير الاسم المستعار", gender: "تغيير الجنس", birthday: "تغيير تاريخ الميلاد", bio: "تغيير السيرة الذاتية", country: "اختيار الدولة" };
+const FIELD_LABEL: Record<Field, string> = { name: "الاسم المستعار", gender: "جنس", birthday: "عيد الميلاد", bio: "التوقيع", country: "الدولة" };
 const FIELD_HINT: Record<Field, string> = {
   name: "يظهر لكل المستخدمين.",
   bio: "يظهر لكل المستخدمين.",
   birthday: "يظهر عمرك بجانب اسمك.",
-  gender: "اختر بعناية: لا يمكن تغيير الجنس بعد حفظه.",
+  gender: "اختر بعناية: لا يمكن تغيير الجنس بعد حفظه.",\n  country: "اختر علم الدولة ليظهر بجانب اسمك وفي قائمة الغرف.",
 };
 const NAME_MAX = 40;
 const BIO_MAX = 150;
@@ -146,14 +146,14 @@ function Edit({ userId }: { userId: string }) {
   };
 
   const valid =
-    field === "name" ? draft.trim().length > 0 : field === "birthday" ? isValidBirthday(draft, new Date()) : field === "gender" ? asGender(draft) !== null : true;
+    field === "name" ? draft.trim().length > 0 : field === "birthday" ? isValidBirthday(draft, new Date()) : field === "gender" ? asGender(draft) !== null : field === "country" ? !!draft : true;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid || !field) return;
     if (field === "name") save.mutate({ display_name: draft.trim() });
     else if (field === "bio") save.mutate({ bio: draft.trim() });
-    else if (field === "birthday") save.mutate({ birthday: draft });
+    else if (field === "birthday") save.mutate({ birthday: draft });\n    else if (field === "country") save.mutate({ country: draft });
     else {
       const chosen = asGender(draft);
       if (chosen) save.mutate({ gender: chosen });
@@ -189,7 +189,7 @@ function Edit({ userId }: { userId: string }) {
           }}
         />
       </label>
-      <Row label="الاسم المستعار" value={p.display_name} onClick={() => open("name", p.display_name)} />
+      <Row label="الاسم المستعار" value={p.display_name} onClick={() => open("name", p.display_name)} />\n      <Row label="الدولة" value={<span className="flex items-center gap-2"><span className="text-xl">{p.country ?? "🇪🇬"}</span>{({ "🇪🇬": "مصر", "🇾🇪": "اليمن", "🇩🇿": "الجزائر", "🇦🇪": "الإمارات", "🇯🇴": "الأردن", "🇸🇦": "السعودية", "🇮🇶": "العراق", "🇲🇦": "المغرب" } as Record<string, string>)[p.country ?? "🇪🇬"]}</span>} onClick={() => open("country", p.country ?? "🇪🇬")} />
       {/* Gender is chosen once and then stays fixed, as in the reference app. */}
       {gender ? <Row label="جنس" value={GENDER_LABEL[gender]} /> : <Row label="جنس" value="غير محدد" onClick={() => open("gender", "")} />}
       <Row label="عيد الميلاد" value={<span dir="ltr">{p.birthday ?? "غير محدد"}</span>} onClick={() => open("birthday", p.birthday ?? DEFAULT_BIRTHDAY)} />
@@ -222,7 +222,7 @@ function Edit({ userId }: { userId: string }) {
                 </SheetClose>
               </div>
               <SheetDescription className="sr-only">{FIELD_HINT[field]}</SheetDescription>
-              {field === "gender" ? (
+              {field === "country" ? (\n                <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="الدولة">\n                  {[["🇪🇬", "مصر"], ["🇾🇪", "اليمن"], ["🇩🇿", "الجزائر"], ["🇦🇪", "الإمارات"], ["🇯🇴", "الأردن"], ["🇸🇦", "السعودية"], ["🇮🇶", "العراق"], ["🇲🇦", "المغرب"]].map(([flag, label]) => (\n                    <button key={flag} type="button" role="radio" aria-checked={draft === flag} onClick={() => setDraft(flag)} className={`flex h-11 items-center justify-center gap-2 rounded-full border text-base ${draft === flag ? "border-teal bg-teal text-on-media" : "border-chip-border bg-surface"}`}><span>{flag}</span>{label}</button>\n                  ))}\n                </div>\n              ) : field === "gender" ? (
                 <>
                   <p className="mt-4 text-xs text-ink-soft">{FIELD_HINT.gender}</p>
                   <div className="mt-3 grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="جنس">
