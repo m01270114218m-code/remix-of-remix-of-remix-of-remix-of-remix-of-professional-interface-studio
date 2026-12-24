@@ -61,17 +61,23 @@ function RoomCard({
   card,
   rank,
   follow,
+  onOpen,
 }: {
   card: Card;
   rank: number | null;
   follow: { followed: boolean; busy: boolean; onToggle: () => void } | null;
+  onOpen?: () => void;
 }) {
   const frame = rank !== null ? rankFrames[rank] : undefined;
   const inset = frame?.inset ?? [0, 0, 0, 0];
   return (
     <article className="min-w-0">
       <div
-        className={`relative ${frame ? "" : "frame-plain overflow-hidden rounded-2xl p-[2px] shadow-[var(--shadow-card)]"}`}
+        role={onOpen ? "button" : undefined}
+        tabIndex={onOpen ? 0 : undefined}
+        onClick={onOpen}
+        onKeyDown={(event) => { if (onOpen && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(); } }}
+        className={`relative ${frame ? "" : "frame-plain overflow-hidden rounded-2xl p-[2px] shadow-[var(--shadow-card)]"} ${onOpen ? "cursor-pointer" : ""}`}
         style={{ aspectRatio: frame?.aspect ?? "1 / 1" }}
       >
         <div
@@ -112,7 +118,7 @@ function RoomCard({
               aria-label={follow.followed ? "إلغاء متابعة الغرفة" : "متابعة الغرفة"}
               aria-pressed={follow.followed}
               disabled={follow.busy}
-              onClick={follow.onToggle}
+              onClick={(event) => { event.stopPropagation(); follow.onToggle(); }}
               className={`absolute left-1.5 top-1 grid size-8 place-items-center rounded-full bg-scrim backdrop-blur-sm ${follow.followed ? "text-like" : "text-on-media"}`}
             >
               <Heart className="size-[18px]" fill={follow.followed ? "currentColor" : "none"} />
@@ -268,6 +274,7 @@ export function PopularTab() {
               key={card.key}
               card={card}
               rank={i < 3 ? i : null}
+              onOpen={roomId ? () => void navigate({ to: "/room/$roomId", params: { roomId } }) : undefined}
               follow={
                 canFollow && roomId !== undefined
                   ? {
