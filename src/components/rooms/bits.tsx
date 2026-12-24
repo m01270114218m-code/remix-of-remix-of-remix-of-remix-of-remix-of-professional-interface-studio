@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { vipEmblem } from "@/lib/vip-catalog";
-import { Crown, Medal } from "lucide-react";
+import { Medal } from "lucide-react";
 
 import emptyArt from "@/assets/empty.webp";
 import { WealthEmblem } from "./wealth-emblem";
@@ -112,5 +112,5 @@ export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={1} />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass} />;
   if (asset.mimeType.startsWith("audio/")) return null;
-  return <img src={asset.url} alt="" loading="lazy" className={frameClass} />;
+  return <img src={asset.url} alt="" loading="eager" decoding="async" className={frameClass} />;
 }
