@@ -1517,7 +1517,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           banned={roomSync.bannedMembers}
           admins={admins}
           canManageMembers={canManageRoomSeats}
-          canEditRoom={isRoomOwner}
+          canEditRoom={canManageRoomSettings}
           tag={tag}
           onChange={saveRoomInfo}
           onClose={close}
