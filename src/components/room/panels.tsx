@@ -643,10 +643,14 @@ export function ToolsPanel({
   effects,
   showHearts,
   requestMode,
+  isRoomOwner,
+  canManageRoom,
 }: {
   onClose: () => void;
   onAction: (a: ToolAction) => void;
   isPrivate: boolean;
+  isRoomOwner: boolean;
+  canManageRoom: boolean;
   muted: boolean;
   effects: boolean;
   showHearts: boolean;
@@ -671,19 +675,19 @@ export function ToolsPanel({
       <h2 className="mt-6 text-xl font-bold">الأدوات الأساسية</h2>
       <div className="mt-5 grid grid-cols-5 gap-y-6">
         <ToolButton label="موسيقى" onClick={() => onAction("music")}><Music className="size-6" /></ToolButton>
-        <ToolButton label="خلفية الغرفة" onClick={() => onAction("background")}><Shirt className="size-6" /></ToolButton>
-        <ToolButton label="إطار الغطاء" onClick={() => onAction("frame")}><ImagePlus className="size-6" /></ToolButton>
+        {isRoomOwner && <ToolButton label="خلفية الغرفة" onClick={() => onAction("background")}><Shirt className="size-6" /></ToolButton>}
+        {isRoomOwner && <ToolButton label="إطار الغطاء" onClick={() => onAction("frame")}><ImagePlus className="size-6" /></ToolButton>}
         <ToolButton label="فيديو" badge="NEW" onClick={() => onAction("video")}><Video className="size-6" /></ToolButton>
-        <ToolButton label={isPrivate ? "غرفة خاصة" : "غرفة عامة"} active={isPrivate} onClick={() => onAction("public")}>
+        {isRoomOwner && <ToolButton label={isPrivate ? "غرفة خاصة" : "غرفة عامة"} active={isPrivate} onClick={() => onAction("public")}>
           {isPrivate ? <Lock className="size-6" /> : <LockOpen className="size-6" />}
-        </ToolButton>
+        </ToolButton>}
         <ToolButton label="طلب الميك" active={requestMode} onClick={() => onAction("request")}><Armchair className="size-6" /></ToolButton>
         <ToolButton label="العداد" badge="جميع" sub={showHearts ? "مفعّل" : "متوقف"} onClick={() => onAction("counter")}>
           <ListChecks className="size-6" />
         </ToolButton>
-        <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>
-        <ToolButton label="اعدادات" onClick={() => onAction("settings")}><Hexagon className="size-6" /></ToolButton>
-        <ToolButton label="سجل تشغيلات الغرفه" onClick={() => onAction("log")}><History className="size-6" /></ToolButton>
+        {canManageRoom && <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>}
+        {canManageRoom && <ToolButton label="اعدادات" onClick={() => onAction("settings")}><Hexagon className="size-6" /></ToolButton>}
+        {canManageRoom && <ToolButton label="سجل تشغيلات الغرفه" onClick={() => onAction("log")}><History className="size-6" /></ToolButton>}
       </div>
       <h2 className="mt-6 text-xl font-bold">اعدادات</h2>
       <div className="mt-5 grid grid-cols-5 gap-y-6">
