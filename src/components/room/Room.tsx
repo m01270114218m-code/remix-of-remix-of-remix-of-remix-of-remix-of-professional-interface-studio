@@ -237,7 +237,7 @@ function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boole
       type="button"
       onClick={onHide}
       aria-label="إخفاء شريط الفائزين"
-      className={cn("absolute inset-x-5 top-0 z-20 flex h-20 items-center justify-center gap-1.5 bg-[length:100%_100%] bg-no-repeat px-[15%] text-[11px] font-bold drop-shadow-lg", turn % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
+      className="absolute inset-x-5 top-0 z-20 flex h-20 animate-banner-pass items-center justify-center gap-1.5 bg-[length:100%_100%] bg-no-repeat px-[15%] text-[11px] font-bold drop-shadow-lg"
       style={{ backgroundImage: `url(${IMG.winBanner})` }}
     >
       <Sprite url={IMG.games} cols={4} rows={4} index={w.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
@@ -945,7 +945,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   }
 
   return (
-    <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-white">
+    <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-background">
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
           <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
