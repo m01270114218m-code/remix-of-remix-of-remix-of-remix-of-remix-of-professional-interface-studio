@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthUser } from "@/hooks/use-auth";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 const db = supabase as any;
 const card = "rounded-2xl bg-page p-3";
@@ -215,7 +216,7 @@ export function AdminAssets() {
           {(assets.data ?? []).map((a: any) => (
             <li key={a.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-surface p-2">
               <div className="grid size-14 place-items-center overflow-hidden rounded-lg bg-page">
-                {a.preview && a.mime_type?.startsWith("image/") ? <img src={a.preview} alt="" className="size-full object-contain" /> : <span className="px-1 text-center text-[10px] font-bold">{labelForMime(a.mime_type ?? "")}</span>}
+                {a.preview && a.mime_type?.includes("svga") ? <SvgaAssetPlayer src={a.preview} className="size-full" loops={1} /> : a.preview && a.mime_type?.startsWith("video/") ? <video src={a.preview} muted autoPlay loop playsInline className="size-full object-contain" /> : a.preview && a.mime_type?.startsWith("image/") ? <img src={a.preview} alt="" className="size-full object-contain" /> : a.preview && a.mime_type?.startsWith("audio/") ? <audio src={a.preview} controls className="w-full" /> : <span className="px-1 text-center text-[10px] font-bold">{labelForMime(a.mime_type ?? "")}</span>}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{a.title}</p>
