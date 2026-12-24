@@ -530,11 +530,32 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   };
 
   /** Pays for the gift; returns false (with a notice) when it cannot be sent. */
-  const payGift = (gift: Gift, qty: number, targets: number[]) => {
+  const payGift = async (gift: Gift, qty: number, targets: number[]): Promise<boolean> => {
     const still = targets.filter((no) => recipients.some((r) => r.no === no));
     if (still.length === 0) {
       toast("لا يوجد أحد على الميك لاستقبال الهدية");
       return false;
+    }
+    if (gift.catalogId) {
+      const receiverIds = still.map((no) => roomSync.guests.find((guest) => guest.seat === no)?.uid).filter((id): id is string => !!id);
+      if (receiverIds.length !== still.length) {
+        toast.error("تعذر تحديد حساب أحد المستلمين داخل الغرفة");
+        return false;
+      }
+      const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
+        p_catalog_id: gift.catalogId,
+        p_receiver_ids: receiverIds,
+        p_room_id: roomId,
+        p_quantity: qty,
+      });
+      if (error) {
+        toast.error(error.message);
+        return false;
+      }
+      const profile = await supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
+      if (!profile.error && profile.data) setRoom((current) => ({ ...current, coins: Number(profile.data.coins ?? 0) }));
+      await roomSync.refresh();
+      return true;
     }
     const res = sendGiftToMany(room, still, gift.price, qty);
     if (!res.ok) {
@@ -568,8 +589,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     window.setTimeout(() => setFlights((f) => f.filter((x) => x.id !== id)), fast ? 600 : 2000);
   };
 
-  const onSendGift = (gift: Gift, qty: number, targets: number[]) => {
-    if (!payGift(gift, qty, targets)) return;
+  const onSendGift = async (gift: Gift, qty: number, targets: number[]) => {
+    if (!(await payGift(gift, qty, targets))) return;
     const msgId = addMsg("gift", giftText(gift, qty, targets));
     showGift(gift, targets, false);
     setBanner({ gift, targets, total: qty });
@@ -578,9 +599,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     close();
   };
 
-  const onComboSend = () => {
+  const onComboSend = async () => {
     if (!combo) return;
-    if (!payGift(combo.gift, combo.qty, combo.targets)) {
+    if (!(await payGift(combo.gift, combo.qty, combo.targets))) {
       setCombo(null);
       return;
     }
