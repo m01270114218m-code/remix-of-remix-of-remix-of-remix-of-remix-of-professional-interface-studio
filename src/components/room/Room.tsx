@@ -69,7 +69,7 @@ import {
 
 import { LuckyBagSheet, PkSheet, PkTimer, RoomModeSheet } from "./fun-panels";
 import { Sheet } from "./panels";
-import { PasswordDialog, RoomInfo, TagBadge, type Member, type RoomInfoState } from "./info-pages";
+import { PasswordDialog, RoomEntryPasswordDialog, RoomInfo, TagBadge, type Member, type RoomInfoState } from "./info-pages";
 import { UserCard, type CardUser } from "./user-card";
 import { InviteSheet } from "./invite-sheet";
 import { WorldGiftBanner, type Broadcast } from "./world-banner";
@@ -429,7 +429,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => {
     const meta = roomSync.room;
     if (!roomSync.ready || !meta) return;
-    setInfo((current) => ({ ...current, name: meta.name || meta.title || current.name, topic: meta.description || current.topic, notice: meta.notice ?? current.notice }));
+    setInfo((current) => ({ ...current, name: meta.name || meta.title || current.name, topic: meta.description || current.topic, notice: meta.notice ?? current.notice, isPrivate: meta.room_type === "private" }));
     setCoverUrl(meta.cover_url || meta.cover || null);
     setMsgs((current) => current.map((message) => message.id === 1 ? { ...message, text: meta.notice || ANNOUNCEMENT } : message));
   }, [roomSync.ready, roomSync.room]);
@@ -772,21 +772,27 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   };
   const bgSrc = roomSync.room?.background_url || (bgId === "custom" && customBg ? customBg : (BACKGROUNDS.find((b) => b.id === bgId)?.img ?? IMG.bg));
 
-  const lockRoom = (pass: string) => {
-    setPassword(pass);
+  const lockRoom = async (pass: string) => {
+    const { error } = await supabase.rpc("set_room_password", { p_room_id: roomId, p_password: pass });
+    if (error) return toast.error(error.message);
     setInfo((i) => ({ ...i, isPrivate: true }));
     setAskPassword(false);
     setPrivNotice(pass);
+    await roomSync.refresh();
+    toast.success("تم قفل الغرفة وحفظ كلمة المرور للجميع");
   };
-  const setPrivate = (on: boolean) => {
+  const setPrivate = async (on: boolean) => {
+    if (authUserId !== roomOwnerId) return toast.error("قفل الغرفة من صلاحية صاحب الغرفة فقط");
     if (on) {
       setAskPassword(true);
       return;
     }
-    setPassword(null);
+    const { error } = await supabase.rpc("set_room_password", { p_room_id: roomId, p_password: null });
+    if (error) return toast.error(error.message);
     setPrivNotice(null);
     setInfo((i) => ({ ...i, isPrivate: false }));
-    toast("تم تعيينها كغرفة عامة");
+    await roomSync.refresh();
+    toast.success("تم فتح الغرفة للجميع");
   };
   const pickCover = async (file: File) => {
     if (authUserId !== roomOwnerId) return toast.error("تغيير صورة الغرفة من صلاحية صاحب الغرفة فقط");
@@ -935,14 +941,22 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   return (
     <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-white">
       {entryEffect ? (
-        <div className="pointer-events-none absolute inset-x-0 top-[28%] z-40 flex justify-center">
-          <div className="relative grid size-64 place-items-center overflow-hidden rounded-2xl bg-white/10">
-            {entryEffect.asset.mimeType.includes("svga") ? <SvgaAssetPlayer src={entryEffect.asset.url} className="size-full" loops={1} /> :
-              entryEffect.asset.mimeType.startsWith("video/") ? <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={(e) => e.currentTarget.pause()} className="size-full object-contain" /> :
-              entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-black"><span className="text-4xl">♫</span><audio src={entryEffect.asset.url} autoPlay /></div> :
-              <img src={entryEffect.asset.url} alt="" className="size-full object-contain" /> }
+        <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
+          <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
+            {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
+              <SvgaAssetPlayer src={entryEffect.asset.url} className="size-[min(78vw,360px)]" loops={1} onFinished={() => setEntryEffect(null)} />
+            ) : entryEffect.asset.mimeType.startsWith("video/") ? (
+              <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={() => setEntryEffect(null)} className="block max-h-[62dvh] max-w-[88vw] object-contain" />
+            ) : entryEffect.asset.mimeType.startsWith("audio/") ? (
+              <div className="grid place-items-center gap-2 rounded-2xl bg-black/20 p-6 text-black">
+                <span className="text-4xl">♫</span>
+                <audio src={entryEffect.asset.url} autoPlay onEnded={() => setEntryEffect(null)} />
+              </div>
+            ) : (
+              <img src={entryEffect.asset.url} alt="" className="block max-h-[62dvh] max-w-[88vw] object-contain" />
+            )}
           </div>
-          <span className="absolute top-full mt-2 rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">{entryEffect.guest.name}</span>
+          <span className="absolute top-full mt-2 rounded-full bg-black/90 px-4 py-1 text-sm font-bold text-white shadow">{entryEffect.guest.name}</span>
         </div>
       ) : null}
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
