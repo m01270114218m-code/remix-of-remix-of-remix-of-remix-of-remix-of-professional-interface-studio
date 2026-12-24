@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Guest } from "@/components/room/data";
 
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
-type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; updated_at: string };
+type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; room_type: "public" | "private"; status: "active" | "closed"; updated_at: string };
 type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string };
 type GiftEventRow = { id: string; sender_id: string; receiver_id: string; catalog_id: string; gift_name: string; quantity: number; total_price: number; created_at: string };
 type RoomGiftEvent = { id: string; senderId: string; receiverId: string; catalogId: string; giftName: string; quantity: number; totalPrice: number; createdAt: string; senderName: string; receiverName: string };
@@ -30,7 +30,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
       supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
       supabase.from("room_bans").select("user_id").eq("room_id", roomId),
-      supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,updated_at").eq("id", roomId).single(),
+      supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,room_type,status,updated_at").eq("id", roomId).single(),
       supabase.from("room_gift_events").select("id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(20),
     ]);
     if (seatResult.error) throw seatResult.error;
