@@ -36,7 +36,6 @@ import {
   setMic,
   setSeatCount,
   takeSeat,
-  toggleLock,
   totalHearts,
   type Seat,
 } from "@/lib/room";
