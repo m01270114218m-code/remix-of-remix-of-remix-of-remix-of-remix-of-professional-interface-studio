@@ -839,20 +839,21 @@ export function LevelPanel({
 /* ---------- Seat menu ---------- */
 export function SeatMenu({
   locked,
+  canManageSeats,
   onClose,
   onInvite,
   onLock,
   onMove,
 }: {
   locked: boolean;
+  canManageSeats: boolean;
   onClose: () => void;
   onInvite: () => void;
   onLock: () => void;
   onMove: () => void;
 }) {
   const items = [
-    { label: "الدعوة على الميك", fn: onInvite },
-    { label: locked ? "فتح المقعد" : "اغلاق المقعد", fn: onLock },
+    ...(canManageSeats ? [{ label: "الدعوة على الميك", fn: onInvite }, { label: locked ? "فتح المقعد" : "اغلاق المقعد", fn: onLock }] : []),
     { label: "انتقل إلى هذا الموقع", fn: onMove },
   ];
   return (
