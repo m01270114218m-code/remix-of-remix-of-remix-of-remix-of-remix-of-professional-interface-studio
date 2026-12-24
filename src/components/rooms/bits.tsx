@@ -112,7 +112,7 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
-  const frameClass = "pointer-events-none absolute inset-0 z-10 size-full object-contain";
+  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-10 h-[140%] w-[140%] max-w-none -translate-x-1/2 -translate-y-1/2";
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass} />;
   if (asset.mimeType.startsWith("audio/")) return null;
