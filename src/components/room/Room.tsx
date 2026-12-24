@@ -251,7 +251,7 @@ function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boole
   );
 }
 
-export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string }) {
+export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void }) {
   setRoomUser(user);
   // Initialize the room subscription before reading any of its state below.
   const roomSync = useRoomSync(roomId, authUserId);
@@ -1346,7 +1346,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
             setPlaying(null);
             setRoom((r) => setMic(r, false));
             close();
-            setExited(true);
+            onExitRoom();
           }}
           onPick={(n) => toast(`غرفة «${n}» غير متاحة بعد`)}
         />
