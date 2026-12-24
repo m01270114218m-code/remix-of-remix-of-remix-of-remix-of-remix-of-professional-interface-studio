@@ -77,9 +77,10 @@ export function UserBadges({ className = "", vip: VIP = 0 }: { className?: strin
         {LEVEL}
       </li>
       {VIP > 0 ? (
-        <li className={vipPill} aria-label={`VIP ${VIP}`} dir="ltr">
+        <li className={vipPill} aria-label={`لقب VIP المستوى ${VIP}`}>
           <Crown className="size-3.5" />
-          VIP{VIP}
+          <span>لقب VIP</span>
+          <span className="rounded bg-white/15 px-1" dir="ltr">Lv.{VIP}</span>
         </li>
       ) : null}
       {BADGES > 0 ? (
