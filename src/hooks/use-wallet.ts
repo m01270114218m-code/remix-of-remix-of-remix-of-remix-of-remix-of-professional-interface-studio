@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchCoinBalance, fetchFrame, fetchVip, keys } from "@/lib/rooms-data";
-import { findStoreItem } from "@/lib/store-catalog";
+import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 /** The signed-in account's gold coin balance; zero while signed out or loading. */
 export function useCoinBalance(): number {
@@ -19,7 +19,7 @@ export function useVipLevel(userId: string | undefined): number {
 }
 
 /** The picture of the frame any account wears around its avatar; null when it has none. */
-export function useFrame(userId: string | undefined): string | null {
+export function useFrame(userId: string | undefined): ProfileCatalogAsset | null {
   const frame = useQuery({ queryKey: keys.frame(userId ?? ""), queryFn: () => fetchFrame(userId ?? ""), enabled: !!userId });
-  return userId && frame.data ? (findStoreItem(frame.data)?.item.image ?? null) : null;
+  return userId ? (frame.data ?? null) : null;
 }
