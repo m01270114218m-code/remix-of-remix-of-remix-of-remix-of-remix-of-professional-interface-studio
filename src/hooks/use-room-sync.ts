@@ -9,7 +9,7 @@ type GiftEventRow = { id: string; sender_id: string; receiver_id: string; catalo
 type RoomGiftEvent = { id: string; senderId: string; receiverId: string; catalogId: string; giftName: string; quantity: number; totalPrice: number; createdAt: string; senderName: string; receiverName: string };
 type RoomMessage = { id: string; senderId: string; text: string; senderName: string; createdAt: string };
 
-export function useRoomSync(roomId: string, userId: string) {
+export function useRoomSync(roomId: string, userId: string, password: string | null = null) {
   const [seats, setSeats] = useState<SeatRow[]>([]);
   const [members, setMembers] = useState<Guest[]>([]);
   const [admins, setAdmins] = useState<string[]>([]);
@@ -18,6 +18,8 @@ export function useRoomSync(roomId: string, userId: string) {
   const [room, setRoom] = useState<RoomRow | null>(null);
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [passwordRequired, setPasswordRequired] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [giftEvents, setGiftEvents] = useState<RoomGiftEvent[]>([]);
 
@@ -130,8 +132,19 @@ export function useRoomSync(roomId: string, userId: string) {
       setReady(false);
       setSyncError(null);
       await waitForSubscription();
-      const result = await supabase.rpc("join_room", { p_room_id: roomId });
-      if (result.error) throw result.error;
+      const result = await supabase.rpc("join_room", { p_room_id: roomId, p_password: password });
+      if (result.error) {
+        const message = result.error.message ?? "";
+        if (message.includes("ROOM_PASSWORD_REQUIRED") || message.includes("ROOM_PASSWORD_INVALID") || message.includes("ROOM_PASSWORD_RATE_LIMIT")) {
+          setPasswordRequired(true);
+          setPasswordError(message.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : message.includes("ROOM_PASSWORD_RATE_LIMIT") ? "محاولات كثيرة. انتظر 10 دقائق ثم حاول مرة أخرى." : null);
+          setReady(false);
+          return;
+        }
+        throw result.error;
+      }
+      setPasswordRequired(false);
+      setPasswordError(null);
       joinedRoom = true;
       await refresh();
       if (!active) return;
@@ -142,8 +155,15 @@ export function useRoomSync(roomId: string, userId: string) {
       }, 25000);
     })().catch((error) => {
       if (active) {
+        const message = error instanceof Error ? error.message : "";
+        if (message.includes("ROOM_PASSWORD_REQUIRED") || message.includes("ROOM_PASSWORD_INVALID") || message.includes("ROOM_PASSWORD_RATE_LIMIT")) {
+          setPasswordRequired(true);
+          setPasswordError(message.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : message.includes("ROOM_PASSWORD_RATE_LIMIT") ? "محاولات كثيرة. انتظر 10 دقائق ثم حاول مرة أخرى." : null);
+          setReady(false);
+          return;
+        }
         setReady(false);
-        setSyncError(error instanceof Error ? error.message : "تعذر دخول الغرفة ومزامنة بياناتها.");
+        setSyncError(message || "تعذر دخول الغرفة ومزامنة بياناتها.");
         console.error("Room sync initialization failed", error);
       }
     });
@@ -154,7 +174,7 @@ export function useRoomSync(roomId: string, userId: string) {
       void supabase.removeChannel(channel);
       if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
     };
-  }, [roomId, userId, refresh]);
+  }, [roomId, userId, password, refresh]);
 
   const sendMessage = useCallback(async (text: string) => {
     const clean = text.trim().slice(0, 200);
@@ -189,5 +209,5 @@ export function useRoomSync(roomId: string, userId: string) {
   }, [roomId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, ready, syncError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, ready, syncError, passwordRequired, passwordError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
