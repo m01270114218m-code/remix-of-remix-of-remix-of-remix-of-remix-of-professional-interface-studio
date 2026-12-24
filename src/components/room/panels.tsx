@@ -1,0 +1,853 @@
+import {
+  Armchair,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  ChevronUp,
+  Crown,
+  CircleHelp,
+  Flame,
+  History,
+  Hexagon,
+  ImagePlus,
+  ListChecks,
+  Lock,
+  LockOpen,
+  Medal,
+  MessageSquareText,
+  Minimize2,
+  Music,
+  Power,
+  Shirt,
+  Timer,
+  Video,
+  Volume2,
+  VolumeX,
+  X,
+  EyeOff,
+  Eye,
+} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+import { giftTier, toPages } from "@/lib/room";
+import { cn } from "@/lib/utils";
+
+import { EMOJI_TABS, GAMES, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, VIP_GIFT_IDS, type Gift } from "./data";
+
+const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
+
+export function Sprite({
+  url,
+  cols,
+  rows,
+  index,
+  className,
+}: {
+  url: string;
+  cols: number;
+  rows: number;
+  index: number;
+  className?: string;
+}) {
+  const c = index % cols;
+  const r = Math.floor(index / cols);
+  return (
+    <span
+      aria-hidden
+      className={cn("block bg-no-repeat", className)}
+      style={{
+        backgroundImage: `url(${url})`,
+        backgroundSize: `${cols * 100}% ${rows * 100}%`,
+        backgroundPosition: `${cols > 1 ? (c / (cols - 1)) * 100 : 0}% ${rows > 1 ? (r / (rows - 1)) * 100 : 0}%`,
+      }}
+    />
+  );
+}
+
+/** The app's coin, drawn once so it looks the same on every screen. */
+export function Coin({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={cn("coin-3d inline-block size-4 shrink-0 align-middle", className)}>
+      <defs>
+        <linearGradient id="coin-rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff3b0" />
+          <stop offset="0.45" stopColor="#f5b921" />
+          <stop offset="1" stopColor="#b86e08" />
+        </linearGradient>
+        <radialGradient id="coin-face" cx="0.35" cy="0.3" r="0.9">
+          <stop offset="0" stopColor="#ffe98a" />
+          <stop offset="0.6" stopColor="#f7b500" />
+          <stop offset="1" stopColor="#d98a00" />
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="12" r="11.5" fill="url(#coin-rim)" />
+      <circle cx="12" cy="12" r="8.6" fill="url(#coin-face)" stroke="#a85f00" strokeWidth="0.8" />
+      <path
+        d="M12 6.4l1.65 3.5 3.8.5-2.8 2.65.72 3.8L12 15l-3.37 1.85.72-3.8-2.8-2.65 3.8-.5z"
+        fill="#fff6c7"
+        stroke="#b06a00"
+        strokeWidth="0.6"
+        strokeLinejoin="round"
+      />
+      <path d="M5 8.2a8 8 0 0 1 6-4.6" fill="none" stroke="#ffffff" strokeOpacity="0.75" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function Sheet({
+  label,
+  onClose,
+  children,
+  className,
+}: {
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+  return (
+    <div className="absolute inset-0 z-40 flex flex-col justify-end">
+      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-label={label}
+        className={cn("no-scrollbar relative max-h-[80%] animate-sheet-up overflow-y-auto rounded-t-3xl bg-panel", className)}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Emoji ---------- */
+export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (e: string) => void }) {
+  const [tab, setTab] = useState(0);
+  const items = EMOJI_TABS[tab]?.items ?? [];
+  return (
+    <Sheet label="الإيموجي" onClose={onClose} className="px-5 pb-8 pt-8">
+      <div className="flex gap-3">
+        {EMOJI_TABS.map((t, i) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(i)}
+            className={cn(
+              "rounded-full px-5 py-1.5 text-base",
+              i === tab ? "bg-primary text-primary-foreground" : "bg-panel-soft text-foreground/80",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-8 grid grid-cols-5 gap-y-6">
+        {items.map((e) => (
+          <button
+            key={e}
+            type="button"
+            aria-label={`إرسال ${e}`}
+            onClick={() => onPick(e)}
+            className="text-5xl leading-none transition-transform active:scale-90"
+          >
+            {e}
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------- Games ---------- */
+export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (name: string) => void }) {
+  return (
+    <Sheet label="الألعاب المصغرة" onClose={onClose} className="px-4 pb-8 pt-5">
+      <h2 className="text-xl font-bold">الألعاب المصغرة</h2>
+      <div className="mt-5 grid grid-cols-4 gap-x-2 gap-y-5" dir="ltr">
+        {GAMES.map((g, i) => (
+          <button key={g} type="button" onClick={() => onPick(g)} className="flex flex-col items-center gap-2">
+            <Sprite url={IMG.games} cols={4} rows={4} index={i} className="size-16 rounded-xl ring-2 ring-gold" />
+            <span className="max-w-full truncate text-sm text-foreground/90">{g}</span>
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------- Gifts ---------- */
+const QUANTITIES = [1, 10, 66, 99];
+
+export function GiftVisual({ gift, className }: { gift: Gift; className?: string }) {
+  if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
+  return (
+    <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />
+  );
+}
+
+export type Recipient = { no: number; name: string; img: string };
+
+export function GiftsPanel({
+  onClose,
+  coins,
+  recipients,
+  initial,
+  onSend,
+}: {
+  onClose: () => void;
+  coins: number;
+  recipients: Recipient[];
+  initial: number[];
+  onSend: (gift: Gift, qty: number, targets: number[]) => void;
+}) {
+  const [tab, setTab] = useState(0);
+  const [page, setPage] = useState(0);
+  const pagesRef = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [qty, setQty] = useState(1);
+  const [picked, setPicked] = useState<number[]>(initial);
+  const current = GIFT_TABS[tab];
+  const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
+  const goToPage = (i: number) => pagesRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+  const gift = current?.gifts.find((g) => g.id === selected) ?? null;
+  const targets = recipients.filter((r) => picked.includes(r.no)).map((r) => r.no);
+  const all = recipients.length > 0 && targets.length === recipients.length;
+  const total = gift ? gift.price * qty * targets.length : 0;
+  const toggle = (no: number) => setPicked((p) => (p.includes(no) ? p.filter((x) => x !== no) : [...p, no]));
+  return (
+    <Sheet label="الهدايا" onClose={onClose} className="gift-surface max-h-[62%]">
+      <div className="flex items-center gap-2 px-3 pb-1.5 pt-2.5">
+        {recipients.length === 0 ? (
+          <span className="flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
+        ) : (
+          <div role="group" aria-label="المستلمون" className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
+            <button
+              type="button"
+              aria-pressed={all}
+              onClick={() => setPicked(all ? [] : recipients.map((r) => r.no))}
+              className={cn(
+                "h-7 shrink-0 rounded-full px-2.5 text-[11px] font-bold",
+                all ? "gold-button" : "bg-foreground/10 text-foreground/75",
+              )}
+            >
+              الكل
+            </button>
+            {recipients.map((r) => {
+              const on = picked.includes(r.no);
+              return (
+                <button
+                  key={r.no}
+                  type="button"
+                  aria-label={`إرسال إلى ${r.name}`}
+                  aria-pressed={on}
+                  onClick={() => toggle(r.no)}
+                  className={cn("relative shrink-0 rounded-full p-[2px] transition-opacity", on ? "gold-ring" : "bg-foreground/15 opacity-55")}
+                >
+                  <img src={r.img} alt="" className="size-7 rounded-full object-cover" />
+                  <span
+                    dir="ltr"
+                    className={cn(
+                      "absolute -bottom-0.5 -end-0.5 flex size-3 items-center justify-center rounded-full text-[7px] font-black leading-none",
+                      on ? "bg-coin text-coin-foreground" : "bg-panel text-foreground/70",
+                    )}
+                  >
+                    {r.no}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-panel/60 px-2 py-1 text-[11px] font-semibold ring-1 ring-gold/40">
+          <Coin className="size-3.5" /> <span aria-label="رصيد العملات">{fmt(coins)}</span>
+        </span>
+      </div>
+      <div role="tablist" aria-label="أقسام الهدايا" className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 pb-2">
+        {GIFT_TABS.map((t, i) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={i === tab}
+            onClick={() => {
+              setTab(i);
+              setPage(0);
+              setSelected(null);
+            }}
+            className={cn(
+              "flex h-6 shrink-0 items-center gap-1 rounded-full px-3 text-[11px]",
+              i === tab ? "gold-button font-bold" : "bg-foreground/8 text-foreground/70",
+            )}
+          >
+            {t.id === "vip" && <Crown className="size-3" aria-hidden />}
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div
+        key={current?.id}
+        ref={pagesRef}
+        onScroll={(e) => setPage(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}
+        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+      >
+        {pages.map((items, pi) => (
+          <div
+            key={pi}
+            role="group"
+            aria-label={`صفحة الهدايا ${pi + 1}`}
+            className="grid w-full shrink-0 snap-start grid-cols-4 content-start gap-1 px-2 pb-1.5"
+          >
+        {items.map((g) => {
+          const active = g.id === selected;
+          const vip = VIP_GIFT_IDS.has(g.id);
+          return (
+            <button
+              key={g.id}
+              type="button"
+              aria-label={g.name}
+              aria-pressed={active}
+              onClick={() => setSelected(g.id)}
+              className={cn(
+                "relative flex min-w-0 flex-col items-center rounded-lg px-1 pb-0.5 pt-0.5",
+                active ? "gift-tile-active" : vip ? "gift-tile-vip" : "gift-tile",
+              )}
+            >
+              {vip ? (
+                <Crown className="absolute end-1 top-1 z-10 size-3 fill-gold text-gold" aria-hidden />
+              ) : (
+                g.hot && <span className="absolute end-0 top-0 z-10 rounded-es-md rounded-se-lg bg-destructive px-1 text-[8px] font-bold leading-[13px]">حدث</span>
+              )}
+              <GiftVisual gift={g} className={cn("size-9 text-2xl", active && "animate-gift-bob")} />
+              <span className="w-full truncate text-center text-[9px] leading-3 text-foreground/85">{g.name}</span>
+              <span className="flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
+                {fmt(g.price)} <Coin className="size-3" />
+              </span>
+            </button>
+          );
+        })}
+          </div>
+        ))}
+      </div>
+      {pages.length > 1 && (
+        <div className="flex items-center justify-center gap-1.5 pb-2">
+          {pages.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`الصفحة ${i + 1}`}
+              aria-current={i === page}
+              onClick={() => goToPage(i)}
+              className={cn("h-1.5 rounded-full transition-all", i === page ? "w-4 bg-coin" : "w-1.5 bg-foreground/30")}
+            />
+          ))}
+        </div>
+      )}
+      <div className="flex items-center gap-2 border-t border-gold/25 bg-panel/70 px-3 pb-2.5 pt-1.5">
+        <div role="radiogroup" aria-label="الكمية" className="flex items-center gap-0.5 rounded-full bg-foreground/8 p-0.5">
+          {QUANTITIES.map((q) => (
+            <button
+              key={q}
+              type="button"
+              role="radio"
+              aria-checked={q === qty}
+              onClick={() => setQty(q)}
+              className={cn(
+                "h-6 w-9 rounded-full text-[11px] font-bold",
+                q === qty ? "bg-coin text-coin-foreground shadow" : "text-foreground/70",
+              )}
+              dir="ltr"
+            >
+              ×{q}
+            </button>
+          ))}
+        </div>
+        <p className="min-w-0 flex-1 truncate text-center text-[10px] text-foreground/70">
+          {gift && targets.length > 0 ? (
+            <>
+              الإجمالي <span className="font-bold text-coin" aria-label="إجمالي التكلفة">{fmt(total)}</span>
+            </>
+          ) : targets.length === 0 ? (
+            "اختر مستلمًا"
+          ) : (
+            "اختر هدية"
+          )}
+        </p>
+        <button
+          type="button"
+          disabled={!gift || targets.length === 0}
+          onClick={() => gift && onSend(gift, qty, targets)}
+          className="gold-button h-8 shrink-0 rounded-full px-5 text-[13px] font-bold disabled:opacity-45"
+        >
+          ارسال{targets.length > 1 ? ` (${targets.length})` : ""}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/**
+ * The sent gift appears in the middle of the room, then flies to each recipient's picture and disappears there.
+ * A repeated send (`fast`) skips the pause and shoots straight from the repeat button.
+ */
+export function GiftFlight({ gift, targets, fast }: { gift: Gift; targets: number[]; fast: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [moves, setMoves] = useState<{ no: number; dx: number; dy: number }[] | null>(null);
+  useLayoutEffect(() => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box) return;
+    const cx = box.left + box.width / 2;
+    const cy = fast ? box.bottom - 110 : box.top + box.height / 2;
+    setMoves(
+      targets.flatMap((no) => {
+        const r = document.querySelector(`[data-seat="${no}"]`)?.getBoundingClientRect();
+        return r ? [{ no, dx: r.left + r.width / 2 - cx, dy: r.top + r.height / 2 - cy }] : [];
+      }),
+    );
+  }, [targets, fast]);
+  return (
+    <div ref={ref} className="pointer-events-none absolute inset-0 z-30">
+      {moves?.map((m) => (
+        <span
+          key={m.no}
+          className={cn(
+            "absolute left-1/2 block",
+            fast ? "bottom-[70px] -ml-10 size-20 animate-gift-spray" : "top-1/2 -ml-24 -mt-24 size-48 animate-gift-to-seat",
+          )}
+          style={{ "--dx": `${m.dx}px`, "--dy": `${m.dy}px` } as CSSProperties}
+        >
+          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
+export function GiftBanner({ gift, to, total }: { gift: Gift; to: Recipient[]; total: number }) {
+  const first = to[0];
+  if (!first) return null;
+  const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
+  const tier = giftTier(total, GIFT_STRIP_TIERS);
+  const strip = ["", "gift-banner-2", "gift-banner-3", "gift-banner-4"][tier];
+  return (
+    <div
+      role="status"
+      aria-label={`${ME.name} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
+      className="pointer-events-none absolute start-2 top-[47%] z-30 flex animate-banner-in items-center"
+    >
+      <div key={tier} data-tier={tier} className={cn("gift-banner flex h-11 items-center gap-1.5 rounded-full py-1 pe-12 ps-1", strip, (tier === 1 || tier === 2) && "animate-tier-up")}>
+        {tier === 3 && <Crown className="absolute -top-2.5 start-3 z-10 size-4 -rotate-12 fill-coin text-coin drop-shadow" aria-hidden />}
+        <span className="gold-ring shrink-0 rounded-full p-[1.5px]">
+          <img src={IMG.avatar} alt="" className="size-8 rounded-full object-cover" />
+        </span>
+        <span className="min-w-0 max-w-[92px]">
+          <span className="block truncate text-[11px] font-bold leading-[14px]">{ME.name}</span>
+          <span className="gift-banner-sub block truncate text-[10px] leading-[13px]">أرسل إلى {toLabel}</span>
+        </span>
+        <span className="flex shrink-0 -space-x-2.5 rtl:space-x-reverse">
+          {to.slice(0, 3).map((r) => (
+            <span key={r.no} className="gold-ring rounded-full p-[1.5px]">
+              <img src={r.img} alt="" className="size-7 rounded-full object-cover" />
+            </span>
+          ))}
+          {to.length > 3 && (
+            <span className="flex size-[31px] items-center justify-center rounded-full bg-panel text-[10px] font-bold ring-1 ring-gold" dir="ltr">
+              +{to.length - 3}
+            </span>
+          )}
+        </span>
+      </div>
+      <GiftVisual gift={gift} className="gift-glow -ms-11 size-14 shrink-0 text-4xl" />
+      <span key={total} dir="ltr" className={cn("combo-number ms-1 animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-4xl" : "text-3xl", tier === 3 && "combo-number-fire")}>
+        ×{total}
+      </span>
+    </div>
+  );
+}
+
+/** Shown after a gift is sent: each tap sends the same gift again while the ring counts down. */
+export function ComboButton({
+  gift,
+  count,
+  seconds,
+  onSend,
+}: {
+  gift: Gift;
+  count: number;
+  seconds: number;
+  onSend: () => void;
+}) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-[68px] z-30 flex flex-col items-center gap-1">
+      <span key={count} dir="ltr" aria-label={`${gift.name} ×${count}`} className="combo-number animate-combo-pop text-4xl font-black italic leading-none">
+        ×{count}
+      </span>
+      <button
+        type="button"
+        aria-label={`ارسال مجددا ×${count + 1}`}
+        onClick={onSend}
+        className="combo-button pointer-events-auto relative flex size-[72px] items-center justify-center rounded-full active:scale-95"
+      >
+        <svg viewBox="0 0 72 72" aria-hidden className="absolute inset-0 -rotate-90">
+          <circle cx="36" cy="36" r="33" fill="none" strokeWidth="4" className="stroke-panel/50" />
+          <circle
+            key={count}
+            cx="36"
+            cy="36"
+            r="33"
+            fill="none"
+            strokeWidth="4"
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray="100"
+            className="animate-combo-ring stroke-foreground"
+            style={{ animationDuration: `${seconds}s` }}
+          />
+        </svg>
+        <span className="relative flex flex-col items-center leading-none">
+          <span className="text-[15px] font-black">ارسال</span>
+          <span className="mt-0.5 text-xs font-bold" dir="ltr">×{count + 1}</span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/* ---------- Tools ---------- */
+export type ToolAction =
+  | "mode" | "lucky" | "pk" | "music" | "background" | "frame" | "video" | "public"
+  | "request" | "counter" | "chat" | "settings" | "log" | "mute" | "number" | "frameSettings" | "effects";
+
+function ToolButton({
+  label,
+  onClick,
+  children,
+  badge,
+  sub,
+  active,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+  badge?: string;
+  sub?: string;
+  active?: boolean;
+}) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} className="flex flex-col items-center gap-2">
+      <span
+        className={cn(
+          "relative flex size-12 items-center justify-center rounded-full bg-panel-soft text-foreground",
+          active && "bg-primary",
+        )}
+      >
+        {children}
+        {badge && (
+          <span
+            className={cn(
+              "absolute -top-2 start-1/2 rounded-md px-1.5 text-[10px] font-bold",
+              badge === "NEW" ? "bg-destructive" : "bg-muted text-foreground/80",
+            )}
+          >
+            {badge}
+          </span>
+        )}
+      </span>
+      <span className="text-center text-xs leading-tight text-muted-foreground">{label}</span>
+      {sub && <span className="-mt-1 text-[11px] text-primary">{sub}</span>}
+    </button>
+  );
+}
+
+export function ToolsPanel({
+  onClose,
+  onAction,
+  isPrivate,
+  muted,
+  effects,
+  showHearts,
+  requestMode,
+}: {
+  onClose: () => void;
+  onAction: (a: ToolAction) => void;
+  isPrivate: boolean;
+  muted: boolean;
+  effects: boolean;
+  showHearts: boolean;
+  requestMode: boolean;
+}) {
+  const fun: { a: ToolAction; label: string; i: number }[] = [
+    { a: "mode", label: "نمط الغرفة", i: 0 },
+    { a: "lucky", label: "حزمة الحظ", i: 1 },
+    { a: "pk", label: "PK الغرفة", i: 2 },
+  ];
+  return (
+    <Sheet label="أدوات الغرفة" onClose={onClose} className="px-4 pb-8 pt-5">
+      <h2 className="text-xl font-bold">ترفيه</h2>
+      <div className="mt-4 grid grid-cols-5 gap-y-4">
+        {fun.map((f) => (
+          <button key={f.a} type="button" onClick={() => onAction(f.a)} className="flex flex-col items-center gap-2">
+            <Sprite url={IMG.fun} cols={2} rows={2} index={f.i} className="size-14 mix-blend-lighten" />
+            <span className="text-xs text-muted-foreground">{f.label}</span>
+          </button>
+        ))}
+      </div>
+      <h2 className="mt-6 text-xl font-bold">الأدوات الأساسية</h2>
+      <div className="mt-5 grid grid-cols-5 gap-y-6">
+        <ToolButton label="موسيقى" onClick={() => onAction("music")}><Music className="size-6" /></ToolButton>
+        <ToolButton label="خلفية الغرفة" onClick={() => onAction("background")}><Shirt className="size-6" /></ToolButton>
+        <ToolButton label="إطار الغطاء" onClick={() => onAction("frame")}><ImagePlus className="size-6" /></ToolButton>
+        <ToolButton label="فيديو" badge="NEW" onClick={() => onAction("video")}><Video className="size-6" /></ToolButton>
+        <ToolButton label={isPrivate ? "غرفة خاصة" : "غرفة عامة"} active={isPrivate} onClick={() => onAction("public")}>
+          {isPrivate ? <Lock className="size-6" /> : <LockOpen className="size-6" />}
+        </ToolButton>
+        <ToolButton label="طلب الميك" active={requestMode} onClick={() => onAction("request")}><Armchair className="size-6" /></ToolButton>
+        <ToolButton label="العداد" badge="جميع" sub={showHearts ? "مفعّل" : "متوقف"} onClick={() => onAction("counter")}>
+          <ListChecks className="size-6" />
+        </ToolButton>
+        <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>
+        <ToolButton label="اعدادات" onClick={() => onAction("settings")}><Hexagon className="size-6" /></ToolButton>
+        <ToolButton label="سجل تشغيلات الغرفه" onClick={() => onAction("log")}><History className="size-6" /></ToolButton>
+      </div>
+      <h2 className="mt-6 text-xl font-bold">اعدادات</h2>
+      <div className="mt-5 grid grid-cols-5 gap-y-6">
+        <ToolButton label="كتم" active={muted} onClick={() => onAction("mute")}>
+          {muted ? <VolumeX className="size-6" /> : <Volume2 className="size-6" />}
+        </ToolButton>
+        <ToolButton label="رقم الحظ" badge="مجانا" onClick={() => onAction("number")}>
+          <span className="text-xl font-bold">12</span>
+        </ToolButton>
+        <ToolButton label="إعدادات الإطار" onClick={() => onAction("frameSettings")}><Timer className="size-6" /></ToolButton>
+        <ToolButton label={effects ? "اخفاء التأثير" : "اظهار التأثير"} active={!effects} onClick={() => onAction("effects")}>
+          {effects ? <EyeOff className="size-6" /> : <Eye className="size-6" />}
+        </ToolButton>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------- Room level ---------- */
+function Reward({ label, value, children }: { label: string; value: string; children: ReactNode }) {
+  return (
+    <div className="level-card flex flex-col items-center gap-1 rounded-lg px-1 py-2">
+      <span className="flex size-8 items-center justify-center">{children}</span>
+      <span className="text-[11px] font-bold leading-none" dir="ltr">{value}</span>
+      <span className="text-[9px] leading-none text-foreground/65">{label}</span>
+    </div>
+  );
+}
+
+export function LevelPanel({
+  onClose,
+  hearts,
+  level,
+  onGifts,
+  onHelp,
+}: {
+  onClose: () => void;
+  hearts: number;
+  /** How many levels the room has already reached. */
+  level: number;
+  onGifts: () => void;
+  onHelp: () => void;
+}) {
+  const [lv, setLv] = useState(Math.min(level, LEVELS.length - 1));
+  const d = LEVELS[lv];
+  if (!d) return null;
+  const done = lv < level;
+  const next = lv === level;
+  const pct = Math.min(100, Math.floor((hearts / d.need) * 100));
+  return (
+    <Sheet label="مستوى الغرفة" onClose={onClose} className="level-surface max-h-[88%] border-t-2 border-gold pb-5">
+      <div className="flex items-center justify-between px-4 pb-1 pt-3">
+        <button type="button" aria-label="إغلاق مستوى الغرفة" onClick={onClose}><X className="size-5" /></button>
+        <h2 className="text-sm font-bold">
+          مستوى الغرفة <span className="text-gold" dir="ltr">LV.{level}</span>
+        </h2>
+        <button type="button" aria-label="شرح المستويات" onClick={onHelp}><CircleHelp className="size-5" /></button>
+      </div>
+
+      <div role="tablist" aria-label="المستويات" className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 py-2" dir="ltr">
+        {LEVELS.map((l, i) => (
+          <button
+            key={l.need}
+            type="button"
+            role="tab"
+            aria-selected={i === lv}
+            aria-label={`المستوى ${i + 1}`}
+            onClick={() => setLv(i)}
+            className={cn(
+              "flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold",
+              i === lv ? "gold-button" : i < level ? "bg-gold/25 text-gold" : "bg-panel/50 text-foreground/60",
+            )}
+          >
+            {i < level ? <Check className="size-3" aria-hidden /> : i > level && <Lock className="size-3" aria-hidden />}
+            LV.{i + 1}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-center gap-2 px-3">
+        <button type="button" aria-label="المستوى التالي" disabled={lv >= LEVELS.length - 1} onClick={() => setLv(lv + 1)} className="disabled:opacity-30">
+          <ChevronRight className="size-6" />
+        </button>
+        <div className="flex flex-col items-center">
+          <img src={d.img} alt="" className="h-24 w-32 object-contain" style={{ filter: d.hue ? `hue-rotate(${d.hue}deg)` : undefined }} />
+          <span className="lv-badge -mt-4 flex h-7 w-24 items-center justify-center">
+            <span className="lv-badge-inner flex size-[calc(100%-4px)] items-center justify-center bg-panel text-base font-black italic text-gold" dir="ltr">
+              LV.{lv + 1}
+            </span>
+          </span>
+        </div>
+        <button type="button" aria-label="المستوى السابق" disabled={lv <= 0} onClick={() => setLv(lv - 1)} className="disabled:opacity-30">
+          <ChevronLeft className="size-6" />
+        </button>
+      </div>
+
+      <section className="mx-3 mt-3 rounded-xl border border-gold/35 bg-panel/45 p-3">
+        <div className="flex items-center justify-between text-xs">
+          <span className="flex items-center gap-1 font-bold"><Flame className="size-3.5 text-gold" aria-hidden /> مهمة الترقية</span>
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[10px] font-bold",
+              done ? "bg-mint/20 text-mint" : next ? "bg-gold/20 text-gold" : "bg-panel text-foreground/60",
+            )}
+          >
+            {done ? "مكتمل" : next ? "قيد التقدم" : "مقفل"}
+          </span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-panel">
+          <div className="h-full rounded-full bg-gold" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1.5 flex items-center justify-between text-[11px] text-foreground/75">
+          <span>هدايا الغرفة المطلوبة</span>
+          <span className="flex items-center gap-1" dir="ltr">
+            <Coin className="size-3" /> {fmt(Math.min(hearts, d.need))} / {fmt(d.need)}
+          </span>
+        </p>
+        {!done && (
+          <p className="mt-1 text-[10px] text-foreground/60">
+            باقي <span className="font-bold text-coin" dir="ltr">{fmt(Math.max(0, d.need - hearts))}</span> للوصول إلى هذا المستوى
+          </p>
+        )}
+      </section>
+
+      <section className="mx-3 mt-2.5 rounded-xl border border-gold/35 bg-panel/45 p-3">
+        <h3 className="text-center text-xs font-bold text-gold">◆ مكافأة مالك الغرفة ◆</h3>
+        <div className="mt-2 grid grid-cols-4 gap-1.5">
+          <Reward label="عملات" value={fmt(d.owner)}><Coin className="size-7" /></Reward>
+          <Reward label="إطار الصورة" value="7 يوم">
+            <span className="flex size-7 items-center justify-center rounded-full border-2 border-gold text-[8px] font-bold text-gold" dir="ltr">LV.{lv + 1}</span>
+          </Reward>
+          <Reward label="شارة الغرفة" value="7 يوم"><Medal className="size-7 text-gold" aria-hidden /></Reward>
+          <Reward label="إطار الغرفة" value="7 يوم"><span className="size-7 rounded-sm border-2 border-gold" /></Reward>
+        </div>
+        <h3 className="mt-3 text-center text-xs font-bold text-gold">◆ مكافأة أعضاء الغرفة ◆</h3>
+        <div className="mt-2 flex items-center justify-center gap-3">
+          <Reward label="لكل عضو" value={fmt(d.member)}><Coin className="size-7" /></Reward>
+          <span className="text-xl font-black text-gold" dir="ltr">×{d.mult}</span>
+          <span className="text-[11px] text-foreground/70">
+            المجموع <span className="font-bold text-coin" dir="ltr">{fmt(d.member * d.mult)}</span>
+          </span>
+        </div>
+      </section>
+
+      <button type="button" onClick={onGifts} className="gold-button mx-auto mt-3 block h-9 rounded-full px-10 text-sm font-bold">
+        إرسال الهدايا
+      </button>
+    </Sheet>
+  );
+}
+
+/* ---------- Profile ---------- */
+/* ---------- Seat menu ---------- */
+export function SeatMenu({
+  locked,
+  onClose,
+  onInvite,
+  onLock,
+  onMove,
+}: {
+  locked: boolean;
+  onClose: () => void;
+  onInvite: () => void;
+  onLock: () => void;
+  onMove: () => void;
+}) {
+  const items = [
+    { label: "الدعوة على الميك", fn: onInvite },
+    { label: locked ? "فتح المقعد" : "اغلاق المقعد", fn: onLock },
+    { label: "انتقل إلى هذا الموقع", fn: onMove },
+  ];
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-panel/70">
+      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
+      <div role="dialog" aria-label="خيارات المقعد" className="relative w-[72%] animate-pop-in divide-y divide-sheet-line overflow-hidden rounded bg-sheet text-sheet-foreground">
+        {items.map((it) => (
+          <button key={it.label} type="button" onClick={it.fn} className="block w-full py-3.5 text-center text-lg">
+            {it.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Parties drawer ---------- */
+export function PartiesDrawer({
+  onClose,
+  onExit,
+  onPick,
+}: {
+  onClose: () => void;
+  onExit: () => void;
+  onPick: (name: string) => void;
+}) {
+  return (
+    <div className="absolute inset-0 z-40 bg-panel/60" dir="ltr">
+      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
+      <div role="dialog" aria-label="المزيد من الحفلات" className="no-scrollbar relative h-full w-1/2 animate-drawer-in overflow-y-auto bg-card px-4 pb-6 pt-12" dir="rtl">
+        <div className="flex justify-around">
+          <button type="button" aria-label="تصغير الغرفة" onClick={onClose} className="flex size-12 items-center justify-center rounded-full bg-primary">
+            <Minimize2 className="size-6" />
+          </button>
+          <button type="button" aria-label="الخروج من الغرفة" onClick={onExit} className="flex size-12 items-center justify-center rounded-full bg-primary">
+            <Power className="size-6" />
+          </button>
+        </div>
+        <h2 className="mt-5 text-muted-foreground">المزيد من الحفلات</h2>
+        <div className="mt-3 space-y-4">
+          {PARTIES.map((p) => (
+            <button key={p.name} type="button" onClick={() => onPick(p.name)} className="relative block w-full overflow-hidden rounded-2xl">
+              <img src={p.img} alt={p.name} loading="lazy" className="aspect-square w-full object-cover" />
+              <span className="absolute bottom-2 left-3 text-sm font-bold" dir="ltr">{p.count} ıl</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Room info ---------- */
+/* ---------- Inbox ---------- */
+export function InboxPanel({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet label="الرسائل" onClose={onClose} className="px-5 pb-10 pt-5">
+      <h2 className="text-xl font-bold">الرسائل</h2>
+      <div className="mt-4 flex items-center gap-3 rounded-xl bg-panel-soft p-3">
+        <span className="flex size-11 items-center justify-center rounded-full bg-primary">🔔</span>
+        <div className="min-w-0">
+          <p className="font-bold">إشعار الغرفة</p>
+          <p className="truncate text-sm text-muted-foreground">مرحباً بك في غرفتك، اصعد على الميك وابدأ الحديث.</p>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
