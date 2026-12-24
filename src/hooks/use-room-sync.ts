@@ -11,23 +11,26 @@ export function useRoomSync(roomId: string, userId: string) {
   const [seats, setSeats] = useState<SeatRow[]>([]);
   const [members, setMembers] = useState<Guest[]>([]);
   const [admins, setAdmins] = useState<string[]>([]);
+  const [banned, setBanned] = useState<string[]>([]);
   const [room, setRoom] = useState<RoomRow | null>(null);
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [messages, setMessages] = useState<RoomMessage[]>([]);
 
   const refresh = useCallback(async () => {
-    const [seatResult, memberResult, chatResult, moderatorResult, roomResult] = await Promise.all([
+    const [seatResult, memberResult, chatResult, moderatorResult, banResult, roomResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
       supabase.from("room_members").select("user_id,role").eq("room_id", roomId),
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
       supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
+      supabase.from("room_bans").select("user_id").eq("room_id", roomId),
       supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,updated_at").eq("id", roomId).single(),
     ]);
     if (seatResult.error) throw seatResult.error;
     if (memberResult.error) throw memberResult.error;
     if (chatResult.error) throw chatResult.error;
     if (moderatorResult.error) throw moderatorResult.error;
+    if (banResult.error) throw banResult.error;
     if (roomResult.error) throw roomResult.error;
 
     const seatRows = (seatResult.data ?? []) as SeatRow[];
@@ -35,6 +38,7 @@ export function useRoomSync(roomId: string, userId: string) {
     const memberRows = memberResult.data ?? [];
     const moderatorIds = new Set((moderatorResult.data ?? []).map((row) => row.user_id));
     setAdmins(memberRows.filter((member) => member.role === "admin" || moderatorIds.has(member.user_id)).map((member) => member.user_id));
+    setBanned((banResult.data ?? []).map((row) => row.user_id));
     setRoom(roomResult.data as RoomRow);
     const profileIds = [...new Set([
       ...memberRows.map((member) => member.user_id),
@@ -80,6 +84,7 @@ export function useRoomSync(roomId: string, userId: string) {
       .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_moderators", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_bans", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); });
 
     const waitForSubscription = () => new Promise<void>((resolve, reject) => {
@@ -156,5 +161,5 @@ export function useRoomSync(roomId: string, userId: string) {
   }, [roomId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, admins, room, messages, ready, syncError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, admins, banned, room, messages, ready, syncError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
