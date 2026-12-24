@@ -297,7 +297,7 @@ export function asGender(value: string | null | undefined): Gender | null {
 
 export async function updateProfile(userId: string, values: { display_name?: string; bio?: string; gender?: Gender; birthday?: string; country?: string }) {
   const { gender, birthday, ...columns } = values;
-  const update: Record<string, unknown> = { ...columns, updated_at: new Date().toISOString() };
+  const update: any = { ...columns, updated_at: new Date().toISOString() };
   if (gender !== undefined || birthday !== undefined) {
     const current = unwrap(await supabase.from("profiles").select("metadata").eq("id", userId).single());
     const metadata = current?.metadata && typeof current.metadata === "object" ? current.metadata as Record<string, unknown> : {};
