@@ -303,6 +303,59 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
   const roomSync = useRoomSync(roomId, authUserId);
+  const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const db = supabase as any;
+    const loadCatalog = async () => {
+      const { data: catalog, error } = await db.from("app_catalog")
+        .select("id,name,price,asset_id")
+        .eq("kind", "gift")
+        .eq("enabled", true)
+        .order("position", { ascending: true })
+        .limit(100);
+      if (error) throw error;
+      const assetIds = (catalog ?? []).map((item: any) => item.asset_id).filter(Boolean);
+      if (!assetIds.length) {
+        if (active) setCatalogGifts([]);
+        return;
+      }
+      const { data: assets, error: assetsError } = await db.from("app_assets")
+        .select("id,storage_path,mime_type")
+        .eq("is_active", true)
+        .in("id", assetIds);
+      if (assetsError) throw assetsError;
+      const paths = (assets ?? []).map((asset: any) => asset.storage_path).filter(Boolean);
+      const signed = paths.length ? await supabase.storage.from("app-assets").createSignedUrls(paths, 3600) : { data: [], error: null };
+      if (signed.error) throw signed.error;
+      const urls = new Map((signed.data ?? []).map((entry: any) => [entry.path, entry.signedUrl]));
+      const byId = new Map((assets ?? []).map((asset: any) => [asset.id, asset]));
+      const next = (catalog ?? []).flatMap((item: any) => {
+        const asset: any = byId.get(item.asset_id);
+        const imageUrl = asset ? urls.get(asset.storage_path) : null;
+        if (!asset || !imageUrl) return [];
+        return [{
+          id: item.id,
+          catalogId: item.id,
+          name: item.name,
+          price: Number(item.price ?? 0),
+          imageUrl,
+          mediaType: asset.mime_type ?? "",
+        }];
+      });
+      if (active) setCatalogGifts(next);
+    };
+    void loadCatalog().catch((error) => { if (active) toast.error(error instanceof Error ? error.message : "تعذر تحميل الهدايا"); });
+    const channel = supabase.channel("live-gift-catalog")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, () => { void loadCatalog().catch(() => undefined); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => { void loadCatalog().catch(() => undefined); })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, []);
   useEffect(() => {
     if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
