@@ -82,14 +82,19 @@ export async function createRoom(userId: string, name: string) {
 }
 
 export async function fetchRooms() {
-  const rows = unwrap(
-    await supabase
-      .from("rooms")
-      .select("id, name, owner_id, cover_url, cover, country")
-      .order("created_at", { ascending: false })
-      .order("id")
-      .limit(100),
-  ) ?? [];
+  const rows: any[] = [];
+  for (let from = 0; ; from += 100) {
+    const page = unwrap(
+      await supabase
+        .from("rooms")
+        .select("id, name, owner_id, cover_url, cover, country")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, from + 99),
+    ) ?? [];
+    rows.push(...page);
+    if (page.length < 100) break;
+  }
   if (!rows.length) return [];
   const roomIds = rows.map((room) => room.id);
   const ownerIds = [...new Set(rows.map((room) => room.owner_id).filter(Boolean))];
