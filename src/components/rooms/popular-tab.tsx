@@ -19,9 +19,10 @@ import quran2 from "@/assets/quran2.webp";
 import { useAuthUser } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
-import { Equalizer, Flag, LetterTile, ProfileAvatar } from "./bits";
+import { Equalizer, Flag, LetterTile, ProfileAvatar, type Country } from "./bits";
 
-const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب"];
+const countries = [{ label: "مصر", flag: "🇪🇬" }, { label: "اليمن", flag: "🇾🇪" }, { label: "الجزائر", flag: "🇩🇿" }, { label: "الإمارات", flag: "🇦🇪" }, { label: "الأردن", flag: "🇯🇴" }, { label: "السعودية", flag: "🇸🇦" }, { label: "العراق", flag: "🇮🇶" }, { label: "المغرب", flag: "🇲🇦" }];
+const countryCode = (value?: string | null): Country | null => ({ "🇪🇬": "eg", "🇩🇿": "dz", "🇦🇪": "ae", "🇯🇴": "jo", "🇾🇪": "ye" } as Record<string, Country>)[value ?? ""] ?? null;
 
 const categories = [
   { title: "الكاريزما", art: catBlue, avatars: [mask, mask, woman], search: {} },
@@ -130,7 +131,7 @@ function RoomCard({
       </div>
       <div className="mt-1.5 flex min-w-0 items-center gap-1.5 px-1">
         <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 rounded-full ring-1 ring-gold" />
-        <Flag country="eg" />
+        {countryCode(card.country) ? <Flag country={countryCode(card.country)!} /> : null}
         <span className="min-w-0 truncate text-[13px] font-semibold text-on-media text-outline-dark">{card.owner}</span>
       </div>
     </article>
@@ -139,6 +140,7 @@ function RoomCard({
 
 export function PopularTab() {
   const [chip, setChip] = useState("شائع");
+  const [sort, setSort] = useState<"new" | "support" | "online">("new");
   const [playing, setPlaying] = useState(false);
 
   // Decided after mount: the server cannot read the visitor's motion setting.
