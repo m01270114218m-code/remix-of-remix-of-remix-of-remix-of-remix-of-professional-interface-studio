@@ -77,28 +77,59 @@ export async function fetchMyRoom(userId: string) {
 }
 
 export async function createRoom(userId: string, name: string) {
-  return unwrap(await supabase.from("rooms").insert({ owner_id: userId, name }).select("id, name").single());
+  const profile = unwrap(await supabase.from("profiles").select("country").eq("id", userId).maybeSingle());
+  return unwrap(await supabase.from("rooms").insert({ owner_id: userId, name, country: profile?.country ?? null }).select("id, name").single());
 }
 
 export async function fetchRooms() {
   const rows = unwrap(
     await supabase
       .from("rooms")
-      .select("id, name, owner_id, cover_url, cover")
+      .select("id, name, owner_id, cover_url, cover, country")
       .order("created_at", { ascending: false })
       .order("id")
-      .limit(20),
+      .limit(100),
   ) ?? [];
+  if (!rows.length) return [];
+  const roomIds = rows.map((room) => room.id);
   const ownerIds = [...new Set(rows.map((room) => room.owner_id).filter(Boolean))];
-  const profiles = ownerIds.length
-    ? (unwrap(await supabase.from("profiles").select("id, display_name, name, avatar_url, avatar").in("id", ownerIds)) ?? [])
-    : [];
-  const byId = new Map(profiles.map((profile) => [profile.id, profile]));
+  const [profiles, members, gifts] = await Promise.all([
+    ownerIds.length
+      ? supabase.from("profiles").select("id, display_name, name, avatar_url, avatar, country").in("id", ownerIds)
+      : Promise.resolve({ data: [], error: null }),
+    supabase.from("room_members").select("room_id,user_id,last_seen_at").in("room_id", roomIds)
+      .gte("last_seen_at", new Date(Date.now() - 120_000).toISOString()),
+    supabase.from("room_gift_events").select("room_id,total_price,is_refunded,created_at").in("room_id", roomIds)
+      .gte("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()),
+  ]);
+  const profileRows = unwrap(profiles) ?? [];
+  const memberRows = unwrap(members) ?? [];
+  const giftRows = unwrap(gifts) ?? [];
+  const byId = new Map(profileRows.map((profile) => [profile.id, profile]));
+  const onlineByRoom = new Map<string, Set<string>>();
+  for (const member of memberRows) {
+    if (!member.room_id || !member.user_id) continue;
+    const set = onlineByRoom.get(member.room_id) ?? new Set<string>();
+    set.add(member.user_id);
+    onlineByRoom.set(member.room_id, set);
+  }
+  const supportByRoom = new Map<string, number>();
+  for (const gift of giftRows) {
+    if (!gift.room_id || gift.is_refunded) continue;
+    supportByRoom.set(gift.room_id, (supportByRoom.get(gift.room_id) ?? 0) + Number(gift.total_price ?? 0));
+  }
   return rows.map((room) => {
     const owner = byId.get(room.owner_id);
     return {
       ...room,
-      owner: owner ? { display_name: owner.display_name ?? owner.name, avatar_url: owner.avatar_url ?? owner.avatar } : null,
+      country: room.country ?? owner?.country ?? null,
+      onlineCount: onlineByRoom.get(room.id)?.size ?? 0,
+      supportTotal: supportByRoom.get(room.id) ?? 0,
+      owner: owner ? {
+        display_name: owner.display_name ?? owner.name,
+        avatar_url: owner.avatar_url ?? owner.avatar,
+        country: owner.country ?? null,
+      } : null,
     };
   });
 }
@@ -255,7 +286,7 @@ export function asGender(value: string | null | undefined): Gender | null {
   return value === "male" || value === "female" ? value : null;
 }
 
-export async function updateProfile(userId: string, values: { display_name?: string; bio?: string; gender?: Gender; birthday?: string }) {
+export async function updateProfile(userId: string, values: { display_name?: string; bio?: string; gender?: Gender; birthday?: string; country?: string }) {
   unwrap(await supabase.from("profiles").update(values).eq("id", userId));
 }
 
