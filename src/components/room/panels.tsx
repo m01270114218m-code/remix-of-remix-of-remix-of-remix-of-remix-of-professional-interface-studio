@@ -185,11 +185,11 @@ export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 /* ---------- Gifts ---------- */
 const QUANTITIES = [1, 10, 66, 99];
 
-export function GiftVisual({ gift, className, playAudio = false }: { gift: Gift; className?: string; playAudio?: boolean }) {
-  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay loop muted={!playAudio} playsInline className={cn("object-contain", className)} />;
+export function GiftVisual({ gift, className, staticPreview = false }: { gift: Gift; className?: string; staticPreview?: boolean }) {
+  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={!staticPreview} muted playsInline preload="auto" onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
   if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
-  if (gift.mediaType?.startsWith("audio/")) return <span className={cn("flex items-center justify-center text-3xl", className)} aria-label="هدية صوتية">🔊</span>;
-  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} />;
+  if (gift.mediaType?.startsWith("audio/")) return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
+  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio />;
   if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
   return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
 }
@@ -217,7 +217,11 @@ export function GiftsPanel({
   const [selected, setSelected] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<number[]>(initial);
-  const tabs = catalogGifts.length ? [{ id: "all", label: "الكل", gifts: catalogGifts }] : GIFT_TABS;
+  const tabs = GIFT_TABS.map((section) => {
+    if (section.id === "all") return { ...section, gifts: [...section.gifts, ...catalogGifts] };
+    if (section.id === "gifts") return { ...section, gifts: [...section.gifts, ...catalogGifts] };
+    return section;
+  });
   const current = tabs[tab] ?? tabs[0];
   const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
   const goToPage = (i: number) => pagesRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
@@ -329,7 +333,7 @@ export function GiftsPanel({
               ) : (
                 g.hot && <span className="absolute end-0 top-0 z-10 rounded-es-md rounded-se-lg bg-destructive px-1 text-[8px] font-bold leading-[13px]">حدث</span>
               )}
-              <GiftVisual gift={g} className={cn("size-9 text-2xl", active && "animate-gift-bob")} />
+              <GiftVisual gift={g} staticPreview className={cn("size-9 text-2xl", active && "animate-gift-bob")} />
               <span className="w-full truncate text-center text-[9px] leading-3 text-foreground/85">{g.name}</span>
               <span className="flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
                 {fmt(g.price)} <Coin className="size-3" />
@@ -401,36 +405,49 @@ export function GiftsPanel({
  * The sent gift appears in the middle of the room, then flies to each recipient's picture and disappears there.
  * A repeated send (`fast`) skips the pause and shoots straight from the repeat button.
  */
-export function GiftFlight({ gift, targets, fast }: { gift: Gift; targets: number[]; fast: boolean }) {
+export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targets: number[]; fast: boolean; qty?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [moves, setMoves] = useState<{ no: number; dx: number; dy: number }[] | null>(null);
   useLayoutEffect(() => {
     const box = ref.current?.getBoundingClientRect();
     if (!box) return;
     const cx = box.left + box.width / 2;
-    const cy = fast ? box.bottom - 110 : box.top + box.height / 2;
+    const cy = box.top + box.height / 2;
     setMoves(
       targets.flatMap((no) => {
         const r = document.querySelector(`[data-seat="${no}"]`)?.getBoundingClientRect();
         return r ? [{ no, dx: r.left + r.width / 2 - cx, dy: r.top + r.height / 2 - cy }] : [];
       }),
     );
-  }, [targets, fast]);
+  }, [targets]);
+  const first = moves?.[0];
+  const sprayCount = Math.min(Math.max(0, qty - 1), 8);
   return (
     <div ref={ref} className="pointer-events-none absolute inset-0 z-30">
-      {gift.imageUrl && gift.mediaType?.startsWith("audio/") ? <audio src={gift.imageUrl} autoPlay /> : null}
-      {moves?.map((m) => (
+      {first ? (
         <span
-          key={m.no}
-          className={cn(
-            "absolute left-1/2 block",
-            fast ? "bottom-[70px] -ml-10 size-20 animate-gift-spray" : "top-1/2 -ml-24 -mt-24 size-48 animate-gift-to-seat",
-          )}
-          style={{ "--dx": `${m.dx}px`, "--dy": `${m.dy}px` } as CSSProperties}
+          className="absolute left-1/2 top-1/2 -ml-24 -mt-24 block size-48 animate-gift-to-seat"
+          style={{ "--dx": `${first.dx}px`, "--dy": `${first.dy}px` } as CSSProperties}
         >
-          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" playAudio />
+          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
         </span>
-      ))}
+      ) : null}
+      {sprayCount > 0 ? Array.from({ length: sprayCount }, (_, i) => {
+        const target = moves?.[i % Math.max(1, moves.length)] ?? first;
+        return (
+          <span
+            key={i}
+            className="absolute bottom-[70px] left-1/2 -ml-7 size-14 animate-gift-spray"
+            style={{
+              "--dx": `${target?.dx ?? 0}px`,
+              "--dy": `${target?.dy ?? 0}px`,
+              animationDelay: "1.9s",
+            } as CSSProperties}
+          >
+            <GiftVisual gift={gift} className="gift-glow size-full" />
+          </span>
+        );
+      }) : null}
     </div>
   );
 }
