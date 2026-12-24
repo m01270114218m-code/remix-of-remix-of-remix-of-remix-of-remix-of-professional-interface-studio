@@ -41,7 +41,7 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchEntries, fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchEntries, fetchFrame, fetchIsAdmin, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
@@ -259,6 +259,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [tag, setTag] = useState(DEFAULT_TAG);
   const [seatOf, setSeatOf] = useState<Record<string, number | null>>(() => Object.fromEntries(GUESTS.map((g) => [g.uid, g.seat === OFF_MIC ? null : g.seat])));
   const [admins, setAdmins] = useState<string[]>([]);
+  const [canManageRoomSettings, setCanManageRoomSettings] = useState(false);
   const micMuted = roomSync.seats.filter((seat) => seat.seat_status === "muted" && seat.user_id).map((seat) => seat.user_id as string);
   const [kicked, setKicked] = useState<string[]>([]);
   const [muted, setMuted] = useState(false);
@@ -615,8 +616,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   };
 
   const saveRoomInfo = async (next: RoomInfoState) => {
-    if (authUserId !== roomOwnerId) return toast.error("تعديل بيانات الغرفة من صلاحية صاحب الغرفة فقط");
-    const { data, error } = await supabase.from("rooms").update({ name: next.name, title: next.name, description: next.topic, notice: next.notice, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId).select("id").maybeSingle();
+    if (!canManageRoomSettings) return toast.error("تعديل إعدادات الغرفة من صلاحية صاحب الغرفة أو مدير التطبيق فقط");
+    const { data, error } = await supabase.from("rooms").update({ name: next.name, title: next.name, description: next.topic, notice: next.notice, updated_at: new Date().toISOString() }).eq("id", roomId).select("id").maybeSingle();
     if (error || !data) return toast.error(error?.message ?? "لم يتم حفظ بيانات الغرفة");
     setInfo(next);
     await roomSync.refresh();
@@ -778,7 +779,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   const soon = () => toast("هذه الميزة غير متاحة بعد");
   const pickBg = async (bg: Background) => {
-    if (authUserId !== roomOwnerId) return toast.error("تغيير خلفية الغرفة من صلاحية صاحب الغرفة فقط");
+    if (!canManageRoomSettings) return toast.error("تغيير خلفية الغرفة من صلاحية صاحب الغرفة أو مدير التطبيق فقط");
     if (!ownedBgs.includes(bg.id)) {
       const res = buy(room, bg.price);
       if (!res.ok) {
@@ -788,7 +789,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       setRoom(res.room);
       setOwnedBgs((o) => [...o, bg.id]);
     }
-    const { error } = await supabase.from("rooms").update({ background_url: bg.img, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId);
+    const { error } = await supabase.from("rooms").update({ background_url: bg.img, updated_at: new Date().toISOString() }).eq("id", roomId);
     if (error) return toast.error(error.message);
     setBgId(bg.id);
     await roomSync.refresh();
@@ -805,7 +806,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const { data } = storage.getPublicUrl(path);
     const { error } = await supabase.from("rooms")
       .update({ background_url: data.publicUrl, updated_at: new Date().toISOString() })
-      .eq("id", roomId).eq("owner_id", authUserId);
+      .eq("id", roomId);
     if (error) {
       await storage.remove([path]);
       return toast.error(error.message);
@@ -836,7 +837,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     toast.success("تم قفل الغرفة وحفظ كلمة المرور للجميع");
   };
   const setPrivate = async (on: boolean) => {
-    if (authUserId !== roomOwnerId) return toast.error("قفل الغرفة من صلاحية صاحب الغرفة فقط");
+    if (!canManageRoomSettings) return toast.error("قفل الغرفة من صلاحية صاحب الغرفة أو مدير التطبيق فقط");
     if (on) {
       setAskPassword(true);
       return;
@@ -848,7 +849,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     toast.success("تم فتح الغرفة للجميع");
   };
   const pickCover = async (file: File) => {
-    if (authUserId !== roomOwnerId) return toast.error("تغيير صورة الغرفة من صلاحية صاحب الغرفة فقط");
+    if (!canManageRoomSettings) return toast.error("تغيير صورة الغرفة من صلاحية صاحب الغرفة أو مدير التطبيق فقط");
     if (!file.type.startsWith("image/")) return toast.error("اختر ملف صورة");
     const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "img";
     const path = `room-covers/${roomId}/${authUserId}/${crypto.randomUUID()}.${extension}`;
@@ -868,9 +869,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   const isRoomOwner = authUserId === roomOwnerId;
   const isRoomAdmin = admins.includes(authUserId);
+  useEffect(() => {
+    let active = true;
+    if (isRoomOwner) setCanManageRoomSettings(true);
+    else if (authUserId) void fetchIsAdmin(authUserId).then((allowed) => { if (active) setCanManageRoomSettings(allowed); }).catch(() => { if (active) setCanManageRoomSettings(false); });
+    else setCanManageRoomSettings(false);
+    return () => { active = false; };
+  }, [authUserId, isRoomOwner]);
   const canManageRoomSeats = isRoomOwner || isRoomAdmin;
   const onTool = (a: ToolAction) => {
-    if (["mode", "pk"].includes(a) && !canManageRoomSeats) {
+    if (["mode", "pk"].includes(a) && !canManageRoomSettings) {
       toast.error("نمط الغرفة وPK من صلاحية صاحب الغرفة والمشرف فقط");
       return;
     }
@@ -878,11 +886,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       toast.error("هذه الأدوات من صلاحية صاحب الغرفة فقط");
       return;
     }
-    if (["background", "frame", "public"].includes(a) && !isRoomOwner) {
+    if (["background", "frame", "public"].includes(a) && !canManageRoomSettings) {
       toast.error("إعدادات الغرفة من صلاحية صاحب الغرفة فقط");
       return;
     }
-    if (["chat", "log", "settings"].includes(a) && !canManageRoomSeats) {
+    if (["chat", "log", "settings"].includes(a) && !canManageRoomSettings) {
       toast.error("إدارة الدردشة وسجل القيود من صلاحية صاحب الغرفة والمشرف فقط");
       return;
     }
@@ -1318,7 +1326,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         />
       )}
       {panel === "tools" && (
-        <ToolsPanel onClose={close} onAction={onTool} isPrivate={info.isPrivate} isRoomOwner={isRoomOwner} canManageRoom={canManageRoomSeats} muted={muted} effects={!fx.entry && !fx.gift && !fx.lucky} showHearts={showHearts} requestMode={requestMode} />
+        <ToolsPanel onClose={close} onAction={onTool} isPrivate={info.isPrivate} isRoomOwner={isRoomOwner} canManageRoom={canManageRoomSettings} muted={muted} effects={!fx.entry && !fx.gift && !fx.lucky} showHearts={showHearts} requestMode={requestMode} />
       )}
       {panel === "level" && (
         <LevelPanel
