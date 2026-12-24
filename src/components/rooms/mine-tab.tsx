@@ -91,6 +91,7 @@ export function MineTab() {
             </p>
           </TealCard>
         ) : room.data ? (
+          <Link to="/room/$roomId" params={{ roomId: room.data.id }} className="block">
           <TealCard>
             <span className="frame-gold shrink-0 rounded-2xl p-[2px]"><LetterTile letter={room.data.name.charAt(0)} className="size-14 rounded-[14px] text-4xl" /></span>
             <div className="min-w-0 flex-1">
@@ -106,6 +107,7 @@ export function MineTab() {
               0 <Equalizer />
             </span>
           </TealCard>
+          </Link>
         ) : (
           <TealCard>
             <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-on-media/15 text-gold-light">
