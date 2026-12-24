@@ -2,6 +2,8 @@ import { Armchair, AtSign, Ban, ChevronLeft, Gem, LogOut, MapPin, MicOff, Mic, S
 import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { AvatarFrame } from "@/components/rooms/bits";
+import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 import { FRAMED_VIP, IMG, type MemberTag } from "./data";
 import { TagBadge } from "./info-pages";
@@ -13,6 +15,7 @@ export type CardUser = {
   name: string;
   img: string;
   uid: string;
+  publicId?: string | number;
   vip: number;
   wealth: number;
   city: string;
@@ -53,6 +56,7 @@ function Control({ label, active, danger, onClick, children }: { label: string; 
 export function UserCard({
   user,
   tag,
+  frame,
   mine,
   followed,
   onClose,
@@ -64,6 +68,7 @@ export function UserCard({
   manage,
 }: {
   user: CardUser;
+  frame?: ProfileCatalogAsset | null;
   tag: MemberTag;
   mine: boolean;
   followed: boolean;
@@ -84,12 +89,15 @@ export function UserCard({
         <div className="absolute inset-x-0 -top-20 mx-auto size-40">
           {user.vip >= FRAMED_VIP ? (
             <>
-              <img src={user.img} alt="" className="absolute start-[24%] top-[23%] aspect-square w-[52%] rounded-full object-cover" />
-              <img src={IMG.vipFrame} alt={`VIP${user.vip}`} className="absolute inset-0 size-full drop-shadow-xl" />
+              <span className="absolute start-[24%] top-[23%] aspect-square w-[52%] rounded-full">
+                <img src={user.img} alt="" className="size-full rounded-full object-cover" />
+                {frame ? <AvatarFrame asset={frame} /> : <img src={IMG.vipFrame} alt={`VIP${user.vip}`} className="absolute inset-0 size-full object-contain drop-shadow-xl" />}
+              </span>
             </>
           ) : (
-            <span className="gold-ring absolute start-[22%] top-[21%] block aspect-square w-[56%] rounded-full p-1">
-              <img src={user.img} alt="" className="size-full rounded-full object-cover" />
+            <span className="absolute start-[22%] top-[21%] block aspect-square w-[56%] rounded-full">
+              <img src={user.img} alt="" className="size-full rounded-full object-cover ring-2 ring-gold" />
+              {frame ? <AvatarFrame asset={frame} /> : null}
             </span>
           )}
         </div>
@@ -108,7 +116,7 @@ export function UserCard({
         <div className="pt-[84px] text-center">
           <p className="truncate text-lg font-bold drop-shadow-md" dir="auto">{user.name}</p>
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
-            <span dir="ltr">UID:{user.uid}</span>
+            <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
             <span className="flex items-center gap-1 text-gold">
               <MapPin className="size-3.5" aria-hidden /> {user.city}
             </span>
