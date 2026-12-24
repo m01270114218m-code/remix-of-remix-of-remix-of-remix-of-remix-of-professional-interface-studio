@@ -30,6 +30,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { giftTier, toPages } from "@/lib/room";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
@@ -912,17 +913,65 @@ export function PartiesDrawer({
 
 /* ---------- Room info ---------- */
 /* ---------- Inbox ---------- */
-export function InboxPanel({ onClose }: { onClose: () => void }) {
+type PrivateInboxMessage = { id: string; conversation_id: string; sender_id: string; body: string | null; media_url: string | null; message_type: string; created_at: string };
+type PrivateInboxThread = { id: string; userId: string; name: string; avatar: string; preview: string; messages: PrivateInboxMessage[] };
+
+export function InboxPanel({ onClose, userId }: { onClose: () => void; userId: string }) {
+  const [threads, setThreads] = useState<PrivateInboxThread[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const load = async () => {
+    setLoading(true); setError("");
+    try {
+      const { data: own, error: ownError } = await (supabase as any).from("private_conversation_members").select("conversation_id").eq("user_id", userId);
+      if (ownError) throw ownError;
+      const ids = [...new Set((own ?? []).map((x: any) => x.conversation_id).filter(Boolean))] as string[];
+      if (!ids.length) { setThreads([]); return; }
+      const [{ data: members, error: membersError }, { data: messages, error: messagesError }] = await Promise.all([
+        (supabase as any).from("private_conversation_members").select("conversation_id,user_id").in("conversation_id", ids).neq("user_id", userId),
+        (supabase as any).from("private_messages").select("id,conversation_id,sender_id,body,media_url,message_type,created_at").in("conversation_id", ids).is("deleted_at", null).order("created_at", { ascending: false }).limit(250),
+      ]);
+      if (membersError) throw membersError; if (messagesError) throw messagesError;
+      const peerIds = [...new Set((members ?? []).map((x: any) => x.user_id))] as string[];
+      const { data: profiles, error: profilesError } = peerIds.length
+        ? await (supabase as any).from("profiles").select("id,display_name,name,avatar_url,avatar").in("id", peerIds)
+        : { data: [], error: null };
+      if (profilesError) throw profilesError;
+      const next = (members ?? []).map((member: any) => {
+        const profile = (profiles ?? []).find((x: any) => x.id === member.user_id);
+        const list = (messages ?? []).filter((m: any) => m.conversation_id === member.conversation_id).sort((a: any,b: any) => a.created_at.localeCompare(b.created_at));
+        const last = list[list.length - 1];
+        return { id: member.conversation_id, userId: member.user_id, name: profile?.display_name || profile?.name || "مستخدم", avatar: profile?.avatar_url || profile?.avatar || "", preview: last?.body || (last?.media_url ? "مرفق" : "لا توجد رسائل"), messages: list } as PrivateInboxThread;
+      }).sort((a: PrivateInboxThread,b: PrivateInboxThread) => (b.messages.at(-1)?.created_at || "").localeCompare(a.messages.at(-1)?.created_at || ""));
+      setThreads(next);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل الرسائل الخاصة"); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); const channel = supabase.channel("private-inbox-"+userId).on("postgres_changes",{event:"*",schema:"public",table:"private_messages"},()=>void load()).subscribe(); return () => { void supabase.removeChannel(channel); }; }, [userId]);
+  const thread = threads.find((x) => x.id === selected);
   return (
-    <Sheet label="الرسائل" onClose={onClose} className="px-5 pb-10 pt-5">
-      <h2 className="text-xl font-bold">الرسائل</h2>
-      <div className="mt-4 flex items-center gap-3 rounded-xl bg-panel-soft p-3">
-        <span className="flex size-11 items-center justify-center rounded-full bg-primary">🔔</span>
-        <div className="min-w-0">
-          <p className="font-bold">إشعار الغرفة</p>
-          <p className="truncate text-sm text-muted-foreground">مرحباً بك في غرفتك، اصعد على الميك وابدأ الحديث.</p>
-        </div>
+    <Sheet label="الرسائل الخاصة" onClose={onClose} className="mx-auto mb-5 w-[94%] max-h-[72%] rounded-2xl border border-gold/30 px-3 pb-4 pt-3 shadow-2xl">
+      <div className="mb-3 flex items-center justify-between">
+        {thread ? <button type="button" onClick={() => setSelected(null)} className="text-sm text-gold">رجوع</button> : <span className="text-xs text-muted-foreground">محادثاتك الخاصة</span>}
+        <h2 className="text-lg font-black">{thread?.name ?? "الرسائل الخاصة"}</h2>
+        <button type="button" onClick={() => void load()} className="rounded-full bg-panel-soft px-3 py-1 text-xs">تحديث</button>
       </div>
+      {loading ? <p className="py-8 text-center text-sm text-muted-foreground">جارٍ تحميل الرسائل…</p> :
+        error ? <p className="py-8 text-center text-xs text-destructive">{error}</p> :
+        thread ? <div className="max-h-[52dvh] space-y-2 overflow-y-auto">
+          {thread.messages.map((m) => <div key={m.id} className={cn("max-w-[88%] rounded-xl px-3 py-2 text-sm",m.sender_id===userId?"ms-auto bg-primary text-primary-foreground":"me-auto bg-panel-soft")}>
+            {m.body || (m.media_url ? <a href={m.media_url} target="_blank" rel="noreferrer" className="text-gold underline">عرض المرفق</a> : "رسالة")}
+            <time className="mt-1 block text-[9px] opacity-60" dir="ltr">{new Date(m.created_at).toLocaleString("ar-EG")}</time>
+          </div>)}
+        </div> :
+        <div className="max-h-[54dvh] space-y-2 overflow-y-auto">
+          {threads.length===0 ? <p className="py-8 text-center text-sm text-muted-foreground">لا توجد محادثات خاصة</p> : threads.map((t) => <button key={t.id} type="button" onClick={() => setSelected(t.id)} className="flex w-full items-center gap-3 rounded-xl border border-border/40 bg-panel-soft p-2.5 text-start">
+            {t.avatar ? <img src={t.avatar} alt="" className="size-10 rounded-full object-cover"/> : <span className="grid size-10 place-items-center rounded-full bg-primary"><MessageSquareText className="size-5"/></span>}
+            <span className="min-w-0 flex-1"><b className="block truncate text-sm">{t.name}</b><small className="block truncate text-muted-foreground">{t.preview}</small></span>
+            <ChevronLeft className="size-4 text-gold"/>
+          </button>)}
+        </div>}
     </Sheet>
   );
 }
