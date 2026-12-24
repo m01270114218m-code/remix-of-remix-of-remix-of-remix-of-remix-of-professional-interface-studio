@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { IMG, LUCKY_BAGS, LUCKY_COUNTS, LUCKY_DELAYS, LUCKY_PRICES, PK_MINUTES, PK_SIZES, ROOM_MODES, type RoomMode } from "./data";
+import { LUCKY_BAGS, LUCKY_COUNTS, LUCKY_DELAYS, LUCKY_PRICES, PK_MINUTES, PK_SIZES, ROOM_MODES, type RoomMode } from "./data";
 import { Coin, Sheet } from "./panels";
 
 /* ---------- Room mode ---------- */
@@ -154,7 +154,7 @@ export function LuckyBagSheet({
   const [delay, setDelay] = useState<number>(LUCKY_DELAYS[0]);
   return (
     <Sheet label="حقيبة الحظ" onClose={onClose} className="lucky-surface max-h-[86%] pb-4">
-      {assets[bag] ? <SvgaAssetPlayer src={assets[bag].url} className="h-20 w-full" loops={1} muteAudio /> : <div className="h-20 w-full bg-black" />}
+      {assets[bag] ? <SvgaAssetPlayer src={assets[bag].url} className="h-20 w-full" loops={0} muteAudio /> : <div className="h-20 w-full bg-black" />}
       <div className="px-3">
         <div role="tablist" aria-label="نوع الحقيبة" className="lucky-chip -mt-3 relative grid grid-cols-3 rounded-full p-0.5">
           {LUCKY_BAGS.map((b, i) => (
