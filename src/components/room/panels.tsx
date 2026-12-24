@@ -134,43 +134,37 @@ export function Sheet({
 }
 
 /* ---------- Emoji ---------- */
-export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (e: string) => void }) {
+export type RoomEmojiAsset = { id: string; title: string; url: string };
+
+export function EmojiPanel({ onClose, onPick, assets = [] }: { onClose: () => void; onPick: (e: string) => void; assets?: RoomEmojiAsset[] }) {
   const [tab, setTab] = useState(0);
+  const customTab = tab === EMOJI_TABS.length;
   const items = EMOJI_TABS[tab]?.items ?? [];
   return (
     <Sheet label="الإيموجي" onClose={onClose} className="px-5 pb-8 pt-8">
-      <div className="flex gap-3">
+      <div className="no-scrollbar flex gap-3 overflow-x-auto">
         {EMOJI_TABS.map((t, i) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(i)}
-            className={cn(
-              "rounded-full px-5 py-1.5 text-base",
-              i === tab ? "bg-primary text-primary-foreground" : "bg-panel-soft text-foreground/80",
-            )}
-          >
+          <button key={t.id} type="button" onClick={() => setTab(i)} className={cn("shrink-0 rounded-full px-5 py-1.5 text-base", i === tab ? "bg-primary text-primary-foreground" : "bg-panel-soft text-foreground/80")}>
             {t.label}
           </button>
         ))}
+        <button type="button" onClick={() => setTab(EMOJI_TABS.length)} className={cn("shrink-0 rounded-full px-5 py-1.5 text-base", customTab ? "bg-primary text-primary-foreground" : "bg-panel-soft text-foreground/80")}>من التخزين</button>
       </div>
       <div className="mt-8 grid grid-cols-5 gap-y-6">
-        {items.map((e) => (
-          <button
-            key={e}
-            type="button"
-            aria-label={`إرسال ${e}`}
-            onClick={() => onPick(e)}
-            className="text-5xl leading-none transition-transform active:scale-90"
-          >
+        {customTab ? assets.map((asset) => (
+          <button key={asset.id} type="button" aria-label={asset.title} onClick={() => onPick("asset:" + asset.id)} className="mx-auto grid size-12 place-items-center transition-transform active:scale-90">
+            <img src={asset.url} alt={asset.title} loading="lazy" className="size-11 object-contain" />
+          </button>
+        )) : items.map((e) => (
+          <button key={e} type="button" aria-label={"إرسال " + e} onClick={() => onPick(e)} className="text-5xl leading-none transition-transform active:scale-90">
             {e}
           </button>
         ))}
+        {customTab && assets.length === 0 && <p className="col-span-5 py-6 text-center text-xs text-muted-foreground">لا توجد إيموجي مفعّلة في التخزين بعد</p>}
       </div>
     </Sheet>
   );
 }
-
 /* ---------- Room games ---------- */
 export type RoomGameId = "roulette77" | "farmWheel";
 
@@ -206,6 +200,10 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated }: { game:
     let active = true;
     const handle = async (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.origin !== targetOrigin || !event.data) return;
+      if (event.data.type === (game === "roulette77" ? "VOX_ROULETTE_AUTH_OK" : "VOX_FARM_WHEEL_AUTH_OK")) {
+        setStatus("الحساب متصل بالمحفظة");
+        return;
+      }
       if (event.data.type === (game === "roulette77" ? "VOX_ROULETTE_WALLET_UPDATED" : "VOX_FARM_WHEEL_WALLET_UPDATED")) {
         onWalletUpdated();
         return;
