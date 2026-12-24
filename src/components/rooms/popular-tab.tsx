@@ -17,6 +17,7 @@ import couple from "@/assets/couple.webp";
 import quran1 from "@/assets/quran1.webp";
 import quran2 from "@/assets/quran2.webp";
 import { useAuthUser } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
 import { Equalizer, Flag, LetterTile } from "./bits";
 
@@ -151,6 +152,15 @@ export function PopularTab() {
 
   const rooms = useQuery({ queryKey: keys.rooms, queryFn: fetchRooms });
   const following = useQuery({ queryKey: keys.following(userId), queryFn: () => fetchFollowing(userId), enabled: !!user });
+
+  useEffect(() => {
+    const channel = supabase.channel("rooms-directory-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.rooms });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
   const followedIds = new Set((following.data ?? []).map((f) => f.room_id));
   const toggle = useMutation({
     mutationFn: ({ roomId, follow }: { roomId: string; follow: boolean }) =>
@@ -169,7 +179,6 @@ export function PopularTab() {
       roomId: r.id,
       ownerId: r.owner_id,
     })),
-    ...sampleRooms,
   ];
 
   return (
