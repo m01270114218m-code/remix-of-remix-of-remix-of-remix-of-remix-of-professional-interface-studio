@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import bg from "@/assets/bg.webp";
 import icTrophy from "@/assets/ic-trophy.webp";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuthUser } from "@/hooks/use-auth";
+import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { user } = useAuthUser();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,13 +36,33 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: failed } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (failed) {
-      setError("البريد أو كلمة المرور غير صحيحة.");
-      return;
+    try {
+      const { data, error: failed } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (failed) {
+        const message = failed.message.toLowerCase();
+        if (message.includes("invalid login credentials")) {
+          setError("كلمة المرور غير صحيحة لهذا البريد. تأكد من كلمة المرور أو أعد تعيينها.");
+        } else if (message.includes("email not confirmed")) {
+          setError("البريد الإلكتروني غير مؤكد. راجع رسالة التأكيد.");
+        } else {
+          setError("تعذّر تسجيل الدخول: " + failed.message);
+        }
+        return;
+      }
+      if (!data.user) {
+        setError("لم يتم إرجاع حساب من خدمة تسجيل الدخول. حاول مرة أخرى.");
+        return;
+      }
+      queryClient.setQueryData(AUTH_KEY, data.user);
+      await navigate({ to: "/", replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? "تعذّر الاتصال بخدمة تسجيل الدخول: " + cause.message : "تعذّر الاتصال بخدمة تسجيل الدخول.");
+    } finally {
+      setBusy(false);
     }
-    await navigate({ to: "/", replace: true });
   };
 
   return (
@@ -88,7 +110,7 @@ function AuthPage() {
                     className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end"
                   />
                   <button type="submit" disabled={busy} className="btn-gold h-11 w-full rounded-full text-base disabled:opacity-50">
-                    تسجيل الدخول
+                    {busy ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}
                   </button>
                 </form>
                 {error ? (
