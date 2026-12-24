@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Coins, Search, ShieldCheck, UserRound } from "lucide-react";
+import { Coins, Search, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthUser } from "@/hooks/use-auth";
