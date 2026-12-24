@@ -61,7 +61,15 @@ function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
 }
 
 export async function fetchProfile(userId: string) {
-  return unwrap(await supabase.from("profiles").select("id, display_name, avatar_url, public_id, bio, gender, birthday").eq("id", userId).maybeSingle());
+  // The legacy public.profiles schema has no gender or birthday columns.
+  // Selecting either makes PostgREST reject the entire profile row.
+  return unwrap(
+    await supabase
+      .from("profiles")
+      .select("id, display_name, avatar_url, public_id, bio, vip, gift_value, role, account_status, setup_complete, level, coins, diamonds")
+      .eq("id", userId)
+      .maybeSingle(),
+  );
 }
 
 export async function fetchMyRoom(userId: string) {
