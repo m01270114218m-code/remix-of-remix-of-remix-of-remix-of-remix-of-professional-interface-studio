@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { useMic } from "@/hooks/use-mic";
@@ -253,6 +254,7 @@ function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boole
 
 export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void }) {
   setRoomUser(user);
+  const navigate = useNavigate();
   // Initialize the room subscription before reading any of its state below.
   const roomSync = useRoomSync(roomId, authUserId);
   const [room, setRoom] = useState(() =>
@@ -1290,6 +1292,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           mine={cardUser.uid === authUserId}
           followed={following.includes(cardUser.uid)}
           onClose={() => { setCardSeat(null); setSelectedCardUser(null); }}
+          onOpenProfile={() => { const profileId = cardUser.uid; setCardSeat(null); setSelectedCardUser(null); void navigate({ to: "/profile/$userId", params: { userId: profileId } }); }}
           onLeave={leaveMic}
           onGift={() => {
             setCardSeat(null);
