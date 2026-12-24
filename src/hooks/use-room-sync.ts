@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Guest } from "@/components/room/data";
 
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
-type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string; profiles?: { display_name: string | null } | { display_name: string | null }[] | null };
+type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string };
 type RoomMessage = { id: string; senderId: string; text: string; senderName: string; createdAt: string };
 
 export function useRoomSync(roomId: string, userId: string) {
@@ -16,16 +16,28 @@ export function useRoomSync(roomId: string, userId: string) {
   const refresh = useCallback(async () => {
     const [seatResult, memberResult, chatResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
-      supabase.from("room_members").select("user_id,profiles!room_members_user_id_fkey(id,display_name,name,avatar_url,avatar,vip,gift_value)").eq("room_id", roomId),
-      supabase.from("chat_messages").select("id,sender_id,body,created_at,profiles!chat_messages_sender_id_fkey(display_name)").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
+      supabase.from("room_members").select("user_id").eq("room_id", roomId),
+      supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
     ]);
     if (seatResult.error) throw seatResult.error;
     if (memberResult.error) throw memberResult.error;
     if (chatResult.error) throw chatResult.error;
 
     const seatRows = (seatResult.data ?? []) as SeatRow[];
-    const rows = (memberResult.data ?? []).flatMap((m: any) => {
-      const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+    const chatRows = (chatResult.data ?? []) as ChatRow[];
+    const memberRows = memberResult.data ?? [];
+    const profileIds = [...new Set([
+      ...memberRows.map((member) => member.user_id),
+      ...chatRows.map((message) => message.sender_id),
+    ])];
+    const profileRows = profileIds.length
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,gift_value").in("id", profileIds)
+      : { data: [], error: null };
+    if (profileRows.error) throw profileRows.error;
+    const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
+
+    const rows = memberRows.flatMap((m) => {
+      const p = profiles.get(m.user_id);
       if (!p) return [];
       const occupiedSeat = seatRows.find((seat) => seat.user_id === m.user_id);
       return [{
@@ -34,7 +46,7 @@ export function useRoomSync(roomId: string, userId: string) {
         name: p.display_name || p.name || "مستخدم",
         img: p.avatar_url || p.avatar || "",
         vip: p.vip || 0,
-        wealth: 0,
+        wealth: p.gift_value || 0,
         city: "",
         gifts: p.gift_value || 0,
         fans: 0,
@@ -42,10 +54,9 @@ export function useRoomSync(roomId: string, userId: string) {
     });
     setSeats(seatRows);
     setMembers(rows);
-    const chatRows = (chatResult.data ?? []) as unknown as ChatRow[];
     setMessages(chatRows.map((row) => {
-      const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-      return { id: row.id, senderId: row.sender_id, text: row.body ?? "", senderName: profile?.display_name || "مستخدم", createdAt: row.created_at };
+      const profile = profiles.get(row.sender_id);
+      return { id: row.id, senderId: row.sender_id, text: row.body ?? "", senderName: profile?.display_name || profile?.name || "مستخدم", createdAt: row.created_at };
     }));
   }, [roomId]);
 
