@@ -242,6 +242,8 @@ function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boole
 
 export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string }) {
   setRoomUser(user);
+  // Initialize the room subscription before reading any of its state below.
+  const roomSync = useRoomSync(roomId, authUserId);
   const [room, setRoom] = useState(() =>
     setSeatCount(createRoom(user.coins, GUESTS.filter((g) => g.seat !== OFF_MIC).map((g) => g.seat)), ROOM_MODES.find((m) => m.id === DEFAULT_MODE)?.seats ?? 8),
   );
@@ -304,7 +306,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const idRef = useRef(3);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
-  const roomSync = useRoomSync(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
