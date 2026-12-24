@@ -516,6 +516,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const { data, error } = await supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
     if (!error && data) setRoom((current) => ({ ...current, coins: Number(data.coins ?? 0) }));
   }, [authUserId]);
+  const openGameWallet = useCallback(() => {
+    close();
+    void navigate({ to: "/wallet", search: {} });
+  }, [close, navigate]);
   const closeInvite = useCallback(() => setInviteSeat(null), []);
   const endPk = useCallback((finished: boolean) => {
     setPk(null);
@@ -1278,7 +1282,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} assets={emojiAssets} />}
       {panel === "games" && <GamesPanel onClose={close} onPick={(game) => setPanel(game === "roulette77" ? "roulette" : "farmWheel")} />}
-      {(panel === "roulette" || panel === "farmWheel") && <GameEmbedPanel game={panel === "roulette" ? "roulette77" : "farmWheel"} user={user} onClose={close} onWalletUpdated={refreshGameWallet} onOpenWallet={() => { close(); void navigate({ to: "/wallet", search: {} }); }} />}
+      {(panel === "roulette" || panel === "farmWheel") && <GameEmbedPanel game={panel === "roulette" ? "roulette77" : "farmWheel"} user={user} onClose={close} onWalletUpdated={refreshGameWallet} onOpenWallet={openGameWallet} />}
       {panel === "gifts" && (
         <GiftsPanel
           onClose={close}
