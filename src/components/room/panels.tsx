@@ -679,7 +679,7 @@ function ToolButton({
       <span
         className={cn(
           "relative flex size-12 items-center justify-center rounded-full bg-panel-soft text-foreground",
-          active && "bg-primary",
+          active && "bg-black border border-gold/50 text-gold",
         )}
       >
         {children}
