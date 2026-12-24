@@ -1,11 +1,13 @@
 import { Check, ChevronRight, Pause, Play, Plus, Trash2 } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
 import { BACKGROUNDS, CUSTOM_BG_PRICE, FRAMES, IMG, type Background } from "./data";
 import { Coin, Sheet, Sprite } from "./panels";
 import { ConfirmDialog } from "./tool-panels";
+import { supabase } from "@/integrations/supabase/client";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 export type Track = { id: number; name: string; url: string };
 
@@ -134,20 +136,74 @@ export function BackgroundPage({
 }
 
 /* ---------- Cover frame ---------- */
+type RoomSettingAsset = { id: string; name: string; kind: "frame" | "entry" | "gift"; price: number; url: string; mimeType: string };
+
 export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose: () => void; onPick: (name: string) => void }) {
+  const [kind, setKind] = useState<RoomSettingAsset["kind"]>("frame");
+  const [assets, setAssets] = useState<RoomSettingAsset[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const db = supabase as any;
+      const { data: rows, error } = await db.from("app_catalog")
+        .select("id,name,kind,price,asset_id")
+        .in("kind", ["frame", "entry", "gift"])
+        .eq("enabled", true)
+        .order("position", { ascending: true })
+        .limit(250);
+      if (error) throw error;
+      const ids = [...new Set((rows ?? []).map((row: any) => row.asset_id).filter(Boolean))];
+      const { data: files, error: filesError } = ids.length
+        ? await db.from("app_assets").select("id,storage_path,mime_type").eq("is_active", true).in("id", ids)
+        : { data: [], error: null };
+      if (filesError) throw filesError;
+      const paths = (files ?? []).map((file: any) => file.storage_path).filter(Boolean);
+      const { data: signed, error: signedError } = paths.length
+        ? await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)
+        : { data: [], error: null };
+      if (signedError) throw signedError;
+      const urls = new Map<string, string>((signed ?? []).flatMap((item: any) => item.signedUrl ? [[item.path, item.signedUrl] as [string, string]] : []));
+      const byId = new Map<string, any>((files ?? []).map((file: any) => [file.id, file]));
+      const next = (rows ?? []).flatMap((row: any) => {
+        const file = byId.get(row.asset_id);
+        const url = file ? urls.get(file.storage_path) : null;
+        return url && ["frame", "entry", "gift"].includes(row.kind)
+          ? [{ id: row.id, name: row.name || (row.kind === "frame" ? "إطار" : row.kind === "entry" ? "دخولية" : "هدية"), kind: row.kind, price: Number(row.price ?? 0), url, mimeType: file.mime_type ?? "" }]
+          : [];
+      });
+      if (active) setAssets(next);
+    };
+    void load().catch(() => { if (active) setAssets([]); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const labels: Record<RoomSettingAsset["kind"], string> = { frame: "الإطارات", entry: "الدخوليات", gift: "الهدايا" };
+  const visible = assets.filter((asset) => asset.kind === kind);
   return (
-    <Page title="إطار الغطاء" coins={coins} onClose={onClose}>
+    <Page title="أصول الغرفة" coins={coins} onClose={onClose}>
+      <div className="mb-3 grid grid-cols-3 gap-2">
+        {(["frame", "entry", "gift"] as const).map((value) => (
+          <button key={value} type="button" onClick={() => setKind(value)} aria-pressed={kind === value}
+            className={cn("rounded-full border px-2 py-2 text-sm", kind === value ? "border-gold bg-black text-gold" : "border-sheet-line bg-panel text-sheet-foreground")}>
+            {labels[value]}
+          </button>
+        ))}
+      </div>
+      {loading ? <p className="py-10 text-center text-sm text-sheet-muted">جارٍ تحميل الأصول…</p> : null}
+      {!loading && visible.length === 0 ? <p className="py-10 text-center text-sm text-sheet-muted">لا توجد أصول مفعّلة في هذا القسم</p> : null}
       <div className="grid grid-cols-2 gap-2.5">
-        {FRAMES.map((f, i) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => onPick(f)}
-            className="relative flex flex-col items-center overflow-hidden rounded-2xl bg-sheet-line pb-5 pt-9"
-          >
-            <span className="absolute start-0 top-0 rounded-es-2xl bg-primary px-3 py-1 text-sm text-primary-foreground">فتح النشاط</span>
-            <Sprite url={IMG.frames} cols={4} rows={2} index={i} className="size-24 mix-blend-multiply" />
-            <span className="mt-6 max-w-full truncate px-2 text-sm" dir="ltr">{f}</span>
+        {visible.map((asset) => (
+          <button key={asset.id} type="button" onClick={() => { if (asset.kind === "frame") onPick(asset.name); }}
+            className="relative flex min-h-36 flex-col items-center justify-between gap-2 overflow-hidden rounded-2xl border border-sheet-line bg-panel p-3 text-center">
+            <span className="grid h-24 w-full place-items-center overflow-hidden">
+              {asset.mimeType === "application/x-svga" ? <SvgaAssetPlayer src={asset.url} className="h-24 w-full" loops={0} muteAudio />
+                : asset.mimeType.startsWith("video/") ? <video src={asset.url} className="h-24 w-full object-contain" muted autoPlay loop playsInline />
+                : <img src={asset.url} alt={asset.name} loading="lazy" className="h-24 max-w-full object-contain" />}
+            </span>
+            <span className="w-full truncate text-sm text-sheet-foreground">{asset.name}</span>
+            <span className="text-xs text-gold">{asset.price.toLocaleString("en-US")}</span>
           </button>
         ))}
       </div>
