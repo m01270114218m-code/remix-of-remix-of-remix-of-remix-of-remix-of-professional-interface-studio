@@ -1312,6 +1312,14 @@ export type Database = {
       }
     }
     Functions: {
+      join_room: {
+        Args: { p_room_id: string; p_password?: string | null }
+        Returns: Json
+      }
+      set_room_password: {
+        Args: { p_room_id: string; p_password: string | null }
+        Returns: boolean
+      }
       admin_activate_agency: {
         Args: { _name: string; _public_id: number }
         Returns: string
