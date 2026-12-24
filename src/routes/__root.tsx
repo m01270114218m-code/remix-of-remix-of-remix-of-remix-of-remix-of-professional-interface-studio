@@ -1,5 +1,5 @@
 import { Toaster } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider, useQueryClient, useIsFetching, useIsMutating } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -126,8 +126,6 @@ function RootShell({ children }: { children: ReactNode }) {
 function AuthenticatedRoutes() {
   const { user, loading } = useAuthUser();
   const queryClient = useQueryClient();
-  const fetching = useIsFetching();
-  const mutating = useIsMutating();
   useEffect(() => {
     if (!user) return;
     const channel = supabase.channel(`account-live:${user.id}`)
@@ -142,7 +140,6 @@ function AuthenticatedRoutes() {
     return () => { void supabase.removeChannel(channel); };
   }, [user?.id, queryClient]);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const busy = loading || fetching > 0 || mutating > 0;
 
   if (pathname === "/auth") {
     if (!loading && user) return <Navigate to="/" replace />;
@@ -150,13 +147,13 @@ function AuthenticatedRoutes() {
   }
   if (loading) {
     return (
-      <RoomWarmupGate pathname={pathname} busy>
+      <RoomWarmupGate pathname={pathname}>
         <div className="min-h-dvh bg-stage" />
       </RoomWarmupGate>
     );
   }
   if (!user) return <Navigate to="/auth" replace />;
-  return <RoomWarmupGate pathname={pathname} busy={busy}><Outlet /></RoomWarmupGate>;
+  return <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
 }
 
 function RootComponent() {

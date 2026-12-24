@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import background from "@/assets/bg.webp";
-import crest from "@/assets/plaque.webp";
-import { LoaderCircle } from "lucide-react";
+import logo from "@/assets/yaman-live-logo.png";
 
 const roomAssets = Object.entries(
   import.meta.glob("/src/assets/**/*.{webp,png,jpg,jpeg,gif,svg}", {
@@ -43,7 +41,6 @@ function preloadRoomAssets() {
 export function RoomWarmupGate({
   pathname,
   children,
-  busy = false,
 }: {
   pathname: string;
   children: ReactNode;
@@ -68,40 +65,52 @@ export function RoomWarmupGate({
     started.current = true;
     setVisible(true);
     void preloadRoomAssets();
-    const timer = window.setTimeout(() => setVisible(false), 5000);
+    const timer = window.setTimeout(() => setVisible(false), 2200);
     return () => window.clearTimeout(timer);
   }, [pathname]);
-
-  const showLoader = visible || (busy && pathname !== "/auth");
 
   return (
     <>
       {children}
-      {showLoader ? (
+      {visible ? (
         <div
           role="status"
           aria-live="polite"
-          aria-label="جارٍ تحميل التطبيق والانتظار"
-          className="fixed inset-0 z-[10000] flex min-h-dvh items-center justify-center overflow-hidden bg-[#06352f] text-white"
-          dir="rtl"
+          aria-label="جارٍ التحميل"
+          className="fixed inset-0 z-[10000] flex min-h-dvh items-center justify-center overflow-hidden bg-black"
         >
-          <img src={background} alt="" className="absolute inset-0 size-full object-cover object-center" />
-          <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(2,25,24,.78),rgba(3,67,56,.78),rgba(8,25,34,.82))]" />
-          <div className="relative z-10 flex w-full max-w-xs flex-col items-center px-7 text-center">
-            <div className="relative mb-5 grid size-28 place-items-center rounded-[2rem] border border-[#e8ca83]/70 bg-[#0b5146]/65 p-3 shadow-[0_12px_45px_rgba(0,0,0,.35)]">
-              <img src={crest} alt="" className="size-full object-contain drop-shadow-xl" />
-              <span className="absolute -inset-2 rounded-[2.25rem] border border-[#e8ca83]/25" />
-            </div>
-            <h1 className="font-display text-3xl font-bold text-[#f5dfaa] drop-shadow-lg">الوحدة العربية</h1>
-            <p className="mt-2 text-sm text-white/85">نجهّز الغرف ونحمّل الأصول على جهازك</p>
-            <div className="mt-7 flex items-center gap-2 text-sm text-[#f5dfaa]">
-              <LoaderCircle className="size-5 animate-spin" />
-              <span>جارٍ التحميل...</span>
-            </div>
-            <div className="mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-l from-[#f5dfaa] to-[#c28b37]" />
+          <div className="flex flex-col items-center">
+            <img
+              src={logo}
+              alt="Yaman Live"
+              className="h-[172px] w-[172px] animate-[yaman-logo-pulse_1640ms_ease-in-out_infinite] object-contain"
+            />
+            <div className="mt-4 flex items-center gap-2" aria-hidden="true">
+              {[0, 1, 2].map((dot) => (
+                <span
+                  key={dot}
+                  className="size-1.5 rounded-full bg-[#ffc72c] animate-[yaman-loading-dot_860ms_ease-in-out_infinite]"
+                  style={{ animationDelay: `${dot * 170}ms` }}
+                />
+              ))}
             </div>
           </div>
+          <style>{`
+            @keyframes yaman-logo-pulse {
+              0%, 100% { transform: translateY(0) scale(1); }
+              50% { transform: translateY(-2.5px) scale(1.04); }
+            }
+            @keyframes yaman-loading-dot {
+              0%, 100% { opacity: .58; transform: scale(.86); }
+              50% { opacity: 1; transform: scale(1.1); }
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .animate-\\[yaman-logo-pulse_1640ms_ease-in-out_infinite\\],
+              .animate-\\[yaman-loading-dot_860ms_ease-in-out_infinite\\] {
+                animation: none !important;
+              }
+            }
+          `}</style>
         </div>
       ) : null}
     </>
