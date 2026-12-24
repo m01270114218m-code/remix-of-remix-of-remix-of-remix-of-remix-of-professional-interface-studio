@@ -4,12 +4,14 @@ import type { Guest } from "@/components/room/data";
 
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
 type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string; profiles?: { display_name: string | null } | { display_name: string | null }[] | null };
+type RoomMessage = { id: string; senderId: string; text: string; senderName: string; createdAt: string };
 
 export function useRoomSync(roomId: string, userId: string) {
   const [seats, setSeats] = useState<SeatRow[]>([]);
   const [members, setMembers] = useState<Guest[]>([]);
   const [ready, setReady] = useState(false);
-  const [messages, setMessages] = useState<{ id: string; senderId: string; text: string; senderName: string; createdAt: string }[]>([]);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [messages, setMessages] = useState<RoomMessage[]>([]);
 
   const refresh = useCallback(async () => {
     const [seatResult, memberResult, chatResult] = await Promise.all([
@@ -20,50 +22,88 @@ export function useRoomSync(roomId: string, userId: string) {
     if (seatResult.error) throw seatResult.error;
     if (memberResult.error) throw memberResult.error;
     if (chatResult.error) throw chatResult.error;
+
+    const seatRows = (seatResult.data ?? []) as SeatRow[];
     const rows = (memberResult.data ?? []).flatMap((m: any) => {
       const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
-      return p ? [{ seat: 0, uid: p.id, name: p.display_name || "مستخدم", img: p.avatar_url || "", vip: p.vip || 0, wealth: 0, city: "", gifts: p.gift_value || 0, fans: 0 }] : [];
+      if (!p) return [];
+      const occupiedSeat = seatRows.find((seat) => seat.user_id === m.user_id);
+      return [{
+        seat: occupiedSeat ? occupiedSeat.seat_number + 1 : 0,
+        uid: m.user_id,
+        name: p.display_name || "مستخدم",
+        img: p.avatar_url || "",
+        vip: p.vip || 0,
+        wealth: 0,
+        city: "",
+        gifts: p.gift_value || 0,
+        fans: 0,
+      }];
     });
-    setSeats((seatResult.data ?? []) as SeatRow[]);
+    setSeats(seatRows);
     setMembers(rows);
     const chatRows = (chatResult.data ?? []) as unknown as ChatRow[];
     setMessages(chatRows.map((row) => {
       const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-      return {
-        id: row.id,
-        senderId: row.sender_id,
-        text: row.body ?? "",
-        senderName: profile?.display_name || "مستخدم",
-        createdAt: row.created_at,
-      };
+      return { id: row.id, senderId: row.sender_id, text: row.body ?? "", senderName: profile?.display_name || "مستخدم", createdAt: row.created_at };
     }));
   }, [roomId]);
 
   useEffect(() => {
     if (!roomId || !userId) return;
     let active = true;
+    let joinedRoom = false;
+    let heartbeat: number | undefined;
     const channel = supabase.channel(`room-state:${roomId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh(); })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh(); });
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); });
+
+    const waitForSubscription = () => new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => reject(new Error("انتهت مهلة الاتصال المباشر بالغرفة. تحقق من اتصال الإنترنت ثم أعد المحاولة.")), 15000);
+      channel.subscribe((status, error) => {
+        if (status === "SUBSCRIBED") { window.clearTimeout(timeout); resolve(); }
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          window.clearTimeout(timeout);
+          reject(error ?? new Error("تعذر إنشاء اتصال مباشر بالغرفة."));
+        }
+      });
+    });
+
     void (async () => {
-      const joined = await supabase.rpc("join_room", { p_room_id: roomId });
-      if (joined.error) throw joined.error;
+      setReady(false);
+      setSyncError(null);
+      await waitForSubscription();
+      const result = await supabase.rpc("join_room", { p_room_id: roomId });
+      if (result.error) throw result.error;
+      joinedRoom = true;
       await refresh();
-      if (active) setReady(true);
-      await channel.subscribe();
-    })().catch((error) => console.error("Room sync initialization failed", error));
-    const heartbeat = window.setInterval(() => { void supabase.rpc("heartbeat_room", { p_room_id: roomId }); }, 30000);
+      if (!active) return;
+      setReady(true);
+      heartbeat = window.setInterval(async () => {
+        const beat = await supabase.rpc("heartbeat_room", { p_room_id: roomId });
+        if (beat.error && active) setSyncError(beat.error.message);
+      }, 25000);
+    })().catch((error) => {
+      if (active) {
+        setReady(false);
+        setSyncError(error instanceof Error ? error.message : "تعذر دخول الغرفة ومزامنة بياناتها.");
+        console.error("Room sync initialization failed", error);
+      }
+    });
+
     return () => {
       active = false;
-      window.clearInterval(heartbeat);
+      if (heartbeat !== undefined) window.clearInterval(heartbeat);
       void supabase.removeChannel(channel);
-      void supabase.rpc("leave_room", { p_room_id: roomId });
+      if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
     };
   }, [roomId, userId, refresh]);
 
   const sendMessage = useCallback(async (text: string) => {
-    const { error } = await supabase.from("chat_messages").insert({ room_id: roomId, sender_id: userId, message_type: "text", body: text.trim().slice(0, 200) });
+    const clean = text.trim().slice(0, 200);
+    if (!clean) return;
+    const { error } = await supabase.from("chat_messages").insert({ room_id: roomId, sender_id: userId, message_type: "text", body: clean });
     if (error) throw error;
     await refresh();
   }, [roomId, userId, refresh]);
@@ -85,15 +125,13 @@ export function useRoomSync(roomId: string, userId: string) {
     if (error) throw error;
     await refresh();
   }, [roomId, userId, seats, refresh]);
+
   const setMicEnabled = useCallback(async (enabled: boolean) => {
     const { error } = await supabase.rpc("set_room_seat_mic", { p_room_id: roomId, p_enabled: enabled });
     if (error) throw error;
     await refresh();
   }, [roomId, refresh]);
 
-  const guests = useMemo(() => members.map((m) => {
-    const seat = seats.find((item) => item.user_id === m.uid);
-    return { ...m, seat: seat?.seat_number ?? 0 };
-  }), [members, seats]);
-  return { seats, guests, messages, ready, take, leaveSeat, setMicEnabled, sendMessage, refresh };
+  const guests = useMemo(() => members, [members]);
+  return { seats, guests, messages, ready, syncError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
