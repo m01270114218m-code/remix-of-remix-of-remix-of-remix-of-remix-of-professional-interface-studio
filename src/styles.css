@@ -566,7 +566,8 @@ html, body {
 }
 
 .voice-room {
-  font-family: var(--font-sans);
+  --font-sans: "Tajawal", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Tajawal", ui-sans-serif, system-ui, sans-serif;
   background-color: oklch(0.08 0.01 160);
 }
 
