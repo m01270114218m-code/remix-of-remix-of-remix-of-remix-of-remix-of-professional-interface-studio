@@ -190,13 +190,13 @@ function SeatView({
           </span>
         )}
         {mine && !micOn && (
-          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-primary px-1.5 py-px text-[9px] shadow ring-1 ring-gold/70">
-            <MicOff className="size-3 text-destructive" aria-label="الميك مغلق" />
+          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
+            <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مغلق" />
           </span>
         )}
         {guest && (guestAdmin || guestMuted) && (
           <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-primary px-1.5 py-px text-[9px] shadow ring-1 ring-gold/70">
-            {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-destructive" aria-label="الميك مكتوم" />}
+            {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مكتوم" />}
           </span>
         )}
         {mine && emoji && <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
@@ -646,7 +646,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     window.setTimeout(() => {
       setFlights([]);
       startNextGiftFlight();
-    }, next.qty > 1 ? 3200 : 2200);
+    }, next.qty > 1 ? 2850 : 2200);
   };
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
     if (fx.gift) return;
