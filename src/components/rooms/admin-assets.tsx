@@ -89,7 +89,7 @@ export function AdminAssets() {
     queryKey: ["admin", "asset-catalog"],
     queryFn: async () => {
       const { data, error } = await db.from("app_catalog")
-        .select("id,kind,name,price,enabled,asset_id")
+        .select("id,kind,name,price,enabled,asset_id,description,link,rank,position,duration_days,in_store,home")
         .order("kind").order("name").limit(1000);
       if (error) throw error;
       return data ?? [];
