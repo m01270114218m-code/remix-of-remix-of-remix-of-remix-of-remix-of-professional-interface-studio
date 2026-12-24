@@ -73,11 +73,6 @@
   12%, 85% { transform: translateX(0); opacity: 1; }
   100% { transform: translateX(110%); opacity: 0; }
 }
-@keyframes banner-pass-reverse {
-  0% { transform: translateX(110%); opacity: 0; }
-  12%, 85% { transform: translateX(0); opacity: 1; }
-  100% { transform: translateX(-110%); opacity: 0; }
-}
 @keyframes gift-fly {
   0% { transform: translateY(40%) scale(0.3); opacity: 0; }
   25% { transform: translateY(0) scale(1.1); opacity: 1; }
@@ -90,7 +85,6 @@
 @utility animate-pop-in { animation: pop-in 0.18s ease-out; }
 @utility animate-mic-ripple { animation: mic-ripple 1.1s ease-out infinite; }
 @utility animate-banner-pass { animation: banner-pass 5s ease-in-out both; }
-@utility animate-banner-pass-reverse { animation: banner-pass-reverse 5s ease-in-out both; }
 @utility animate-gift-fly { animation: gift-fly 1.8s ease-out both; }
 @keyframes gift-to-seat {
   0% { transform: scale(0.3); opacity: 0; }
@@ -488,10 +482,3 @@
   box-shadow: inset 0 0 0 1px oklch(0.82 0.13 88 / 28%);
 }
 
-
-/* Keep the voice-room action glyphs white while preserving the room artwork and surfaces. */
-.voice-room button > svg,
-.voice-room [role="button"] > svg {
-  color: #fff;
-  stroke: #fff;
-}
