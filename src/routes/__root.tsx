@@ -1,5 +1,5 @@
 import { Toaster } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -132,6 +132,20 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function AuthenticatedRoutes() {
   const { user, loading } = useAuthUser();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase.channel(`account-live:${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+        void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "wallets", filter: `user_id=eq.${user.id}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["wallet", user.id] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [user?.id, queryClient]);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   if (pathname === "/auth") {
