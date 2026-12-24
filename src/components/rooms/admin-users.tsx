@@ -23,7 +23,7 @@ export function AdminUsers() {
 
   const profile = useQuery({
     queryKey: ["admin-user-lookup", lookup],
-    enabled: /^\\d+$/.test(lookup),
+    enabled: /^\d+$/.test(lookup),
     queryFn: async () => {
       const { data, error } = await db.from("profiles")
         .select("id,uid,display_name,name,avatar_url,avatar,banned")
@@ -83,7 +83,7 @@ export function AdminUsers() {
       <form className={card + " space-y-2"} onSubmit={(event) => { event.preventDefault(); setLookup(uid.trim()); }}>
         <h2 className="flex items-center gap-2 font-bold"><Search className="size-4" /> البحث عن حساب بواسطة UID</h2>
         <input value={uid} onChange={(event) => setUid(event.target.value)} inputMode="numeric" placeholder="UID المستخدم" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
-        <button className={primary + " w-full"} type="submit" disabled={!/^\\d+$/.test(uid.trim())}>بحث عن الحساب</button>
+        <button className={primary + " w-full"} type="submit" disabled={!/^\d+$/.test(uid.trim())}>بحث عن الحساب</button>
       </form>
 
       {lookup && (profile.isPending ? <p className="py-5 text-center text-sm text-ink-soft">جارٍ البحث…</p> : profile.isError ? <p role="alert" className="py-5 text-center text-sm text-destructive">تعذر تحميل الحساب</p> : !target ? <p className="py-5 text-center text-sm text-ink-soft">لا يوجد حساب بهذا UID</p> : (
