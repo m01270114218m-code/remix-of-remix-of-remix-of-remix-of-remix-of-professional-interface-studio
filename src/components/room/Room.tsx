@@ -1235,6 +1235,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
           members={members}
           banned={roomSync.bannedMembers}
           admins={admins}
+          canManageMembers={authUserId === roomOwnerId || admins.includes(authUserId)}
           tag={tag}
           onChange={saveRoomInfo}
           onClose={close}
