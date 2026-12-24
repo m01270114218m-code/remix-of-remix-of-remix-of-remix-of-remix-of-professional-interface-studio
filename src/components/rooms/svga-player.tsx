@@ -1,0 +1,73 @@
+import { useEffect, useRef } from "react";
+
+let playerLibrary: Promise<void> | null = null;
+
+function loadScript(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[data-svga-src="${src}"]`);
+    if (existing?.dataset.loaded === "true") return resolve();
+    if (existing) {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error("تعذر تحميل مشغل SVGA")), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.dataset.svgaSrc = src;
+    script.onload = () => { script.dataset.loaded = "true"; resolve(); };
+    script.onerror = () => { script.remove(); reject(new Error("تعذر تحميل مشغل SVGA")); };
+    document.head.appendChild(script);
+  });
+}
+
+function ensurePlayerLibrary() {
+  if (!playerLibrary) {
+    playerLibrary = (async () => {
+      await loadScript("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");
+      await loadScript("https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js");
+      await loadScript("https://cdn.jsdelivr.net/npm/svgaplayerweb@2.3.2/build/svga.min.js");
+    })().catch((error) => {
+      playerLibrary = null;
+      throw error;
+    });
+  }
+  return playerLibrary;
+}
+
+export function SvgaAssetPlayer({ src, className = "", loops = 1 }: { src: string; className?: string; loops?: number }) {
+  const host = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let player: any;
+    let parser: any;
+    void ensurePlayerLibrary().then(() => {
+      if (cancelled || !host.current) return;
+      const SVGA = (window as any).SVGA;
+      if (!SVGA?.Player || !SVGA?.Parser) throw new Error("مشغل SVGA غير متاح");
+      player = new SVGA.Player(host.current);
+      parser = new SVGA.Parser(host.current);
+      player.loops = loops;
+      player.clearsAfterStop = true;
+      parser.load(src, (videoItem: unknown) => {
+        if (cancelled) return;
+        player.setVideoItem(videoItem);
+        player.startAnimation();
+      }, (error: Error) => {
+        if (!cancelled) console.error("[SVGA] Failed to parse asset", error);
+      });
+    }).catch((error) => {
+      if (!cancelled) console.error("[SVGA] Player initialization failed", error);
+    });
+    return () => {
+      cancelled = true;
+      try { player?.stopAnimation(); } catch { /* player may not have started */ }
+      try { player?.clearDynamicObjects(); } catch { /* optional cleanup */ }
+      try { player?.clear(); } catch { /* optional cleanup */ }
+      parser = undefined;
+    };
+  }, [src, loops]);
+
+  return <div ref={host} className={`relative overflow-hidden ${className}`} aria-label="رسوم متحركة SVGA" />;
+}
