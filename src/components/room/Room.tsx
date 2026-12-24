@@ -977,7 +977,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             onClick={() => setPanel("info")}
             className="cover-3d flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-base"
           >
-            {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" /> : "م"}
+            {coverUrl ? <img src={coverUrl} alt="" decoding="async" fetchPriority="high" className="size-full object-cover object-center" /> : "م"}
           </button>
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1 text-[11px] leading-tight">
