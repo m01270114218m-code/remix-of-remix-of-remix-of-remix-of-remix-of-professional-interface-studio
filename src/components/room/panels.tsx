@@ -31,6 +31,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 
 import { giftTier, toPages } from "@/lib/room";
 import { cn } from "@/lib/utils";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { EMOJI_TABS, GAMES, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, VIP_GIFT_IDS, type Gift } from "./data";
 
@@ -188,7 +189,7 @@ export function GiftVisual({ gift, className, playAudio = false }: { gift: Gift;
   if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay loop muted={!playAudio} playsInline className={cn("object-contain", className)} />;
   if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
   if (gift.mediaType?.startsWith("audio/")) return <span className={cn("flex items-center justify-center text-3xl", className)} aria-label="هدية صوتية">🔊</span>;
-  if (gift.mediaType?.includes("svga")) return <span className={cn("flex items-center justify-center text-[10px] font-bold", className)}>SVGA</span>;
+  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} />;
   if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
   return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
 }
