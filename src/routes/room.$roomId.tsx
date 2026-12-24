@@ -30,13 +30,13 @@ function VoiceRoomRoute() {
   if (room.isError || !room.data || !profile.data) return <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-stage text-ink"><p>الغرفة غير متاحة أو لم يعد لديك إذن بدخولها.</p><Link to="/" className="btn-gold rounded-full px-6 py-3">العودة للغرف</Link></div>;
 
   const identity: RoomIdentity = {
-    name: profile.data.display_name ?? "مستخدم",
+    name: profile.data.display_name ?? profile.data.name ?? "مستخدم",
     // public_id is the human-facing ID; auth UUID remains the internal identity.
-    uid: String(profile.data.public_id ?? user.id),
-    avatarUrl: profile.data.avatar_url ?? "",
+    uid: String(profile.data.uid ?? user.id),
+    avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
     vip: Number(profile.data.vip ?? 0),
     wealth: Number(profile.data.gift_value ?? 0),
-    city: "",
+    city: profile.data.location ?? profile.data.country ?? "",
     gifts: Number(profile.data.gift_value ?? 0),
     fans: 0,
     coins: wallet.data ?? 0,
