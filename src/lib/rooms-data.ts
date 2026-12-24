@@ -81,14 +81,26 @@ export async function createRoom(userId: string, name: string) {
 }
 
 export async function fetchRooms() {
-  return unwrap(
+  const rows = unwrap(
     await supabase
       .from("rooms")
-      .select("id, name, owner_id, owner:profiles!rooms_owner_id_fkey(display_name, avatar_url)")
+      .select("id, name, owner_id")
       .order("created_at", { ascending: false })
       .order("id")
       .limit(20),
-  );
+  ) ?? [];
+  const ownerIds = [...new Set(rows.map((room) => room.owner_id).filter(Boolean))];
+  const profiles = ownerIds.length
+    ? (unwrap(await supabase.from("profiles").select("id, display_name, name, avatar_url, avatar").in("id", ownerIds)) ?? [])
+    : [];
+  const byId = new Map(profiles.map((profile) => [profile.id, profile]));
+  return rows.map((room) => {
+    const owner = byId.get(room.owner_id);
+    return {
+      ...room,
+      owner: owner ? { display_name: owner.display_name ?? owner.name, avatar_url: owner.avatar_url ?? owner.avatar } : null,
+    };
+  });
 }
 
 export async function fetchFollowing(userId: string) {
