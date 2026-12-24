@@ -1,0 +1,232 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuthUser } from "@/hooks/use-auth";
+
+const db = supabase as any;
+const card = "rounded-2xl bg-page p-3";
+const primary = "h-10 rounded-full bg-teal px-4 text-sm font-bold text-on-media disabled:opacity-50";
+const secondary = "h-8 rounded-full border border-teal px-3 text-sm text-teal disabled:opacity-50";
+const sections = [
+  { value: "gift", label: "هدايا", category: "gift", kind: "gift" },
+  { value: "frame", label: "إطارات", category: "frame", kind: "frame" },
+  { value: "entry", label: "دخوليات", category: "entrance", kind: "entry" },
+  { value: "vip", label: "VIP", category: "vip", kind: "vip" },
+  { value: "bubble", label: "فقاعات", category: "other", kind: "bubble" },
+  { value: "banner", label: "إعلانات وبنرات", category: "banner", kind: "banner" },
+  { value: "room_frame", label: "خلفيات الغرف", category: "room_background", kind: "room_frame" },
+  { value: "badge", label: "شارات", category: "icon", kind: "badge" },
+  { value: "sound", label: "أصوات", category: "sound", kind: null },
+  { value: "music", label: "موسيقى", category: "sound", kind: null },
+  { value: "general", label: "أصول عامة", category: "other", kind: null },
+] as const;
+
+function mimeFor(file: File) {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "svga") return "application/x-svga";
+  if (ext === "gif") return "image/gif";
+  return file.type || "application/octet-stream";
+}
+
+function labelForMime(mime: string) {
+  if (mime.includes("svga")) return "SVGA";
+  if (mime.startsWith("video/")) return "فيديو";
+  if (mime.startsWith("audio/")) return "صوت";
+  if (mime === "image/gif") return "GIF";
+  if (mime.startsWith("image/")) return "صورة";
+  return mime;
+}
+
+export function AdminAssets() {
+  const queryClient = useQueryClient();
+  const { user } = useAuthUser();
+  const [section, setSection] = useState<(typeof sections)[number]["value"]>("gift");
+  const [title, setTitle] = useState("");
+  const [price, setPrice] = useState("0");
+  const [file, setFile] = useState<File | null>(null);
+  const [uid, setUid] = useState("");
+  const [catalogId, setCatalogId] = useState("");
+  const [days, setDays] = useState("30");
+  const [equipped, setEquipped] = useState(true);
+
+  const assets = useQuery({
+    queryKey: ["admin", "assets"],
+    queryFn: async () => {
+      const { data, error } = await db.from("app_assets")
+        .select("id,title,section,category,mime_type,storage_path,is_active,created_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      const rows = data ?? [];
+      const signed = rows.length ? await db.storage.from("app-assets").createSignedUrls(rows.map((a: any) => a.storage_path), 3600) : { data: [] };
+      const byPath = new Map((signed.data ?? []).map((x: any) => [x.path, x.signedUrl]));
+      return rows.map((a: any) => ({ ...a, preview: byPath.get(a.storage_path) ?? null }));
+    },
+  });
+
+  const catalog = useQuery({
+    queryKey: ["admin", "asset-catalog"],
+    queryFn: async () => {
+      const { data, error } = await db.from("app_catalog")
+        .select("id,kind,name,price,enabled,asset_id")
+        .eq("enabled", true).order("kind").order("name").limit(500);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const refresh = async () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["admin", "assets"] }),
+    queryClient.invalidateQueries({ queryKey: ["admin", "asset-catalog"] }),
+  ]);
+
+  const upload = useMutation({
+    mutationFn: async () => {
+      if (!file || !user?.id) throw new Error("اختر ملفًا أولًا");
+      const cfg = sections.find((x) => x.value === section)!;
+      const amount = Number(price);
+      if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("السعر غير صحيح");
+      const id = crypto.randomUUID();
+      const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+      const path = `library/${section}/${id}.${ext}`;
+      const mime = mimeFor(file);
+      const storage = db.storage.from("app-assets");
+      const put = await storage.upload(path, file, { contentType: mime, cacheControl: "3600", upsert: false });
+      if (put.error) throw put.error;
+      const asset = await db.from("app_assets").insert({
+        title: title.trim() || file.name,
+        name: title.trim() || file.name,
+        section,
+        category: cfg.category,
+        storage_path: path,
+        path,
+        mime_type: mime,
+        mime,
+        metadata: { source: "admin-upload", original_name: file.name, section, media_type: labelForMime(mime) },
+        created_by: user.id,
+        is_active: true,
+      }).select("id").single();
+      if (asset.error) {
+        await storage.remove([path]);
+        throw asset.error;
+      }
+      if (cfg.kind) {
+        const item = await db.from("app_catalog").insert({
+          kind: cfg.kind,
+          name: title.trim() || file.name,
+          asset_id: asset.data.id,
+          price: amount,
+          rank: 0,
+          description: "",
+          link: "",
+          enabled: true,
+          home: false,
+          position: 0,
+          duration_days: 0,
+          in_store: true,
+          metadata: { source: "admin-upload", section, mime_type: mime },
+        });
+        if (item.error) {
+          await db.from("app_assets").delete().eq("id", asset.data.id);
+          await storage.remove([path]);
+          throw item.error;
+        }
+      }
+      return { path, mime };
+    },
+    onSuccess: async () => {
+      toast.success("تم رفع الأصل وإضافته إلى المكتبة");
+      setFile(null); setTitle(""); setPrice("0");
+      await refresh();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر رفع الأصل"),
+  });
+
+  const toggle = useMutation({
+    mutationFn: async (asset: any) => {
+      const next = !asset.is_active;
+      const a = await db.from("app_assets").update({ is_active: next, updated_at: new Date().toISOString() }).eq("id", asset.id);
+      if (a.error) throw a.error;
+      const c = await db.from("app_catalog").update({ enabled: next, updated_at: new Date().toISOString() }).eq("asset_id", asset.id);
+      if (c.error) throw c.error;
+    },
+    onSuccess: refresh,
+    onError: () => toast.error("تعذّر تحديث حالة الأصل"),
+  });
+
+  const grant = useMutation({
+    mutationFn: async () => {
+      const target = Number(uid.trim());
+      const duration = Number(days);
+      if (!Number.isSafeInteger(target) || target <= 0) throw new Error("أدخل UID صحيحًا");
+      if (!catalogId) throw new Error("اختر أصلًا لإرساله");
+      if (!Number.isInteger(duration) || duration < 0 || duration > 3650) throw new Error("المدة غير صحيحة");
+      const { data, error } = await db.rpc("admin_grant_catalog_item", {
+        p_target_uid: target,
+        p_catalog_id: catalogId,
+        p_days: duration,
+        p_equipped: equipped,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => { toast.success("تم إرسال الأصل إلى حساب المستخدم"); setUid(""); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر إرسال الأصل"),
+  });
+
+  const selected = useMemo(() => catalog.data?.find((x: any) => x.id === catalogId), [catalog.data, catalogId]);
+
+  return (
+    <div className="space-y-3">
+      <form className={`${card} space-y-2`} onSubmit={(e) => { e.preventDefault(); upload.mutate(); }}>
+        <h2 className="font-bold">مكتبة الأصول — رفع وإضافة</h2>
+        <label className="block text-xs text-ink-soft">قسم الأصل</label>
+        <select value={section} onChange={(e) => setSection(e.target.value as typeof section)} className="h-10 w-full rounded-xl bg-surface px-3 text-sm">
+          {sections.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+        </select>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="اسم الأصل" maxLength={80} className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
+        <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" placeholder="السعر بالعملات" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
+        <label className="block rounded-xl border border-dashed border-teal/50 bg-surface p-3 text-center text-sm">
+          <span className="block font-semibold">{file?.name ?? "اختر ملف الأصل"}</span>
+          <span className="mt-1 block text-xs text-ink-soft">SVGA · صور · GIF · فيديو · صوت</span>
+          <input type="file" accept="image/*,video/*,audio/*,.svga" className="mt-2 block w-full text-xs" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </label>
+        <button type="submit" disabled={!file || upload.isPending} className={`${primary} w-full`}>{upload.isPending ? "جارٍ الرفع…" : "رفع الأصل إلى Supabase"}</button>
+        {sections.find((s) => s.value === section)?.kind === null ? <p className="text-xs text-ink-soft">هذا القسم يحفظ الأصل في المكتبة ولا ينشئ عنصر متجر قابلًا للإهداء.</p> : null}
+      </form>
+
+      <form className={`${card} space-y-2`} onSubmit={(e) => { e.preventDefault(); grant.mutate(); }}>
+        <h2 className="font-bold">إرسال إطار أو دخولية أو أصل إلى مستخدم</h2>
+        <input value={uid} onChange={(e) => setUid(e.target.value)} inputMode="numeric" placeholder="UID المستخدم" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
+        <select value={catalogId} onChange={(e) => setCatalogId(e.target.value)} className="h-10 w-full rounded-xl bg-surface px-3 text-sm">
+          <option value="">اختر الأصل من المكتبة</option>
+          {(catalog.data ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.kind} · {x.name} · {x.price}</option>)}
+        </select>
+        <input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" placeholder="المدة بالأيام — صفر دائم" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={equipped} onChange={(e) => setEquipped(e.target.checked)} /> تفعيل الأصل فور الإرسال</label>
+        {selected ? <p className="text-xs text-ink-soft">المحدد: {selected.name} ({selected.kind})</p> : null}
+        <button type="submit" disabled={!catalogId || grant.isPending} className={`${primary} w-full`}>{grant.isPending ? "جارٍ الإرسال…" : "إرسال الأصل للحساب"}</button>
+      </form>
+
+      <section className={`${card} space-y-2`}>
+        <div className="flex items-center justify-between"><h2 className="font-bold">الأصول المرفوعة</h2><button type="button" onClick={() => void refresh()} className={secondary}>تحديث</button></div>
+        {assets.isPending ? <p className="py-6 text-center text-sm text-ink-soft">جارٍ تحميل المكتبة…</p> : assets.isError ? <p className="py-6 text-center text-sm text-destructive">تعذّر تحميل المكتبة</p> : null}
+        <ul className="space-y-2">
+          {(assets.data ?? []).map((a: any) => (
+            <li key={a.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-surface p-2">
+              <div className="grid size-14 place-items-center overflow-hidden rounded-lg bg-page">
+                {a.preview && a.mime_type?.startsWith("image/") ? <img src={a.preview} alt="" className="size-full object-contain" /> : <span className="px-1 text-center text-[10px] font-bold">{labelForMime(a.mime_type ?? "")}</span>}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{a.title}</p>
+                <p className="truncate text-xs text-ink-soft">{a.section} · {a.mime_type}</p>
+                <p className="text-xs">{a.is_active ? "نشط" : "موقوف"}</p>
+              </div>
+              <button type="button" disabled={toggle.isPending} onClick={() => toggle.mutate(a)} className={secondary}>{a.is_active ? "إيقاف" : "تفعيل"}</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
