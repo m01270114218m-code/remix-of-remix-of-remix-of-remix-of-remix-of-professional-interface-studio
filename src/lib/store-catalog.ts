@@ -24,7 +24,7 @@ export const STORE_DAYS = 7;
 
 export const catalog: Record<Category, { label: string; items: [Item, ...Item[]] }> = {
   frame: {
-    label: "الإطار",
+    label: "الإطارات",
     items: [
       { id: "frame-teal", name: "إطار الفهود", image: frameTeal, price: 99999 },
       { id: "frame-orange", name: "إطار النمور", image: frameOrange, price: 119999 },
@@ -35,7 +35,7 @@ export const catalog: Record<Category, { label: string; items: [Item, ...Item[]]
     ],
   },
   entry: {
-    label: "الدخولة",
+    label: "الدخوليات",
     items: [
       { id: "entry-gold", name: "السيارة الذهبية", image: entryGold, price: 199999 },
       { id: "entry-red", name: "سيارة اللهب", image: entryRed, price: 249999 },
