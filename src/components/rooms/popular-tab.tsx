@@ -131,7 +131,7 @@ function RoomCard({
       <div className="mt-1.5 flex min-w-0 items-center gap-1.5 px-1">
         <img src={card.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-6 shrink-0 rounded-full object-cover ring-1 ring-gold" />
         <Flag country="eg" />
-        <span className="min-w-0 truncate text-[13px] text-ink">{card.owner}</span>
+        <span className="min-w-0 truncate text-[13px] font-semibold text-on-media text-outline-dark">{card.owner}</span>
       </div>
     </article>
   );
