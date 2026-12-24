@@ -572,7 +572,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const unban = async (id: string) => {
     const { error } = await (supabase as any).rpc("moderate_room_ban", { p_room_id: roomId, p_user_id: id, p_banned: false });
     if (error) return toast.error(error.message);
-    setBanned((b) => b.filter((x) => x !== id));
     setKicked((k) => k.filter((x) => x !== id));
     await roomSync.refresh();
     toast("تم إلغاء الحظر");
