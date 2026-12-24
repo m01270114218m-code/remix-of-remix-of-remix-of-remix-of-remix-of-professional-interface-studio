@@ -309,6 +309,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const giftFlightActive = useRef(false);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const entryTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
   const [banner, setBanner] = useState<{ gift: Gift; targets: number[]; total: number } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
