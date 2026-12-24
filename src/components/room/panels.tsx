@@ -119,7 +119,7 @@ export function Sheet({
       <div
         role="dialog"
         aria-label={label}
-        className={cn("no-scrollbar relative max-h-[80%] animate-sheet-up overflow-y-auto rounded-t-3xl bg-panel", className)}
+        className={cn("no-scrollbar relative max-h-[80%] animate-sheet-up overflow-y-auto rounded-t-3xl bg-white text-slate-900 shadow-[0_-8px_30px_rgba(0,0,0,0.14)]", className)}
       >
         {children}
       </div>
@@ -863,9 +863,9 @@ export function SeatMenu({
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-panel/70">
       <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
-      <div role="dialog" aria-label="خيارات المقعد" className="relative w-[72%] animate-pop-in divide-y divide-sheet-line overflow-hidden rounded bg-sheet text-sheet-foreground">
+      <div role="dialog" aria-label="خيارات المقعد" className="relative w-[72%] animate-pop-in divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xl">
         {items.map((it) => (
-          <button key={it.label} type="button" onClick={it.fn} className="block w-full py-3.5 text-center text-lg">
+          <button key={it.label} type="button" onClick={it.fn} className="block w-full bg-white py-3.5 text-center text-lg text-slate-900 transition-colors active:bg-slate-50">
             {it.label}
           </button>
         ))}
