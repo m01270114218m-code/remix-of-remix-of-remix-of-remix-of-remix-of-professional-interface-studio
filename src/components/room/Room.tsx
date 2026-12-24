@@ -143,6 +143,7 @@ function SeatView({
   staticFrame,
   frame,
   emoji,
+  emojiAsset,
   showHearts,
   onClick,
 }: {
@@ -157,6 +158,7 @@ function SeatView({
   staticFrame: boolean;
   frame?: ProfileCatalogAsset | null;
   emoji: string | null;
+  emojiAsset?: { url: string } | null;
   showHearts: boolean;
   onClick: () => void;
 }) {
@@ -193,11 +195,11 @@ function SeatView({
           </span>
         )}
         {guest && (guestAdmin || guestMuted) && (
-          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
+          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-black/80 px-1.5 py-px text-[9px] text-white shadow ring-1 ring-white/20">
             {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مكتوم" />}
           </span>
         )}
-        {mine && emoji && (emoji.startsWith("asset:") && emojiAssetFor(emoji) ? <img src={emojiAssetFor(emoji)!.url} alt="" className="absolute inset-0 m-auto size-12 animate-pop-in object-contain" /> : <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>)}
+        {mine && emoji && (emojiAsset ? <img src={emojiAsset.url} alt="" className="absolute inset-0 m-auto size-12 animate-pop-in object-contain" /> : <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>)}
       </button>
       <p className={cn("flex max-w-full items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 leading-[14px] text-white shadow-sm", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
         {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
@@ -1093,6 +1095,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             staticFrame={staticFrames}
             frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
             emoji={seatEmoji}
+            emojiAsset={emojiAssetFor(seatEmoji)}
             showHearts={showHearts}
             onClick={() => onSeat(s)}
           />
