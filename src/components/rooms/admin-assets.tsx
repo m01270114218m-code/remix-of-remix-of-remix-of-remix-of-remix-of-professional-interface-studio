@@ -48,6 +48,8 @@ export function AdminAssets() {
   const [file, setFile] = useState<File | null>(null);
   const [uid, setUid] = useState("");
   const [catalogId, setCatalogId] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editPrice, setEditPrice] = useState("");
   const [days, setDays] = useState("30");
   const [equipped, setEquipped] = useState(true);
 
@@ -177,6 +179,24 @@ export function AdminAssets() {
 
   const selected = useMemo(() => catalog.data?.find((x: any) => x.id === catalogId), [catalog.data, catalogId]);
 
+  const editCatalog = useMutation({
+    mutationFn: async () => {
+      if (!catalogId) throw new Error("اختر عنصرًا من المتجر");
+      const amount = Number(editPrice);
+      if (!editName.trim()) throw new Error("اسم الأصل مطلوب");
+      if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("السعر غير صحيح");
+      const { error } = await db.from("app_catalog")
+        .update({ name: editName.trim(), price: amount, updated_at: new Date().toISOString() })
+        .eq("id", catalogId);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("تم تحديث اسم الأصل وسعره");
+      await refresh();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذر تحديث الأصل"),
+  });
+
   return (
     <div className="space-y-3">
       <form className={`${card} space-y-2`} onSubmit={(e) => { e.preventDefault(); upload.mutate(); }}>
@@ -199,7 +219,13 @@ export function AdminAssets() {
       <form className={`${card} space-y-2`} onSubmit={(e) => { e.preventDefault(); grant.mutate(); }}>
         <h2 className="font-bold">إرسال إطار أو دخولية أو أصل إلى مستخدم</h2>
         <input value={uid} onChange={(e) => setUid(e.target.value)} inputMode="numeric" placeholder="UID المستخدم" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
-        <select value={catalogId} onChange={(e) => setCatalogId(e.target.value)} className="h-10 w-full rounded-xl bg-surface px-3 text-sm">
+        <select value={catalogId} onChange={(e) => {
+          const id = e.target.value;
+          const item = (catalog.data ?? []).find((x: any) => x.id === id);
+          setCatalogId(id);
+          setEditName(item?.name ?? "");
+          setEditPrice(item ? String(item.price) : "");
+        }} className="h-10 w-full rounded-xl bg-surface px-3 text-sm">
           <option value="">اختر الأصل من المكتبة</option>
           {(catalog.data ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.kind} · {x.name} · {x.price}</option>)}
         </select>
@@ -208,6 +234,15 @@ export function AdminAssets() {
         {selected ? <p className="text-xs text-ink-soft">المحدد: {selected.name} ({selected.kind})</p> : null}
         <button type="submit" disabled={!catalogId || grant.isPending} className={`${primary} w-full`}>{grant.isPending ? "جارٍ الإرسال…" : "إرسال الأصل للحساب"}</button>
       </form>
+
+      {selected ? (
+        <form className={`${card} space-y-2`} onSubmit={(e) => { e.preventDefault(); editCatalog.mutate(); }}>
+          <h2 className="font-bold">تعديل بيانات عنصر المتجر</h2>
+          <input value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={80} placeholder="اسم الأصل" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
+          <input value={editPrice} onChange={(e) => setEditPrice(e.target.value)} inputMode="numeric" placeholder="السعر" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
+          <button type="submit" disabled={editCatalog.isPending} className={`${primary} w-full`}>{editCatalog.isPending ? "جارٍ الحفظ…" : "حفظ الاسم والسعر"}</button>
+        </form>
+      ) : null}
 
       <section className={`${card} space-y-2`}>
         <div className="flex items-center justify-between"><h2 className="font-bold">الأصول المرفوعة</h2><button type="button" onClick={() => void refresh()} className={secondary}>تحديث</button></div>
