@@ -316,6 +316,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [cast, setCast] = useState<Broadcast | null>(null);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; count: number; msgId: number } | null>(null);
   const [draft, setDraft] = useState("");
+  const [inboxPeerId, setInboxPeerId] = useState<string | undefined>(undefined);
   const idRef = useRef(3);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
@@ -470,7 +471,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     });
   }, [roomSync.ready, roomSync.messages]);
 
-  const close = useCallback(() => setPanel(null), []);
+  const close = useCallback(() => { setPanel(null); setInboxPeerId(undefined); }, []);
   const closeInvite = useCallback(() => setInviteSeat(null), []);
   const endPk = useCallback((finished: boolean) => {
     setPk(null);
@@ -1102,6 +1103,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                       <p className="break-words">{m.text}</p>
                     )}
                   </div>
+                  {m.senderId && m.senderId !== authUserId && <button type="button" onClick={() => { setInboxPeerId(m.senderId); setPanel("inbox"); }} className="mt-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold text-white">رد خاص على {m.senderName ?? "المستخدم"}</button>}
                 </div>
               </div>
             ) : (
@@ -1161,6 +1163,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           aria-label="الرسائل"
           onClick={() => {
             setUnread(0);
+            setInboxPeerId(undefined);
             setPanel("inbox");
           }}
           className="relative"
@@ -1383,7 +1386,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           })}
         />
       )}
-      {panel === "inbox" && <InboxPanel onClose={close} userId={authUserId} />}
+      {panel === "inbox" && <InboxPanel onClose={close} userId={authUserId} initialUserId={inboxPeerId} />}
       {panel === "parties" && (
         <PartiesDrawer
           onClose={close}
