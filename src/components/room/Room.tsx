@@ -52,6 +52,7 @@ import {
   GamesPanel,
   GiftBanner,
   GiftFlight,
+  GameEmbedPanel,
   GiftsPanel,
   ComboButton,
   InboxPanel,
@@ -84,7 +85,7 @@ import {
 
 type Panel =
   | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
-  | "mode" | "luckyBag" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music";
+  | "mode" | "luckyBag" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music" | "roulette" | "farmWheel";
 type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
@@ -472,6 +473,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   }, [roomSync.ready, roomSync.messages]);
 
   const close = useCallback(() => { setPanel(null); setInboxPeerId(undefined); }, []);
+  const refreshGameWallet = useCallback(async () => {
+    const { data, error } = await supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
+    if (!error && data) setRoom((current) => ({ ...current, coins: Number(data.coins ?? 0) }));
+  }, [authUserId]);
   const closeInvite = useCallback(() => setInviteSeat(null), []);
   const endPk = useCallback((finished: boolean) => {
     setPk(null);
@@ -669,7 +674,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     window.setTimeout(() => {
       setFlights([]);
       startNextGiftFlight();
-    }, next.qty > 1 ? 2850 : 2200);
+    }, next.qty > 1 ? 3300 : 2200);
   };
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
     if (fx.gift) return;
@@ -1225,7 +1230,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         </div>
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
-      {panel === "games" && <GamesPanel onClose={close} onPick={(g) => toast(`لعبة ${g} غير متاحة بعد`)} />}
+      {panel === "games" && <GamesPanel onClose={close} onPick={(game) => setPanel(game === "roulette77" ? "roulette" : "farmWheel")} />}
+      {(panel === "roulette" || panel === "farmWheel") && <GameEmbedPanel game={panel === "roulette" ? "roulette77" : "farmWheel"} user={user} onClose={close} onWalletUpdated={refreshGameWallet} />}
       {panel === "gifts" && (
         <GiftsPanel
           onClose={close}
