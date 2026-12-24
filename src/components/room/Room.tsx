@@ -24,7 +24,6 @@ import { useRoomSync } from "@/hooks/use-room-sync";
 import {
   buy,
   createRoom,
-  banMember,
   isLuxuryGift,
   giftTier,
   canEnter,
@@ -274,7 +273,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const [attempt, setAttempt] = useState("");
   const [wrongPassword, setWrongPassword] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
-  const [banned, setBanned] = useState<string[]>([]);
+  const banned = roomSync.banned;
   const [tag, setTag] = useState(DEFAULT_TAG);
   const [seatOf, setSeatOf] = useState<Record<string, number | null>>(() => Object.fromEntries(GUESTS.map((g) => [g.uid, g.seat === OFF_MIC ? null : g.seat])));
   const [admins, setAdmins] = useState<string[]>([]);
@@ -1110,6 +1109,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
           {...(cardUser.no !== room.mySeat && {
             manage: {
               admin: admins.includes(cardUser.uid),
+              canManageAdmins: authUserId === roomOwnerId,
               micMuted: micMuted.includes(cardUser.uid),
               onMute: () => {
                 toast(micMuted.includes(cardUser.uid) ? `تم إلغاء كتم ${cardUser.name}` : `تم كتم ميك ${cardUser.name}`);
