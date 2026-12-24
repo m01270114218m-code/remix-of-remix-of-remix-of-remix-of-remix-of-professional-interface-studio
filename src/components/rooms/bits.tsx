@@ -9,15 +9,16 @@ import { fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Country = "eg" | "dz" | "ae" | "jo";
+export type Country = "eg" | "dz" | "ae" | "jo" | "ye";
 
 const flagBg: Record<Country, string> = {
   eg: "linear-gradient(180deg, oklch(0.55 0.22 27) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
   dz: "linear-gradient(90deg, oklch(1 0 0) 0 50%, oklch(0.5 0.14 150) 50%)",
   ae: "linear-gradient(90deg, oklch(0.55 0.22 27) 0 28%, transparent 28%), linear-gradient(180deg, oklch(0.5 0.14 150) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
   jo: "linear-gradient(180deg, oklch(0.15 0 0) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.5 0.14 150) 66.6%)",
+  ye: "linear-gradient(180deg, oklch(0.55 0.22 27) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
 };
-const flagName: Record<Country, string> = { eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن" };
+const flagName: Record<Country, string> = { eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن", ye: "اليمن" };
 
 export function Flag({ country }: { country: Country }) {
   return (
@@ -81,7 +82,7 @@ export function UserBadges({ className = "", vip: VIP = 0 }: { className?: strin
         {LEVEL}
       </li>
       {VIP > 0 ? (
-        <li className="vip-plate flex h-5 items-center rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" aria-label={`لقب VIP${VIP}`} dir="ltr">
+        <li className="vip-plate flex h-5 items-center rounded-full px-2 text-[11px] font-black tracking-wide" aria-label={`لقب VIP${VIP}`} dir="ltr">
           VIP{VIP}
         </li>
       ) : null}
