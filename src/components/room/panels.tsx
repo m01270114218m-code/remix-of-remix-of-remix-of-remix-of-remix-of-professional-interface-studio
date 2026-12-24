@@ -189,7 +189,7 @@ export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (
   );
 }
 
-export function GameEmbedPanel({ game, user, onClose, onWalletUpdated }: { game: RoomGameId; user: RoomIdentity; onClose: () => void; onWalletUpdated: () => void }) {
+export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWallet }: { game: RoomGameId; user: RoomIdentity; onClose: () => void; onWalletUpdated: () => void; onOpenWallet: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [status, setStatus] = useState("جارٍ توصيل حسابك بالمحفظة…");
   const gameUrl = game === "roulette77" ? "https://vox-royale-roulette-77-mu.vercel.app/?embed=room" : "https://vox-royale-farm-wheel.vercel.app/?embed=room";
@@ -200,6 +200,10 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated }: { game:
     let active = true;
     const handle = async (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.origin !== targetOrigin || !event.data) return;
+      if (event.data.type === "VOX_OPEN_WALLET") {
+        onOpenWallet();
+        return;
+      }
       if (event.data.type === (game === "roulette77" ? "VOX_ROULETTE_AUTH_OK" : "VOX_FARM_WHEEL_AUTH_OK")) {
         setStatus("الحساب متصل بالمحفظة");
         return;
@@ -230,7 +234,7 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated }: { game:
     };
     window.addEventListener("message", handle);
     return () => { active = false; window.removeEventListener("message", handle); };
-  }, [game, targetOrigin, readyType, authType, user.name, user.avatarUrl, onWalletUpdated]);
+  }, [game, targetOrigin, readyType, authType, user.name, user.avatarUrl, onWalletUpdated, onOpenWallet]);
   return (
     <div role="dialog" aria-label={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"} className="absolute inset-0 z-[80] flex flex-col bg-black text-white">
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-white/10 bg-black px-3">
