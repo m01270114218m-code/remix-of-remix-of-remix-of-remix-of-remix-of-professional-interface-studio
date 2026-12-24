@@ -100,7 +100,7 @@ export function MineTab() {
                 <span className="truncate text-base font-bold text-on-media">{room.data.name}</span>
               </p>
               <p className="mt-1 text-sm text-on-media/80" dir="ltr" style={{ textAlign: "right" }}>
-                ID:{room.data.public_id}
+                ID:{room.data.id.slice(0, 8)}
               </p>
             </div>
             <span className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-on-media" dir="ltr">
