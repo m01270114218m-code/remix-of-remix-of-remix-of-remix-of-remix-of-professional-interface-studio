@@ -188,22 +188,46 @@ const QUANTITIES = [1, 10, 66, 99];
 function StaticGiftImage({ src, className }: { src: string; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const image = new Image();
-    let timer = 0;
-    image.onload = () => {
-      timer = window.setTimeout(() => {
-        const node = canvas.current;
-        const context = node?.getContext("2d");
-        if (!node || !context) return;
+    let cancelled = false;
+    const drawLastFrame = async () => {
+      const node = canvas.current;
+      const context = node?.getContext("2d");
+      if (!node || !context) return;
+      try {
+        const Decoder = (window as any).ImageDecoder;
+        if (Decoder) {
+          const response = await fetch(src, { mode: "cors" });
+          if (!response.ok) throw new Error("تعذر تحميل GIF");
+          const blob = await response.blob();
+          const decoder = new Decoder({ data: blob.stream(), type: blob.type || "image/gif" });
+          await decoder.tracks.ready;
+          const count = decoder.tracks.selectedTrack?.frameCount ?? 1;
+          const frame = await decoder.decode({ frameIndex: Math.max(0, count - 1) });
+          if (!cancelled) {
+            node.width = frame.image.displayWidth;
+            node.height = frame.image.displayHeight;
+            context.drawImage(frame.image, 0, 0);
+          }
+          frame.image.close?.();
+          decoder.close?.();
+          return;
+        }
+      } catch { /* Older browsers fall back to a silent still snapshot. */ }
+      if (cancelled) return;
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.onload = () => {
+        if (cancelled) return;
         node.width = image.naturalWidth;
         node.height = image.naturalHeight;
         context.drawImage(image, 0, 0);
-      }, 900);
+      };
+      image.src = src;
     };
-    image.src = src;
-    return () => { image.onload = null; if (timer) window.clearTimeout(timer); };
+    void drawLastFrame();
+    return () => { cancelled = true; };
   }, [src]);
-  return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="معاينة ثابتة للهدية" />;
+  return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="آخر إطار ثابت للهدية" />;
 }
 
 export function GiftVisual({ gift, className, staticPreview = false, playAudio = false }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean }) {
@@ -211,7 +235,7 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
   if (gift.imageUrl && gift.mediaType === "image/gif" && staticPreview) return <StaticGiftImage src={gift.imageUrl} className={className} />;
   if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
   if (gift.mediaType?.startsWith("audio/")) return <><Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />{playAudio && gift.imageUrl ? <audio src={gift.imageUrl} autoPlay /> : null}</>;
-  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} muteAudio={!playAudio || staticPreview} />;
+  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio={!playAudio || staticPreview} />;
   if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
   return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
 }
@@ -355,7 +379,7 @@ export function GiftsPanel({
               ) : (
                 g.hot && <span className="absolute end-0 top-0 z-10 rounded-es-md rounded-se-lg bg-destructive px-1 text-[8px] font-bold leading-[13px]">حدث</span>
               )}
-              <GiftVisual gift={g} staticPreview className={cn("size-9 text-2xl", active && "animate-gift-bob")} />
+              <GiftVisual gift={g} staticPreview className="size-9 text-2xl" />
               <span className="w-full truncate text-center text-[9px] leading-3 text-foreground/85">{g.name}</span>
               <span className="flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
                 {fmt(g.price)} <Coin className="size-3" />
@@ -443,7 +467,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
     );
   }, [targets]);
   const first = moves?.[0];
-  const sprayCount = Math.min(Math.max(0, qty - 1), 8);
+  const sprayCount = Math.min(Math.max(0, qty - 1), 12);
   return (
     <div ref={ref} data-fast={fast} className="pointer-events-none absolute inset-0 z-30">
       {first ? (
@@ -463,7 +487,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
             style={{
               "--dx": `${target?.dx ?? 0}px`,
               "--dy": `${target?.dy ?? 0}px`,
-              animationDelay: "1.9s",
+              animationDelay: `${1.12 + i * 0.075}s`,
             } as CSSProperties}
           >
             <GiftVisual gift={gift} className="gift-glow size-full" />
