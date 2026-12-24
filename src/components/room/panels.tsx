@@ -39,7 +39,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { EMOJI_TABS, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, VIP_GIFT_IDS, type Gift } from "./data";
+import { EMOJI_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, type Gift } from "./data";
 
 const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
 
@@ -324,11 +324,11 @@ export function GiftsPanel({
   const [selected, setSelected] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<number[]>(initial);
-  const tabs = GIFT_TABS.map((section) => {
-    if (section.id === "all") return { ...section, gifts: [...section.gifts, ...catalogGifts] };
-    if (section.id === "gifts") return { ...section, gifts: [...section.gifts, ...catalogGifts] };
-    return section;
-  });
+  const tabs = [
+    { id: "all", label: "الكل", gifts: catalogGifts },
+    { id: "gifts", label: "الهدايا", gifts: catalogGifts },
+    { id: "vip", label: "مميزة", gifts: catalogGifts.filter((gift) => gift.price >= 100000) },
+  ];
   const current = tabs[tab] ?? tabs[0];
   const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
   const goToPage = (i: number) => pagesRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
@@ -422,7 +422,7 @@ export function GiftsPanel({
           >
         {items.map((g) => {
           const active = g.id === selected;
-          const vip = VIP_GIFT_IDS.has(g.id);
+          const vip = g.price >= 100000;
           return (
             <button
               key={g.id}
