@@ -313,6 +313,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const giftFlightActive = useRef(false);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const entryTimer = useRef<number | null>(null);
+  const playedEntryUsers = useRef<Set<string>>(new Set());
   const [banner, setBanner] = useState<{ gift: Gift; targets: number[]; total: number } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
@@ -385,7 +386,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     const entering = !previousIds
       ? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: user.vip, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }
       : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
-    if (!entering) return;
+    if (!entering || playedEntryUsers.current.has(entering.uid)) return;
+    playedEntryUsers.current.add(entering.uid);
     let active = true;
     void fetchEntries(entering.uid).then((assets) => {
       if (!active || !assets[0]) return;
@@ -926,16 +928,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   }
 
   return (
-    <main className="voice-room relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background">
+    <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-white">
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-x-0 top-[28%] z-40 flex justify-center">
-          <div className="relative grid size-64 place-items-center overflow-hidden rounded-2xl bg-black/15">
+          <div className="relative grid size-64 place-items-center overflow-hidden rounded-2xl bg-white/10">
             {entryEffect.asset.mimeType.includes("svga") ? <SvgaAssetPlayer src={entryEffect.asset.url} className="size-full" loops={1} /> :
-              entryEffect.asset.mimeType.startsWith("video/") ? <video src={entryEffect.asset.url} autoPlay muted playsInline className="size-full object-contain" /> :
+              entryEffect.asset.mimeType.startsWith("video/") ? <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={(e) => e.currentTarget.pause()} className="size-full object-contain" /> :
               entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span><audio src={entryEffect.asset.url} autoPlay /></div> :
               <img src={entryEffect.asset.url} alt="" className="size-full object-contain" /> }
           </div>
-          <span className="absolute top-full mt-2 rounded-full bg-black/55 px-4 py-1 text-sm font-bold text-white">{entryEffect.guest.name}</span>
+          <span className="absolute top-full mt-2 rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">{entryEffect.guest.name}</span>
         </div>
       ) : null}
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
