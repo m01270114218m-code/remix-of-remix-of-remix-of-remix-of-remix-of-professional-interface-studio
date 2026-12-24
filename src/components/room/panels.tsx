@@ -662,7 +662,7 @@ export function ToolsPanel({
     { a: "pk", label: "PK الغرفة", i: 2 },
   ];
   return (
-    <Sheet label="أدوات الغرفة" onClose={onClose} className="bg-white px-4 pb-8 pt-5 text-slate-900">
+    <Sheet label="أدوات الغرفة" onClose={onClose} className="px-4 pb-8 pt-5">
       <h2 className="text-xl font-bold">ترفيه</h2>
       <div className="mt-4 grid grid-cols-5 gap-y-4">
         {fun.map((f) => (
@@ -863,9 +863,9 @@ export function SeatMenu({
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-panel/70">
       <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
-      <div role="dialog" aria-label="خيارات المقعد" className="relative w-[72%] animate-pop-in divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xl">
+      <div role="dialog" aria-label="خيارات المقعد" className="relative w-[72%] animate-pop-in divide-y divide-sheet-line overflow-hidden rounded bg-sheet text-sheet-foreground">
         {items.map((it) => (
-          <button key={it.label} type="button" onClick={it.fn} className="block w-full bg-white py-3.5 text-center text-lg text-slate-900 transition-colors active:bg-slate-50">
+          <button key={it.label} type="button" onClick={it.fn} className="block w-full py-3.5 text-center text-lg">
             {it.label}
           </button>
         ))}
