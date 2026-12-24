@@ -243,7 +243,7 @@ function Store() {
           open={confirm !== null}
           onOpenChange={(open) => (open ? null : setConfirm(null))}
           message={<>هل تؤكد استهلاك {confirm?.price} لشراء «{confirm?.name}»؟</>}
-          note={<>المدة {DAYS} أيام.</>}
+          note={<>المدة {confirm?.durationDays ?? DAYS} أيام.</>}
           confirmLabel="تاكيد الشراء"
           onConfirm={() => (confirm ? purchase.mutate(confirm) : null)}
         />
