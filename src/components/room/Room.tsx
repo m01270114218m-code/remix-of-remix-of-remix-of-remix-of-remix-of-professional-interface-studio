@@ -1262,7 +1262,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         />
       )}
       {panel === "tools" && (
-        <ToolsPanel onClose={close} onAction={onTool} isPrivate={info.isPrivate} muted={muted} effects={!fx.entry && !fx.gift && !fx.lucky} showHearts={showHearts} requestMode={requestMode} />
+        <ToolsPanel onClose={close} onAction={onTool} isPrivate={info.isPrivate} isRoomOwner={isRoomOwner} canManageRoom={canManageRoomSeats} muted={muted} effects={!fx.entry && !fx.gift && !fx.lucky} showHearts={showHearts} requestMode={requestMode} />
       )}
       {panel === "level" && (
         <LevelPanel
