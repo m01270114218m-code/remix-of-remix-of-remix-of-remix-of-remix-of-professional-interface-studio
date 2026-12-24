@@ -27,7 +27,6 @@ import {
   createRoom,
   isLuxuryGift,
   giftTier,
-  canEnter,
   leaveSeat,
   seatGuest,
   vacateSeat,
@@ -80,7 +79,6 @@ import {
   CounterSheet,
   EffectsSheet,
   FramesSheet,
-  PrivateNotice,
   RestrictionsSheet,
   VideoDialog,
   type EffectFlags,
@@ -256,7 +254,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   setRoomUser(user);
   const navigate = useNavigate();
   // Initialize the room subscription before reading any of its state below.
-  const roomSync = useRoomSync(roomId, authUserId);
+  const [entryPassword, setEntryPassword] = useState<string | null>(null);
+  const roomSync = useRoomSync(roomId, authUserId, entryPassword);
   const [room, setRoom] = useState(() =>
     setSeatCount(createRoom(user.coins, GUESTS.filter((g) => g.seat !== OFF_MIC).map((g) => g.seat)), ROOM_MODES.find((m) => m.id === DEFAULT_MODE)?.seats ?? 8),
   );
@@ -284,11 +283,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [staticFrames, setStaticFrames] = useState(false);
   const [ownersOnly, setOwnersOnly] = useState(false);
   const [requestMode, setRequestMode] = useState(false);
-  const [privNotice, setPrivNotice] = useState<string | null>(null);
-  const [password, setPassword] = useState<string | null>(null);
   const [askPassword, setAskPassword] = useState(false);
-  const [attempt, setAttempt] = useState("");
-  const [wrongPassword, setWrongPassword] = useState(false);
+  const [askPassword, setAskPassword] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const banned = roomSync.banned;
   const [tag, setTag] = useState(DEFAULT_TAG);
@@ -308,7 +304,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const currentTrack = tracks.find((t) => t.id === playing)?.url;
   const [unread, setUnread] = useState(1);
   const [followed, setFollowed] = useState(false);
-  const [exited, setExited] = useState(false);
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const flightId = useRef(0);
@@ -396,7 +391,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       if (!active || !assets[0]) return;
       if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
       setEntryEffect({ guest: entering, asset: assets[0] });
-      entryTimer.current = window.setTimeout(() => setEntryEffect(null), 4500);
+      const mime = assets[0].mimeType.toLowerCase();
+      if (!mime.includes("svga") && !mime.startsWith("video/") && !mime.startsWith("audio/")) {
+        entryTimer.current = window.setTimeout(() => setEntryEffect(null), 4500);
+      }
     }).catch((error) => console.warn("[room-entry] Could not load entrance asset", error));
     return () => { active = false; };
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.wealth, user.city, user.gifts, user.fans]);
@@ -481,11 +479,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => {
     if (audioRef.current) audioRef.current.muted = muted;
   }, [muted]);
-  useEffect(() => {
-    if (!privNotice) return;
-    const t = window.setTimeout(() => setPrivNotice(null), 3000);
-    return () => window.clearTimeout(t);
-  }, [privNotice]);
   useEffect(() => {
     if (!cast) return;
     const t = window.setTimeout(() => setCast(null), 5000);
@@ -777,7 +770,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (error) return toast.error(error.message);
     setInfo((i) => ({ ...i, isPrivate: true }));
     setAskPassword(false);
-    setPrivNotice(pass);
     await roomSync.refresh();
     toast.success("تم قفل الغرفة وحفظ كلمة المرور للجميع");
   };
@@ -789,7 +781,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     }
     const { error } = await supabase.rpc("set_room_password", { p_room_id: roomId, p_password: null });
     if (error) return toast.error(error.message);
-    setPrivNotice(null);
     setInfo((i) => ({ ...i, isPrivate: false }));
     await roomSync.refresh();
     toast.success("تم فتح الغرفة للجميع");
@@ -813,7 +804,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     toast.success("تم حفظ صورة الغرفة ومزامنتها للجميع");
   };
 
+  const isRoomOwner = authUserId === roomOwnerId;
+  const isRoomAdmin = admins.includes(authUserId);
+  const canManageRoomSeats = isRoomOwner || isRoomAdmin;
   const onTool = (a: ToolAction) => {
+    if (["background", "frame", "public", "settings"].includes(a) && !isRoomOwner) {
+      toast.error("إعدادات الغرفة من صلاحية صاحب الغرفة فقط");
+      return;
+    }
+    if (["chat", "log"].includes(a) && !canManageRoomSeats) {
+      toast.error("إدارة الدردشة وسجل القيود من صلاحية صاحب الغرفة والمشرف فقط");
+      return;
+    }
     switch (a) {
       case "background":
         setPanel("backgrounds");
@@ -891,49 +893,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const compact = seatCount > 8 && !fiveCols;
   const visible = msgs.filter((m) => tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky"));
 
-  if (exited) {
+  if (roomSync.passwordRequired) {
     return (
-      <main className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col items-center justify-center gap-5 bg-background px-8 text-center">
-        <h1 className="text-2xl font-bold">لقد غادرت الغرفة</h1>
-        <p className="text-muted-foreground">{info.name}</p>
-        <form
-          className="flex w-full flex-col items-center gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!canEnter(password, attempt)) {
-              setWrongPassword(true);
-              return;
-            }
-            setAttempt("");
-            setWrongPassword(false);
-            setExited(false);
-          }}
-        >
-          {password !== null && (
-            <>
-              <label htmlFor="enter-password" className="flex items-center gap-2 text-sm text-foreground/75">
-                <Lock className="size-4 text-gold" aria-hidden /> غرفة خاصة: اكتب كلمة المرور للدخول
-              </label>
-              <input
-                id="enter-password"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={4}
-                dir="ltr"
-                value={attempt}
-                onChange={(e) => {
-                  setAttempt(e.target.value.replace(/\D/g, "").slice(0, 4));
-                  setWrongPassword(false);
-                }}
-                className="w-48 rounded-xl bg-foreground/8 py-2.5 text-center text-2xl font-bold tracking-[0.5em] outline-hidden ring-1 ring-gold/40 focus:ring-gold"
-              />
-              {wrongPassword && <p role="alert" className="text-sm text-destructive">كلمة المرور غير صحيحة</p>}
-            </>
-          )}
-          <button type="submit" className="gold-button rounded-full px-8 py-2.5 text-lg font-bold">
-            العودة إلى الغرفة
-          </button>
-        </form>
+      <main className="relative mx-auto flex h-dvh w-full max-w-[430px] items-center justify-center bg-background px-6 text-foreground">
+        <RoomEntryPasswordDialog error={roomSync.passwordError} onSubmit={setEntryPassword} onCancel={onExitRoom} />
       </main>
     );
   }
@@ -1454,7 +1417,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           members={members}
           banned={roomSync.bannedMembers}
           admins={admins}
-          canManageMembers={authUserId === roomOwnerId || admins.includes(authUserId)}
+          canManageMembers={canManageRoomSeats}
+          canEditRoom={isRoomOwner}
           tag={tag}
           onChange={saveRoomInfo}
           onClose={close}
@@ -1497,7 +1461,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           }}
         />
       )}
-      {privNotice && <PrivateNotice password={privNotice} />}
 
       {inviteSeat !== null && (
         <InviteSheet
@@ -1515,6 +1478,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       {seatForMenu && (
         <SeatMenu
           locked={seatForMenu.locked}
+          canManageSeats={canManageRoomSeats}
           onClose={() => setSeatMenu(null)}
           onInvite={() => {
             setSeatMenu(null);
