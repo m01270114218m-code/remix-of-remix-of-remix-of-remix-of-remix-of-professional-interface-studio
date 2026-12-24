@@ -184,8 +184,8 @@ export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 /* ---------- Gifts ---------- */
 const QUANTITIES = [1, 10, 66, 99];
 
-export function GiftVisual({ gift, className }: { gift: Gift; className?: string }) {
-  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay loop muted playsInline className={cn("object-contain", className)} />;
+export function GiftVisual({ gift, className, playAudio = false }: { gift: Gift; className?: string; playAudio?: boolean }) {
+  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay loop muted={!playAudio} playsInline className={cn("object-contain", className)} />;
   if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
   if (gift.mediaType?.startsWith("audio/")) return <span className={cn("flex items-center justify-center text-3xl", className)} aria-label="هدية صوتية">🔊</span>;
   if (gift.mediaType?.includes("svga")) return <span className={cn("flex items-center justify-center text-[10px] font-bold", className)}>SVGA</span>;
@@ -427,7 +427,7 @@ export function GiftFlight({ gift, targets, fast }: { gift: Gift; targets: numbe
           )}
           style={{ "--dx": `${m.dx}px`, "--dy": `${m.dy}px` } as CSSProperties}
         >
-          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
+          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" playAudio />
         </span>
       ))}
     </div>
