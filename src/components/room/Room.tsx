@@ -617,13 +617,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     setInfo((i) => ({ ...i, isPrivate: false }));
     toast("تم تعيينها كغرفة عامة");
   };
-  const pickCover = (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      toast.error("اختر ملف صورة");
-      return;
+  const pickCover = async (file: File) => {
+    if (authUserId !== roomOwnerId) return toast.error("تغيير صورة الغرفة من صلاحية صاحب الغرفة فقط");
+    if (!file.type.startsWith("image/")) return toast.error("اختر ملف صورة");
+    const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "img";
+    const path = `room-covers/${roomId}/${authUserId}/${crypto.randomUUID()}.${extension}`;
+    const storage = supabase.storage.from("sada-app-assets");
+    const uploaded = await storage.upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+    if (uploaded.error) return toast.error(uploaded.error.message);
+    const { data } = storage.getPublicUrl(path);
+    const { error } = await supabase.from("rooms").update({ cover: data.publicUrl, cover_url: data.publicUrl, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId);
+    if (error) {
+      await storage.remove([path]);
+      return toast.error(error.message);
     }
-    setCoverUrl(URL.createObjectURL(file));
-    toast("تم تغيير صورة الغرفة");
+    setCoverUrl(data.publicUrl);
+    await roomSync.refresh();
+    toast.success("تم حفظ صورة الغرفة ومزامنتها للجميع");
   };
 
   const onTool = (a: ToolAction) => {
