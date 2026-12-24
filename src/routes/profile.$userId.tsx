@@ -467,14 +467,14 @@ function ProfilePage() {
                   {isFollowing.data ? <Check className="size-5" strokeWidth={3} /> : <Plus className="size-5" strokeWidth={3} />}
                   {isFollowing.data ? "تمت المتابعة" : "متابعة"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => toast("«رسالة خاصة» ستتوفر قريبًا")}
+                <Link
+                  to="/messages/$userId"
+                  params={{ userId }}
                   className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-linear-to-b from-leaf to-teal text-[15px] font-bold text-on-media shadow-md"
                 >
                   <MessageCircle className="size-5" fill="currentColor" />
                   رسالة خاصة
-                </button>
+                </Link>
               </div>
             ) : null}
           </>

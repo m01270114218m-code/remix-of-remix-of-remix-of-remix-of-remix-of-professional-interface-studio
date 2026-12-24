@@ -4,16 +4,29 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, CircleHelp } from "lucide-react";
 import { toast } from "sonner";
 
+import { icon3d } from "@/components/rooms/icons3d";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useGoBack } from "@/hooks/use-back";
 import { screenHead } from "@/lib/head";
 import { dailyAvailable, fetchDaily, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
-import { BEGINNER_TASKS, DAILY_TASKS, taskDone, type Task } from "@/lib/task-catalog";
+import { BEGINNER_TASKS, DAILY_TASKS, taskDone, type Task, type TaskId } from "@/lib/task-catalog";
 
 export const Route = createFileRoute("/tasks/")({
   head: () => screenHead("مهمة", "مهام المبتدئ والمهام اليومية ومكافآتها."),
   component: Tasks,
 });
+
+const taskIcon: Record<TaskId, string> = {
+  mic3: icon3d.official,
+  gift1: icon3d.rewards,
+  follow3: icon3d.fans,
+  checkin: icon3d.tasks,
+  room10: icon3d.host,
+  mic10: icon3d.feedback,
+  spend100: icon3d.store,
+  recharge1: icon3d.coin,
+  recharge3000: icon3d.wealth,
+};
 
 const goClass = "btn-teal grid h-9 w-24 shrink-0 place-items-center rounded-full text-[15px] font-bold text-gold-light shadow";
 
@@ -56,14 +69,9 @@ function TaskList({ title, tasks, isDone }: { title: string; tasks: Task[]; isDo
       <h2 className="text-[17px] font-bold">{title}</h2>
       <ul className="mt-2">
         {tasks.map((task) => {
-          const Icon = task.icon;
           return (
             <li key={task.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
-              <span className="frame-gold rounded-2xl p-[2.5px] shadow-sm">
-                <span className={`tile-gloss grid size-12 place-items-center rounded-[13px] text-gold-light ${task.tone}`}>
-                  <Icon className="size-6" strokeWidth={2.4} />
-                </span>
-              </span>
+              <img src={taskIcon[task.id]} alt="" className="size-14 object-contain drop-shadow" />
               <span className="min-w-0">
                 <span className="block text-[15px] leading-6">{task.title}</span>
                 <span className="block truncate text-xs text-teal">

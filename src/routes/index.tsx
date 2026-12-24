@@ -13,8 +13,10 @@ import { MeTab } from "@/components/rooms/me-tab";
 type TabKey = "mine" | "moments" | "me";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { tab?: TabKey } => {
+  validateSearch: (search: Record<string, unknown>): { tab?: TabKey; topic?: string } => {
     const tab = search["tab"];
+    const topic = search["topic"];
+    if (tab === "moments" && (typeof topic === "string" || typeof topic === "number")) return { tab, topic: String(topic) };
     return tab === "mine" || tab === "moments" || tab === "me" ? { tab } : {};
   },
   head: () => ({
@@ -37,7 +39,7 @@ const tabs: { label: string; search: { tab?: TabKey } }[] = [
 ];
 
 function Index() {
-  const { tab } = Route.useSearch();
+  const { tab, topic } = Route.useSearch();
   const popular = tab === undefined;
   const me = tab === "me";
   const nav = me ? ("أنا" as const) : ("الغرفة" as const);
@@ -97,7 +99,7 @@ function Index() {
             </div>
           </header>
 
-          {popular ? <PopularTab /> : tab === "mine" ? <div className="pt-8"><MineTab /></div> : <div className="pt-8"><MomentsTab /></div>}
+          {popular ? <PopularTab /> : tab === "mine" ? <div className="pt-8"><MineTab /></div> : <div className="pt-8"><MomentsTab topic={topic} /></div>}
         </div>
         )}
 

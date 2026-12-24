@@ -1,5 +1,27 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798071156799,
+      "tag": "0000_agencies_agents_and_signup_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798071219758,
+      "tag": "0001_moment_topics_view",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798071306411,
+      "tag": "0002_agency_activation_messages_events",
+      "breakpoints": true
+    }
+  ]
 }

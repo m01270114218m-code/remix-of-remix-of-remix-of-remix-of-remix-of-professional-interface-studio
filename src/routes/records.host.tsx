@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, CircleHelp } from "lucide-react";
 import { toast } from "sonner";
+
+import { icon3d } from "@/components/rooms/icons3d";
+import { useAuthUser } from "@/hooks/use-auth";
+import { fetchMyAgency, keys } from "@/lib/rooms-data";
 
 import diamond from "@/assets/diamond.webp";
 import { RecordsScreen } from "@/components/rooms/records-screen";
@@ -27,16 +32,28 @@ function HostData() {
   // Today's date depends on the visitor's clock, so it is read after the page loads.
   const [today, setToday] = useState<Date | null>(null);
   useEffect(() => setToday(new Date()), []);
+  const { user } = useAuthUser();
+  const userId = user?.id ?? "";
+  const mine = useQuery({ queryKey: keys.myAgency(userId), queryFn: () => fetchMyAgency(userId), enabled: !!user });
 
   return (
     <RecordsScreen title="بيانات المضيف">
       <div className="mt-3 bg-linear-to-b from-teal/60 to-surface px-3.5 pb-3 pt-4">
         <div className="frame-gold rounded-3xl p-[3px] shadow-[var(--shadow-card)]">
           <div className="panel-emerald grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[21px] px-4 py-9 text-on-media">
-            <p className="truncate text-[15px] font-bold">لا اضافة في الوكالة حاليا</p>
-            <button type="button" onClick={() => toast("«الوكالات» ستتوفر قريبًا")} className="rounded-full bg-sun px-4 py-1.5 text-sm">
-              ذهاب للانضمام
-            </button>
+            <p className="flex min-w-0 items-center gap-2 text-[15px] font-bold">
+              <img src={icon3d.agency} alt="" className="size-10 shrink-0 object-contain" />
+              <span className="truncate">{mine.data ? mine.data.agency.name : "لا اضافة في الوكالة حاليا"}</span>
+            </p>
+            {mine.data ? (
+              <Link to="/agency" className="rounded-full bg-sun px-4 py-1.5 text-sm">
+                دخول الوكالة
+              </Link>
+            ) : (
+              <Link to="/agency/join" className="rounded-full bg-sun px-4 py-1.5 text-sm">
+                ذهاب للانضمام
+              </Link>
+            )}
           </div>
         </div>
       </div>

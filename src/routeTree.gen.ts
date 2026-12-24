@@ -11,19 +11,26 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AgentRouteImport } from './routes/agent'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BagRouteImport } from './routes/bag'
 import { Route as CpRouteImport } from './routes/cp'
+import { Route as EventsRouteImport } from './routes/events'
+import { Route as MedalsRouteImport } from './routes/medals'
 import { Route as RankRouteImport } from './routes/rank'
 import { Route as StoreRouteImport } from './routes/store'
 import { Route as VipRouteImport } from './routes/vip'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WealthRouteImport } from './routes/wealth'
+import { Route as AgencyIndexRouteImport } from './routes/agency.index'
+import { Route as AgencyJoinRouteImport } from './routes/agency.join'
 import { Route as FamilyIndexRouteImport } from './routes/family.index'
 import { Route as FamilyFamilyIdRouteImport } from './routes/family.$familyId'
 import { Route as FamilyCreateRouteImport } from './routes/family.create'
 import { Route as FamilyJoinRouteImport } from './routes/family.join'
 import { Route as FamilyRulesRouteImport } from './routes/family.rules'
+import { Route as MessagesIndexRouteImport } from './routes/messages.index'
+import { Route as MessagesUserIdRouteImport } from './routes/messages.$userId'
 import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
 import { Route as ProfileEditRouteImport } from './routes/profile.edit'
 import { Route as ProfileInfoRouteImport } from './routes/profile.info'
@@ -53,6 +60,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgentRoute = AgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -66,6 +78,16 @@ const BagRoute = BagRouteImport.update({
 const CpRoute = CpRouteImport.update({
   id: '/cp',
   path: '/cp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsRoute = EventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MedalsRoute = MedalsRouteImport.update({
+  id: '/medals',
+  path: '/medals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RankRoute = RankRouteImport.update({
@@ -93,6 +115,16 @@ const WealthRoute = WealthRouteImport.update({
   path: '/wealth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgencyIndexRoute = AgencyIndexRouteImport.update({
+  id: '/agency/',
+  path: '/agency/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgencyJoinRoute = AgencyJoinRouteImport.update({
+  id: '/agency/join',
+  path: '/agency/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FamilyIndexRoute = FamilyIndexRouteImport.update({
   id: '/family/',
   path: '/family/',
@@ -116,6 +148,16 @@ const FamilyJoinRoute = FamilyJoinRouteImport.update({
 const FamilyRulesRoute = FamilyRulesRouteImport.update({
   id: '/family/rules',
   path: '/family/rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesIndexRoute = MessagesIndexRouteImport.update({
+  id: '/messages/',
+  path: '/messages/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesUserIdRoute = MessagesUserIdRouteImport.update({
+  id: '/messages/$userId',
+  path: '/messages/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileUserIdRoute = ProfileUserIdRouteImport.update({
@@ -212,18 +254,23 @@ const FamilyFamilyIdSettingsRoute = FamilyFamilyIdSettingsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/agent': typeof AgentRoute
   '/auth': typeof AuthRoute
   '/bag': typeof BagRoute
   '/cp': typeof CpRoute
+  '/events': typeof EventsRoute
+  '/medals': typeof MedalsRoute
   '/rank': typeof RankRoute
   '/store': typeof StoreRoute
   '/vip': typeof VipRoute
   '/wallet': typeof WalletRoute
   '/wealth': typeof WealthRoute
+  '/agency/join': typeof AgencyJoinRoute
   '/family/$familyId': typeof FamilyFamilyIdRoute
   '/family/create': typeof FamilyCreateRoute
   '/family/join': typeof FamilyJoinRoute
   '/family/rules': typeof FamilyRulesRoute
+  '/messages/$userId': typeof MessagesUserIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/profile/edit': typeof ProfileEditRoute
   '/profile/info': typeof ProfileInfoRoute
@@ -239,7 +286,9 @@ export interface FileRoutesByFullPath {
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/tasks/rules': typeof TasksRulesRoute
+  '/agency/': typeof AgencyIndexRoute
   '/family/': typeof FamilyIndexRoute
+  '/messages/': typeof MessagesIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/tasks/': typeof TasksIndexRoute
   '/family/$familyId/settings': typeof FamilyFamilyIdSettingsRoute
@@ -247,18 +296,23 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/agent': typeof AgentRoute
   '/auth': typeof AuthRoute
   '/bag': typeof BagRoute
   '/cp': typeof CpRoute
+  '/events': typeof EventsRoute
+  '/medals': typeof MedalsRoute
   '/rank': typeof RankRoute
   '/store': typeof StoreRoute
   '/vip': typeof VipRoute
   '/wallet': typeof WalletRoute
   '/wealth': typeof WealthRoute
+  '/agency/join': typeof AgencyJoinRoute
   '/family/$familyId': typeof FamilyFamilyIdRoute
   '/family/create': typeof FamilyCreateRoute
   '/family/join': typeof FamilyJoinRoute
   '/family/rules': typeof FamilyRulesRoute
+  '/messages/$userId': typeof MessagesUserIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/profile/edit': typeof ProfileEditRoute
   '/profile/info': typeof ProfileInfoRoute
@@ -274,7 +328,9 @@ export interface FileRoutesByTo {
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/tasks/rules': typeof TasksRulesRoute
+  '/agency': typeof AgencyIndexRoute
   '/family': typeof FamilyIndexRoute
+  '/messages': typeof MessagesIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/tasks': typeof TasksIndexRoute
   '/family/$familyId/settings': typeof FamilyFamilyIdSettingsRoute
@@ -283,18 +339,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/agent': typeof AgentRoute
   '/auth': typeof AuthRoute
   '/bag': typeof BagRoute
   '/cp': typeof CpRoute
+  '/events': typeof EventsRoute
+  '/medals': typeof MedalsRoute
   '/rank': typeof RankRoute
   '/store': typeof StoreRoute
   '/vip': typeof VipRoute
   '/wallet': typeof WalletRoute
   '/wealth': typeof WealthRoute
+  '/agency/join': typeof AgencyJoinRoute
   '/family/$familyId': typeof FamilyFamilyIdRoute
   '/family/create': typeof FamilyCreateRoute
   '/family/join': typeof FamilyJoinRoute
   '/family/rules': typeof FamilyRulesRoute
+  '/messages/$userId': typeof MessagesUserIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/profile/edit': typeof ProfileEditRoute
   '/profile/info': typeof ProfileInfoRoute
@@ -310,7 +371,9 @@ export interface FileRoutesById {
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/tasks/rules': typeof TasksRulesRoute
+  '/agency/': typeof AgencyIndexRoute
   '/family/': typeof FamilyIndexRoute
+  '/messages/': typeof MessagesIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/tasks/': typeof TasksIndexRoute
   '/family/$familyId_/settings': typeof FamilyFamilyIdSettingsRoute
@@ -320,18 +383,23 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/agent'
     | '/auth'
     | '/bag'
     | '/cp'
+    | '/events'
+    | '/medals'
     | '/rank'
     | '/store'
     | '/vip'
     | '/wallet'
     | '/wealth'
+    | '/agency/join'
     | '/family/$familyId'
     | '/family/create'
     | '/family/join'
     | '/family/rules'
+    | '/messages/$userId'
     | '/profile/$userId'
     | '/profile/edit'
     | '/profile/info'
@@ -347,7 +415,9 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/settings/privacy'
     | '/tasks/rules'
+    | '/agency/'
     | '/family/'
+    | '/messages/'
     | '/settings/'
     | '/tasks/'
     | '/family/$familyId/settings'
@@ -355,18 +425,23 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/agent'
     | '/auth'
     | '/bag'
     | '/cp'
+    | '/events'
+    | '/medals'
     | '/rank'
     | '/store'
     | '/vip'
     | '/wallet'
     | '/wealth'
+    | '/agency/join'
     | '/family/$familyId'
     | '/family/create'
     | '/family/join'
     | '/family/rules'
+    | '/messages/$userId'
     | '/profile/$userId'
     | '/profile/edit'
     | '/profile/info'
@@ -382,7 +457,9 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/settings/privacy'
     | '/tasks/rules'
+    | '/agency'
     | '/family'
+    | '/messages'
     | '/settings'
     | '/tasks'
     | '/family/$familyId/settings'
@@ -390,18 +467,23 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/agent'
     | '/auth'
     | '/bag'
     | '/cp'
+    | '/events'
+    | '/medals'
     | '/rank'
     | '/store'
     | '/vip'
     | '/wallet'
     | '/wealth'
+    | '/agency/join'
     | '/family/$familyId'
     | '/family/create'
     | '/family/join'
     | '/family/rules'
+    | '/messages/$userId'
     | '/profile/$userId'
     | '/profile/edit'
     | '/profile/info'
@@ -417,7 +499,9 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/settings/privacy'
     | '/tasks/rules'
+    | '/agency/'
     | '/family/'
+    | '/messages/'
     | '/settings/'
     | '/tasks/'
     | '/family/$familyId_/settings'
@@ -426,18 +510,23 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AgentRoute: typeof AgentRoute
   AuthRoute: typeof AuthRoute
   BagRoute: typeof BagRoute
   CpRoute: typeof CpRoute
+  EventsRoute: typeof EventsRoute
+  MedalsRoute: typeof MedalsRoute
   RankRoute: typeof RankRoute
   StoreRoute: typeof StoreRoute
   VipRoute: typeof VipRoute
   WalletRoute: typeof WalletRoute
   WealthRoute: typeof WealthRoute
+  AgencyJoinRoute: typeof AgencyJoinRoute
   FamilyFamilyIdRoute: typeof FamilyFamilyIdRoute
   FamilyCreateRoute: typeof FamilyCreateRoute
   FamilyJoinRoute: typeof FamilyJoinRoute
   FamilyRulesRoute: typeof FamilyRulesRoute
+  MessagesUserIdRoute: typeof MessagesUserIdRoute
   ProfileUserIdRoute: typeof ProfileUserIdRoute
   ProfileEditRoute: typeof ProfileEditRoute
   ProfileInfoRoute: typeof ProfileInfoRoute
@@ -453,7 +542,9 @@ export interface RootRouteChildren {
   SettingsNotificationsRoute: typeof SettingsNotificationsRoute
   SettingsPrivacyRoute: typeof SettingsPrivacyRoute
   TasksRulesRoute: typeof TasksRulesRoute
+  AgencyIndexRoute: typeof AgencyIndexRoute
   FamilyIndexRoute: typeof FamilyIndexRoute
+  MessagesIndexRoute: typeof MessagesIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   TasksIndexRoute: typeof TasksIndexRoute
   FamilyFamilyIdSettingsRoute: typeof FamilyFamilyIdSettingsRoute
@@ -475,6 +566,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agent': {
+      id: '/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AgentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -494,6 +592,20 @@ declare module '@tanstack/react-router' {
       path: '/cp'
       fullPath: '/cp'
       preLoaderRoute: typeof CpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events': {
+      id: '/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof EventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/medals': {
+      id: '/medals'
+      path: '/medals'
+      fullPath: '/medals'
+      preLoaderRoute: typeof MedalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rank': {
@@ -531,6 +643,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agency/': {
+      id: '/agency/'
+      path: '/agency'
+      fullPath: '/agency/'
+      preLoaderRoute: typeof AgencyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agency/join': {
+      id: '/agency/join'
+      path: '/agency/join'
+      fullPath: '/agency/join'
+      preLoaderRoute: typeof AgencyJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/family/': {
       id: '/family/'
       path: '/family'
@@ -564,6 +690,20 @@ declare module '@tanstack/react-router' {
       path: '/family/rules'
       fullPath: '/family/rules'
       preLoaderRoute: typeof FamilyRulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages/': {
+      id: '/messages/'
+      path: '/messages'
+      fullPath: '/messages/'
+      preLoaderRoute: typeof MessagesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages/$userId': {
+      id: '/messages/$userId'
+      path: '/messages/$userId'
+      fullPath: '/messages/$userId'
+      preLoaderRoute: typeof MessagesUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile/$userId': {
@@ -698,18 +838,23 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AgentRoute: AgentRoute,
   AuthRoute: AuthRoute,
   BagRoute: BagRoute,
   CpRoute: CpRoute,
+  EventsRoute: EventsRoute,
+  MedalsRoute: MedalsRoute,
   RankRoute: RankRoute,
   StoreRoute: StoreRoute,
   VipRoute: VipRoute,
   WalletRoute: WalletRoute,
   WealthRoute: WealthRoute,
+  AgencyJoinRoute: AgencyJoinRoute,
   FamilyFamilyIdRoute: FamilyFamilyIdRoute,
   FamilyCreateRoute: FamilyCreateRoute,
   FamilyJoinRoute: FamilyJoinRoute,
   FamilyRulesRoute: FamilyRulesRoute,
+  MessagesUserIdRoute: MessagesUserIdRoute,
   ProfileUserIdRoute: ProfileUserIdRoute,
   ProfileEditRoute: ProfileEditRoute,
   ProfileInfoRoute: ProfileInfoRoute,
@@ -725,7 +870,9 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsNotificationsRoute: SettingsNotificationsRoute,
   SettingsPrivacyRoute: SettingsPrivacyRoute,
   TasksRulesRoute: TasksRulesRoute,
+  AgencyIndexRoute: AgencyIndexRoute,
   FamilyIndexRoute: FamilyIndexRoute,
+  MessagesIndexRoute: MessagesIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   TasksIndexRoute: TasksIndexRoute,
   FamilyFamilyIdSettingsRoute: FamilyFamilyIdSettingsRoute,

@@ -6,26 +6,36 @@ import { toast } from "sonner";
 
 import coin from "@/assets/coin.webp";
 import mask from "@/assets/mask.webp";
-import { RecordsEmpty, RecordsScreen, TabMark, recordTabClass } from "@/components/rooms/records-screen";
+import { RecordsEmpty, RecordsScreen } from "@/components/rooms/records-screen";
+import { AdminAgencies, AdminAgents, AdminEvents } from "@/components/rooms/admin-panels";
+import { icon3d } from "@/components/rooms/icons3d";
 import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { RECHARGE_STATUS_LABEL, asRechargeStatus, formatEgp, priceForCoins } from "@/lib/wallet-catalog";
 import { decideRecharge, deleteRoom, fetchAllRecharges, fetchAllSuggestions, fetchBans, fetchRooms, keys, timeAgo, unbanUser } from "@/lib/rooms-data";
 
-type Tab = "recharge" | "rooms" | "bans";
+type Tab = "recharge" | "rooms" | "bans" | "agencies" | "agents" | "events";
 
 export const Route = createFileRoute("/admin")({
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const tab = search["tab"];
-    return tab === "recharge" || tab === "rooms" || tab === "bans" ? { tab } : {};
+    return tab === "recharge" || tab === "rooms" || tab === "bans" || tab === "agencies" || tab === "agents" || tab === "events" ? { tab } : {};
   },
   head: () => ({
-    meta: [{ title: "لوحة المدير — غرف الصوت" }, { name: "description", content: "إدارة الاقتراحات وطلبات الشحن والغرف والحسابات المحظورة." }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "لوحة المدير — غرف الصوت" }, { name: "description", content: "إدارة الوكالات ووكلاء الشحن والفعاليات والشحن والغرف والحسابات." }, { name: "robots", content: "noindex" }],
   }),
   component: AdminPage,
 });
 
-const tabs: { label: string; tab?: Tab }[] = [{ label: "الاقتراحات" }, { label: "الشحن", tab: "recharge" }, { label: "الغرف", tab: "rooms" }, { label: "المحظورون", tab: "bans" }];
+const tabs: { label: string; icon: string; tab?: Tab }[] = [
+  { label: "الوكالات", icon: icon3d.agency, tab: "agencies" },
+  { label: "وكلاء الشحن", icon: icon3d.agent, tab: "agents" },
+  { label: "الشحن", icon: icon3d.coin, tab: "recharge" },
+  { label: "الفعاليات", icon: icon3d.announce, tab: "events" },
+  { label: "الاقتراحات", icon: icon3d.feedback },
+  { label: "الغرف", icon: icon3d.host, tab: "rooms" },
+  { label: "المحظورون", icon: icon3d.block, tab: "bans" },
+];
 
 const failed = () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى");
 const loadingText = <p className="py-10 text-center text-sm text-ink-soft">جارٍ التحميل…</p>;
@@ -47,7 +57,7 @@ function AdminPage() {
         <RecordsEmpty text="هذه الصفحة للمدير فقط" />
       ) : (
         <>
-          <nav className="mt-4 grid grid-cols-4 text-center" aria-label="أقسام لوحة المدير">
+          <nav className="mt-4 grid grid-cols-4 gap-2 px-3 text-center" aria-label="أقسام لوحة المدير">
             {tabs.map((t) => (
               <Link
                 key={t.label}
@@ -55,14 +65,30 @@ function AdminPage() {
                 search={t.tab ? { tab: t.tab } : {}}
                 replace
                 aria-current={t.tab === tab ? "page" : undefined}
-                className={`${recordTabClass(t.tab === tab)} text-[15px]!`}
+                className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-xs ${t.tab === tab ? "bg-mint font-bold ring-2 ring-gold" : "bg-page"}`}
               >
+                <img src={t.icon} alt="" className="size-10 object-contain" />
                 {t.label}
-                {t.tab === tab ? <TabMark /> : null}
               </Link>
             ))}
           </nav>
-          <div className="px-3.5 pt-3">{tab === "recharge" ? <Recharges /> : tab === "rooms" ? <Rooms /> : tab === "bans" ? <Bans /> : <Suggestions />}</div>
+          <div className="px-3.5 pt-3">
+            {tab === "agencies" ? (
+              <AdminAgencies />
+            ) : tab === "agents" ? (
+              <AdminAgents />
+            ) : tab === "events" ? (
+              <AdminEvents />
+            ) : tab === "recharge" ? (
+              <Recharges />
+            ) : tab === "rooms" ? (
+              <Rooms />
+            ) : tab === "bans" ? (
+              <Bans />
+            ) : (
+              <Suggestions />
+            )}
+          </div>
         </>
       )}
     </RecordsScreen>

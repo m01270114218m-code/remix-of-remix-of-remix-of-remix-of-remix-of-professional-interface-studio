@@ -1,25 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CircleHelp, Plus, UserPlus, Users } from "lucide-react";
+import { ChevronRight, CircleHelp, Plus, UserPlus, Users } from "lucide-react";
 
 import { EmptyPanel, FamilyLogo } from "@/components/rooms/bits";
-import { BottomNav } from "@/components/rooms/bottom-nav";
+import { useGoBack } from "@/hooks/use-back";
 import { useFamilyJoin } from "@/hooks/use-family";
 import { screenHead } from "@/lib/head";
 import { FAMILY_MAX_MEMBERS, fetchFamilies, keys } from "@/lib/rooms-data";
 
-type View = "messages" | "friends";
-
 export const Route = createFileRoute("/family/")({
-  validateSearch: (search: Record<string, unknown>): { view?: View } => {
-    const view = search["view"];
-    return view === "messages" || view === "friends" ? { view } : {};
-  },
   head: () => screenHead("العائلة", "ترتيب العائلات: أنشئ عائلتك أو انضم إلى عائلة."),
   component: FamilyHome,
 });
-
-const tabs: { label: string; view?: View }[] = [{ label: "رسالة", view: "messages" }, { label: "صديق", view: "friends" }, { label: "العائلة" }];
 
 type Family = Awaited<ReturnType<typeof fetchFamilies>>[number];
 
@@ -46,48 +38,24 @@ function Top({ family, place }: { family: Family | undefined; place: 1 | 2 | 3 }
 }
 
 function FamilyHome() {
-  const { view } = Route.useSearch();
+  const goBack = useGoBack();
   const families = useQuery({ queryKey: keys.families, queryFn: fetchFamilies });
   const { user, myFamily } = useFamilyJoin();
   const list = families.data ?? [];
 
   return (
     <div className="min-h-dvh bg-stage">
-      <main className="family-stage relative mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip pb-[calc(env(safe-area-inset-bottom)+12rem)] font-sans text-on-media">
-        <header className="flex items-end justify-between px-4 pt-[calc(env(safe-area-inset-top)+2.25rem)]">
-          <nav className="flex items-end gap-5" aria-label="الأقسام">
-            {tabs.map((t) => {
-              const active = t.view === view;
-              return (
-                <Link
-                  key={t.label}
-                  to="/family"
-                  search={t.view ? { view: t.view } : {}}
-                  replace
-                  aria-current={active ? "page" : undefined}
-                  className={`relative pb-2 text-outline-dark ${active ? "text-[20px] font-bold" : "text-[17px] opacity-85"}`}
-                >
-                  {t.label}
-                  {active ? <span className="absolute inset-x-1.5 bottom-0 h-1 rounded-full bg-on-media" aria-hidden="true" /> : null}
-                </Link>
-              );
-            })}
-          </nav>
-          <Link to="/family/rules" aria-label="قواعد العائلة" className="grid size-9 place-items-center pb-1.5">
+      <main className="family-stage relative mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip pb-[calc(env(safe-area-inset-bottom)+6rem)] font-sans text-on-media">
+        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center px-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+          <Link to="/" search={{ tab: "me" }} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
+            <ChevronRight className="size-7" strokeWidth={2.6} />
+          </Link>
+          <h1 className="text-center text-[18px] font-bold text-outline-dark">العائلة</h1>
+          <Link to="/family/rules" aria-label="قواعد العائلة" className="grid size-9 place-items-center">
             <CircleHelp className="size-6" />
           </Link>
         </header>
 
-        {view === "messages" ? (
-          <div className="px-3 pt-8">
-            <EmptyPanel text="لا توجد رسائل بعد" />
-          </div>
-        ) : view === "friends" ? (
-          <div className="px-3 pt-8">
-            <EmptyPanel text="لا يوجد أصدقاء بعد" />
-          </div>
-        ) : (
-          <>
             <section className="flex items-end gap-2 px-3 pt-8" aria-label="أفضل ثلاث عائلات">
               <Top family={list[1]} place={2} />
               <Top family={list[0]} place={1} />
@@ -126,7 +94,7 @@ function FamilyHome() {
               </ol>
             )}
 
-            <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-20 mx-auto grid w-full max-w-[480px] grid-cols-2 gap-3 px-4">
+            <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-20 mx-auto grid w-full max-w-[480px] grid-cols-2 gap-3 px-4">
               {myFamily ? (
                 <Link to="/family/$familyId" params={{ familyId: myFamily.id }} className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-tile-pink text-base font-bold shadow-lg">
                   <Users className="size-5" />
@@ -143,10 +111,6 @@ function FamilyHome() {
                 اضافة
               </Link>
             </div>
-          </>
-        )}
-
-        <BottomNav active="رسالة" />
       </main>
     </div>
   );

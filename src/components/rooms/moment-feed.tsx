@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, Trash2 } from "lucide-react";
+import { Heart, MessageCircle, Trash2 } from "lucide-react";
 
 import mask from "@/assets/mask.webp";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -11,16 +11,16 @@ import { deleteMoment, fetchMoments, keys, setMomentLike, timeAgo, type Moment }
 import { EmptyPanel } from "./bits";
 
 /** `group` shows the moments of several authors at once, such as a family's members; its `key` names the group in the cache. */
-export function MomentFeed({ authorId, group, emptyText }: { authorId?: string; group?: { key: string; ids: string[] }; emptyText: string }) {
+export function MomentFeed({ authorId, group, topic, emptyText }: { authorId?: string; group?: { key: string; ids: string[] }; topic?: string | undefined; emptyText: string }) {
   const { user } = useAuthUser();
   const userId = user?.id ?? null;
   const { isAdmin } = useIsAdmin();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [zoom, setZoom] = useState<string | null>(null);
-  const key = keys.moments(userId, group?.key ?? authorId);
+  const key = keys.moments(userId, topic ? `topic:${topic}` : (group?.key ?? authorId));
 
-  const moments = useQuery({ queryKey: key, queryFn: () => fetchMoments(userId, authorId, group?.ids) });
+  const moments = useQuery({ queryKey: key, queryFn: () => fetchMoments(userId, authorId, group?.ids, topic) });
   const refresh = () =>
     Promise.all([queryClient.invalidateQueries({ queryKey: ["moments"] }), queryClient.invalidateQueries({ queryKey: ["profile-stats"] })]);
 
@@ -81,6 +81,11 @@ export function MomentFeed({ authorId, group, emptyText }: { authorId?: string; 
                 ) : null}
               </header>
 
+              {p.topic ? (
+                <Link to="/" search={{ tab: "moments", topic: p.topic }} className="mt-2 inline-block rounded-full bg-mint px-2.5 py-0.5 text-[13px] font-bold text-teal">
+                  #{p.topic}
+                </Link>
+              ) : null}
               {p.body ? <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-6 text-ink">{p.body}</p> : null}
 
               {p.images.length > 0 ? (
@@ -98,7 +103,7 @@ export function MomentFeed({ authorId, group, emptyText }: { authorId?: string; 
                 </div>
               ) : null}
 
-              <footer className="mt-2.5 flex items-center border-t border-chip-border/60 pt-2.5 text-sm text-ink-soft">
+              <footer className="mt-2.5 flex items-center gap-2 border-t border-chip-border/60 pt-2.5 text-sm text-ink-soft">
                 <button
                   type="button"
                   onClick={() => (userId ? like.mutate(p) : void navigate({ to: "/auth" }))}
@@ -109,6 +114,12 @@ export function MomentFeed({ authorId, group, emptyText }: { authorId?: string; 
                   <Heart className="size-5" fill={p.liked ? "currentColor" : "none"} />
                   {p.likes}
                 </button>
+                {p.authorId !== userId ? (
+                  <Link to="/messages/$userId" params={{ userId: p.authorId }} className="flex h-8 items-center gap-1.5 rounded-full bg-chip px-3">
+                    <MessageCircle className="size-5" />
+                    رسالة خاصة
+                  </Link>
+                ) : null}
               </footer>
             </article>
           </li>

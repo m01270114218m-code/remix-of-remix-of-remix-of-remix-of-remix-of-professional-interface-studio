@@ -1,26 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  BarChart3,
-  CalendarCheck,
-  ChevronLeft,
-  ClipboardList,
-  Copy,
-  Crown,
-  Gift,
-  HeartHandshake,
-  LogIn,
-  Medal,
-  MessageSquarePlus,
-  Settings,
-  ShieldCheck,
-  ShoppingCart,
-  Star,
-  Store,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronLeft, Copy, LogIn } from "lucide-react";
 import { toast } from "sonner";
 
 import coin from "@/assets/coin.webp";
@@ -29,31 +10,28 @@ import mask from "@/assets/mask.webp";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useFrame } from "@/hooks/use-wallet";
-import { DAILY_WAIT_MS, dailyAvailable, fetchDaily, fetchFollowingCount, fetchIsBanned, fetchProfile, fetchProfileStats, keys } from "@/lib/rooms-data";
+import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchFollowingCount, fetchIsBanned, fetchMyAgency, fetchProfile, fetchProfileStats, keys } from "@/lib/rooms-data";
 import { AvatarFrame, UserBadges } from "./bits";
 import { DailyDialog } from "./daily-dialog";
+import { icon3d } from "./icons3d";
 
-const shortcuts: { label: string; icon: LucideIcon; tone: string }[] = [
-  { label: "VIP", icon: Crown, tone: "bg-tile-violet" },
-  { label: "متجر", icon: Store, tone: "bg-tile-teal" },
-  { label: "الحقيبة", icon: ShoppingCart, tone: "bg-tile-red" },
-  { label: "مهمة", icon: CalendarCheck, tone: "bg-tile-blue" },
-  { label: "ميدالية", icon: Medal, tone: "bg-tile-teal" },
-  { label: "العائلة", icon: Users, tone: "bg-tile-blue" },
-  { label: "المنزل CP", icon: HeartHandshake, tone: "bg-tile-pink" },
-  { label: "مستوى الثروة", icon: Star, tone: "bg-tile-amber" },
-];
+const shortcutClass = "flex w-full flex-col items-center gap-1.5";
 
-const soon = (label: string) => toast(`«${label}» ستتوفر قريبًا`);
-
-const rowClass = "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-start";
-
-function RowBody({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
+function Shortcut({ label, icon }: { label: string; icon: string }) {
   return (
     <>
-      <span className="grid size-7 place-items-center rounded-lg bg-teal text-on-media">
-        <Icon className="size-4" />
-      </span>
+      <img src={icon} alt="" className="size-14 object-contain drop-shadow-md" />
+      <span className="whitespace-nowrap text-[13px] text-on-media">{label}</span>
+    </>
+  );
+}
+
+const rowClass = "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start";
+
+function RowBody({ label, icon }: { label: string; icon: string }) {
+  return (
+    <>
+      <img src={icon} alt="" className="size-8 object-contain drop-shadow" />
       <span className="truncate text-base text-teal">{label}</span>
       <ChevronLeft className="size-5 text-teal" strokeWidth={2.5} />
     </>
@@ -87,6 +65,9 @@ export function MeTab() {
 
   const { isAdmin } = useIsAdmin();
   const banned = useQuery({ queryKey: keys.isBanned(userId), queryFn: () => fetchIsBanned(userId), enabled: !!user });
+  // «وكالتي» and «وكيل الشحن» appear only once a manager has activated the account for them.
+  const myAgency = useQuery({ queryKey: keys.myAgency(userId), queryFn: () => fetchMyAgency(userId), enabled: !!user });
+  const agent = useQuery({ queryKey: keys.agent(userId), queryFn: () => fetchAgent(userId), enabled: !!user });
 
   const name = user ? (profile.data?.display_name ?? "…") : "زائر";
   const uid = profile.data?.public_id;
@@ -101,8 +82,8 @@ export function MeTab() {
   return (
     <div className="px-3 pt-[calc(env(safe-area-inset-top)+2.25rem)]">
       <div className="flex items-center justify-end gap-2" dir="ltr">
-        <Link to="/settings" aria-label="الإعدادات" className="btn-gold grid size-8 place-items-center rounded-full">
-          <Settings className="size-[18px]" />
+        <Link to="/settings" aria-label="الإعدادات" className="grid size-9 place-items-center drop-shadow">
+          <img src={icon3d.settings} alt="" className="size-7 object-contain" />
         </Link>
 {showDaily ? (
         <button
@@ -111,7 +92,7 @@ export function MeTab() {
           className="flex h-8 items-center gap-1.5 rounded-full border border-gold bg-teal-deep px-3.5 text-sm font-bold text-gold-light shadow"
           dir="rtl"
         >
-          <CalendarCheck className="size-4" />
+          <img src={icon3d.tasks} alt="" className="size-5 object-contain" />
           تسجيل الدخول
         </button>
         ) : null}
@@ -214,78 +195,82 @@ export function MeTab() {
 
       <section className="frame-gold mt-3 rounded-2xl p-[2.5px] shadow-[var(--shadow-card)]" aria-label="الاختصارات">
         <ul className="panel-pattern grid grid-cols-4 gap-y-3 rounded-[14px] px-1 py-3.5">
-          {shortcuts.map(({ label, icon: Icon, tone }) => {
-            const tile = (
-              <>
-                <span className="frame-gold rounded-2xl p-[2.5px] shadow-md">
-                  <span className={`tile-gloss grid size-12 place-items-center rounded-[13px] text-gold-light ${tone}`}>
-                    <Icon className="size-6" strokeWidth={2.4} />
-                  </span>
-                </span>
-                <span className="whitespace-nowrap text-[13px] text-on-media">{label}</span>
-              </>
-            );
-            const className = "flex w-full flex-col items-center gap-1.5";
-            return (
-              <li key={label}>
-                {label === "متجر" ? (
-                  <Link to="/store" search={{}} className={className}>
-                    {tile}
-                  </Link>
-                ) : label === "الحقيبة" ? (
-                  <Link to="/bag" search={{}} className={className}>
-                    {tile}
-                  </Link>
-                ) : label === "VIP" ? (
-                  <Link to="/vip" search={{}} className={className}>
-                    {tile}
-                  </Link>
-                ) : label === "مهمة" ? (
-                  <Link to="/tasks" className={className}>
-                    {tile}
-                  </Link>
-                ) : label === "العائلة" ? (
-                  <Link to="/family" search={{}} className={className}>
-                    {tile}
-                  </Link>
-                ) : label === "المنزل CP" ? (
-                  <Link to="/cp" className={className}>
-                    {tile}
-                  </Link>
-                ) : label === "مستوى الثروة" ? (
-                  <Link to="/wealth" className={className}>
-                    {tile}
-                  </Link>
-                ) : (
-                  <button type="button" onClick={() => soon(label)} className={className}>
-                    {tile}
-                  </button>
-                )}
-              </li>
-            );
-          })}
+          <li>
+            <Link to="/vip" search={{}} className={shortcutClass}>
+              <Shortcut label="VIP" icon={icon3d.vip} />
+            </Link>
+          </li>
+          <li>
+            <Link to="/store" search={{}} className={shortcutClass}>
+              <Shortcut label="متجر" icon={icon3d.store} />
+            </Link>
+          </li>
+          <li>
+            <Link to="/bag" search={{}} className={shortcutClass}>
+              <Shortcut label="الحقيبة" icon={icon3d.bag} />
+            </Link>
+          </li>
+          <li>
+            <Link to="/tasks" className={shortcutClass}>
+              <Shortcut label="مهمة" icon={icon3d.tasks} />
+            </Link>
+          </li>
+          <li>
+            <Link to="/medals" search={{}} className={shortcutClass}>
+              <Shortcut label="ميدالية" icon={icon3d.medal} />
+            </Link>
+          </li>
+          <li>
+            <Link to="/family" className={shortcutClass}>
+              <Shortcut label="العائلة" icon={icon3d.family} />
+            </Link>
+          </li>
+          <li>
+            <Link to="/cp" className={shortcutClass}>
+              <Shortcut label="المنزل CP" icon={icon3d.cp} />
+            </Link>
+          </li>
+          <li>
+            <Link to="/wealth" className={shortcutClass}>
+              <Shortcut label="مستوى الثروة" icon={icon3d.wealth} />
+            </Link>
+          </li>
+          {user && myAgency.data ? (
+            <li>
+              <Link to="/agency" className={shortcutClass}>
+                <Shortcut label="وكالتي" icon={icon3d.agency} />
+              </Link>
+            </li>
+          ) : null}
+          {user && agent.data?.active ? (
+            <li>
+              <Link to="/agent" className={shortcutClass}>
+                <Shortcut label="وكيل الشحن" icon={icon3d.agent} />
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </section>
 
       <section className="mt-3 rounded-2xl bg-surface shadow-sm" aria-label="السجلات">
         <Link to="/records/host" className={rowClass}>
-          <RowBody label="بيانات المضيفين" icon={BarChart3} />
+          <RowBody label="بيانات المضيفين" icon={icon3d.host} />
         </Link>
         <Link to="/records/rewards" search={{}} className={rowClass}>
-          <RowBody label="سجل المكافأة & أدوات" icon={Gift} />
+          <RowBody label="سجل المكافأة & أدوات" icon={icon3d.rewards} />
         </Link>
         <Link to="/records/games" search={{}} className={rowClass}>
-          <RowBody label="سجلات التحدي & الألعاب" icon={ClipboardList} />
+          <RowBody label="سجلات التحدي & الألعاب" icon={icon3d.games} />
         </Link>
       </section>
       <section className="mt-2.5 rounded-2xl bg-surface shadow-sm" aria-label="المساعدة">
         {isAdmin ? (
           <Link to="/admin" search={{}} className={rowClass}>
-            <RowBody label="لوحة المدير" icon={ShieldCheck} />
+            <RowBody label="لوحة المدير" icon={icon3d.admin} />
           </Link>
         ) : null}
         <Link to="/settings/feedback" className={rowClass}>
-          <RowBody label="الاقتراحات" icon={MessageSquarePlus} />
+          <RowBody label="الاقتراحات" icon={icon3d.feedback} />
         </Link>
       </section>
 

@@ -1,36 +1,39 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 
-import mask from "@/assets/mask.webp";
-import { MAX_MOMENT_IMAGES, MAX_MOMENT_TEXT, canPublishMoment, postMoment } from "@/lib/rooms-data";
+import { icon3d } from "@/components/rooms/icons3d";
+import { MAX_MOMENT_IMAGES, MAX_MOMENT_TEXT, MAX_TOPIC, canPublishMoment, postMoment } from "@/lib/rooms-data";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   userId: string;
   name: string;
-  avatar: string | null;
+  initialTopic?: string | undefined;
 };
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
-export function MomentComposer({ open, onOpenChange, userId, name, avatar }: Props) {
+export function MomentComposer({ open, onOpenChange, userId, name, initialTopic }: Props) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const [topic, setTopic] = useState<string | null>(null);
+  const shownTopic = topic ?? initialTopic ?? null;
 
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   const publish = useMutation({
-    mutationFn: () => postMoment(userId, text, files),
+    mutationFn: () => postMoment(userId, text, files, shownTopic ?? ""),
     onSuccess: async () => {
       setText("");
       setFiles([]);
+      setTopic(null);
       setNotice(null);
       onOpenChange(false);
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["moments"] }), queryClient.invalidateQueries({ queryKey: ["profile-stats"] })]);
@@ -67,34 +70,31 @@ export function MomentComposer({ open, onOpenChange, userId, name, avatar }: Pro
           className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[88dvh] w-full max-w-[480px] flex-col rounded-t-3xl bg-surface font-sans text-ink shadow-2xl outline-hidden data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom"
         >
           <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-chip-border/60 px-3 py-2.5">
-              <DialogPrimitive.Close type="button" aria-label="إغلاق" className="grid size-9 place-items-center rounded-full text-ink-soft">
-                <X className="size-5" />
-              </DialogPrimitive.Close>
-              <DialogPrimitive.Title className="text-center text-base font-bold">نشر لحظة</DialogPrimitive.Title>
-              <button type="submit" disabled={!ready || publish.isPending} className="btn-gold h-9 rounded-full px-5 text-sm disabled:opacity-50">
-                {publish.isPending ? "جارٍ النشر…" : "نشر"}
+            <header dir="ltr" className="grid grid-cols-[5rem_minmax(0,1fr)_5rem] items-center gap-2 px-3 py-3">
+              <button type="submit" disabled={!ready || publish.isPending} className="btn-teal h-9 rounded-full text-sm font-bold text-gold-light disabled:opacity-50">
+                {publish.isPending ? "…" : "رفع"}
               </button>
+              <DialogPrimitive.Title dir="rtl" className="text-center text-[17px] font-bold">
+                نشر الحالة
+              </DialogPrimitive.Title>
+              <DialogPrimitive.Close type="button" aria-label="إغلاق" className="grid size-9 place-items-center justify-self-end rounded-full text-ink-soft">
+                <X className="size-6" />
+              </DialogPrimitive.Close>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-3">
-              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5">
-                <img src={avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover ring-2 ring-gold" />
-                <p className="truncate text-[15px] font-bold">{name}</p>
-              </div>
-
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
+              <p className="sr-only">ينشر باسم {name}</p>
               <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 maxLength={MAX_MOMENT_TEXT}
-                rows={5}
+                rows={3}
                 placeholder="شارك لحظتك مع الجميع…"
                 aria-label="نص اللحظة"
-                autoFocus
-                className="mt-3 w-full resize-none bg-transparent text-base leading-7 text-ink outline-hidden placeholder:text-ink-soft/70"
+                className="w-full resize-none bg-transparent text-base leading-7 text-ink outline-hidden placeholder:text-ink-soft/70"
               />
 
-              <ul className="mt-1 grid grid-cols-3 gap-2" aria-label="الصور المرفقة">
+              <ul className="grid grid-cols-3 gap-2" aria-label="الصور المرفقة">
                 {previews.map((src, i) => (
                   <li key={src} className="relative">
                     <img src={src} alt={`صورة مرفقة ${i + 1}`} className="aspect-square w-full rounded-xl object-cover ring-1 ring-chip-border" />
@@ -110,13 +110,8 @@ export function MomentComposer({ open, onOpenChange, userId, name, avatar }: Pro
                 ))}
                 {files.length < MAX_MOMENT_IMAGES ? (
                   <li>
-                    <button
-                      type="button"
-                      onClick={() => picker.current?.click()}
-                      className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-chip-border bg-chip/60 text-ink-soft"
-                    >
-                      <ImagePlus className="size-7" />
-                      <span className="text-xs">إضافة صورة</span>
+                    <button type="button" onClick={() => picker.current?.click()} aria-label="إضافة صورة" className="grid aspect-square w-full place-items-center rounded-xl bg-page text-ink-soft/60">
+                      <Plus className="size-10" strokeWidth={1.5} />
                     </button>
                   </li>
                 ) : null}
@@ -135,6 +130,13 @@ export function MomentComposer({ open, onOpenChange, userId, name, avatar }: Pro
                 }}
               />
 
+              {files.length === 0 ? (
+                <div className="mt-8 text-center">
+                  <img src={icon3d.photo} alt="" className="mx-auto size-20 object-contain" />
+                  <p className="mt-2 font-bold">اظهر نفسك</p>
+                  <p className="mx-auto mt-1 max-w-64 text-sm leading-6 text-ink-soft">شارك حياتك بالصور، يمكنك الحصول على المزيد من الإعجابات والمتابعات</p>
+                </div>
+              ) : null}
               {notice ? <p className="mt-2 text-xs text-ink-soft">{notice}</p> : null}
               {publish.isError ? (
                 <p role="alert" className="mt-2 text-sm text-destructive">
@@ -143,13 +145,31 @@ export function MomentComposer({ open, onOpenChange, userId, name, avatar }: Pro
               ) : null}
             </div>
 
-            <footer className="flex items-center justify-between border-t border-chip-border/60 px-4 pb-[calc(env(safe-area-inset-bottom)+0.6rem)] pt-2.5 text-xs text-ink-soft">
-              <span>
-                {files.length}/{MAX_MOMENT_IMAGES} صور
-              </span>
-              <span dir="ltr">
-                {text.length}/{MAX_MOMENT_TEXT}
-              </span>
+            <footer className="space-y-2 border-t border-chip-border/60 px-4 pb-[calc(env(safe-area-inset-bottom)+0.6rem)] pt-2.5">
+              {shownTopic !== null ? (
+                <input
+                  value={shownTopic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  maxLength={MAX_TOPIC}
+                  placeholder="اكتب الموضوع"
+                  aria-label="الموضوع"
+                  autoFocus={topic === ""}
+                  className="h-10 w-full rounded-full bg-chip px-4 text-base outline-hidden focus:ring-2 focus:ring-teal"
+                />
+              ) : null}
+              <div className="flex items-center gap-4 text-sm">
+                <button type="button" onClick={() => setTopic(shownTopic === null ? "" : shownTopic)} className="flex items-center gap-1.5">
+                  <img src={icon3d.topic} alt="" className="size-8 object-contain" />
+                  اضافة الموضوع #
+                </button>
+                <button type="button" disabled={files.length >= MAX_MOMENT_IMAGES} onClick={() => picker.current?.click()} className="flex items-center gap-1.5 disabled:opacity-50">
+                  <img src={icon3d.photo} alt="" className="size-8 object-contain" />
+                  اضافة الصور
+                </button>
+                <span dir="ltr" className="ms-auto text-xs text-ink-soft">
+                  {text.length}/{MAX_MOMENT_TEXT}
+                </span>
+              </div>
             </footer>
           </form>
         </DialogPrimitive.Content>

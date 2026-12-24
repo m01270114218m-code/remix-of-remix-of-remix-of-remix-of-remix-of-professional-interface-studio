@@ -14,6 +14,246 @@ export type Database = {
   }
   public: {
     Tables: {
+      agencies: {
+        Row: {
+          announcement: string
+          created_at: string
+          id: string
+          logo_url: string | null
+          name: string
+          owner_id: string
+          public_id: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement?: string
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          name: string
+          owner_id: string
+          public_id?: number
+          status?: string
+        }
+        Update: {
+          announcement?: string
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          name?: string
+          owner_id?: string
+          public_id?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agencies_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agencies_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agency_exits: {
+        Row: {
+          left_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          left_at?: string
+          user_id: string
+        }
+        Update: {
+          left_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agency_exits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agency_exits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agency_members: {
+        Row: {
+          agency_id: string
+          joined_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agency_id: string
+          joined_at?: string
+          user_id: string
+        }
+        Update: {
+          agency_id?: string
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agency_members_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agency_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agency_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agency_requests: {
+        Row: {
+          agency_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agency_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          agency_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agency_requests_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agency_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agency_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_balances: {
+        Row: {
+          balance: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_balances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "recharge_agents"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      agent_transfers: {
+        Row: {
+          agent_id: string
+          coins: number
+          created_at: string
+          id: string
+          recipient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          coins: number
+          created_at?: string
+          id?: string
+          recipient_id: string
+        }
+        Update: {
+          agent_id?: string
+          coins?: number
+          created_at?: string
+          id?: string
+          recipient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_transfers_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_transfers_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_transfers_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_transfers_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cp_links: {
         Row: {
           accepted: boolean
@@ -98,6 +338,91 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      direct_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          read_at: string | null
+          recipient_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          art: string
+          created_at: string
+          ends_on: string
+          id: string
+          starts_on: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          art?: string
+          created_at?: string
+          ends_on: string
+          id?: string
+          starts_on: string
+          title: string
+        }
+        Update: {
+          art?: string
+          created_at?: string
+          ends_on?: string
+          id?: string
+          starts_on?: string
+          title?: string
+        }
+        Relationships: []
       }
       families: {
         Row: {
@@ -290,6 +615,7 @@ export type Database = {
           created_at: string
           id: string
           image_paths: string[]
+          topic: string | null
         }
         ComputedFields: never
         Insert: {
@@ -298,6 +624,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_paths?: string[]
+          topic?: string | null
         }
         Update: {
           author_id?: string
@@ -305,6 +632,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_paths?: string[]
+          topic?: string | null
         }
         Relationships: [
           {
@@ -393,6 +721,43 @@ export type Database = {
           public_id?: number
         }
         Relationships: []
+      }
+      recharge_agents: {
+        Row: {
+          active: boolean
+          contact: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          contact?: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          contact?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recharge_agents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "charisma_ranking"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recharge_agents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       recharge_requests: {
         Row: {
@@ -937,10 +1302,47 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      moment_topics: {
+        Row: {
+          moments: number | null
+          topic: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
+      admin_activate_agency: {
+        Args: { _name: string; _public_id: number }
+        Returns: string
+      }
+      admin_fund_agent: {
+        Args: { _coins: number; _user_id: string }
+        Returns: number
+      }
+      admin_set_agent: {
+        Args: { _active: boolean; _public_id: number }
+        Returns: string
+      }
+      agency_member_stats: {
+        Args: { _agency_id: string; _days?: number }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          joined_at: string
+          likes: number
+          moments: number
+          public_id: number
+          user_id: string
+        }[]
+      }
+      agent_transfer: {
+        Args: { _coins: number; _public_id: number }
+        Returns: number
+      }
       buy_store_item: { Args: { _item_id: string }; Returns: string }
       buy_vip: { Args: { _level: number }; Returns: string }
+      can_message: { Args: { _recipient: string }; Returns: boolean }
       daily_check_in: { Args: Record<PropertyKey, never>; Returns: number }
       decide_recharge: {
         Args: { _approve: boolean; _request_id: string }
@@ -961,6 +1363,27 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      my_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          body: string
+          created_at: string
+          display_name: string
+          from_me: boolean
+          unread: number
+          user_id: string
+        }[]
+      }
+      my_friends: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          display_name: string
+          public_id: number
+          user_id: string
+        }[]
       }
       spend_coins: {
         Args: { _amount: number; _user_id: string }
