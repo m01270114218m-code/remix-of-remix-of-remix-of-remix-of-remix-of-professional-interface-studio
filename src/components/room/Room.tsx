@@ -306,12 +306,16 @@ export function Room({ roomId, user, authUserId }: { roomId: string; user: RoomI
   const mic = useMic(roomId, authUserId);
   const roomSync = useRoomSync(roomId, authUserId);
   useEffect(() => {
-    if (!roomSync.ready || roomSync.seats.length === 0) return;
+    if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
     const mine = roomSync.seats.find((row) => row.user_id === authUserId);
     setRoom((current) => ({ ...current, seats: mapped, mySeat: mine ? mine.seat_number + 1 : null, micOn: !!mine?.mic_enabled }));
     setSeatOf(Object.fromEntries(roomSync.guests.map((guest) => [guest.uid, guest.seat || null])));
   }, [roomSync.ready, roomSync.seats, roomSync.guests, authUserId]);
+
+  useEffect(() => {
+    if (roomSync.syncError) toast.error(roomSync.syncError);
+  }, [roomSync.syncError]);
 
   useEffect(() => {
     if (!roomSync.ready) return;
@@ -420,10 +424,10 @@ export function Room({ roomId, user, authUserId }: { roomId: string; user: RoomI
     setSeatOf((m) => ({ ...m, [id]: null }));
   };
   /** People in the room who are not on a seat and can be invited onto the mic. */
-  const offMic = GUESTS.filter((g) => !banned.includes(g.uid) && !kicked.includes(g.uid) && guestAt(seatOf[g.uid] ?? 0) !== g);
+  const offMic = roomSync.guests.filter((g) => g.uid !== authUserId && !banned.includes(g.uid) && !kicked.includes(g.uid) && !seatOf[g.uid]);
   const everyone: Member[] = [
     { id: ME.uid, name: ME.name, img: IMG.avatar, owner: true },
-    ...roomSync.guests.map((g) => ({ id: g.uid, name: g.name, img: g.img, owner: false })),
+    ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, name: g.name, img: g.img, owner: false })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id));
   const banFromRoom = (id: string) => {
