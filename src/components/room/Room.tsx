@@ -412,6 +412,33 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     });
     return () => { active = false; };
   }, [frameUsersKey]);
+
+  useEffect(() => {
+    if (!frameUsersKey) return;
+    const ids = new Set(frameUsersKey.split("|"));
+    let active = true;
+    const refreshUserFrame = (id: string) => {
+      if (!ids.has(id)) return;
+      void fetchFrame(id).then((asset) => {
+        if (active) setSeatFrames((current) => ({ ...current, [id]: asset }));
+      }).catch((error) => console.warn("[room-frame] Could not refresh avatar frame", error));
+    };
+    const refreshAllFrames = () => {
+      for (const id of ids) refreshUserFrame(id);
+    };
+    const channel = supabase.channel("room-equipped-frames:" + roomId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_items" }, (payload) => {
+        const row = (payload.new ?? payload.old) as { user_id?: string };
+        if (row?.user_id) refreshUserFrame(row.user_id);
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, refreshAllFrames)
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, refreshAllFrames)
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [frameUsersKey, roomId]);
   useEffect(() => {
     if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
