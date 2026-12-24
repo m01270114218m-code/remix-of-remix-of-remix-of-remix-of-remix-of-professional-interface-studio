@@ -163,6 +163,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           return;
         }
         setReady(false);
+        setPasswordRequired(false);
+        setPasswordError(null);
         setSyncError(message || "تعذر دخول الغرفة ومزامنة بياناتها.");
         console.error("Room sync initialization failed", error);
       }
