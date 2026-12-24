@@ -26,17 +26,13 @@ export function AdminUsers() {
     enabled: /^\\d+$/.test(lookup),
     queryFn: async () => {
       const { data, error } = await db.from("profiles")
-        .select("id,uid,display_name,name,avatar_url,avatar")
+        .select("id,uid,display_name,name,avatar_url,avatar,banned")
         .eq("uid", Number(lookup)).maybeSingle();
       if (error) throw error;
       if (!data) return null;
-      const [wallet, ban] = await Promise.all([
-        db.from("wallets").select("coins,diamonds").eq("user_id", data.id).maybeSingle(),
-        db.from("user_bans").select("user_id").eq("user_id", data.id).maybeSingle(),
-      ]);
+      const wallet = await db.from("wallets").select("coins,diamonds").eq("user_id", data.id).maybeSingle();
       if (wallet.error) throw wallet.error;
-      if (ban.error) throw ban.error;
-      return { ...data, coins: wallet.data?.coins ?? 0, diamonds: wallet.data?.diamonds ?? 0, banned: !!ban.data };
+      return { ...data, coins: wallet.data?.coins ?? 0, diamonds: wallet.data?.diamonds ?? 0, banned: !!data.banned };
     },
   });
 
