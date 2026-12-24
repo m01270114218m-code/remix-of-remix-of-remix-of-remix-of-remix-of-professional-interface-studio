@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Guest } from "@/components/room/data";
 
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
-type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string; profile?: { display_name: string | null } | null };
+type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string; profiles?: { display_name: string | null } | { display_name: string | null }[] | null };
 
 export function useRoomSync(roomId: string, userId: string) {
   const [seats, setSeats] = useState<SeatRow[]>([]);
@@ -26,6 +26,17 @@ export function useRoomSync(roomId: string, userId: string) {
     });
     setSeats((seatResult.data ?? []) as SeatRow[]);
     setMembers(rows);
+    const chatRows = (chatResult.data ?? []) as unknown as ChatRow[];
+    setMessages(chatRows.map((row) => {
+      const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+      return {
+        id: row.id,
+        senderId: row.sender_id,
+        text: row.body ?? "",
+        senderName: profile?.display_name || "مستخدم",
+        createdAt: row.created_at,
+      };
+    }));
   }, [roomId]);
 
   useEffect(() => {
