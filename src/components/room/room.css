@@ -45,6 +45,13 @@
   --heart: oklch(0.68 0.24 0);
   --cover: oklch(0.62 0.15 135);
   --mint: oklch(0.86 0.07 178);
+  --surface: oklch(0.11 0.004 160);
+  --ink: oklch(0.985 0 0);
+  --ink-soft: oklch(0.72 0.02 160);
+  --chip: oklch(0.2 0.006 160);
+  --chip-border: oklch(1 0 0 / 14%);
+  --on-media: oklch(1 0 0);
+  --scrim: oklch(0.04 0 0 / 0.88);
 }
 
 .voice-room {
