@@ -1,0 +1,869 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export const keys = {
+  myRoom: (userId: string) => ["my-room", userId] as const,
+  rooms: ["rooms"] as const,
+  following: (userId: string) => ["following", userId] as const,
+  moments: (userId: string | null, authorId?: string) => ["moments", userId, authorId ?? "all"] as const,
+  stats: (userId: string) => ["profile-stats", userId] as const,
+  followingCount: (userId: string) => ["following-count", userId] as const,
+  profile: (userId: string) => ["profile", userId] as const,
+  settings: (userId: string) => ["settings", userId] as const,
+  blocked: (userId: string) => ["blocks", userId, "list"] as const,
+  isBlocked: (userId: string, otherId: string) => ["blocks", userId, otherId] as const,
+  suggestions: (userId: string) => ["suggestions", userId] as const,
+  charismaRanking: ["ranking", "charisma"] as const,
+  photos: (userId: string) => ["profile-photos", userId] as const,
+  isAdmin: (userId: string) => ["admin", "is", userId] as const,
+  allSuggestions: ["admin", "suggestions"] as const,
+  bans: ["bans", "list"] as const,
+  isBanned: (userId: string) => ["bans", userId] as const,
+  coinBalance: (userId: string) => ["wallet", userId] as const,
+  myRecharges: (userId: string) => ["recharges", userId] as const,
+  allRecharges: ["recharges", "all"] as const,
+  bag: (userId: string) => ["bag", userId] as const,
+  vip: (userId: string) => ["vip", userId] as const,
+  frame: (userId: string) => ["bag", userId, "frame"] as const,
+  entries: (userId: string) => ["bag", userId, "entries"] as const,
+  userFollowing: (userId: string) => ["user-follows", userId, "count"] as const,
+  isFollowing: (userId: string, otherId: string) => ["user-follows", userId, otherId] as const,
+  daily: (userId: string) => ["daily", userId] as const,
+  cp: (userId: string) => ["cp", userId] as const,
+  cpPending: (userId: string) => ["cp", userId, "pending"] as const,
+  families: ["families"] as const,
+  family: (familyId: string) => ["families", familyId] as const,
+  myFamily: (userId: string) => ["families", "of", userId] as const,
+  familyRequests: (familyId: string) => ["families", familyId, "requests"] as const,
+  myFamilyRequests: (userId: string) => ["families", "requested-by", userId] as const,
+  familyStats: (familyId: string) => ["families", familyId, "stats"] as const,
+  familyRooms: (familyId: string) => ["families", familyId, "rooms"] as const,
+};
+
+function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
+}
+
+export async function fetchProfile(userId: string) {
+  return unwrap(await supabase.from("profiles").select("id, display_name, avatar_url, public_id, bio, gender, birthday").eq("id", userId).maybeSingle());
+}
+
+export async function fetchMyRoom(userId: string) {
+  return unwrap(await supabase.from("rooms").select("id, name, public_id").eq("owner_id", userId).maybeSingle());
+}
+
+export async function createRoom(userId: string, name: string) {
+  return unwrap(await supabase.from("rooms").insert({ owner_id: userId, name }).select("id, name, public_id").single());
+}
+
+export async function fetchRooms() {
+  return unwrap(
+    await supabase
+      .from("rooms")
+      .select("id, name, public_id, owner_id, owner:profiles!rooms_owner_id_fkey(display_name, avatar_url)")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .limit(20),
+  );
+}
+
+export async function fetchFollowing(userId: string) {
+  return unwrap(
+    await supabase
+      .from("room_follows")
+      .select("room_id, room:rooms!room_follows_room_id_fkey(id, name, public_id, owner:profiles!rooms_owner_id_fkey(display_name))")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  );
+}
+
+export async function followRoom(userId: string, roomId: string) {
+  unwrap(await supabase.from("room_follows").insert({ user_id: userId, room_id: roomId }));
+}
+
+export async function unfollowRoom(userId: string, roomId: string) {
+  unwrap(await supabase.from("room_follows").delete().eq("user_id", userId).eq("room_id", roomId));
+}
+
+const BUCKET = "moment-images";
+export const MAX_MOMENT_IMAGES = 4;
+export const MAX_MOMENT_TEXT = 280;
+
+/** A moment needs text or at least one photo, within the limits. */
+export function canPublishMoment(text: string, imageCount: number): boolean {
+  if (text.length > MAX_MOMENT_TEXT || imageCount > MAX_MOMENT_IMAGES) return false;
+  return text.trim().length > 0 || imageCount > 0;
+}
+
+export async function fetchMoments(userId: string | null, authorId?: string, authorIds?: string[]) {
+  let query = supabase
+    .from("moments")
+    .select("id, body, created_at, author_id, image_paths, author:profiles!moments_author_id_fkey(display_name, avatar_url), moment_likes(count)")
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(30);
+  if (authorId) query = query.eq("author_id", authorId);
+  if (authorIds) query = query.in("author_id", authorIds);
+  if (userId) {
+    const hidden = await fetchBlockedIds(userId);
+    if (hidden.length > 0) query = query.not("author_id", "in", `(${hidden.join(",")})`);
+  }
+  const rows = unwrap(await query) ?? [];
+
+  let liked = new Set<string>();
+  if (userId && rows.length > 0) {
+    const mine =
+      unwrap(
+        await supabase
+          .from("moment_likes")
+          .select("moment_id")
+          .eq("user_id", userId)
+          .in(
+            "moment_id",
+            rows.map((r) => r.id),
+          ),
+      ) ?? [];
+    liked = new Set(mine.map((m) => m.moment_id));
+  }
+
+  const paths = rows.flatMap((r) => r.image_paths);
+  const urls = new Map<string, string>();
+  if (paths.length > 0) {
+    const signed = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600);
+    if (signed.error) throw new Error(signed.error.message);
+    for (const item of signed.data) if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+  }
+
+  return rows.map((r) => ({
+    id: r.id,
+    body: r.body,
+    createdAt: r.created_at,
+    authorId: r.author_id,
+    authorName: r.author?.display_name ?? "مستخدم",
+    authorAvatar: r.author?.avatar_url ?? null,
+    imagePaths: r.image_paths,
+    images: r.image_paths.flatMap((path) => {
+      const url = urls.get(path);
+      return url ? [url] : [];
+    }),
+    likes: r.moment_likes[0]?.count ?? 0,
+    liked: liked.has(r.id),
+  }));
+}
+
+export type Moment = Awaited<ReturnType<typeof fetchMoments>>[number];
+
+/** Shrinks a photo in the browser so uploads stay small. */
+async function shrinkImage(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas unavailable");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("image encode failed"))), "image/jpeg", 0.85),
+  );
+}
+
+export async function postMoment(userId: string, body: string, files: File[] = []) {
+  const paths: string[] = [];
+  try {
+    for (const file of files) {
+      const blob = await shrinkImage(file);
+      const path = `${userId}/${crypto.randomUUID()}.jpg`;
+      const up = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw new Error(up.error.message);
+      paths.push(path);
+    }
+    unwrap(await supabase.from("moments").insert({ author_id: userId, body: body.trim(), image_paths: paths }));
+  } catch (err) {
+    if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
+    throw err;
+  }
+}
+
+export async function deleteMoment(moment: { id: string; imagePaths: string[] }) {
+  unwrap(await supabase.from("moments").delete().eq("id", moment.id));
+  if (moment.imagePaths.length > 0) await supabase.storage.from(BUCKET).remove(moment.imagePaths);
+}
+
+export async function setMomentLike(userId: string, momentId: string, like: boolean) {
+  if (like) unwrap(await supabase.from("moment_likes").insert({ user_id: userId, moment_id: momentId }));
+  else unwrap(await supabase.from("moment_likes").delete().eq("user_id", userId).eq("moment_id", momentId));
+}
+
+export type Gender = "male" | "female";
+export const GENDER_LABEL: Record<Gender, string> = { male: "ذكر", female: "أنثى" };
+
+export function asGender(value: string | null | undefined): Gender | null {
+  return value === "male" || value === "female" ? value : null;
+}
+
+export async function updateProfile(userId: string, values: { display_name?: string; bio?: string; gender?: Gender; birthday?: string }) {
+  unwrap(await supabase.from("profiles").update(values).eq("id", userId));
+}
+
+/** Full years between a yyyy-mm-dd birthday and today. */
+export function ageFrom(birthday: string, today: Date): number {
+  const [y = 0, m = 1, d = 1] = birthday.split("-").map(Number);
+  const hadBirthday = today.getMonth() + 1 > m || (today.getMonth() + 1 === m && today.getDate() >= d);
+  return today.getFullYear() - y - (hadBirthday ? 0 : 1);
+}
+
+/** A birthday is a real past date that gives an age of at most 120. */
+export function isValidBirthday(birthday: string, today: Date): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday) || Number.isNaN(new Date(birthday).getTime())) return false;
+  const age = ageFrom(birthday, today);
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return birthday <= iso && age <= 120;
+}
+
+const PROFILE_BUCKET = "profile-photos";
+/** Photo places on «معلومات شخصية»: 0 cover, 1 daily life, 2 travel, 3-5 extra. */
+export const PROFILE_PHOTO_SLOTS = [0, 1, 2, 3, 4, 5] as const;
+// The picture's link is saved on the profile and shown everywhere, so it stays valid for years.
+const AVATAR_LINK_SECONDS = 60 * 60 * 24 * 365 * 5;
+
+async function uploadProfileImage(userId: string, file: File): Promise<string> {
+  const blob = await shrinkImage(file);
+  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  const up = await supabase.storage.from(PROFILE_BUCKET).upload(path, blob, { contentType: "image/jpeg" });
+  if (up.error) throw new Error(up.error.message);
+  return path;
+}
+
+export async function setAvatar(userId: string, file: File, previousUrl: string | null) {
+  const path = await uploadProfileImage(userId, file);
+  const signed = await supabase.storage.from(PROFILE_BUCKET).createSignedUrl(path, AVATAR_LINK_SECONDS);
+  if (signed.error) throw new Error(signed.error.message);
+  unwrap(await supabase.from("profiles").update({ avatar_url: signed.data.signedUrl }).eq("id", userId));
+  const previous = previousUrl?.match(/\/object\/sign\/profile-photos\/([^?]+)/)?.[1];
+  if (previous) await supabase.storage.from(PROFILE_BUCKET).remove([decodeURIComponent(previous)]);
+}
+
+export async function fetchProfilePhotos(userId: string) {
+  const rows = unwrap(await supabase.from("profile_photos").select("slot, path").eq("user_id", userId).order("slot")) ?? [];
+  if (rows.length === 0) return [];
+  const signed = await supabase.storage.from(PROFILE_BUCKET).createSignedUrls(
+    rows.map((r) => r.path),
+    3600,
+  );
+  if (signed.error) throw new Error(signed.error.message);
+  const urls = new Map(signed.data.flatMap((item) => (item.path && item.signedUrl ? [[item.path, item.signedUrl] as const] : [])));
+  return rows.flatMap((r) => {
+    const url = urls.get(r.path);
+    return url ? [{ slot: r.slot, path: r.path, url }] : [];
+  });
+}
+
+export async function setProfilePhoto(userId: string, slot: number, file: File, previousPath: string | null) {
+  const path = await uploadProfileImage(userId, file);
+  unwrap(await supabase.from("profile_photos").upsert({ user_id: userId, slot, path }));
+  if (previousPath) await supabase.storage.from(PROFILE_BUCKET).remove([previousPath]);
+}
+
+export async function removeProfilePhoto(userId: string, slot: number, path: string) {
+  unwrap(await supabase.from("profile_photos").delete().eq("user_id", userId).eq("slot", slot));
+  await supabase.storage.from(PROFILE_BUCKET).remove([path]);
+}
+
+function count(res: { count: number | null; error: { message: string } | null }): number {
+  if (res.error) throw new Error(res.error.message);
+  return res.count ?? 0;
+}
+
+/** Totals shown on a profile: posts and the likes those posts received. */
+export async function fetchProfileStats(userId: string) {
+  const [moments, likes] = await Promise.all([
+    supabase.from("moments").select("id", { count: "exact", head: true }).eq("author_id", userId),
+    supabase
+      .from("moment_likes")
+      .select("moment_id, moments!moment_likes_moment_id_fkey!inner(author_id)", { count: "exact", head: true })
+      .eq("moments.author_id", userId),
+  ]);
+  return { moments: count(moments), likes: count(likes) };
+}
+
+/** Rooms the signed-in user follows; readable only for their own account. */
+export async function fetchFollowingCount(userId: string) {
+  return count(await supabase.from("room_follows").select("room_id", { count: "exact", head: true }).eq("user_id", userId));
+}
+
+const rtf = typeof Intl !== "undefined" ? new Intl.RelativeTimeFormat("ar", { numeric: "auto" }) : null;
+
+export function timeAgo(iso: string, now: number): string {
+  const diff = Math.round((new Date(iso).getTime() - now) / 1000);
+  const abs = Math.abs(diff);
+  if (!rtf) return "";
+  if (abs < 60) return "الآن";
+  if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
+  return rtf.format(Math.round(diff / 86400), "day");
+}
+
+/* ---- Settings: notifications, blacklist, suggestions ---- */
+
+export const DEFAULT_NOTIFY = { notify_messages: true, notify_likes: true, notify_follows: true };
+export type NotifySettings = typeof DEFAULT_NOTIFY;
+
+export async function fetchSettings(userId: string): Promise<NotifySettings> {
+  const row = unwrap(
+    await supabase.from("user_settings").select("notify_messages, notify_likes, notify_follows").eq("user_id", userId).maybeSingle(),
+  );
+  return row ?? DEFAULT_NOTIFY;
+}
+
+export async function saveSettings(userId: string, values: NotifySettings) {
+  unwrap(await supabase.from("user_settings").upsert({ user_id: userId, ...values, updated_at: new Date().toISOString() }));
+}
+
+/** You can block any account except your own, and only when signed in. */
+export function canBlock(userId: string | null, otherId: string): boolean {
+  return !!userId && userId !== otherId;
+}
+
+async function fetchBlockedIds(userId: string): Promise<string[]> {
+  const rows = unwrap(await supabase.from("user_blocks").select("blocked_id").eq("blocker_id", userId).limit(1000)) ?? [];
+  return rows.map((r) => r.blocked_id);
+}
+
+export async function fetchBlocked(userId: string) {
+  return (
+    unwrap(
+      await supabase
+        .from("user_blocks")
+        .select("blocked_id, blocked:profiles!user_blocks_blocked_id_fkey(display_name, avatar_url, public_id)")
+        .eq("blocker_id", userId)
+        .order("created_at", { ascending: false })
+        .order("blocked_id")
+        .limit(200),
+    ) ?? []
+  );
+}
+
+export async function isBlocked(userId: string, otherId: string) {
+  return (
+    count(await supabase.from("user_blocks").select("blocked_id", { count: "exact", head: true }).eq("blocker_id", userId).eq("blocked_id", otherId)) > 0
+  );
+}
+
+export async function blockUser(userId: string, otherId: string) {
+  if (!canBlock(userId, otherId)) throw new Error("cannot block this account");
+  unwrap(await supabase.from("user_blocks").upsert({ blocker_id: userId, blocked_id: otherId }, { ignoreDuplicates: true }));
+}
+
+export async function unblockUser(userId: string, otherId: string) {
+  unwrap(await supabase.from("user_blocks").delete().eq("blocker_id", userId).eq("blocked_id", otherId));
+}
+
+export const MAX_SUGGESTION = 280;
+export const SUGGESTION_KINDS = ["اقتراح", "سؤال", "مشكلة في البرنامج", "شحن غير طبيعي"] as const;
+export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
+
+/** A suggestion needs a chosen problem type, some text and at most 280 characters. */
+export function canSendSuggestion(kind: SuggestionKind | null, text: string): boolean {
+  const length = text.trim().length;
+  return kind !== null && length > 0 && length <= MAX_SUGGESTION;
+}
+
+export async function sendSuggestion(userId: string, kind: SuggestionKind, body: string) {
+  unwrap(await supabase.from("suggestions").insert({ user_id: userId, body: `${kind}: ${body.trim()}` }));
+}
+
+export async function fetchSuggestions(userId: string) {
+  return (
+    unwrap(
+      await supabase.from("suggestions").select("id, body, created_at").eq("user_id", userId).order("created_at", { ascending: false }).order("id").limit(20),
+    ) ?? []
+  );
+}
+
+/* ---- Rankings ---- */
+
+export const RANK_LIMIT = 100;
+
+/** Top accounts by charisma: the likes their moments received. */
+export async function fetchCharismaRanking() {
+  const rows =
+    unwrap(
+      await supabase
+        .from("charisma_ranking")
+        .select("id, display_name, avatar_url, public_id, charisma")
+        .order("charisma", { ascending: false })
+        .order("public_id")
+        .limit(RANK_LIMIT),
+    ) ?? [];
+  return rows.flatMap((r) =>
+    r.id ? [{ id: r.id, name: r.display_name ?? "مستخدم", avatar: r.avatar_url, publicId: r.public_id, score: r.charisma ?? 0 }] : [],
+  );
+}
+
+/* ---- Manager: moderation, bans, all suggestions ---- */
+
+/** Whether the account is a manager; the database enforces it on every manager action. */
+export async function fetchIsAdmin(userId: string) {
+  return count(await supabase.from("user_roles").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("role", "admin")) > 0;
+}
+
+/** Only a manager can ban, and never their own account. */
+export function canBan(isAdmin: boolean, adminId: string | null, otherId: string): boolean {
+  return isAdmin && !!adminId && adminId !== otherId;
+}
+
+/** Readable for the account itself and for managers. */
+export async function fetchIsBanned(userId: string) {
+  return count(await supabase.from("user_bans").select("user_id", { count: "exact", head: true }).eq("user_id", userId)) > 0;
+}
+
+export async function banUser(adminId: string, userId: string) {
+  unwrap(await supabase.from("user_bans").upsert({ user_id: userId, banned_by: adminId }, { ignoreDuplicates: true }));
+}
+
+export async function unbanUser(userId: string) {
+  unwrap(await supabase.from("user_bans").delete().eq("user_id", userId));
+}
+
+export async function fetchBans() {
+  return (
+    unwrap(
+      await supabase
+        .from("user_bans")
+        .select("user_id, created_at, banned:profiles!user_bans_user_id_fkey(display_name, avatar_url, public_id)")
+        .order("created_at", { ascending: false })
+        .order("user_id")
+        .limit(200),
+    ) ?? []
+  );
+}
+
+export async function fetchAllSuggestions() {
+  return (
+    unwrap(
+      await supabase
+        .from("suggestions")
+        .select("id, body, created_at, user_id, sender:profiles!suggestions_user_id_fkey(display_name, public_id)")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .limit(100),
+    ) ?? []
+  );
+}
+
+export async function deleteRoom(roomId: string) {
+  unwrap(await supabase.from("rooms").delete().eq("id", roomId));
+}
+
+/* ---- Wallet: coin balance and recharge requests decided by a manager ---- */
+
+export async function fetchCoinBalance(userId: string) {
+  const row = unwrap(await supabase.from("wallets").select("coins").eq("user_id", userId).maybeSingle());
+  return row?.coins ?? 0;
+}
+
+/** Sends a recharge request for the manager to approve or reject; one may wait at a time. */
+export async function requestRecharge(userId: string, coins: number) {
+  const res = await supabase.from("recharge_requests").insert({ user_id: userId, coins });
+  if (res.error) throw new Error(res.error.code === "23505" ? "pending" : res.error.message);
+}
+
+export async function fetchMyRecharges(userId: string) {
+  return (
+    unwrap(
+      await supabase
+        .from("recharge_requests")
+        .select("id, coins, status, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .limit(50),
+    ) ?? []
+  );
+}
+
+export async function fetchAllRecharges() {
+  return (
+    unwrap(
+      await supabase
+        .from("recharge_requests")
+        .select("id, coins, status, created_at, user_id, requester:profiles!recharge_requests_user_id_fkey(display_name, avatar_url, public_id)")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .limit(100),
+    ) ?? []
+  );
+}
+
+/** Manager only: approving adds the coins to the account's balance; the database refuses anyone else. */
+export async function decideRecharge(requestId: string, approve: boolean) {
+  unwrap(await supabase.rpc("decide_recharge", { _request_id: requestId, _approve: approve }));
+}
+
+/* ---- Store purchases and VIP, paid from the coin balance inside the database ---- */
+
+/** Buys a store item for its listed price; the database refuses when the balance is short. */
+export async function buyStoreItem(itemId: string) {
+  unwrap(await supabase.rpc("buy_store_item", { _item_id: itemId }));
+}
+
+/** Items the account bought that have not ended yet. */
+export async function fetchBag(userId: string) {
+  return (
+    unwrap(
+      await supabase
+        .from("user_items")
+        .select("item_id, expires_at")
+        .eq("user_id", userId)
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .order("item_id")
+        .limit(200),
+    ) ?? []
+  );
+}
+
+/** The account's running VIP membership, or null when it has none or it ended. */
+export async function fetchVip(userId: string) {
+  return unwrap(
+    await supabase.from("user_vip").select("level, expires_at").eq("user_id", userId).gt("expires_at", new Date().toISOString()).maybeSingle(),
+  );
+}
+
+export async function buyVip(level: number) {
+  unwrap(await supabase.rpc("buy_vip", { _level: level }));
+}
+
+/** The picture frame an account wears: its newest running frame from the store, or null. */
+export async function fetchFrame(userId: string) {
+  const row = unwrap(
+    await supabase
+      .from("user_items")
+      .select("item_id")
+      .eq("user_id", userId)
+      .like("item_id", "frame-%")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .order("item_id")
+      .limit(1)
+      .maybeSingle(),
+  );
+  return row?.item_id ?? null;
+}
+
+/** The running entrance effects an account owns, newest first; shown to everyone on its profile. */
+export async function fetchEntries(userId: string) {
+  const rows =
+    unwrap(
+      await supabase
+        .from("user_items")
+        .select("item_id")
+        .eq("user_id", userId)
+        .like("item_id", "entry-%")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .order("item_id")
+        .limit(20),
+    ) ?? [];
+  return rows.map((row) => row.item_id);
+}
+
+/* ---- Daily sign-in ---- */
+
+export const DAILY_WAIT_MS = 24 * 60 * 60 * 1000;
+
+/** The daily sign-in opens again 24 hours after the last one. */
+export function dailyAvailable(lastAt: string | null, now: number): boolean {
+  return !lastAt || now - new Date(lastAt).getTime() >= DAILY_WAIT_MS;
+}
+
+/** The account's last daily sign-in and its day in the 7-day run, or null before the first one. */
+export async function fetchDaily(userId: string) {
+  return unwrap(await supabase.from("daily_checkins").select("last_at, day").eq("user_id", userId).maybeSingle());
+}
+
+/** Records today's sign-in; the database refuses a second one within 24 hours. Returns the day reached. */
+export async function dailyCheckIn() {
+  return unwrap(await supabase.rpc("daily_check_in"));
+}
+
+/* ---- Following other accounts ---- */
+
+/** A signed-in account can follow any account except itself. */
+export function canFollow(userId: string | null, otherId: string): boolean {
+  return !!userId && userId !== otherId;
+}
+
+/** How many accounts this account follows. */
+export async function fetchUserFollowingCount(userId: string) {
+  return count(await supabase.from("user_follows").select("followed_id", { count: "exact", head: true }).eq("follower_id", userId));
+}
+
+export async function fetchIsFollowing(userId: string, otherId: string) {
+  return count(await supabase.from("user_follows").select("followed_id", { count: "exact", head: true }).eq("follower_id", userId).eq("followed_id", otherId)) > 0;
+}
+
+export async function followUser(userId: string, otherId: string) {
+  unwrap(await supabase.from("user_follows").upsert({ follower_id: userId, followed_id: otherId }));
+}
+
+export async function unfollowUser(userId: string, otherId: string) {
+  unwrap(await supabase.from("user_follows").delete().eq("follower_id", userId).eq("followed_id", otherId));
+}
+
+/* ---- Families ---- */
+
+export const FAMILY_MAX_MEMBERS = 30;
+export const FAMILY_NAME_MAX = 30;
+export const FAMILY_BADGE_MAX = 15;
+export const FAMILY_STATEMENT_MAX = 60;
+export const FAMILY_ANNOUNCEMENT_MAX = 300;
+/** A family's name and its badge can each be changed once a month. */
+export const FAMILY_RENAME_WAIT_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Whether the name (or badge) last changed at `changedAt` can be changed again now. */
+export function canRenameFamily(changedAt: string | null, now: number): boolean {
+  return changedAt === null || now - new Date(changedAt).getTime() >= FAMILY_RENAME_WAIT_MS;
+}
+
+/** A family needs a name of 1-30 letters and a badge of 1-15 letters. */
+export function canCreateFamily(name: string, badge: string): boolean {
+  const n = name.trim().length;
+  const b = badge.trim().length;
+  return n >= 1 && n <= FAMILY_NAME_MAX && b >= 1 && b <= FAMILY_BADGE_MAX;
+}
+
+export type FamilyJoin = "member" | "elsewhere" | "full" | "join" | "request" | "requested";
+
+/** What an account can do with a family: one family at a time, 30 members at most, approval when the family asks for it. */
+export function familyJoinState(family: { id: string; approval_required: boolean; members: number }, myFamilyId: string | null, requested: boolean): FamilyJoin {
+  if (myFamilyId === family.id) return "member";
+  if (myFamilyId) return "elsewhere";
+  if (family.members >= FAMILY_MAX_MEMBERS) return "full";
+  if (!family.approval_required) return "join";
+  return requested ? "requested" : "request";
+}
+
+const FAMILY_COLUMNS = "id, name, badge, logo_url, approval_required, public_id, owner_id, statement, announcement, name_changed_at, badge_changed_at";
+
+/** Every family, the one with the most members first. */
+export async function fetchFamilies() {
+  const rows = unwrap(await supabase.from("families").select(`${FAMILY_COLUMNS}, family_members(count)`).order("created_at").order("id").limit(200)) ?? [];
+  return rows
+    .map(({ family_members, ...family }) => ({ ...family, members: family_members[0]?.count ?? 0 }))
+    .sort((a, b) => b.members - a.members);
+}
+
+export async function fetchFamily(familyId: string) {
+  const family = unwrap(await supabase.from("families").select(FAMILY_COLUMNS).eq("id", familyId).maybeSingle());
+  if (!family) return null;
+  const rows =
+    unwrap(
+      await supabase
+        .from("family_members")
+        .select("user_id, member:profiles!family_members_user_id_fkey(display_name, avatar_url, public_id)")
+        .eq("family_id", familyId)
+        .order("joined_at")
+        .order("user_id")
+        .limit(FAMILY_MAX_MEMBERS),
+    ) ?? [];
+  const members = rows.map((r) => ({ id: r.user_id, name: r.member?.display_name ?? "مستخدم", avatar: r.member?.avatar_url ?? null, publicId: r.member?.public_id ?? null }));
+  return { ...family, members };
+}
+
+/** The family an account belongs to, or null. */
+export async function fetchMyFamily(userId: string) {
+  const row = unwrap(
+    await supabase.from("family_members").select("family:families!family_members_family_id_fkey(id, name, badge, logo_url)").eq("user_id", userId).maybeSingle(),
+  );
+  return row?.family ?? null;
+}
+
+/** Ids of the families the account has asked to join. */
+export async function fetchMyFamilyRequests(userId: string) {
+  return (unwrap(await supabase.from("family_requests").select("family_id").eq("user_id", userId).limit(200)) ?? []).map((r) => r.family_id);
+}
+
+/** Join requests waiting for the owner; readable only by the family's owner. */
+export async function fetchFamilyRequests(familyId: string) {
+  const rows =
+    unwrap(
+      await supabase
+        .from("family_requests")
+        .select("user_id, created_at, requester:profiles!family_requests_user_id_fkey(display_name, avatar_url, public_id)")
+        .eq("family_id", familyId)
+        .order("created_at")
+        .order("user_id")
+        .limit(100),
+    ) ?? [];
+  return rows.map((r) => ({ id: r.user_id, name: r.requester?.display_name ?? "مستخدم", avatar: r.requester?.avatar_url ?? null, publicId: r.requester?.public_id ?? null }));
+}
+
+export async function createFamily(userId: string, values: { name: string; badge: string; approvalRequired: boolean; logo: File | null }) {
+  let logo_url: string | null = null;
+  if (values.logo) {
+    const path = await uploadProfileImage(userId, values.logo);
+    const signed = await supabase.storage.from(PROFILE_BUCKET).createSignedUrl(path, AVATAR_LINK_SECONDS);
+    if (signed.error) throw new Error(signed.error.message);
+    logo_url = signed.data.signedUrl;
+  }
+  const row = unwrap(
+    await supabase
+      .from("families")
+      .insert({ owner_id: userId, name: values.name.trim(), badge: values.badge.trim(), approval_required: values.approvalRequired, logo_url })
+      .select("id")
+      .single(),
+  );
+  if (!row) throw new Error("family was not created");
+  return row.id;
+}
+
+type FamilyEdit = { name: string; badge: string; statement: string; announcement: string; approvalRequired: boolean; logo: File | null };
+
+/** The owner's edit of a family. The name and badge are sent only when they changed, since each change starts a month's wait. */
+export async function updateFamily(family: { id: string; owner_id: string; name: string; badge: string; logo_url: string | null }, values: FamilyEdit) {
+  const name = values.name.trim();
+  const badge = values.badge.trim();
+  let logo_url = family.logo_url;
+  if (values.logo) {
+    const path = await uploadProfileImage(family.owner_id, values.logo);
+    const signed = await supabase.storage.from(PROFILE_BUCKET).createSignedUrl(path, AVATAR_LINK_SECONDS);
+    if (signed.error) throw new Error(signed.error.message);
+    logo_url = signed.data.signedUrl;
+  }
+  unwrap(
+    await supabase
+      .from("families")
+      .update({
+        ...(name !== family.name ? { name } : {}),
+        ...(badge !== family.badge ? { badge } : {}),
+        statement: values.statement.trim(),
+        announcement: values.announcement.trim(),
+        approval_required: values.approvalRequired,
+        logo_url,
+      })
+      .eq("id", family.id),
+  );
+  if (values.logo) {
+    const previous = family.logo_url?.match(/\/object\/sign\/profile-photos\/([^?]+)/)?.[1];
+    if (previous) await supabase.storage.from(PROFILE_BUCKET).remove([decodeURIComponent(previous)]);
+  }
+}
+
+/** The rooms owned by a family's members. */
+export async function fetchFamilyRooms(memberIds: string[]) {
+  if (memberIds.length === 0) return [];
+  const rows =
+    unwrap(
+      await supabase
+        .from("rooms")
+        .select("id, name, public_id, owner_id, owner:profiles!rooms_owner_id_fkey(display_name, avatar_url)")
+        .in("owner_id", memberIds)
+        .order("created_at")
+        .order("id")
+        .limit(FAMILY_MAX_MEMBERS),
+    ) ?? [];
+  return rows.map((r) => ({ id: r.id, name: r.name, ownerId: r.owner_id, ownerName: r.owner?.display_name ?? "مستخدم", cover: r.owner?.avatar_url ?? null }));
+}
+
+/** Each member's join date, number of moments and likes received, counted in the database. */
+export async function fetchFamilyStats(familyId: string) {
+  const rows = unwrap(await supabase.rpc("family_member_stats", { _family_id: familyId })) ?? [];
+  return rows.map((r) => ({ id: r.user_id, joinedAt: r.joined_at, moments: Number(r.moments), likes: Number(r.likes) }));
+}
+
+/** Adds a member: the account itself to an open family, or a requester accepted by the owner. */
+export async function addFamilyMember(familyId: string, userId: string) {
+  unwrap(await supabase.from("family_members").insert({ family_id: familyId, user_id: userId }));
+}
+
+/** Removes a member: the account leaving, or a member removed by the owner. */
+export async function removeFamilyMember(familyId: string, userId: string) {
+  unwrap(await supabase.from("family_members").delete().eq("family_id", familyId).eq("user_id", userId));
+}
+
+export async function requestFamily(familyId: string, userId: string) {
+  unwrap(await supabase.from("family_requests").insert({ family_id: familyId, user_id: userId }));
+}
+
+/** Withdraws a request, or rejects it when the owner calls it. */
+export async function removeFamilyRequest(familyId: string, userId: string) {
+  unwrap(await supabase.from("family_requests").delete().eq("family_id", familyId).eq("user_id", userId));
+}
+
+export async function deleteFamily(familyId: string) {
+  unwrap(await supabase.from("families").delete().eq("id", familyId));
+}
+
+/* ---- CP ---- */
+
+export type CpAction = "none" | "confess" | "sent" | "incoming";
+
+/** What a visitor can do on someone's profile: confess only when both are free, and once per pair. */
+export function cpAction(viewerId: string | null, profileId: string, viewerHasCp: boolean, profileHasCp: boolean, pending: "sent" | "incoming" | null): CpAction {
+  if (!viewerId || viewerId === profileId || viewerHasCp || profileHasCp) return "none";
+  return pending ?? "confess";
+}
+
+const CP_COLUMNS =
+  "requester_id, partner_id, requester:profiles!cp_links_requester_id_fkey(display_name, avatar_url), partner:profiles!cp_links_partner_id_fkey(display_name, avatar_url)";
+
+type CpRow = {
+  requester_id: string;
+  partner_id: string;
+  requester: { display_name: string; avatar_url: string | null } | null;
+  partner: { display_name: string; avatar_url: string | null } | null;
+};
+
+function cpOther(row: CpRow, userId: string) {
+  const sent = row.requester_id === userId;
+  const other = sent ? row.partner : row.requester;
+  return {
+    requesterId: row.requester_id,
+    partnerId: row.partner_id,
+    direction: sent ? ("sent" as const) : ("incoming" as const),
+    id: sent ? row.partner_id : row.requester_id,
+    name: other?.display_name ?? "مستخدم",
+    avatar: other?.avatar_url ?? null,
+  };
+}
+
+/** The account's accepted CP partner, or null. */
+export async function fetchCp(userId: string) {
+  const row = unwrap(
+    await supabase.from("cp_links").select(CP_COLUMNS).eq("accepted", true).or(`requester_id.eq.${userId},partner_id.eq.${userId}`).limit(1).maybeSingle(),
+  );
+  return row ? cpOther(row, userId) : null;
+}
+
+/** Confessions the account sent or received that are still waiting. */
+export async function fetchCpPending(userId: string) {
+  const rows =
+    unwrap(
+      await supabase
+        .from("cp_links")
+        .select(CP_COLUMNS)
+        .eq("accepted", false)
+        .or(`requester_id.eq.${userId},partner_id.eq.${userId}`)
+        .order("created_at")
+        .order("requester_id")
+        .limit(100),
+    ) ?? [];
+  return rows.map((row) => cpOther(row, userId));
+}
+
+export async function sendCp(userId: string, otherId: string) {
+  unwrap(await supabase.from("cp_links").insert({ requester_id: userId, partner_id: otherId }));
+}
+
+export async function acceptCp(requesterId: string, userId: string) {
+  unwrap(await supabase.from("cp_links").update({ accepted: true }).eq("requester_id", requesterId).eq("partner_id", userId));
+}
+
+/** Cancels or rejects a confession, or ends an accepted CP. */
+export async function removeCp(requesterId: string, partnerId: string) {
+  unwrap(await supabase.from("cp_links").delete().eq("requester_id", requesterId).eq("partner_id", partnerId));
+}

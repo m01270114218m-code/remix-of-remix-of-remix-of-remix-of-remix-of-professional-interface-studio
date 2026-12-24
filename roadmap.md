@@ -1,0 +1,59 @@
+# Roadmap
+
+- [x] Sign-in with accounts (Google, Lovable)
+- [x] One saved room per account, shown on ملكي and to everyone on شائع
+- [x] Moments posts and likes saved and visible to everyone
+- [x] Followed rooms saved per account
+- [x] ملكي ornate plaque, first 3 rooms get rank frames
+- [x] Category cards scroll right-to-left with a pause button
+- [x] Smaller elements, tighter spacing, plain bold lettering like the original
+- [ ] Recent visits — waits on a room page to visit (not requested yet)
+- [x] Remove the TOP1–TOP3 podium under the banner
+- [ ] Moments: photo posts and an app-style publish screen
+- [ ] «أنا» page like the reference (wallet cards, shortcuts grid, lists)
+- [ ] Profile page like the reference (cover, UID, stats, bio, tabs)
+- [x] Wallet (coin packages, diamond exchange), store, daily sign-in window and settings screens like the reference
+- [ ] Real coin and diamond balances, paid top-up, store purchases and daily reward claims — waits on the user's go-ahead
+- [x] Store: every category has items, preview window, bag page
+- [x] Settings: every row opens a working page (notifications, account, language, about, suggestions, blacklist, cache, privacy)
+- [ ] English language for the whole app — waits on the user's go-ahead
+- [x] Top-100 ranking list opened from the category cards under the banner (gifts sent, charisma, luck)
+- [ ] Gift-sending and luck scores for the ranking — waits on gifts and games being built
+- [x] Wallet record, host data, reward & tools record, challenge & games records screens like the reference
+- [x] Suggestions screen like the reference (problem type, 280 characters, send in the top bar)
+- [x] Level, VIP and badge pills beside the name and ID on «أنا» and the profile
+- [x] Pop-up messages look like the phone app's, not a web banner at the top
+- [x] Ready test account to sign in without Google
+- [x] مهمة screen and its rules like the 23:23 screenshots
+- [ ] ميدالية screen (الترتيب / الميدالية / أنا, الشرف / الإنجاز) like the 23:24 screenshots — not built yet
+- [ ] Task rewards and progress for room, mic, gift, spending and top-up tasks — wait on rooms and gifts
+- [x] «أنا» header matches the latest profile screenshot (avatar, name, UID with level pill)
+- [x] Manager account (admin@gmail.com): delete any moment or room, read all suggestions, ban users, manager panel
+- [x] «معلومات شخصية» and «تحرير الملف الشخصي» screens like the reference (photos, avatar, name, gender, birthday, signature)
+- [x] Coin top-up by request: user sends a request from the wallet, the manager approves or rejects in the panel, records show «تم الشحن» / «تم الرفض»
+- [x] Store purchases paid with the coin balance (items land in the bag)
+- [ ] VIP screen like the screenshots: 10 levels, more privileges at higher levels
+- [ ] Remaining services screens like the new screenshots
+- [x] Profile and edit-profile screens match the five screenshots (cover, side emblems, silver cards, bottom sheets, birthday wheel)
+- [x] Manager role for the owner's own account in this remixed copy
+- [x] Match the eight screenshots sent at 00:01 and finish the functions they show
+- [x] Manager panel linked to the account signed in now
+- [x] Bought picture frames shown around the user's picture
+- [x] Family screens (ranking, rules, create, join), CP home and wealth level screens like the screenshots
+- [x] Fix buying from the store
+- [x] The + beside the profile picture is the CP partner's place (no frame around it); show the CP partner's account there
+- [ ] Wealth table: real values for Lv.2-11 and Lv.34-79 — waits on the user's screenshots of those rows
+- [ ] Family contribution scores, tasks and levels; messages and friends tabs — not requested yet
+- [ ] Frames around pictures in moments and room lists (now on the profile and «أنا» only)
+- [x] Remove the yellow VIP pill from the profile; profile tab (VIP/wealth cards, entrances row), relation tab and follow bar like the 00:13 screenshots
+- [x] «أنا» header: framed picture moved a little left, name and ID moved left, with space between them
+- [ ] Room screen («هو في الغرفة» banner), private messages («رسالة خاصة» button), gifts wall and royal guardian, close friends — waits on the user's choice of which comes first
+- [x] Daily sign-in button on «أنا» hides after signing in and returns 24 hours later (rewards themselves still wait on the user's go-ahead)
+- [x] Profile family strip shows the family's picture and name; yellow VIP pill removed from «أنا»
+- [x] Family page like the 00:53 screenshots (green hall, experience card, announcement, family rooms, member ranking, الحالات) and the owner's settings screen
+- [x] Manager account for the owner (requested 22:59)
+- [x] Back arrows return to the screen the user came from; idle bottom-bar buttons say «ستتوفر قريبًا»
+- [x] Owner's family page: join-requests button removed, members' statistics shown instead; requests stay in family settings
+- [ ] Family experience, levels and members' monthly contribution scores — wait on gifts being built
+- [x] Wealth level screen like the 23:25 screenshot, with a different emblem for each band of levels
+- [x] Family rules list like the 23:24 screenshot (tap to expand)
