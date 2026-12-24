@@ -126,8 +126,8 @@ export function LuckyBagCountdown({ bag, winners, price, endsAt, onClose }: { ba
         <p className="mt-3 text-xs font-bold tracking-[.2em] text-amber-200">LUCKY TREASURE</p>
         <h2 className="mt-1 text-2xl font-black text-amber-100">{bag}</h2>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <div className="rounded-xl border border-amber-200/20 bg-white/10 p-2"><b className="block text-xl text-amber-200" dir="ltr">{winners}</b><span className="text-[11px]">عدد المحظوظين</span></div>
-          <div className="rounded-xl border border-amber-200/20 bg-white/10 p-2"><b className="block text-xl text-amber-200" dir="ltr">{price}</b><span className="text-[11px]">قيمة الوحدة</span></div>
+          <div className="rounded-xl border border-amber-200/20 bg-black/45 p-2"><b className="block text-xl text-amber-200" dir="ltr">{winners}</b><span className="text-[11px]">عدد المحظوظين</span></div>
+          <div className="rounded-xl border border-amber-200/20 bg-black/45 p-2"><b className="block text-xl text-amber-200" dir="ltr">{price}</b><span className="text-[11px]">قيمة الوحدة</span></div>
         </div>
         {!opened ? <>
           <p className="mt-4 text-xs text-emerald-100/80">{left > 0 ? "استعدوا… ستُفتح الحقيبة عند انتهاء العد التنازلي" : "انتهى العد التنازلي! الحقيبة جاهزة للفتح"}</p>
