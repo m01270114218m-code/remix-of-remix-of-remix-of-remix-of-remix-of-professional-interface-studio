@@ -31,15 +31,16 @@ function VoiceRoomRoute() {
 
   const identity: RoomIdentity = {
     name: profile.data.display_name ?? "مستخدم",
+    // public_id is the human-facing ID; auth UUID remains the internal identity.
     uid: String(profile.data.public_id ?? user.id),
     avatarUrl: profile.data.avatar_url ?? "",
-    vip: 0,
-    wealth: 0,
+    vip: Number(profile.data.vip ?? 0),
+    wealth: Number(profile.data.gift_value ?? 0),
     city: "",
-    gifts: 0,
+    gifts: Number(profile.data.gift_value ?? 0),
     fans: 0,
     coins: wallet.data ?? 0,
     roomName: room.data.name,
   };
-  return <div className="voice-room min-h-dvh"><Room roomId={roomId} user={identity} authUserId={user.id} /></div>;
+  return <div className="voice-room min-h-dvh"><Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} /></div>;
 }
