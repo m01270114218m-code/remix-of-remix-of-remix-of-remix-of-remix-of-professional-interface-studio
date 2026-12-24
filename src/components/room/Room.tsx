@@ -188,7 +188,7 @@ function SeatView({
           </span>
         )}
         {mine && !micOn && (
-          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
+          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-black/80 px-1.5 py-px text-[9px] text-white shadow ring-1 ring-white/20">
             <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مغلق" />
           </span>
         )}
@@ -197,7 +197,7 @@ function SeatView({
             {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مكتوم" />}
           </span>
         )}
-        {mine && emoji && <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
+        {mine && emoji && (emoji.startsWith("asset:") && emojiAssetFor(emoji) ? <img src={emojiAssetFor(emoji)!.url} alt="" className="absolute inset-0 m-auto size-12 animate-pop-in object-contain" /> : <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>)}
       </button>
       <p className={cn("flex max-w-full items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 leading-[14px] text-white shadow-sm", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
         {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
@@ -322,10 +322,47 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
+  const [emojiAssets, setEmojiAssets] = useState<{ id: string; title: string; url: string }[]>([]);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
 
+  useEffect(() => {
+    let active = true;
+    const loadEmojiAssets = async () => {
+      const { data, error } = await (supabase as any).from("app_assets")
+        .select("id,title,storage_path,mime_type")
+        .eq("category", "other")
+        .eq("section", "emoji")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .limit(60);
+      if (error) throw error;
+      const paths = (data ?? []).map((asset: any) => asset.storage_path).filter(Boolean);
+      const signed = paths.length
+        ? await supabase.storage.from("app-assets").createSignedUrls(paths, 604800)
+        : { data: [], error: null };
+      if (signed.error) throw signed.error;
+      const urlByPath = new Map((signed.data ?? []).map((item: any) => [item.path, item.signedUrl]));
+      const next = (data ?? []).flatMap((asset: any) => {
+        const url = urlByPath.get(asset.storage_path);
+        return url ? [{ id: asset.id, title: asset.title || "إيموجي", url }] : [];
+      });
+      if (active) setEmojiAssets(next);
+    };
+    void loadEmojiAssets().catch((error) => {
+      if (active) toast.error(error instanceof Error ? error.message : "تعذر تحميل الإيموجي");
+    });
+    const channel = supabase.channel("room-emoji-assets")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => {
+        void loadEmojiAssets().catch(() => undefined);
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, []);
   useEffect(() => {
     let active = true;
     const db = supabase as any;
@@ -739,6 +776,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     close();
   };
 
+  const emojiAssetFor = (value: string | null | undefined) => {
+    if (!value?.startsWith("asset:")) return null;
+    return emojiAssets.find((asset) => asset.id === value.slice(6)) ?? null;
+  };
+
   const sendChat = () => {
     const text = draft.trim().slice(0, 200);
     if (!text) return;
@@ -1104,6 +1146,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                       <p className="flex items-center gap-2">
                         رقم الحظ <span className="lucky-number text-2xl font-black leading-none" dir="ltr">{m.text}</span>
                       </p>
+                    ) : m.text.startsWith("asset:") && emojiAssetFor(m.text) ? (
+                      <img src={emojiAssetFor(m.text)!.url} alt="إيموجي" className="size-10 object-contain" />
                     ) : (
                       <p className="break-words">{m.text}</p>
                     )}
@@ -1229,7 +1273,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           </form>
         </div>
       )}
-      {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
+      {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} assets={emojiAssets} />}
       {panel === "games" && <GamesPanel onClose={close} onPick={(game) => setPanel(game === "roulette77" ? "roulette" : "farmWheel")} />}
       {(panel === "roulette" || panel === "farmWheel") && <GameEmbedPanel game={panel === "roulette" ? "roulette77" : "farmWheel"} user={user} onClose={close} onWalletUpdated={refreshGameWallet} />}
       {panel === "gifts" && (
