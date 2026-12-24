@@ -129,7 +129,7 @@ function RoomCard({
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
       <div className="mt-1.5 flex min-w-0 items-center gap-1.5 px-1">
-        <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 ring-1 ring-gold" />
+        <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 rounded-full ring-1 ring-gold" />
         <Flag country="eg" />
         <span className="min-w-0 truncate text-[13px] font-semibold text-on-media text-outline-dark">{card.owner}</span>
       </div>
@@ -156,6 +156,9 @@ export function PopularTab() {
   useEffect(() => {
     const channel = supabase.channel("rooms-directory-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.rooms });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.rooms });
       })
       .subscribe();
