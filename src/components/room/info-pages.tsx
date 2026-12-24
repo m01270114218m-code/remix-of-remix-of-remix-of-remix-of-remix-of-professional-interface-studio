@@ -76,6 +76,36 @@ const dialogButtons = (onClose: () => void, confirm: string, disabled = false) =
   </div>
 );
 
+/** Password gate shown before a visitor is admitted to a private room. */
+export function RoomEntryPasswordDialog({ error, onSubmit, onCancel }: { error: string | null; onSubmit: (password: string) => void; onCancel: () => void }) {
+  const [value, setValue] = useState("");
+  return (
+    <div className="w-full max-w-sm rounded-3xl border border-sheet-line bg-sheet px-6 py-7 text-sheet-foreground shadow-2xl">
+      <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-primary/10">
+        <Lock className="size-8 text-primary" aria-hidden />
+      </div>
+      <h1 className="mt-4 text-center text-xl font-bold">غرفة خاصة</h1>
+      <p className="mt-2 text-center text-sm text-sheet-muted">هذه الغرفة محمية بكلمة مرور. أدخل الرمز للمتابعة.</p>
+      <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (isValidPassword(value)) onSubmit(value); }}>
+        <input
+          autoFocus
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={4}
+          dir="ltr"
+          value={value}
+          onChange={(e) => setValue(e.target.value.replace(/\\D/g, "").slice(0, 4))}
+          aria-label="كلمة مرور الغرفة"
+          className="w-full rounded-xl border border-sheet-line bg-sheet-line/40 px-4 py-3 text-center text-2xl font-bold tracking-[0.6em] outline-hidden focus:border-primary"
+        />
+        {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
+        <button type="submit" disabled={!isValidPassword(value)} className="w-full rounded-full bg-primary py-3 font-bold text-primary-foreground disabled:opacity-45">دخول الغرفة</button>
+        <button type="button" onClick={onCancel} className="w-full py-2 text-sm text-sheet-muted">رجوع</button>
+      </form>
+    </div>
+  );
+}
+
 /** Asks for the four-digit password that locks the room. */
 export function PasswordDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: (password: string) => void }) {
   const [value, setValue] = useState("");
@@ -318,7 +348,7 @@ export function RoomInfo({
         }}
       />
       <Group>
-        <InfoRow label="غطاء الغرفة" onClick={() => fileRef.current?.click()}>
+        <InfoRow label="غطاء الغرفة" onClick={canEditRoom ? () => fileRef.current?.click() : undefined}>
           {coverUrl ? (
             <img src={coverUrl} alt="صورة الغرفة" className="size-12 rounded object-cover" />
           ) : (
@@ -326,14 +356,14 @@ export function RoomInfo({
           )}
         </InfoRow>
         <InfoRow label="الغرفةID" value="1016349" />
-        <InfoRow label="اسم الغرفة" value={info.name} onClick={() => setEdit({ key: "name", label: "اسم الغرفة", value: info.name })} />
+        <InfoRow label="اسم الغرفة" value={info.name} onClick={canEditRoom ? () => setEdit({ key: "name", label: "اسم الغرفة", value: info.name }) : undefined} />
         <InfoRow label="مستوى الغرفة" value={`Lv.${level}`} />
       </Group>
       <Group>
-        <InfoRow label="إعلان الغرفة" value={info.notice} onClick={() => setEdit({ key: "notice", label: "إعلان الغرفة", value: info.notice })} />
+        <InfoRow label="إعلان الغرفة" value={info.notice} onClick={canEditRoom ? () => setEdit({ key: "notice", label: "إعلان الغرفة", value: info.notice }) : undefined} />
         <InfoRow label="نمط الغرفة" value="غرفة الدردشة" />
-        <InfoRow label="موضوع الغرفة" value={info.topic} onClick={() => setEdit({ key: "topic", label: "موضوع الغرفة", value: info.topic })} />
-        <InfoRow label="خلفية الغرفة" onClick={onBackground} />
+        <InfoRow label="موضوع الغرفة" value={info.topic} onClick={canEditRoom ? () => setEdit({ key: "topic", label: "موضوع الغرفة", value: info.topic }) : undefined} />
+        <InfoRow label="خلفية الغرفة" onClick={canEditRoom ? onBackground : undefined} />
         <InfoRow label="غرفة خاصة">
           {info.isPrivate && <span className="flex items-center gap-1 text-xs"><Lock className="size-3.5" aria-hidden /> مقفلة بكلمة مرور</span>}
           <button
