@@ -35,8 +35,10 @@ function ensurePlayerLibrary() {
   return playerLibrary;
 }
 
-export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean }) {
+export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; onFinished?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
+  const onFinishedRef = useRef(onFinished);
+  useEffect(() => { onFinishedRef.current = onFinished; }, [onFinished]);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,6 +56,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       parser.load(src, (videoItem: any) => {
         if (cancelled) return;
         player.setVideoItem(videoItem);
+        if (onFinishedRef.current && typeof player.onFinished === "function") player.onFinished(() => onFinishedRef.current?.());
         if (staticFrame && typeof player.stepToFrame === "function") {
           player.stepToFrame(Math.max(0, Number(videoItem?.frames ?? 1) - 1));
         } else {
