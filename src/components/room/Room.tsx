@@ -1236,7 +1236,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
           level={level}
           coverUrl={coverUrl}
           members={members}
-          banned={everyone.filter((m) => banned.includes(m.id))}
+          banned={roomSync.bannedMembers}
           admins={admins}
           tag={tag}
           onChange={saveRoomInfo}
