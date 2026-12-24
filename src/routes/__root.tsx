@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
+  Navigate,
+  useRouterState,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
@@ -14,7 +16,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
-import { AUTH_KEY } from "@/hooks/use-auth";
+import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
 
 function NotFoundComponent() {
   return (
@@ -84,15 +86,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "غرف الصوت" },
-      { name: "description", content: "غرف دردشة صوتية شائعة، ترتيب الأوائل وفعاليات يومية." },
-      { name: "author", content: "Lovable" },
+      { title: "الوحدة العربية" },
+      { name: "description", content: "تطبيق الوحدة العربية للغرف الصوتية والتواصل." },
+      
       { name: "theme-color", content: "#1f6f5c" },
-      { property: "og:title", content: "غرف الصوت" },
-      { property: "og:description", content: "غرف دردشة صوتية شائعة، ترتيب الأوائل وفعاليات يومية." },
+      { property: "og:title", content: "الوحدة العربية" },
+      { property: "og:description", content: "تطبيق الوحدة العربية للغرف الصوتية والتواصل." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      
     ],
     links: [
       {
@@ -128,6 +130,21 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function AuthenticatedRoutes() {
+  const { user, loading } = useAuthUser();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
+  if (pathname === "/auth") {
+    if (!loading && user) return <Navigate to="/" replace />;
+    return <Outlet />;
+  }
+  if (loading) {
+    return <div className="flex min-h-dvh items-center justify-center bg-stage text-ink" dir="rtl">جارٍ التحقق من تسجيل الدخول…</div>;
+  }
+  if (!user) return <Navigate to="/auth" replace />;
+  return <Outlet />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
@@ -145,7 +162,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AuthenticatedRoutes />
       <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
     </QueryClientProvider>
   );
