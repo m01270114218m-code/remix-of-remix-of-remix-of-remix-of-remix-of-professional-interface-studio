@@ -84,7 +84,7 @@ export async function fetchRooms() {
   const rows = unwrap(
     await supabase
       .from("rooms")
-      .select("id, name, owner_id")
+      .select("id, name, owner_id, cover_url, cover")
       .order("created_at", { ascending: false })
       .order("id")
       .limit(20),
