@@ -553,7 +553,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   };
 
   const soon = () => toast("هذه الميزة غير متاحة بعد");
-  const pickBg = (bg: Background) => {
+  const pickBg = async (bg: Background) => {
+    if (authUserId !== roomOwnerId) return toast.error("تغيير خلفية الغرفة من صلاحية صاحب الغرفة فقط");
     if (!ownedBgs.includes(bg.id)) {
       const res = buy(room, bg.price);
       if (!res.ok) {
@@ -563,8 +564,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
       setRoom(res.room);
       setOwnedBgs((o) => [...o, bg.id]);
     }
+    const { error } = await supabase.from("rooms").update({ background_url: bg.img, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId);
+    if (error) return toast.error(error.message);
     setBgId(bg.id);
-    toast("تم تغيير خلفية الغرفة");
+    await roomSync.refresh();
+    toast.success("تم حفظ خلفية الغرفة ومزامنتها");
   };
   const customBgPick = (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -591,7 +595,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     }
     setTracks((t) => [...t, ...added]);
   };
-  const bgSrc = bgId === "custom" && customBg ? customBg : (BACKGROUNDS.find((b) => b.id === bgId)?.img ?? IMG.bg);
+  const bgSrc = roomSync.room?.background_url || (bgId === "custom" && customBg ? customBg : (BACKGROUNDS.find((b) => b.id === bgId)?.img ?? IMG.bg));
 
   const lockRoom = (pass: string) => {
     setPassword(pass);
