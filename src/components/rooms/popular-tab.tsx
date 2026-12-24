@@ -19,7 +19,7 @@ import quran2 from "@/assets/quran2.webp";
 import { useAuthUser } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
-import { Equalizer, Flag, LetterTile } from "./bits";
+import { Equalizer, Flag, LetterTile, ProfileAvatar } from "./bits";
 
 const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب"];
 
@@ -129,7 +129,7 @@ function RoomCard({
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
       <div className="mt-1.5 flex min-w-0 items-center gap-1.5 px-1">
-        <img src={card.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-6 shrink-0 rounded-full object-cover ring-1 ring-gold" />
+        <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 ring-1 ring-gold" />
         <Flag country="eg" />
         <span className="min-w-0 truncate text-[13px] font-semibold text-on-media text-outline-dark">{card.owner}</span>
       </div>
