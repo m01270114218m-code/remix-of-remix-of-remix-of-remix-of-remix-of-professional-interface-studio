@@ -88,7 +88,7 @@ import {
 type Panel =
   | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
   | "mode" | "luckyBag" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music";
-type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string };
+type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
 const COMBO_SECONDS = 5;
@@ -264,6 +264,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [panel, setPanel] = useState<Panel>(null);
   const [seatMenu, setSeatMenu] = useState<number | null>(null);
   const [cardSeat, setCardSeat] = useState<number | null>(null);
+  const [selectedCardUser, setSelectedCardUser] = useState<CardUser | null>(null);
   const [following, setFollowing] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>("all");
   const [msgs, setMsgs] = useState<Msg[]>([
@@ -439,7 +440,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (!roomSync.ready) return;
     setMsgs((current) => {
       const system = current.filter((message) => message.id <= 2);
-      return [...system, ...roomSync.messages.map((message) => ({ id: Date.parse(message.createdAt), kind: "chat" as const, text: `${message.senderName}: ${message.text}` }))];
+      return [...system, ...roomSync.messages.map((message) => ({ id: Date.parse(message.createdAt), kind: "chat" as const, text: message.text, senderId: message.senderId, senderName: message.senderName }))];
     });
   }, [roomSync.ready, roomSync.messages]);
 
@@ -580,6 +581,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   };
 
   const onSeat = (seat: Seat) => {
+    setSelectedCardUser(null);
     if (seat.no === room.mySeat || guestAt(seat.no)) setCardSeat(seat.no);
     else setSeatMenu(seat.no);
   };
@@ -864,14 +866,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   };
 
   const cardGuest = cardSeat === null || cardSeat === room.mySeat ? undefined : guestAt(cardSeat);
-  const cardUser: CardUser | null =
+  const cardUser: CardUser | null = selectedCardUser ?? (
     cardSeat === null
       ? null
       : cardSeat === room.mySeat
-        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, vip: ME.vip, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
+        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, publicId: user.uid, vip: ME.vip, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
         : cardGuest
           ? { no: cardSeat, ...cardGuest }
-          : null;
+          : null
+  );
   const seatForMenu = room.seats.find((s) => s.no === seatMenu);
   const hearts = totalHearts(room);
   const level = roomLevel(hearts, LEVELS.map((l) => l.need));
@@ -1050,9 +1053,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           {visible.map((m) =>
             m.kind === "chat" || m.kind === "lucky" ? (
               <div key={m.id} className="flex items-start gap-1.5">
-                <img src={IMG.avatar} alt="" className="size-6 shrink-0 rounded-full object-cover" />
+                <button type="button" aria-label={`فتح ملف ${m.senderName ?? ME.name}`} onClick={() => {
+                  const senderId = m.senderId;
+                  if (!senderId) return;
+                  if (senderId === authUserId) {
+                    setCardSeat(null);
+                    setSelectedCardUser({ no: 0, name: user.name, img: user.avatarUrl || IMG.avatar, uid: authUserId, publicId: user.uid, vip: user.vip, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans });
+                    return;
+                  }
+                  const sender = roomSync.guests.find((guest) => guest.uid === senderId);
+                  if (!sender) return;
+                  setCardSeat(null);
+                  setSelectedCardUser({ no: sender.seat, ...sender });
+                }} className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+                  <img src={m.senderId === authUserId ? (user.avatarUrl || IMG.avatar) : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.img || IMG.avatar)} alt="" className="size-6 rounded-full object-cover" />
+                </button>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] leading-4 text-foreground/70">{ME.name}</p>
+                  <p className="truncate text-[11px] leading-4 text-white">{m.senderName ?? ME.name}</p>
                   <TagBadge tag={tag} />
                   <div className="mt-1 w-fit max-w-full rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4">
                     {m.kind === "lucky" ? (
@@ -1268,10 +1285,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       {cardUser && panel === null && (
         <UserCard
           user={cardUser}
+          frame={seatFrames[cardUser.uid] ?? null}
           tag={tag}
-          mine={cardUser.no === room.mySeat}
+          mine={cardUser.uid === authUserId}
           followed={following.includes(cardUser.uid)}
-          onClose={() => setCardSeat(null)}
+          onClose={() => { setCardSeat(null); setSelectedCardUser(null); }}
           onLeave={leaveMic}
           onGift={() => {
             setCardSeat(null);
