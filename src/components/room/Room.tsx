@@ -43,7 +43,8 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchEntries, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchEntries, fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { AvatarFrame } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_FEED, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, WINNERS, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
@@ -108,18 +109,26 @@ function SofaIcon({ className }: { className?: string }) {
 }
 
 /** A seated person's photo: the winged VIP frame for top VIPs, a gold ring for everyone else. */
-function SeatPhoto({ src, name, vip }: { src: string; name: string; vip: number }) {
+function SeatPhoto({ src, name, vip, frame }: { src: string; name: string; vip: number; frame?: ProfileCatalogAsset | null }) {
+  if (frame) {
+    return (
+      <span className="relative block size-full rounded-full">
+        <img src={src} alt={name} className="relative z-0 size-full rounded-full object-cover" />
+        <AvatarFrame asset={frame} />
+      </span>
+    );
+  }
   if (vip < FRAMED_VIP) {
     return (
-      <span className="gold-ring block size-full rounded-full p-[2.5px]">
+      <span className="gold-ring block size-full rounded-full p-[2px]">
         <img src={src} alt={name} className="size-full rounded-full object-cover" />
       </span>
     );
   }
   return (
-    <span className="pointer-events-none absolute start-1/2 top-1/2 block size-[160%] -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2">
-      <img src={src} alt={name} className="absolute start-[24%] top-[23%] aspect-square w-[52%] rounded-full object-cover" />
-      <img src={IMG.vipFrame} alt="" className="absolute inset-0 size-full drop-shadow-md" />
+    <span className="pointer-events-none absolute inset-0 block size-full">
+      <img src={src} alt={name} className="absolute inset-[13%] size-[74%] rounded-full object-cover" />
+      <img src={IMG.vipFrame} alt="" className="absolute inset-0 size-full object-contain drop-shadow-md" />
     </span>
   );
 }
@@ -134,6 +143,7 @@ function SeatView({
   micOn,
   speaking,
   staticFrame,
+  frame,
   emoji,
   showHearts,
   onClick,
@@ -147,6 +157,7 @@ function SeatView({
   micOn: boolean;
   speaking: boolean;
   staticFrame: boolean;
+  frame?: ProfileCatalogAsset | null;
   emoji: string | null;
   showHearts: boolean;
   onClick: () => void;
@@ -167,7 +178,7 @@ function SeatView({
           </>
         )}
         {mine || guest ? (
-          <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} vip={mine ? ME.vip : (guest?.vip ?? 0)} />
+          <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} vip={mine ? ME.vip : (guest?.vip ?? 0)} frame={frame} />
         ) : (
           <span className="seat-glass relative flex size-full items-center justify-center overflow-hidden rounded-full">
             <span aria-hidden className="seat-shine absolute inset-x-[14%] top-[5%] h-[42%] rounded-full" />
@@ -296,8 +307,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const [followed, setFollowed] = useState(false);
   const [exited, setExited] = useState(false);
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
-  const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean }[]>([]);
+  const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const flightId = useRef(0);
+  const giftQueue = useRef<{ gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
+  const giftFlightActive = useRef(false);
+  const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
+  const entryTimer = useRef<number | null>(null);
   const [banner, setBanner] = useState<{ gift: Gift; targets: number[]; total: number } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
@@ -367,18 +382,33 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     const currentIds = new Set(roomSync.guests.map((guest) => guest.uid));
     const previousIds = previousRoomMemberIds.current;
     previousRoomMemberIds.current = currentIds;
-    if (!previousIds) return;
-    const joined = roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid));
-    const guest = joined.at(-1);
-    if (!guest) return;
+    const entering = !previousIds
+      ? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: user.vip, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }
+      : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
+    if (!entering) return;
     let active = true;
-    void fetchEntries(guest.uid).then((assets) => {
+    void fetchEntries(entering.uid).then((assets) => {
       if (!active || !assets[0]) return;
-      setEntryEffect({ guest, asset: assets[0] });
-      window.setTimeout(() => { if (active) setEntryEffect(null); }, 4500);
+      if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
+      setEntryEffect({ guest: entering, asset: assets[0] });
+      entryTimer.current = window.setTimeout(() => { if (active) setEntryEffect(null); }, 4500);
     }).catch((error) => console.warn("[room-entry] Could not load entrance asset", error));
     return () => { active = false; };
-  }, [roomSync.ready, roomSync.guests, authUserId]);
+  }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.wealth, user.city, user.gifts, user.fans]);
+
+  const frameUsersKey = [authUserId, ...roomSync.guests.map((guest) => guest.uid)].filter(Boolean).sort().join("|");
+  useEffect(() => {
+    if (!frameUsersKey) return;
+    let active = true;
+    const ids = frameUsersKey.split("|");
+    void Promise.all(ids.map(async (id) => {
+      try { return [id, await fetchFrame(id)] as const; }
+      catch (error) { console.warn("[room-frame] Could not load avatar frame", error); return [id, null] as const; }
+    })).then((entries) => {
+      if (active) setSeatFrames(Object.fromEntries(entries));
+    });
+    return () => { active = false; };
+  }, [frameUsersKey]);
   useEffect(() => {
     if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
@@ -603,13 +633,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     setCast({ id: Date.now(), from: ME.name, img: IMG.avatar, to, gift, qty, room: info.name, total: gift.price * qty * n });
   };
 
-  /** Plays the gift on screen; several can be in the air at once when sends are repeated quickly. */
-  const showGift = (gift: Gift, targets: number[], fast: boolean) => {
-    if (fx.gift) return;
+  /** Queue gift animations: one full gift finishes before the next gift starts. */
+  const startNextGiftFlight = () => {
+    const next = giftQueue.current.shift();
+    if (!next) { giftFlightActive.current = false; return; }
+    giftFlightActive.current = true;
     flightId.current += 1;
     const id = flightId.current;
-    setFlights((f) => [...f, { id, gift, targets, fast }]);
-    window.setTimeout(() => setFlights((f) => f.filter((x) => x.id !== id)), fast ? 600 : 2000);
+    setFlights([{ id, ...next }]);
+    window.setTimeout(() => {
+      setFlights([]);
+      startNextGiftFlight();
+    }, next.qty > 1 ? 3200 : 2200);
+  };
+  const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
+    if (fx.gift) return;
+    giftQueue.current.push({ gift, targets, fast, qty });
+    if (!giftFlightActive.current) startNextGiftFlight();
   };
 
   useEffect(() => {
@@ -632,7 +672,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
         name: event.giftName,
         price: event.totalPrice,
       };
-      showGift(gift, [receiver.seat], false);
+      showGift(gift, [receiver.seat], false, event.quantity);
       addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
       setBanner({ gift, targets: [receiver.seat], total: event.quantity });
     }
@@ -641,7 +681,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   const onSendGift = async (gift: Gift, qty: number, targets: number[]) => {
     if (!(await payGift(gift, qty, targets))) return;
     const msgId = addMsg("gift", giftText(gift, qty, targets));
-    showGift(gift, targets, false);
+    showGift(gift, targets, false, qty);
     setBanner({ gift, targets, total: qty });
     announce(gift, qty, targets, 0);
     setCombo({ gift, qty, targets, count: 1, msgId });
@@ -657,7 +697,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     const count = combo.count + 1;
     const text = giftText(combo.gift, combo.qty * count, combo.targets);
     setMsgs((m) => m.map((x) => (x.id === combo.msgId ? { ...x, text } : x)));
-    showGift(combo.gift, combo.targets, true);
+    showGift(combo.gift, combo.targets, true, combo.qty);
     setBanner({ gift: combo.gift, targets: combo.targets, total: combo.qty * count });
     announce(combo.gift, combo.qty * count, combo.targets, combo.qty * combo.count);
     setCombo({ ...combo, count });
@@ -891,8 +931,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
         <div className="pointer-events-none absolute inset-x-0 top-[28%] z-40 flex justify-center">
           <div className="relative grid size-64 place-items-center overflow-hidden rounded-2xl bg-black/15">
             {entryEffect.asset.mimeType.includes("svga") ? <SvgaAssetPlayer src={entryEffect.asset.url} className="size-full" loops={1} /> :
-              entryEffect.asset.mimeType.startsWith("video/") ? <video src={entryEffect.asset.url} autoPlay playsInline className="size-full object-contain" /> :
-              entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span><audio src={entryEffect.asset.url} autoPlay /></div> :
+              entryEffect.asset.mimeType.startsWith("video/") ? <video src={entryEffect.asset.url} autoPlay muted playsInline className="size-full object-contain" /> :
+              entryEffect.asset.mimeType.startsWith("audio/") ? <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span></div> :
               <img src={entryEffect.asset.url} alt="" className="size-full object-contain" /> }
           </div>
           <span className="absolute top-full mt-2 rounded-full bg-black/55 px-4 py-1 text-sm font-bold text-white">{entryEffect.guest.name}</span>
@@ -976,6 +1016,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
             micOn={room.micOn}
             speaking={mic.speaking}
             staticFrame={staticFrames}
+            frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
             emoji={seatEmoji}
             showHearts={showHearts}
             onClick={() => onSeat(s)}
@@ -1099,7 +1140,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
         <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} />
       )}
       {flights.map((f) => (
-        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} />
+        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} />
       ))}
 
       {combo && panel === null && (
