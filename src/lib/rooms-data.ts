@@ -594,37 +594,53 @@ export async function buyVip(level: number) {
 }
 
 /** The picture frame an account wears: its newest running frame from the store, or null. */
-export async function fetchFrame(userId: string) {
-  const row = unwrap(
-    await supabase
-      .from("user_items")
-      .select("item_id")
-      .eq("user_id", userId)
-      .like("item_id", "frame-%")
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false })
-      .order("item_id")
-      .limit(1)
-      .maybeSingle(),
-  );
-  return row?.item_id ?? null;
+export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" };
+
+async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry", limit: number) {
+  const owned = unwrap(await supabase.from("user_items")
+    .select("catalog_id,expires_at,created_at")
+    .eq("user_id", userId)
+    .eq("equipped", true)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .order("created_at", { ascending: false })
+    .limit(limit)) ?? [];
+  const ids = [...new Set(owned.map((item) => item.catalog_id).filter((id): id is string => !!id))];
+  if (!ids.length) return [] as ProfileCatalogAsset[];
+
+  const catalog = unwrap(await supabase.from("app_catalog")
+    .select("id,name,kind,asset_id")
+    .in("id", ids)
+    .eq("kind", kind)
+    .eq("enabled", true)) ?? [];
+  const assetIds = [...new Set(catalog.map((item) => item.asset_id).filter((id): id is string => !!id))];
+  if (!assetIds.length) return [] as ProfileCatalogAsset[];
+
+  const assets = unwrap(await supabase.from("app_assets")
+    .select("id,storage_path,mime_type")
+    .in("id", assetIds)
+    .eq("is_active", true)) ?? [];
+  const signed = assets.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 3600))
+    : [];
+  const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+  const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
+  const catalogById = new Map(catalog.map((item) => [item.id, item]));
+  return ids.flatMap((id) => {
+    const item = catalogById.get(id);
+    const asset = item?.asset_id ? assetById.get(item.asset_id) : null;
+    const url = asset ? urlByPath.get(asset.storage_path) : null;
+    return item && asset && url ? [{ id: item.id, name: item.name, url, mimeType: asset.mime_type ?? "", kind }] : [];
+  });
 }
 
-/** The running entrance effects an account owns, newest first; shown to everyone on its profile. */
+export async function fetchFrame(userId: string) {
+  const frames = await fetchEquippedCatalogAssets(userId, "frame", 20);
+  return frames[0] ?? null;
+}
+
+/** Equipped entrance assets, resolved from the same catalog the admin panel manages. */
 export async function fetchEntries(userId: string) {
-  const rows =
-    unwrap(
-      await supabase
-        .from("user_items")
-        .select("item_id")
-        .eq("user_id", userId)
-        .like("item_id", "entry-%")
-        .gt("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false })
-        .order("item_id")
-        .limit(20),
-    ) ?? [];
-  return rows.map((row) => row.item_id);
+  return fetchEquippedCatalogAssets(userId, "entry", 20);
 }
 
 /* ---- Daily sign-in ---- */
