@@ -314,6 +314,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   }, [roomSync.ready, roomSync.seats, roomSync.guests, authUserId]);
 
   useEffect(() => {
+    setAdmins(roomSync.admins);
+  }, [roomSync.admins]);
+
+  useEffect(() => {
+    const meta = roomSync.room;
+    if (!roomSync.ready || !meta) return;
+    setInfo((current) => ({ ...current, name: meta.name || meta.title || current.name, topic: meta.description || current.topic, notice: meta.notice ?? current.notice }));
+    setCoverUrl(meta.cover_url || meta.cover || null);
+    setMsgs((current) => current.map((message) => message.id === 1 ? { ...message, text: meta.notice || ANNOUNCEMENT } : message));
+  }, [roomSync.ready, roomSync.room]);
+
+  useEffect(() => {
     if (roomSync.syncError) toast.error(roomSync.syncError);
   }, [roomSync.syncError]);
 
@@ -430,15 +442,28 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
     ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, name: g.name, img: g.img, owner: false })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id));
-  const banFromRoom = (id: string) => {
-    setBanned((b) => banMember(b, id, roomOwnerId));
-    unseat(id);
-    toast("تم حظر العضو");
+  const banFromRoom = async (id: string) => {
+    const { error } = await (supabase as any).rpc("moderate_room_ban", { p_room_id: roomId, p_user_id: id, p_banned: true });
+    if (error) return toast.error(error.message);
+    await roomSync.refresh();
+    toast("تم حظر العضو من الغرفة");
   };
-  const unban = (id: string) => {
+  const unban = async (id: string) => {
+    const { error } = await (supabase as any).rpc("moderate_room_ban", { p_room_id: roomId, p_user_id: id, p_banned: false });
+    if (error) return toast.error(error.message);
     setBanned((b) => b.filter((x) => x !== id));
     setKicked((k) => k.filter((x) => x !== id));
-    toast("تم إلغاء الحظر، يمكنك دعوته على الميك");
+    await roomSync.refresh();
+    toast("تم إلغاء الحظر");
+  };
+
+  const saveRoomInfo = async (next: RoomInfoState) => {
+    if (authUserId !== roomOwnerId) return toast.error("تعديل بيانات الغرفة من صلاحية صاحب الغرفة فقط");
+    const { data, error } = await supabase.from("rooms").update({ name: next.name, title: next.name, description: next.topic, notice: next.notice, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId).select("id").maybeSingle();
+    if (error || !data) return toast.error(error?.message ?? "لم يتم حفظ بيانات الغرفة");
+    setInfo(next);
+    await roomSync.refresh();
+    toast.success("تم حفظ بيانات الغرفة ومزامنتها");
   };
   /** Everyone on a seat can receive a gift; the other accounts come first. */
   const recipients: Recipient[] = room.seats
@@ -1081,8 +1106,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
                 setMicMuted((l) => toggleMember(l, cardUser.uid, roomOwnerId));
               },
               onAdmin: () => {
-                toast(admins.includes(cardUser.uid) ? `${cardUser.name} لم يعد مشرفًا` : `${cardUser.name} أصبح مشرفًا`);
-                setAdmins((l) => toggleMember(l, cardUser.uid, ME.uid));
+                if (authUserId !== roomOwnerId) return toast.error("إضافة المشرفين من صلاحية صاحب الغرفة فقط");
+                const enabled = !admins.includes(cardUser.uid);
+                void (supabase as any).rpc("set_room_admin", { p_room_id: roomId, p_user_id: cardUser.uid, p_enabled: enabled }).then(async ({ error }: { error: { message: string } | null }) => {
+                  if (error) return toast.error(error.message);
+                  toast.success(enabled ? cardUser.name + " أصبح مشرفًا" : cardUser.name + " لم يعد مشرفًا");
+                  await roomSync.refresh();
+                });
               },
               onUnseat: () => {
                 unseat(cardUser.uid);
@@ -1090,10 +1120,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
                 toast(`تم إنزال ${cardUser.name} من الميك`);
               },
               onKick: () => {
-                unseat(cardUser.uid);
-                setKicked((k) => [...k, cardUser.uid]);
-                setCardSeat(null);
-                toast(`تم طرد ${cardUser.name} من الغرفة`);
+                void (supabase as any).rpc("kick_room_member", { p_room_id: roomId, p_user_id: cardUser.uid }).then(async ({ error }: { error: { message: string } | null }) => {
+                  if (error) return toast.error(error.message);
+                  setCardSeat(null);
+                  toast("تم طرد " + cardUser.name + " من الغرفة");
+                  await roomSync.refresh();
+                });
               },
               onBan: () => {
                 banFromRoom(cardUser.uid);
@@ -1186,7 +1218,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
           banned={everyone.filter((m) => banned.includes(m.id))}
           admins={admins}
           tag={tag}
-          onChange={setInfo}
+          onChange={saveRoomInfo}
           onClose={close}
           onBackground={() => setPanel("backgrounds")}
           onCover={pickCover}
