@@ -60,6 +60,14 @@ export function AdminAssets() {
   const [catalogId, setCatalogId] = useState("");
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editLink, setEditLink] = useState("");
+  const [editRank, setEditRank] = useState("0");
+  const [editPosition, setEditPosition] = useState("0");
+  const [editDuration, setEditDuration] = useState("0");
+  const [editEnabled, setEditEnabled] = useState(true);
+  const [editHome, setEditHome] = useState(false);
+  const [editInStore, setEditInStore] = useState(true);
   const [days, setDays] = useState("30");
   const [equipped, setEquipped] = useState(true);
 
@@ -213,10 +221,25 @@ export function AdminAssets() {
     mutationFn: async () => {
       if (!catalogId) throw new Error("اختر عنصرًا من المتجر");
       const amount = Number(editPrice);
+      const rank = Number(editRank);
+      const position = Number(editPosition);
+      const duration = Number(editDuration);
       if (!editName.trim()) throw new Error("اسم الأصل مطلوب");
-      if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("السعر غير صحيح");
+      if (![amount, rank, position, duration].every((value) => Number.isSafeInteger(value) && value >= 0)) throw new Error("راجع السعر والترتيب والمدة");
       const { error } = await db.from("app_catalog")
-        .update({ name: editName.trim(), price: amount, updated_at: new Date().toISOString() })
+        .update({
+          name: editName.trim(),
+          price: amount,
+          description: editDescription.trim(),
+          link: editLink.trim(),
+          rank,
+          position,
+          duration_days: duration,
+          enabled: editEnabled,
+          home: editHome,
+          in_store: editInStore,
+          updated_at: new Date().toISOString(),
+        })
         .eq("id", catalogId);
       if (error) throw error;
     },
@@ -255,6 +278,14 @@ export function AdminAssets() {
           setCatalogId(id);
           setEditName(item?.name ?? "");
           setEditPrice(item ? String(item.price) : "");
+          setEditDescription(item?.description ?? "");
+          setEditLink(item?.link ?? "");
+          setEditRank(String(item?.rank ?? 0));
+          setEditPosition(String(item?.position ?? 0));
+          setEditDuration(String(item?.duration_days ?? 0));
+          setEditEnabled(item?.enabled ?? true);
+          setEditHome(item?.home ?? false);
+          setEditInStore(item?.in_store ?? true);
         }} className="h-10 w-full rounded-xl bg-surface px-3 text-sm">
           <option value="">اختر الأصل من المكتبة</option>
           {(catalog.data ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.kind} · {x.name} · {x.price}</option>)}
@@ -270,7 +301,19 @@ export function AdminAssets() {
           <h2 className="font-bold">تعديل بيانات عنصر المتجر</h2>
           <input value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={80} placeholder="اسم الأصل" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
           <input value={editPrice} onChange={(e) => setEditPrice(e.target.value)} inputMode="numeric" placeholder="السعر" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
-          <button type="submit" disabled={editCatalog.isPending} className={`${primary} w-full`}>{editCatalog.isPending ? "جارٍ الحفظ…" : "حفظ الاسم والسعر"}</button>
+          <textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} placeholder="وصف الأصل" rows={2} className="w-full rounded-xl bg-surface px-3 py-2 text-sm" />
+          <input value={editLink} onChange={(e) => setEditLink(e.target.value)} placeholder="رابط مرتبط (اختياري)" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
+          <div className="grid grid-cols-3 gap-2">
+            <input value={editRank} onChange={(e) => setEditRank(e.target.value)} inputMode="numeric" placeholder="الرتبة" className="h-10 min-w-0 rounded-xl bg-surface px-2 text-sm" />
+            <input value={editPosition} onChange={(e) => setEditPosition(e.target.value)} inputMode="numeric" placeholder="الترتيب" className="h-10 min-w-0 rounded-xl bg-surface px-2 text-sm" />
+            <input value={editDuration} onChange={(e) => setEditDuration(e.target.value)} inputMode="numeric" placeholder="المدة بالأيام" className="h-10 min-w-0 rounded-xl bg-surface px-2 text-sm" />
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+            <label className="flex items-center gap-2"><input type="checkbox" checked={editEnabled} onChange={(e) => setEditEnabled(e.target.checked)} /> مفعل</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={editInStore} onChange={(e) => setEditInStore(e.target.checked)} /> ظاهر بالمتجر</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={editHome} onChange={(e) => setEditHome(e.target.checked)} /> يظهر بالرئيسية</label>
+          </div>
+          <button type="submit" disabled={editCatalog.isPending} className={`${primary} w-full`}>{editCatalog.isPending ? "جارٍ الحفظ…" : "حفظ جميع إعدادات الأصل"}</button>
         </form>
       ) : null}
 
