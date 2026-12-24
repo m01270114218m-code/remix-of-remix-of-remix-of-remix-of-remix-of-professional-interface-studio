@@ -22,7 +22,7 @@ import { fetchFollowing, fetchRooms, followRoom, keys, unfollowRoom } from "@/li
 import { Equalizer, Flag, LetterTile, ProfileAvatar, type Country } from "./bits";
 
 const countries = [{ label: "مصر", flag: "🇪🇬" }, { label: "اليمن", flag: "🇾🇪" }, { label: "الجزائر", flag: "🇩🇿" }, { label: "الإمارات", flag: "🇦🇪" }, { label: "الأردن", flag: "🇯🇴" }, { label: "السعودية", flag: "🇸🇦" }, { label: "العراق", flag: "🇮🇶" }, { label: "المغرب", flag: "🇲🇦" }];
-const countryCode = (value?: string | null): Country | null => ({ "🇪🇬": "eg", "🇩🇿": "dz", "🇦🇪": "ae", "🇯🇴": "jo", "🇾🇪": "ye" } as Record<string, Country>)[value ?? ""] ?? null;
+const countryCode = (value?: string | null): Country | null => ({ "🇪🇬": "eg", "🇩🇿": "dz", "🇦🇪": "ae", "🇯🇴": "jo", "🇾🇪": "ye", "🇸🇦": "sa", "🇮🇶": "iq", "🇲🇦": "ma" } as Record<string, Country>)[value ?? ""] ?? null;
 
 const categories = [
   { title: "الكاريزما", art: catBlue, avatars: [mask, mask, woman], search: {} },
