@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { Medal } from "lucide-react";
+import { useEffect } from "react";
 
 import emptyArt from "@/assets/empty.webp";
 import { WealthEmblem } from "./wealth-emblem";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export type Country = "eg" | "dz" | "ae" | "jo";
 
@@ -94,9 +96,43 @@ export function UserBadges({ className = "", vip: VIP = 0 }: { className?: strin
 }
 
 
+let profileFrameChannel: ReturnType<typeof supabase.channel> | null = null;
+const profileFrameListeners = new Set<(userId?: string) => void>();
+
+function subscribeToProfileFrameChanges(listener: (userId?: string) => void) {
+  profileFrameListeners.add(listener);
+  if (!profileFrameChannel) {
+    profileFrameChannel = supabase.channel("equipped-profile-frames-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_items" }, (payload) => {
+        const row = (payload.new ?? payload.old) as { user_id?: string };
+        if (row?.user_id) profileFrameListeners.forEach((notify) => notify(row.user_id));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, () => profileFrameListeners.forEach((notify) => notify()))
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => profileFrameListeners.forEach((notify) => notify()))
+      .subscribe();
+  }
+  return () => {
+    profileFrameListeners.delete(listener);
+    if (profileFrameListeners.size === 0 && profileFrameChannel) {
+      const channel = profileFrameChannel;
+      profileFrameChannel = null;
+      void supabase.removeChannel(channel);
+    }
+  };
+}
+
 /** Shared profile avatar: every viewer resolves the same equipped frame from Supabase. */
 export function ProfileAvatar({ userId, src, className = "size-6", imageClassName = "" }: { userId?: string | null; src: string; className?: string; imageClassName?: string }) {
+  const queryClient = useQueryClient();
   const frame = useQuery({ queryKey: ["profile-frame", userId], queryFn: () => fetchFrame(userId!), enabled: !!userId, staleTime: 60_000 }).data ?? null;
+  useEffect(() => {
+    if (!userId) return;
+    return subscribeToProfileFrameChanges((changedUserId) => {
+      if (!changedUserId || changedUserId === userId) {
+        void queryClient.invalidateQueries({ queryKey: ["profile-frame", userId] });
+      }
+    });
+  }, [queryClient, userId]);
   return <span className={"relative inline-block shrink-0 " + className}><img src={src} alt="" loading="lazy" className={"size-full rounded-full object-cover " + imageClassName} /><AvatarFrame asset={frame} /></span>;
 }
 
