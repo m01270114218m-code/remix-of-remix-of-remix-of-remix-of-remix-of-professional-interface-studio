@@ -591,6 +591,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
   };
 
   useEffect(() => {
+    if (!roomSync.ready) return;
     const tracker = seenGiftEvents.current;
     if (!tracker.initialized) {
       roomSync.giftEvents.forEach((event) => tracker.ids.add(event.id));
@@ -613,7 +614,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId }: { roomId: string
       addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
       setBanner({ gift, targets: [receiver.seat], total: event.quantity });
     }
-  }, [roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
+  }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
 
   const onSendGift = async (gift: Gift, qty: number, targets: number[]) => {
     if (!(await payGift(gift, qty, targets))) return;
