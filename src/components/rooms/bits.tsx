@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { vipEmblem } from "@/lib/vip-catalog";
 import { Medal } from "lucide-react";
 
 import emptyArt from "@/assets/empty.webp";
@@ -69,7 +68,6 @@ const LEVEL: number = 0;
 const BADGES: number = 0;
 
 const badgePill = "flex h-5 items-center gap-1 rounded-full bg-teal px-2 text-xs font-bold text-on-media";
-const vipPill = "flex h-5 items-center gap-1 rounded-full bg-teal-deep px-2 text-xs font-extrabold tracking-wide text-white ring-1 ring-white/25";
 
 /** The level pill shown beside a user's ID, followed by VIP and badges once the account has any. */
 export function UserBadges({ className = "", vip: VIP = 0 }: { className?: string; vip?: number }) {
@@ -80,10 +78,8 @@ export function UserBadges({ className = "", vip: VIP = 0 }: { className?: strin
         {LEVEL}
       </li>
       {VIP > 0 ? (
-        <li className={vipPill} aria-label={`لقب VIP المستوى ${VIP}`}>
-          <img src={vipEmblem(VIP) ?? vipEmblem(1) ?? ""} alt="" className="size-5 shrink-0 object-contain" />
-          <span>لقب VIP</span>
-          <span className="rounded bg-white/15 px-1" dir="ltr">Lv.{VIP}</span>
+        <li className="vip-plate flex h-5 items-center rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" aria-label={`لقب VIP${VIP}`} dir="ltr">
+          VIP{VIP}
         </li>
       ) : null}
       {BADGES > 0 ? (
@@ -108,7 +104,7 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
-  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-10 size-[155%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain";
+  const frameClass = "pointer-events-none absolute inset-0 z-10 h-full w-full rounded-full object-fill";
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={1} />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass} />;
   if (asset.mimeType.startsWith("audio/")) return null;
