@@ -832,6 +832,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const isRoomAdmin = admins.includes(authUserId);
   const canManageRoomSeats = isRoomOwner || isRoomAdmin;
   const onTool = (a: ToolAction) => {
+    if (["counter", "request", "video"].includes(a) && !isRoomOwner) {
+      toast.error("هذه الأدوات من صلاحية صاحب الغرفة فقط");
+      return;
+    }
     if (["background", "frame", "public"].includes(a) && !isRoomOwner) {
       toast.error("إعدادات الغرفة من صلاحية صاحب الغرفة فقط");
       return;
