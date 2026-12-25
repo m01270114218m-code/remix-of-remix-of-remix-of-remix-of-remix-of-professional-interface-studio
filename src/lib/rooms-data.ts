@@ -573,11 +573,13 @@ export type StoreCatalogItem = {
 };
 
 /** Load every enabled item explicitly marked for the store and resolve its Supabase asset URL. */
-export async function fetchStoreCatalog(): Promise<StoreCatalogItem[]> {
-  const rows = unwrap(await supabase.from("app_catalog")
-    .select("id,kind,name,price,duration_days,asset_id,position,rank")
-    .eq("enabled", true)
-    .eq("in_store", true)
+export async function fetchStoreCatalog(includeOwned = false): Promise<StoreCatalogItem[]> {
+  let catalogQuery = supabase.from("app_catalog")
+    .select("id,kind,name,price,duration_days,asset_id,position,rank");
+  // The bag must still resolve purchases after an item is hidden from the public store
+  // or disabled for new purchases. The store itself keeps the enabled/in_store filters.
+  if (!includeOwned) catalogQuery = catalogQuery.eq("enabled", true).eq("in_store", true);
+  const rows = unwrap(await catalogQuery
     .in("kind", ["frame", "entry", "bubble", "sid", "seat", "badge", "vip"])
     .order("position", { ascending: true })
     .order("rank", { ascending: true })
