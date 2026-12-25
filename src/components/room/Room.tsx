@@ -88,14 +88,15 @@ type Panel =
   | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
   | "mode" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music" | "roulette" | "farmWheel";
 type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
-type Tab = "all" | "chat" | "gift";
+type Tab = "all" | "chat" | "gift" | "system";
 /** How long the repeat-send button stays after a gift. */
 const COMBO_SECONDS = 5;
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "الكل" },
   { id: "chat", label: "الدردشة" },
-  { id: "gift", label: "المكافآت" },
+  { id: "gift", label: "الهدايا" },
+  { id: "system", label: "النظام" },
 ];
 
 function SofaIcon({ className }: { className?: string }) {
@@ -202,9 +203,13 @@ function SeatView({
         )}
         {mine && emoji && (emojiAsset ? <img src={emojiAsset.url} alt="" className="absolute inset-0 m-auto size-12 animate-pop-in object-contain" /> : <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>)}
       </button>
-      <p className={cn("flex max-w-full items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 leading-[14px] text-white shadow-sm", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
+      <p className={cn("flex max-w-full items-center gap-1 px-1 py-0.5 leading-[14px] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
         {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
-        <span className="truncate" dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
+        {(() => {
+          const displayVip = mine ? ME.vip : (guest?.vip ?? 0);
+          const hue = (displayVip * 37) % 360;
+          return <span className={cn("truncate", displayVip > 0 && "vip-name")} style={displayVip > 0 ? { backgroundImage: `linear-gradient(90deg,hsl(${hue} 95% 82%),hsl(${(hue + 58) % 360} 95% 72%),hsl(${(hue + 118) % 360} 95% 84%))` } : undefined} dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>;
+        })()}
       </p>
       {showHearts && (
         <span dir="ltr" className={cn("flex h-3 w-[43px] items-center justify-between rounded-full bg-panel/35 ps-2.5 text-[9px] leading-none", compact ? "mt-0.5" : "mt-1")}>
@@ -718,6 +723,26 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     setPk(null);
     toast(finished ? "انتهى وقت PK" : "تم إنهاء PK");
   }, []);
+
+  useEffect(() => {
+    const configuredCount = Number(roomSync.room?.seat_count);
+    if (Number.isInteger(configuredCount) && configuredCount > 0) {
+      setRoom((current) => setSeatCount(current, Math.max(1, Math.min(20, configuredCount))));
+    }
+    const configuredMode = ROOM_MODES.find((mode) => mode.id === roomSync.room?.mode_id);
+    if (configuredMode) setModeId(configuredMode.id);
+  }, [roomSync.room?.seat_count, roomSync.room?.mode_id]);
+
+  useEffect(() => {
+    const shouldStopLocalMic =
+      banned.includes(authUserId) ||
+      micMuted.includes(authUserId) ||
+      (roomSync.ready && !roomSync.guests.some((guest) => guest.uid === authUserId));
+    if (!shouldStopLocalMic) return;
+    mic.stop();
+    setRoom((current) => setMic(current, false));
+    void roomSync.setMicEnabled(false).catch(() => undefined);
+  }, [authUserId, banned, micMuted, roomSync.ready, roomSync.guests, mic.stop, roomSync.setMicEnabled]);
   const addMsg = (kind: Msg["kind"], text: string) => {
     idRef.current += 1;
     const id = idRef.current;
@@ -764,6 +789,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   }, [combo]);
 
   const toggleMic = async () => {
+    if (banned.includes(authUserId) || micMuted.includes(authUserId)) {
+      mic.stop();
+      setRoom((current) => setMic(current, false));
+      toast.error("الميك مكتوم أو تم منعك من التحدث بواسطة إدارة الغرفة");
+      return;
+    }
     if (room.micOn) {
       mic.stop();
       void roomSync.setMicEnabled(false).catch((error) => toast.error(error.message));
@@ -911,7 +942,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     window.setTimeout(() => {
       setFlights([]);
       startNextGiftFlight();
-    }, next.qty > 1 ? (next.fast ? 2800 : 3300) : 2200);
+    }, next.qty > 1 ? (next.fast ? 2200 : 2700) : 2050);
   };
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
     if (fx.gift) return;
@@ -1175,9 +1206,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const hearts = totalHearts(room);
   const level = roomLevel(hearts, LEVELS.map((l) => l.need));
   const seatCount = room.seats.length;
-  const fiveCols = seatCount % 5 === 0;
-  const compact = seatCount > 8 && !fiveCols;
-  const visible = msgs.filter((m) => tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky"));
+  const gridColumns = seatCount <= 4 ? 2 : seatCount <= 8 ? 4 : 5;
+  const compact = seatCount > 8;
+  const voiceAllowedIds = new Set(
+    roomSync.seats
+      .filter((seat) => !!seat.user_id && seat.seat_status === "occupied" && seat.mic_enabled)
+      .map((seat) => seat.user_id as string),
+  );
+  const visible = msgs.filter((message) => {
+    if (tab === "all") return true;
+    if (tab === "chat") return message.kind === "chat" || message.kind === "lucky";
+    if (tab === "gift") return message.kind === "gift";
+    return message.kind === "system" || message.kind === "share" || message.kind === "join";
+  });
 
   if (roomSync.passwordRequired) {
     return (
@@ -1219,7 +1260,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           <span className="absolute top-full mt-2 rounded-full border border-white/15 bg-black/85 px-4 py-1 text-sm font-bold text-white shadow-lg">{entryEffect.guest.name}</span>
         </div>
       ) : null}
-      {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
+      {Object.entries(mic.remoteStreams).filter(([id]) => voiceAllowedIds.has(id) && !banned.includes(id)).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
       <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
       <img
         src={bgSrc}
@@ -1284,7 +1325,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       </div>
 
       {/* Seats */}
-      <section aria-label="المقاعد" className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[46%] shrink-0 overflow-y-auto overflow-x-hidden pb-1 pt-2.5", fiveCols ? "grid-cols-5" : "grid-cols-4", compact || seatCount > 10 ? "gap-y-2" : "gap-y-[19px]")}>
+      <section aria-label="المقاعد" style={{ gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))` }} className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[46%] shrink-0 overflow-y-auto overflow-x-hidden pb-1 pt-2.5", compact || seatCount > 10 ? "gap-y-2" : "gap-y-[19px]")}>
         {room.seats.map((s) => (
           <SeatView
             key={s.no}
