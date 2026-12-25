@@ -221,6 +221,9 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   gameStripUrl: string | null;
   roomStripUrl: string | null;
   roomStripMime: string;
+  gameStripWidth: number;
+  gameStripHeight: number;
+  luckyCoinRain: boolean;
   luckyCoinHeight: number;
 }) {
   const [tick, setTick] = useState(0);
