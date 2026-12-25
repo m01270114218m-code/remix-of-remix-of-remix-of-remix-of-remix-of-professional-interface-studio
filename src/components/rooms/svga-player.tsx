@@ -35,7 +35,7 @@ function ensurePlayerLibrary() {
   return playerLibrary;
 }
 
-export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFill", onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; onFinished?: () => void }) {
+export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFit", onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; onFinished?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const onFinishedRef = useRef(onFinished);
   useEffect(() => { onFinishedRef.current = onFinished; }, [onFinished]);
@@ -50,8 +50,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       if (!SVGA?.Player || !SVGA?.Parser) throw new Error("مشغل SVGA غير متاح");
       player = new SVGA.Player(host.current);
       parser = new SVGA.Parser(host.current);
-      // Fill the avatar-frame viewport so transparent letterboxing does not push the visible frame away from the photo.
-      player.setContentMode?.(contentMode);
+      // Preserve the SVGA file aspect ratio like image/GIF assets; AspectFill crops edges.
       player.setClipsToBounds?.(false);
       player.loops = loops;
       player.clearsAfterStop = !staticFrame;
@@ -59,6 +58,8 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       parser.load(src, (videoItem: any) => {
         if (cancelled) return;
         player.setVideoItem(videoItem);
+        // Apply scaling after the video dimensions are known so the first frame is laid out correctly.
+        player.setContentMode?.(contentMode);
         if (onFinishedRef.current && typeof player.onFinished === "function") player.onFinished(() => onFinishedRef.current?.());
         if (staticFrame && typeof player.stepToFrame === "function") {
           player.stepToFrame(Math.max(0, Number(videoItem?.frames ?? 1) - 1));
