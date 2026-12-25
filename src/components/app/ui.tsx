@@ -1,0 +1,17 @@
+import type { ReactNode } from "react";
+import { X } from "lucide-react";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
+export function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; dark?: boolean; transparent?: boolean }) {
+  if (!open) return null;
+  return <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-2 sm:items-center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-label={title ?? "لوحة"} className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card text-card-foreground shadow-2xl"><header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-4 py-3"><h2 className="font-bold">{title ?? ""}</h2><button type="button" onClick={onClose} aria-label="إغلاق" className="grid size-9 place-items-center rounded-full bg-secondary"><X className="size-5" /></button></header>{children}</section></div>;
+}
+export function Media({ src, mime = "", alt = "", className = "", controls = false, muted, loop = true, autoPlay = false }: { src: string; mime?: string | null; alt?: string; className?: string; controls?: boolean; muted?: boolean; loop?: boolean; autoPlay?: boolean }) {
+  const kind = String(mime ?? "").toLowerCase();
+  if (kind.includes("svga")) return <SvgaAssetPlayer src={src} className={className} loops={loop ? 0 : 1} muteAudio={muted ?? true} />;
+  if (kind.startsWith("video/")) return <video src={src} aria-label={alt} className={className} controls={controls} muted={muted} loop={loop} autoPlay={autoPlay} playsInline />;
+  if (kind.startsWith("audio/")) return <audio src={src} aria-label={alt} className={className} controls={controls} muted={muted} loop={loop} autoPlay={autoPlay} />;
+  if (kind === "application/pdf") return <iframe src={src} title={alt || "معاينة PDF"} className={className} />;
+  return <img src={src} alt={alt} className={className} loading="lazy" />;
+}
+export function SpecialId({ uid, sid, className = "" }: { uid: string; sid: string | null; className?: string }) { return <span className={className} dir="ltr">{sid || uid}</span>; }
+export function UserName({ uid, name, className = "" }: { uid: string; name: string; className?: string }) { return <span className={className} data-user-id={uid}>{name}</span>; }
