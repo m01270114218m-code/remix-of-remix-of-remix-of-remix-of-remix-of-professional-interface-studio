@@ -18,6 +18,7 @@ import quran1 from "@/assets/quran1.webp";
 import quran2 from "@/assets/quran2.webp";
 
 const eventBanner = "https://hush-and-holler-hall.lovable.app/__l5e/assets-v1/e79ea1b1-560d-47b0-9a3b-40257ae3361b/event.jpg";
+const homeBanners = [banner, eventBanner];
 import { useAuthUser } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
@@ -151,14 +152,13 @@ export function PopularTab() {
   const [playing, setPlaying] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
   const bannerTouchStart = useRef<number | null>(null);
-  const bannerImages = [banner, eventBanner];
 
   // Respect reduced-motion preferences; otherwise rotate the banner every five seconds.
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setPlaying(!reduced);
     if (reduced) return;
-    const timer = window.setInterval(() => setBannerIndex((index) => (index + 1) % bannerImages.length), 5000);
+    const timer = window.setInterval(() => setBannerIndex((index) => (index + 1) % homeBanners.length), 5000);
     return () => window.clearInterval(timer);
   }, []);
   const { user } = useAuthUser();
@@ -221,7 +221,7 @@ export function PopularTab() {
             setBannerIndex((index) => (index + (end < start ? 1 : bannerImages.length - 1)) % bannerImages.length);
           }}
         >
-          <img src={bannerImages[bannerIndex]} alt="" className="size-full object-cover object-left transition-opacity duration-300" />
+          <img src={homeBanners[bannerIndex]} alt="" className="size-full object-cover object-left transition-opacity duration-300" />
           <h2
             className="absolute inset-y-0 right-[6%] flex flex-col items-center justify-center font-title text-[clamp(20px,7.5vw,38px)] leading-[1.05] text-gold-shine"
             dir="rtl"
@@ -230,7 +230,7 @@ export function PopularTab() {
             <span>عيد الميلاد</span>
           </h2>
           <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5" aria-hidden="true">
-            {bannerImages.map((_, i) => (
+            {homeBanners.map((_, i) => (
               <button key={i} type="button" aria-label={`عرض الإعلان ${i + 1}`} onClick={() => setBannerIndex(i)} className={`h-1.5 rounded-full bg-on-media transition-all ${i === bannerIndex ? "w-5" : "w-1.5 opacity-55"}`} />
             ))}
           </div>
