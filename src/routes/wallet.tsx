@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, ScrollText } from "lucide-react";
@@ -13,7 +13,7 @@ import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { Input } from "@/components/ui/input";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useDiamondBalance, useRechargeRealtime } from "@/hooks/use-wallet";
-import { exchangeDiamondsForCoins, fetchMyRecharges, fetchRechargeDirectory, fetchRechargePackages, keys, requestRecharge, type RechargePackage } from "@/lib/rooms-data";
+import { exchangeDiamondsForCoins, fetchMyRecharges, fetchRechargeDirectory, fetchRechargePackages, fetchRechargePaymentMethods, keys, requestRecharge, type RechargePackage } from "@/lib/rooms-data";
 import { EXCHANGE_OPTIONS, canExchange, diamondsForCoins } from "@/lib/wallet-catalog";
 
 export const Route = createFileRoute("/wallet")({
@@ -54,13 +54,20 @@ function Coins() {
   const queryClient = useQueryClient();
   const balance = useCoinBalance();
   const [target, setTarget] = useState<CoinPackage | null>(null);
+  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
   const mine = useQuery({ queryKey: keys.myRecharges(userId), queryFn: () => fetchMyRecharges(userId), enabled: !!user });
   const packages = useQuery({ queryKey: ["recharge-packages"], queryFn: fetchRechargePackages });
   const agents = useQuery({ queryKey: keys.rechargeDirectory(), queryFn: fetchRechargeDirectory, enabled: !!user });
+  const paymentMethods = useQuery({ queryKey: ["recharge-payment-methods"], queryFn: fetchRechargePaymentMethods, enabled: !!user });
+  useEffect(() => {
+    const methods = paymentMethods.data ?? [];
+    if (!methods.some((method) => method.id === paymentMethodId)) setPaymentMethodId(methods[0]?.id ?? null);
+  }, [paymentMethods.data, paymentMethodId]);
+  const selectedPaymentMethod = paymentMethods.data?.find((method) => method.id === paymentMethodId) ?? null;
   const waiting = () => toast("لديك طلب شحن قيد المراجعة، انتظر رد المدير");
 
   const send = useMutation({
-    mutationFn: (item: CoinPackage) => requestRecharge(item.id),
+    mutationFn: (item: CoinPackage) => requestRecharge(item.id, paymentMethodId),
     onSuccess: () => {
       toast("تم إرسال طلب الشحن إلى الإدارة، وسيُضاف الرصيد بعد اعتماد الطلب");
       setTarget(null);
@@ -71,7 +78,7 @@ function Coins() {
 
   const choose = (p: CoinPackage) => {
     if (!user) return toast("سجّل الدخول أولًا للشحن", { action: { label: "دخول", onClick: () => void navigate({ to: "/auth" }) } });
-    if (!mine.data || packages.isPending) return toast("جارٍ تحميل بيانات الشحن، حاول بعد لحظة");
+    if (!mine.data || packages.isPending || paymentMethods.isPending) return toast("جارٍ تحميل بيانات الشحن وطرق الدفع، حاول بعد لحظة");
     if (mine.data.some((request) => request.status === "pending")) return waiting();
     return setTarget(p);
   };
