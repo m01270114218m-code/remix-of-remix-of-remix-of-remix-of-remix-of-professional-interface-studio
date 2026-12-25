@@ -23,7 +23,6 @@ import { toast } from "sonner";
 import { useMic } from "@/hooks/use-mic";
 import { useRoomSync } from "@/hooks/use-room-sync";
 import {
-  buy,
   createRoom,
   isLuxuryGift,
   giftTier,
@@ -64,7 +63,7 @@ import {
   type ToolAction,
 } from "./panels";
 
-import { LuckyBagCountdown, LuckyBagSheet, PkSheet, PkTimer, RoomModeSheet } from "./fun-panels";
+import { RoomModeSheet } from "./fun-panels";
 import { Sheet } from "./panels";
 import { PasswordDialog, RoomEntryPasswordDialog, RoomInfo, TagBadge, type Member, type RoomInfoState } from "./info-pages";
 import { UserCard, type CardUser } from "./user-card";
@@ -85,7 +84,7 @@ import {
 
 type Panel =
   | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
-  | "mode" | "luckyBag" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music";
+  | "mode" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music";
 type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
@@ -284,11 +283,20 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   // Initialize the room subscription before reading any of its state below.
   const [entryPassword, setEntryPassword] = useState<string | null>(null);
   const roomSync = useRoomSync(roomId, authUserId, entryPassword);
+  useEffect(() => {
+    const savedMode = roomSync.room?.mode_id;
+    if (!savedMode) return;
+    const mode = ROOM_MODES.find((item) => item.id === savedMode);
+    if (!mode) return;
+    setModeId(mode.id);
+    const count = Number(roomSync.room?.seat_count ?? mode.seats);
+    setRoom((current) => setSeatCount(current, count));
+  }, [roomSync.room?.mode_id, roomSync.room?.seat_count]);
+
   const [room, setRoom] = useState(() =>
     setSeatCount(createRoom(user.coins, GUESTS.filter((g) => g.seat !== OFF_MIC).map((g) => g.seat)), ROOM_MODES.find((m) => m.id === DEFAULT_MODE)?.seats ?? 8),
   );
   const [modeId, setModeId] = useState(DEFAULT_MODE);
-  const [pk, setPk] = useState<{ endsAt: number; size: string } | null>(null);
   const [giftTo, setGiftTo] = useState<number[] | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [activeGame, setActiveGame] = useState<RoomGameId | null>(null);
@@ -350,7 +358,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
   const [banner, setBanner] = useState<{ gift: Gift; targets: number[]; total: number } | null>(null);
-  const [luckyBagDrop, setLuckyBagDrop] = useState<{ bag: string; winners: number; price: number; endsAt: number } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; count: number; msgId: number } | null>(null);
@@ -716,10 +723,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (data) setRoom((current) => ({ ...current, coins: Number(data.coins ?? 0) }));
   }, [authUserId, roomSync.refresh]);
   const closeInvite = useCallback(() => setInviteSeat(null), []);
-  const endPk = useCallback((finished: boolean) => {
-    setPk(null);
-    toast(finished ? "انتهى وقت PK" : "تم إنهاء PK");
-  }, []);
   const addMsg = (kind: Msg["kind"], text: string) => {
     idRef.current += 1;
     const id = idRef.current;
@@ -1116,8 +1119,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const isRoomAdmin = admins.includes(authUserId);
   const canManageRoomSeats = isRoomOwner || isRoomAdmin;
   const onTool = (a: ToolAction) => {
-    if (["mode", "pk"].includes(a) && !canManageRoomSeats) {
-      toast.error("نمط الغرفة وPK من صلاحية صاحب الغرفة والمشرف فقط");
+    if (a === "mode" && !canManageRoomSeats) {
+      toast.error("نمط الغرفة من صلاحية صاحب الغرفة والمشرف فقط");
       return;
     }
     if (["counter", "request", "video"].includes(a) && !isRoomOwner) {
@@ -1164,10 +1167,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       case "frameSettings":
         setPanel("frames");
         break;
-      case "number":
-        addMsg("lucky", String(1 + Math.floor(Math.random() * 99)));
-        close();
-        break;
       case "settings":
         setPanel("info");
         break;
@@ -1177,14 +1176,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       case "effects":
         setPanel("effects");
         break;
-      case "lucky":
-        setPanel("luckyBag");
-        break;
       case "mode":
         setPanel("mode");
-        break;
-      case "pk":
-        setPanel("pk");
         break;
       default:
         soon();
@@ -1327,7 +1320,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           <button type="button" onClick={() => setPanel("ranking")} className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 px-2 text-[10px]">
             <Trophy className="size-3.5 fill-gold text-gold" aria-hidden /> القائمة اليومية
           </button>
-          {pk && <PkTimer endsAt={pk.endsAt} size={pk.size} onEnd={endPk} />}
         </div>
         <span className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 ps-0.5 pe-2 text-[10px]">
           <img src={IMG.avatar} alt="" className="size-4 rounded-full object-cover" />
@@ -1503,8 +1495,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <button type="button" aria-label="الهدايا" onClick={() => openGifts()}><img src={IMG.gift} alt="" className="w-8" /></button>
       </nav>
 
-      {luckyBagDrop && <LuckyBagCountdown {...luckyBagDrop} onClose={() => setLuckyBagDrop(null)} />}
-
       {/* Gift effect */}
       {banner && !fx.gift && (
         <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} stripUrl={giftStripUrl ?? undefined} />
@@ -1576,40 +1566,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <RoomModeSheet
           current={modeId}
           onClose={close}
-          onConfirm={(m) => {
+          onConfirm={async (m) => {
             if (!canManageRoomSeats) { toast.error("تغيير نمط الغرفة من صلاحية صاحب الغرفة والمشرف فقط"); return; }
+            const { error } = await (supabase as any).rpc("set_room_mode", { p_room_id: roomId, p_mode_id: m.id });
+            if (error) { toast.error(error.message || "تعذر حفظ نمط الغرفة"); return; }
             if (room.mySeat !== null && room.mySeat > m.seats) mic.stop();
-            setRoom((r) => setSeatCount(r, m.seats));
+            setRoom((current) => setSeatCount(current, m.seats));
             setModeId(m.id);
-            toast(`تم تغيير نمط الغرفة إلى ${m.label}`);
             close();
-          }}
-        />
-      )}
-      {panel === "luckyBag" && (
-        <LuckyBagSheet
-          onClose={close}
-          onSend={(bag, price, count, delay) => {
-            const res = buy(room, price * count);
-            if (!res.ok) {
-              toast.error("رصيدك غير كافٍ");
-              return;
-            }
-            setRoom(res.room);
-            addMsg("gift", `${ME.name} أرسل ${bag}: ${count} × ${price}${delay ? ` (تُفتح بعد ${delay} دقيقة)` : ""}`);
-            setLuckyBagDrop({ bag, winners: count, price, endsAt: Date.now() + (delay > 0 ? delay * 60000 : 5000) });
-            close();
-          }}
-        />
-      )}
-      {panel === "pk" && (
-        <PkSheet
-          onClose={close}
-          onStart={(minutes, size) => {
-            if (!canManageRoomSeats) { toast.error("PK من صلاحية صاحب الغرفة والمشرف فقط"); return; }
-            setPk({ endsAt: Date.now() + minutes * 60000, size });
-            addMsg("system", `بدأ PK ${size} لمدة ${minutes} دقيقة`);
-            close();
+            toast.success(`تم حفظ نمط الغرفة ومزامنته: ${m.label}`);
+            void roomSync.refresh().catch((refreshError) => console.warn("Room mode refresh failed", refreshError));
           }}
         />
       )}
