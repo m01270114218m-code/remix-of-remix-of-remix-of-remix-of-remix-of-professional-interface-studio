@@ -431,7 +431,10 @@ function ProfilePage() {
                   {family.data ? (
                     <Link to="/family/$familyId" params={{ familyId: family.data.id }} className="plate-steel grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4">
                       <FamilyLogo url={family.data.logo_url} name={family.data.name} className="size-12 rounded-md text-2xl ring-2 ring-on-media/70" />
-                      <p className="truncate text-center text-[15px] font-bold text-on-media">{family.data.name}</p>
+                      <div className="min-w-0 text-center">
+                        <p className="truncate text-[15px] font-bold text-on-media">{family.data.name}</p>
+                        {family.data.badge ? <span className="mt-1 inline-flex max-w-full truncate rounded-full border border-gold/70 bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold">{family.data.badge}</span> : null}
+                      </div>
                       <img src={crest} alt="" loading="lazy" className="size-12 object-contain grayscale" />
                     </Link>
                   ) : (
