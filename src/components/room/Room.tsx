@@ -1044,7 +1044,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     void roomSync.sendMessage(text).then(() => { setDraft(""); close(); }).catch((error) => toast.error(error.message));
   };
 
-  const soon = () => toast("هذه الميزة غير متاحة بعد");
   const pickBg = async (bg: Background) => {
     if (authUserId !== roomOwnerId) return toast.error("تغيير خلفية الغرفة من صلاحية صاحب الغرفة فقط");
     const { error } = await supabase.from("rooms").update({ background_url: bg.img, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId);
@@ -1233,7 +1232,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         setPanel("mode");
         break;
       default:
-        soon();
+        toast.error("إجراء غير مدعوم");
     }
   };
 
