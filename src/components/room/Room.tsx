@@ -70,6 +70,7 @@ import { PasswordDialog, RoomEntryPasswordDialog, RoomInfo, TagBadge, type Membe
 import { UserCard, type CardUser } from "./user-card";
 import { InviteSheet } from "./invite-sheet";
 import { WorldGiftBanner, type Broadcast } from "./world-banner";
+import { RoomGameFrame, type RoomGameId } from "./RoomGameFrame";
 import { BackgroundPage, FramesPage, MusicSheet, type Track } from "./room-pages";
 import {
   ChatSettingsSheet,
@@ -290,6 +291,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [pk, setPk] = useState<{ endsAt: number; size: string } | null>(null);
   const [giftTo, setGiftTo] = useState<number[] | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  const [activeGame, setActiveGame] = useState<RoomGameId | null>(null);
   const [seatMenu, setSeatMenu] = useState<number | null>(null);
   const [cardSeat, setCardSeat] = useState<number | null>(null);
   const [selectedCardUser, setSelectedCardUser] = useState<CardUser | null>(null);
@@ -703,6 +705,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   }, [roomSync.ready, roomSync.messages]);
 
   const close = useCallback(() => setPanel(null), []);
+
+  const refreshGameWallet = useCallback(async () => {
+    await roomSync.refresh();
+    const { data, error } = await supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
+    if (error) {
+      console.warn("Game wallet refresh failed", error.message);
+      return;
+    }
+    if (data) setRoom((current) => ({ ...current, coins: Number(data.coins ?? 0) }));
+  }, [authUserId, roomSync.refresh]);
   const closeInvite = useCallback(() => setInviteSeat(null), []);
   const endPk = useCallback((finished: boolean) => {
     setPk(null);
@@ -1537,7 +1549,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         </div>
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
-      {panel === "games" && <GamesPanel onClose={close} onPick={(g) => toast(`لعبة ${g} غير متاحة بعد`)} />}
+      {panel === "games" && <GamesPanel onClose={close} onPick={(game) => {
+        close();
+        if (game === "روليت 77") setActiveGame("roulette");
+        else if (game === "عجلة المزرعة") setActiveGame("farm");
+      }} />}
+      {activeGame && <RoomGameFrame
+        game={activeGame}
+        userId={authUserId}
+        userName={user.name}
+        userAvatar={user.avatarUrl}
+        onClose={() => setActiveGame(null)}
+        onWalletUpdated={refreshGameWallet}
+      />}
       {panel === "gifts" && (
         <GiftsPanel
           onClose={close}
