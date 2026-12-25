@@ -1,4 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Search, X, Loader2 } from "lucide-react";
 
 import bg from "@/assets/bg.webp";
 import icSearch from "@/assets/ic-search.webp";
@@ -9,6 +12,9 @@ import { PopularTab } from "@/components/rooms/popular-tab";
 import { MineTab } from "@/components/rooms/mine-tab";
 import { MomentsTab } from "@/components/rooms/moments-tab";
 import { MeTab } from "@/components/rooms/me-tab";
+import { useAuthUser } from "@/hooks/use-auth";
+import { fetchMyRoom } from "@/lib/rooms-data";
+import { supabase } from "@/integrations/supabase/client";
 
 type TabKey = "mine" | "moments" | "me";
 
@@ -40,6 +46,32 @@ const tabs: { label: string; search: { tab?: TabKey } }[] = [
 
 function Index() {
   const { tab, topic } = Route.useSearch();
+  const navigate = useNavigate();
+  const { user } = useAuthUser();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchId, setSearchId] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const myRoom = useQuery({ queryKey: ["my-room-shortcut", user?.id], queryFn: () => fetchMyRoom(user!.id), enabled: !!user, staleTime: 30_000 });
+  const openMyRoom = async () => {
+    if (!user) { await navigate({ to: "/auth" }); return; }
+    try { const room = myRoom.data ?? await fetchMyRoom(user.id); if (room?.id) await navigate({ to: "/room/$roomId", params: { roomId: room.id } }); else await navigate({ to: "/", search: { tab: "mine" } }); }
+    catch { await navigate({ to: "/", search: { tab: "mine" } }); }
+  };
+  const findUser = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const id = searchId.trim();
+    if (!/^\\d{1,20}$/.test(id)) { setSearchError("اكتب ID المستخدم بالأرقام فقط"); return; }
+    setSearching(true); setSearchError("");
+    try {
+      const { data, error } = await supabase.from("profiles").select("id").or("uid.eq." + id + ",public_id.eq." + id).limit(1).maybeSingle();
+      if (error) throw error;
+      if (!data?.id) { setSearchError("لم يتم العثور على حساب بهذا ID"); return; }
+      setSearchOpen(false); setSearchId("");
+      await navigate({ to: "/profile/$userId", params: { userId: data.id } });
+    } catch (error) { setSearchError(error instanceof Error ? error.message : "تعذر البحث الآن"); }
+    finally { setSearching(false); }
+  };
   const popular = tab === undefined;
   const me = tab === "me";
   const nav = me ? ("أنا" as const) : ("الغرفة" as const);
@@ -90,10 +122,10 @@ function Index() {
               })}
             </nav>
             <div className="flex items-center gap-3.5 pb-1.5">
-              <button type="button" aria-label="القصر">
+              <button type="button" aria-label="غرفتي" onClick={() => void openMyRoom()}>
                 <img src={icPalace} alt="" className="h-7 w-auto drop-shadow" />
               </button>
-              <button type="button" aria-label="بحث">
+              <button type="button" aria-label="بحث عن حساب بالـ ID" onClick={() => { setSearchError(""); setSearchOpen(true); }}>
                 <img src={icSearch} alt="" className="h-7 w-auto -scale-x-100 drop-shadow" />
               </button>
             </div>
