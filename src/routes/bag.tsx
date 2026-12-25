@@ -41,7 +41,7 @@ function Bag() {
   const { user, loading } = useAuthUser();
   const userId = user?.id ?? "";
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
-  const catalog = useQuery({ queryKey: ["bag-catalog"], queryFn: () => fetchStoreCatalog(true), staleTime: 30_000 });
+  const catalog = useQuery({ queryKey: ["bag-catalog"], queryFn: fetchStoreCatalog, staleTime: 30_000 });
   const queryClient = useQueryClient();
   const equip = useMutation({
     mutationFn: ({ id, equipped }: { id: string; equipped: boolean }) => setCatalogItemEquipped(id, equipped),
