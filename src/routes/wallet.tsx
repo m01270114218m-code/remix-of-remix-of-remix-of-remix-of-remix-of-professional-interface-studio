@@ -12,8 +12,8 @@ import { ScreenHeader } from "@/components/rooms/screen-header";
 import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { Input } from "@/components/ui/input";
 import { useAuthUser } from "@/hooks/use-auth";
-import { useCoinBalance } from "@/hooks/use-wallet";
-import { fetchMyRecharges, fetchRechargePackages, keys, requestRecharge, type RechargePackage } from "@/lib/rooms-data";
+import { useCoinBalance, useDiamondBalance } from "@/hooks/use-wallet";
+import { exchangeDiamondsForCoins, fetchMyRecharges, fetchRechargePackages, keys, requestRecharge, type RechargePackage } from "@/lib/rooms-data";
 import { EXCHANGE_OPTIONS, canExchange, diamondsForCoins } from "@/lib/wallet-catalog";
 
 export const Route = createFileRoute("/wallet")({
@@ -32,10 +32,6 @@ export const Route = createFileRoute("/wallet")({
 });
 
 // Diamonds are not stored yet, so every account starts at zero.
-const DIAMOND_BALANCE = 0;
-
-const soon = (label: string) => toast(`«${label}» ستتوفر قريبًا`);
-
 function exchangeArt(coins: number) {
   if (coins >= 3000000) return chest;
   return coins >= 1500000 ? pile : coin;
@@ -127,15 +123,27 @@ function Coins() {
 
 function Diamonds() {
   const { user } = useAuthUser();
+  const balance = useDiamondBalance();
+  const queryClient = useQueryClient();
   const [selected, setSelected] = useState<number | null>(null);
   const [custom, setCustom] = useState<string | null>(null);
   const coins = custom === null ? (selected ?? 0) : Number(custom);
 
+  const exchangeMutation = useMutation({
+    mutationFn: (amount: number) => exchangeDiamondsForCoins(amount),
+    onSuccess: () => {
+      toast.success("تم صرف الماس وإضافة العملات إلى محفظتك");
+      void queryClient.invalidateQueries({ queryKey: keys.coinBalance(user?.id ?? "") });
+      void queryClient.invalidateQueries({ queryKey: keys.diamondBalance(user?.id ?? "") });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر صرف الماس"),
+  });
+
   const exchange = () => {
     if (!user) return toast("سجّل الدخول أولًا لصرف الماس");
-    if (!Number.isInteger(coins) || coins <= 0) return toast("اختر عدد العملات أولًا");
-    if (!canExchange(DIAMOND_BALANCE, coins)) return toast.error("رصيد الماس غير كافٍ");
-    return soon("الصرف");
+    if (!Number.isInteger(coins) || coins <= 0 || coins > 6000000) return toast("اختر عددًا صحيحًا من العملات لا يتجاوز 6,000,000");
+    if (!canExchange(balance, coins)) return toast.error("رصيد الماس غير كافٍ");
+    exchangeMutation.mutate(coins);
   };
 
   return (
@@ -145,11 +153,11 @@ function Diamonds() {
           <p className="text-lg">ميزان الماس</p>
           <p className="mt-1 flex items-center gap-1.5 text-[2.5rem] font-bold leading-none">
             <img src={diamond} alt="" className="size-9 object-contain" />
-            {DIAMOND_BALANCE}
+            {balance.toLocaleString("en-US")}
           </p>
         </div>
       </div>
-      <p className="mt-3 text-[15px] text-ink">سيتم إضافة العملات الذهبية على الفور بعد الصرف</p>
+      <p className="mt-3 text-[15px] text-ink">يتم صرف الماس بنسبة 2 ماسة لكل عملة، وتُضاف العملات فور نجاح العملية.</p>
 
       <ul className="mt-3 grid grid-cols-3 gap-2">
         {EXCHANGE_OPTIONS.map((amount) => {
@@ -166,10 +174,10 @@ function Diamonds() {
                 className={`flex w-full flex-col items-center rounded-xl border bg-surface p-1.5 ${active ? "border-sun ring-2 ring-sun/40" : "border-chip-border"}`}
               >
                 <img src={exchangeArt(amount)} alt="" loading="lazy" className="h-16 w-auto object-contain" />
-                <span className="text-[17px] font-bold text-ink">{amount}</span>
+                <span className="text-[17px] font-bold text-ink">{amount.toLocaleString("en-US")}</span>
                 <span className="mt-1 flex w-full items-center justify-center gap-0.5 rounded-full bg-sky py-1 text-[13px] font-bold text-gem">
                   <img src={diamond} alt="" className="size-4 object-contain" />
-                  {diamondsForCoins(amount)}
+                  {diamondsForCoins(amount).toLocaleString("en-US")}
                 </span>
               </button>
             </li>
@@ -190,6 +198,7 @@ function Diamonds() {
               type="number"
               inputMode="numeric"
               min={1}
+              max={6000000}
               step={1}
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
@@ -199,17 +208,14 @@ function Diamonds() {
             />
             <span className="flex items-center gap-1 text-sm font-bold text-gem">
               <img src={diamond} alt="" className="size-4 object-contain" />
-              {Number.isInteger(coins) && coins > 0 ? diamondsForCoins(coins) : 0}
+              {Number.isInteger(coins) && coins > 0 ? diamondsForCoins(coins).toLocaleString("en-US") : 0}
             </span>
           </div>
         ) : null}
       </div>
 
-      <button type="button" onClick={exchange} className="mt-5 h-12 w-full rounded-full border border-sun bg-surface text-lg text-sun">
-        أصرف الآن
-      </button>
-      <button type="button" onClick={() => soon("السحب")} className="mt-3 h-12 w-full rounded-full bg-sun text-lg font-bold text-on-media">
-        سحب
+      <button type="button" disabled={exchangeMutation.isPending} onClick={exchange} className="mt-5 h-12 w-full rounded-full border border-sun bg-surface text-lg text-sun disabled:opacity-50">
+        {exchangeMutation.isPending ? "جارٍ الصرف…" : "أصرف الآن"}
       </button>
     </div>
   );
