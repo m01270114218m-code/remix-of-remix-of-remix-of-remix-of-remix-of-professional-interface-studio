@@ -35,7 +35,6 @@ import modeEventAsset from "@/assets/mode-event.jpg.asset.json";
 import layoutEventAsset from "@/assets/layout-event.jpg.asset.json";
 import modeVideoAsset from "@/assets/mode-video.jpg.asset.json";
 import layoutVideoAsset from "@/assets/layout-video.jpg.asset.json";
-import luckyBagAsset from "@/assets/lucky-bag.jpg.asset.json";
 import vipCardAsset from "@/assets/vip-card.jpg.asset.json";
 import vipFrameAsset from "@/assets/vip-frame.webp.asset.json";
 import party1Asset from "@/assets/party1.jpg.asset.json";
@@ -80,7 +79,6 @@ const modeEvent = modeEventAsset.url;
 const layoutEvent = layoutEventAsset.url;
 const modeVideo = modeVideoAsset.url;
 const layoutVideo = layoutVideoAsset.url;
-const luckyBag = luckyBagAsset.url;
 const vipCard = vipCardAsset.url;
 const vipFrame = vipFrameAsset.url;
 const party1 = party1Asset.url;
@@ -103,7 +101,6 @@ export const IMG = {
   gift: gift,
   gifts: gifts,
   winBanner: winBanner,
-  luckyBag: luckyBag,
   vipCard: vipCard,
   vipFrame: vipFrame,
 };
@@ -169,7 +166,6 @@ const GIFT_SECTIONS: { id: string; label: string; gifts: Gift[] }[] = [
       { id: "g-santa-ball", name: "كرة سانتا السحرية", price: 25500, sprite: 0, hot: true },
       { id: "g-globe", name: "كرة ثلجية لعيد الميلاد", price: 54000, sprite: 1, hot: true },
       { id: "g-factory", name: "مصنع هدايا", price: 84000, sprite: 2, hot: true },
-      { id: "g-bag", name: "حقيبة الحظ", price: 1000, sprite: 4 },
     ],
   },
   {
