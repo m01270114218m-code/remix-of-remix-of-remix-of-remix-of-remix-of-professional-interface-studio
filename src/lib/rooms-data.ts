@@ -19,6 +19,7 @@ export const keys = {
   bans: ["bans", "list"] as const,
   isBanned: (userId: string) => ["bans", userId] as const,
   coinBalance: (userId: string) => ["wallet", userId] as const,
+  diamondBalance: (userId: string) => ["wallet-diamonds", userId] as const,
   myRecharges: (userId: string) => ["recharges", userId] as const,
   allRecharges: ["recharges", "all"] as const,
   bag: (userId: string) => ["bag", userId] as const,
@@ -566,7 +567,16 @@ export async function deleteRoom(roomId: string) {
 
 export async function fetchCoinBalance(userId: string) {
   const row = unwrap(await supabase.from("wallets").select("coins").eq("user_id", userId).maybeSingle());
-  return row?.coins ?? 0;
+  return Number(row?.coins ?? 0);
+}
+
+export async function fetchDiamondBalance(userId: string) {
+  const row = unwrap(await supabase.from("wallets").select("diamonds").eq("user_id", userId).maybeSingle());
+  return Number(row?.diamonds ?? 0);
+}
+
+export async function exchangeDiamondsForCoins(coins: number) {
+  return unwrap(await supabase.rpc("exchange_diamonds_for_coins", { p_coins: coins }));
 }
 
 /** Packages are managed by the finance panel; never hard-code client-side coin prices. */
