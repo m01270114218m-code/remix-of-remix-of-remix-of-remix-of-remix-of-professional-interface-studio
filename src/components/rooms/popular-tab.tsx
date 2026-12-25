@@ -290,15 +290,10 @@ export function PopularTab() {
                   {c.title}
                 </span>
                 <span className="absolute inset-x-[10%] bottom-[14%] top-[38%] flex items-center justify-center gap-[5%]">
-                  {c.avatars.map((a, i) => (
-                    <span key={i} className="frame-gold aspect-square h-[92%] rounded-full p-[2px] shadow-md">
-                      {a ? (
-                        <img src={a} alt="" className="size-full rounded-full object-cover" />
-                      ) : (
-                        <span className="block size-full rounded-full bg-[var(--rank-green)]/70" />
-                      )}
-                    </span>
-                  ))}
+                  {[0, 1, 2].map((place) => {
+                    const entry = rankAvatars[c.key][place];
+                    return <span key={place} className="frame-gold aspect-square h-[92%] rounded-full p-[2px] shadow-md">{entry?.avatar ? <img src={entry.avatar} alt={entry.name} title={entry.name} className="size-full rounded-full object-cover" /> : <span className="block size-full rounded-full bg-[var(--rank-green)]/70" />}</span>;
+                  })}
                 </span>
               </Link>
             )),
