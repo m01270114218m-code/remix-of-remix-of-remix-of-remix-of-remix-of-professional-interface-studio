@@ -124,8 +124,8 @@ function ProfilePage() {
   }, [entries.data, entries.isSuccess, profile.isSuccess, userId]);
   useEffect(() => {
     if (!entryEffect) return;
-    const mime = entryEffect.mimeType.toLowerCase();
-    const timeout = window.setTimeout(() => setEntryEffect(null), mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/") ? 10000 : 4500);
+    const mime = String(entryEffect.mimeType ?? "").toLowerCase();
+    const timeout = window.setTimeout(() => setEntryEffect(null), mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/") ? 12000 : 4500);
     return () => window.clearTimeout(timeout);
   }, [entryEffect]);
 
@@ -183,11 +183,11 @@ function ProfilePage() {
       <main style={barVars} className="relative mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip bg-surface pb-[calc(env(safe-area-inset-bottom)+5.5rem)] font-sans text-ink">
         {entryEffect ? (
           <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/40">
-            {entryEffect.mimeType.toLowerCase().includes("svga") ? (
+            {String(entryEffect.mimeType ?? "").toLowerCase().includes("svga") ? (
               <SvgaAssetPlayer key={entryEffect.id} src={entryEffect.url} className="absolute inset-0 size-full" loops={1} contentMode="AspectFit" onFinished={() => setEntryEffect(null)} />
-            ) : entryEffect.mimeType.startsWith("video/") ? (
+            ) : String(entryEffect.mimeType ?? "").toLowerCase().startsWith("video/") ? (
               <video src={entryEffect.url} autoPlay playsInline loop={false} onEnded={() => setEntryEffect(null)} onError={() => setEntryEffect(null)} className="absolute inset-0 size-full object-cover" />
-            ) : entryEffect.mimeType.startsWith("audio/") ? (
+            ) : String(entryEffect.mimeType ?? "").toLowerCase().startsWith("audio/") ? (
               <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span><audio src={entryEffect.url} autoPlay onEnded={() => setEntryEffect(null)} onError={() => setEntryEffect(null)} /></div>
             ) : (
               <img src={entryEffect.url} alt="" className="absolute inset-0 size-full object-contain" />
