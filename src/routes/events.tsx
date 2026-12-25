@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { ListFilter } from "lucide-react";
 
 import bg from "@/assets/bg.webp";
 import { Flag, type Country } from "@/components/rooms/bits";
 import { BottomNav } from "@/components/rooms/bottom-nav";
 import { screenHead } from "@/lib/head";
+import { supabase } from "@/integrations/supabase/client";
 import { fetchEvents, keys } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/events")({
@@ -23,7 +24,19 @@ const countries: { id: Country; name: string }[] = [
 
 function Events() {
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
+  const queryClient = useQueryClient();
   const events = useQuery({ queryKey: keys.events, queryFn: fetchEvents });
+  useEffect(() => {
+    const channel = supabase.channel("published-events-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.events });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.events });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   return (
     <div className="min-h-dvh bg-stage">
