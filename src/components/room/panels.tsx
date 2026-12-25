@@ -166,6 +166,14 @@ export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 }
 
 /* ---------- Games ---------- */
+function GameTileImage({ src, name, index }: { src?: string | null; name: string; index: number }) {
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return <img src={src} alt={name} loading="lazy" onError={() => setFailed(true)} className="size-16 rounded-xl object-cover ring-2 ring-gold" />;
+  }
+  return <Sprite url={IMG.games} cols={4} rows={4} index={index} className="size-16 rounded-xl ring-2 ring-gold" />;
+}
+
 export function GamesPanel({ onClose, onPick, title = "الألعاب المصغرة", backgroundUrl, rouletteImageUrl, farmImageUrl }: { onClose: () => void; onPick: (name: string) => void; title?: string; backgroundUrl?: string | null; rouletteImageUrl?: string | null; farmImageUrl?: string | null }) {
   return (
     <Sheet label={title} onClose={onClose} className="relative overflow-hidden px-4 pb-8 pt-5">
@@ -175,7 +183,7 @@ export function GamesPanel({ onClose, onPick, title = "الألعاب المصغ
           const imageUrl = i === 0 ? rouletteImageUrl : farmImageUrl;
           return (
             <button key={g} type="button" onClick={() => onPick(g)} className="flex flex-col items-center gap-2">
-              {imageUrl ? <img src={imageUrl} alt={g} loading="lazy" className="size-16 rounded-xl object-cover ring-2 ring-gold" /> : <Sprite url={IMG.games} cols={4} rows={4} index={i} className="size-16 rounded-xl ring-2 ring-gold" />}
+              <GameTileImage src={imageUrl} name={g} index={i} />
               <span className="max-w-full truncate text-sm text-foreground/90">{g}</span>
             </button>
           );
