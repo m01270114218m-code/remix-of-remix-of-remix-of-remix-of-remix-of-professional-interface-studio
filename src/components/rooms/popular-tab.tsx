@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, ListFilter, Pause, Play } from "lucide-react";
 
 import banner from "@/assets/banner.webp";
+const eventBanner = "https://hush-and-holler-hall.lovable.app/__l5e/assets-v1/e79ea1b1-560d-47b0-9a3b-40257ae3361b/event.jpg";
 import roomFrame1 from "@/assets/room-frame1.webp";
 import roomFrame2 from "@/assets/room-frame2.webp";
 import roomFrame3 from "@/assets/room-frame3.webp";
@@ -137,7 +138,7 @@ function RoomCard({
       <div className="mt-1.5 flex min-w-0 items-center gap-1.5 px-1">
         <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 rounded-full ring-1 ring-gold" />
         {countryCode(card.country) ? <Flag country={countryCode(card.country)!} /> : null}
-        <span className="min-w-0 truncate text-[13px] font-semibold text-on-media text-outline-dark">{card.owner}</span>
+        <span className="min-w-0 truncate text-[13px] font-semibold text-on-media text-outline-dark">{card.title}</span>
       </div>
     </article>
   );
