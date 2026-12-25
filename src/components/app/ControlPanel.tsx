@@ -373,6 +373,39 @@ function RoomAssetsSettings(p: P) {
   </>;
 }
 
+function AssetThumbnail({ src, mime, name }: { src: string; mime: string; name: string }) {
+  const [gifFrame, setGifFrame] = useState("");
+  useEffect(() => {
+    setGifFrame("");
+    if (!src || mime !== "image/gif") return;
+    let active = true;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      if (!active) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.drawImage(image, 0, 0);
+        setGifFrame(canvas.toDataURL("image/png"));
+      } catch {
+        // Keep the still media-type tile when the storage host disallows canvas export.
+      }
+    };
+    image.src = src;
+    return () => { active = false; image.src = ""; };
+  }, [src, mime]);
+  const imageSrc = mime === "image/gif" ? gifFrame : src;
+  if (mime.startsWith("image/") && imageSrc) {
+    return <img src={imageSrc} alt={name} loading="lazy" className="size-full object-contain" />;
+  }
+  const label = mime === "image/gif" ? "GIF" : /svga/i.test(mime) ? "SVGA" : mime.startsWith("video/") ? "فيديو" : mime.startsWith("audio/") ? "صوت" : "معاينة";
+  return <span className="text-[11px] font-black text-muted-foreground">{label}</span>;
+}
+
 function Assets({ d, busy, save, refresh }: P) {
   const qc = useQueryClient();
   const libraryQuery = useQuery({
@@ -645,8 +678,8 @@ function Assets({ d, busy, save, refresh }: P) {
     <Input value={assetSearch} onChange={e => { setAssetSearch(e.target.value); setVisibleAssets(12); }} placeholder="ابحث عن أصل بالاسم..." className="h-9 text-xs" />
     <p className="text-[10px] text-muted-foreground">يتم عرض 12 أصلًا فقط في كل دفعة. المعاينات المتحركة لا تعمل تلقائيًا حتى لا تستهلك ذاكرة ومعالج الهاتف.</p>
     <div className="grid grid-cols-2 gap-2">{shown.slice(0, visibleAssets).map(a => { const used = d.catalog.some(c => c.asset_id === a.id); const active = a.is_active !== false; return <div key={a.id} className="surface min-w-0 space-y-1.5 p-2">
-      <button type="button" onClick={() => setPreviewAsset(a)} className="grid h-28 w-full place-items-center overflow-hidden rounded-xl bg-muted">
-        <span className="text-[11px] font-black text-muted-foreground">معاينة</span>
+      <button type="button" onClick={() => setPreviewAsset(a)} aria-label={`معاينة ${a.name}`} className="grid h-28 w-full place-items-center overflow-hidden rounded-xl bg-muted">
+        <AssetThumbnail src={a.url || assetPreviewUrls[a.id] || ""} mime={String(a.mime || a.mime_type || "")} name={a.name} />
       </button>
       <p className="truncate text-[11.5px] font-bold text-navy">{a.name}</p>
       <div className="flex items-center gap-1 text-[9.5px]"><span className="rounded-full bg-primary/10 px-1.5 font-bold uppercase text-primary" dir="ltr">{assetType(a.mime || a.mime_type || '')}</span><span className={active ? "rounded-full bg-primary/10 px-1.5 font-bold text-primary" : "rounded-full bg-destructive/10 px-1.5 font-bold text-destructive"}>{active ? "نشط" : "متوقف"}</span>{used && <span className="rounded-full bg-gold/25 px-1.5 font-bold text-navy">مستخدم</span>}</div>
