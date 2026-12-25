@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
+import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { screenHead } from "@/lib/head";
@@ -173,7 +174,7 @@ function Edit({ userId }: { userId: string }) {
       <label className={`${rowClass} ${avatar.isPending ? "opacity-60" : "cursor-pointer"}`}>
         <span className="text-ink-soft">تغيير الصورة الرمزية</span>
         <span className="justify-self-end">
-          <img src={p.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-14 rounded-full object-cover" />
+          <ProfileAvatar userId={userId} src={p.avatar_url ?? mask} className="size-14" />
         </span>
         {chevron}
         <input
