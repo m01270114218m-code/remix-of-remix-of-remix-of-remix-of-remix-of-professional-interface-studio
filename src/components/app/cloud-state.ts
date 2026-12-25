@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import type { Database } from '@/integrations/supabase/types';
-export type CloudProfile = Database['public']['Tables']['profiles']['Row'];
-export type CatalogItem = Database['public']['Tables']['app_catalog']['Row'] & { url: string; mime?: string };
+export type CloudProfile = Record<string, any> & { id: string; uid?: number | string };
+export type CatalogItem = Record<string, any> & { id: string; kind: string; name: string; url: string; price: number; enabled: boolean; description: string; mime?: string };
 export type CloudAsset = { id: string; asset_key: string; url: string; path?: string; storage_path?: string; mime_type?: string | null; mime?: string | null; updated_at?: string | null; name?: string; title?: string; category?: string; section?: string; is_active?: boolean; metadata?: unknown; presentation?: Record<string, unknown> | null };
-export type CloudState = { settings: Array<{ key: string; value: Database['public']['Tables']['app_settings']['Row']['value'] }>; profile: CloudProfile | null; roles: string[]; catalog: CatalogItem[]; assets: CloudAsset[]; profiles: CloudProfile[]; items: Database['public']['Tables']['user_items']['Row'][]; equippedItems: Array<{ id: string; user_id: string; catalog_id: string; equipped: boolean; expires_at: string | null }>; follows: Array<{ follower_id: string; following_id: string; created_at: string }> };
+export type CloudState = { settings: Array<{ key: string; value: any }>; profile: CloudProfile | null; roles: string[]; catalog: CatalogItem[]; assets: CloudAsset[]; profiles: CloudProfile[]; items: Array<Record<string, any>>; equippedItems: Array<{ id: string; user_id: string; catalog_id: string; equipped: boolean; expires_at: string | null }>; follows: Array<{ follower_id: string; following_id: string; created_at: string }> };
 const empty: CloudState = { settings: [], profile: null, roles: [], catalog: [], assets: [], profiles: [], items: [], equippedItems: [], follows: [] };
 let state = empty;
 const listeners = new Set<() => void>();
