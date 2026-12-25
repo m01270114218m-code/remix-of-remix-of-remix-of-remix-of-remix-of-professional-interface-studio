@@ -996,6 +996,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           ) : (
             <img src={entryEffect.asset.url} alt="" className="absolute inset-0 size-full object-contain" />
           )}
+          <button
+            type="button"
+            aria-label="تخطي الدخولية وإغلاقها"
+            onClick={() => setEntryEffect(null)}
+            className="pointer-events-auto absolute end-4 z-50 rounded-full border border-white/30 bg-black/65 px-5 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-sm"
+            style={{ top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}
+          >
+            تخطي ×
+          </button>
           <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+5rem)] rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">
             <span className="text-[#8b6500]">{entryEffect.guest.name}</span>
           </span>
