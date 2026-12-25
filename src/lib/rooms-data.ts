@@ -21,6 +21,7 @@ export const keys = {
   coinBalance: (userId: string) => ["wallet", userId] as const,
   diamondBalance: (userId: string) => ["wallet-diamonds", userId] as const,
   myRecharges: (userId: string) => ["recharges", userId] as const,
+  rechargeDirectory: () => ["recharge-directory"] as const,
   walletTransactions: (userId: string, currency: string) => ["wallet-transactions", userId, currency] as const,
   allRecharges: ["recharges", "all"] as const,
   bag: (userId: string) => ["bag", userId] as const,
@@ -590,6 +591,10 @@ export type RechargePackage = {
   price_usd: number;
   local_prices: Record<string, { amount?: number; currency?: string }>;
 };
+
+export async function fetchRechargeDirectory() {
+  return unwrap(await (supabase as any).rpc("get_recharge_directory")) ?? [];
+}
 
 export async function fetchRechargePackages(): Promise<RechargePackage[]> {
   return unwrap(
