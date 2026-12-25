@@ -750,7 +750,8 @@ export async function fetchVip(userId: string) {
 }
 
 export async function buyVip(level: number) {
-  unwrap(await supabase.rpc("buy_vip", { _level: level }));
+  if (!Number.isInteger(level) || level < 1 || level > 6) throw new Error("مستوى VIP غير صحيح");
+  unwrap(await supabase.rpc("purchase_vip", { p_level: level }));
 }
 
 /** The picture frame an account wears: its newest running frame from the store, or null. */
