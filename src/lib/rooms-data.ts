@@ -626,7 +626,7 @@ export async function fetchBag(userId: string) {
     unwrap(
       await supabase
         .from("user_items")
-        .select("catalog_id, expires_at")
+        .select("id, catalog_id, expires_at, equipped, created_at")
         .eq("user_id", userId)
         .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
         .order("created_at", { ascending: false })
@@ -637,6 +637,14 @@ export async function fetchBag(userId: string) {
 }
 
 /** The account's running VIP membership, or null when it has none or it ended. */
+/** Equip or remove a cosmetic owned by the signed-in account. The database validates ownership and expiry. */
+export async function setCatalogItemEquipped(userItemId: string, equipped: boolean) {
+  return unwrap(await supabase.rpc("set_catalog_item_equipped", {
+    p_user_item_id: userItemId,
+    p_equipped: equipped,
+  }));
+}
+
 export async function fetchVip(userId: string) {
   return unwrap(
     await supabase.from("user_vip").select("level, expires_at").eq("user_id", userId).gt("expires_at", new Date().toISOString()).maybeSingle(),
