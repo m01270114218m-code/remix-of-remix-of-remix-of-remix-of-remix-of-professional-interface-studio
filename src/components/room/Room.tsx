@@ -370,6 +370,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         .eq("is_active", true)
         .in("id", assetIds);
       if (assetsError) throw assetsError;
+      const { data: presentationRows, error: presentationError } = await db.from("asset_presentation_controls")
+        .select("asset_id,duration_ms,animation_speed")
+        .in("asset_id", assetIds);
+      if (presentationError) throw presentationError;
+      const presentationByAssetId = new Map((presentationRows ?? []).map((row: any) => [row.asset_id, row]));
       const paths = (assets ?? []).map((asset: any) => asset.storage_path).filter(Boolean);
       const signed = paths.length ? await supabase.storage.from("app-assets").createSignedUrls(paths, 604800) : { data: [], error: null };
       if (signed.error) throw signed.error;
@@ -379,6 +384,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         const asset: any = byId.get(item.asset_id);
         const imageUrl = asset ? urls.get(asset.storage_path) : null;
         if (!asset || !imageUrl) return [];
+        const presentation: any = presentationByAssetId.get(item.asset_id);
         return [{
           id: item.id,
           catalogId: item.id,
@@ -386,6 +392,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           price: Number(item.price ?? 0),
           imageUrl,
           mediaType: asset.mime_type ?? "",
+          durationMs: Number(presentation?.duration_ms ?? item.metadata?.duration_ms ?? 0),
+          animationSpeed: Number(presentation?.animation_speed ?? item.metadata?.animation_speed ?? 1),
           section: (() => {
             const metadata = item.metadata ?? {};
             const explicit = String(metadata.gift_category ?? metadata.category ?? metadata.section ?? "").toLowerCase();
@@ -423,10 +431,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       if (!active || !assets[0]) return;
       if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
       setEntryEffect({ guest: entering, asset: assets[0] });
-      const mime = assets[0].mimeType.toLowerCase();
-      if (!mime.includes("svga") && !mime.startsWith("video/") && !mime.startsWith("audio/")) {
-        entryTimer.current = window.setTimeout(() => setEntryEffect(null), 4500);
-      }
+      const durationMs = Math.max(1000, Math.min(60000, Number(assets[0].durationMs) || 4500));
+      entryTimer.current = window.setTimeout(() => setEntryEffect(null), durationMs);
     }).catch((error) => console.warn("[room-entry] Could not load entrance asset", error));
     return () => { active = false; };
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.level, user.wealth, user.city, user.gifts, user.fans]);
