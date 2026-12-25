@@ -476,6 +476,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           width: Math.max(160, Math.min(420, Number(value.strip_width_px) || 360)),
           height: Math.max(36, Math.min(180, Number(value.strip_height_px) || 76)),
         });
+        const selectedAssetId = typeof value.game_strip_asset_id === "string" ? value.game_strip_asset_id : "";
+        if (selectedAssetId) {
+          const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
+            .select("storage_path,mime_type").eq("id", selectedAssetId).eq("is_active", true).maybeSingle();
+          if (!assetError && asset?.storage_path && /svga/i.test(String(asset.mime_type ?? ""))) {
+            const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+            if (!signedError && signed?.signedUrl && active) setGameStripUrl(signed.signedUrl);
+          }
+        }
       }
       if (!barsResult.error && barsResult.data?.value) {
         const value = barsResult.data.value as Record<string, unknown>;
@@ -484,7 +493,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     };
     void loadRoomDisplaySettings().catch(error => console.warn("Room display settings unavailable", error));
     const channel = supabase.channel("room-display-settings")
-      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "key=in.(room_games,room_gift_bars)" }, () => { void loadRoomDisplaySettings(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, () => { void loadRoomDisplaySettings(); })
       .subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
   }, []);
