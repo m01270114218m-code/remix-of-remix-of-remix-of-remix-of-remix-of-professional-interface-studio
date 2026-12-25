@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useAuthUser } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { banUser, unbanUser } from "@/lib/rooms-data";
+import { UserDisplayName } from "./bits";
 
 const db = supabase as any;
 const card = "rounded-2xl bg-page p-3";
@@ -92,7 +93,7 @@ export function AdminUsers() {
             <div className="flex items-center gap-3">
               {target.avatar_url || target.avatar ? <img src={target.avatar_url || target.avatar} alt="" className="size-12 rounded-full object-cover" /> : <span className="grid size-12 place-items-center rounded-full bg-surface"><UserRound className="size-6" /></span>}
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{target.display_name || target.name || "مستخدم"}</p>
+                <UserDisplayName name={target.display_name || target.name || "مستخدم"} className="text-start" />
                 <p className="text-xs text-ink-soft" dir="ltr">UID: {target.uid}</p>
               </div>
               <span className={target.banned ? "rounded-full bg-destructive/10 px-2 py-1 text-xs font-bold text-destructive" : "rounded-full bg-teal/10 px-2 py-1 text-xs font-bold text-teal"}>{target.banned ? "محظور" : "نشط"}</span>
