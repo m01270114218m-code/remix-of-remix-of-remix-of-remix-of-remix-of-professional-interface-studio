@@ -12,7 +12,7 @@ function useWalletRealtime(userId: string, channelSuffix: string) {
     if (!userId) return;
     const channel = supabase
       .channel("wallet-sync-" + userId + "-" + channelSuffix)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "wallets", filter: "user_id=eq." + userId }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "wallets", filter: "user_id=eq." + userId }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.coinBalance(userId) });
         void queryClient.invalidateQueries({ queryKey: keys.diamondBalance(userId) });
       })
