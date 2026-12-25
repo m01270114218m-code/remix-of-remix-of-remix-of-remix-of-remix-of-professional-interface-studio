@@ -20,6 +20,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const [bannedMembers, setBannedMembers] = useState<{ id: string; name: string; img: string }[]>([]);
   const [room, setRoom] = useState<RoomRow | null>(null);
   const [ready, setReady] = useState(false);
+  const [removedFromRoom, setRemovedFromRoom] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [passwordRequired, setPasswordRequired] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -171,7 +172,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     let heartbeat: number | undefined;
     const channel = supabase.channel(`room-state:${roomId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, (payload) => {
         const event = payload.new as GiftStatRow;
@@ -338,5 +339,5 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, syncError, passwordRequired, passwordError, take, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
