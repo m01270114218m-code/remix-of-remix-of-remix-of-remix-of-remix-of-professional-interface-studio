@@ -335,7 +335,7 @@ function ProfilePage() {
                   <div className="plate-cp grid h-28 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-2xl px-5">
                     <div className="flex w-16 min-w-0 flex-col items-center gap-1 justify-self-start">
                       <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-14 rounded-full object-cover ring-2 ring-female" />
-                      <p className="w-full truncate text-center text-xs font-bold text-on-media">{p.display_name ?? p.name ?? "مستخدم"}</p>
+                      <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} className="w-full text-xs" />
                     </div>
                     <span className="frame-gold grid size-16 place-items-center rounded-full shadow-md" aria-hidden="true">
                       <Heart className="size-9 text-female" fill="currentColor" />
