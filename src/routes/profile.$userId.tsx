@@ -270,7 +270,7 @@ function ProfilePage() {
                 {[
                   { label: "متابعة", value: following.data ?? 0 },
                   { label: "المعجبين", value: followers.data ?? 0 },
-                  { label: "الكاريزما", value: Number(p.gift_value ?? 0) },
+                  { label: "الكاريزما", value: Number(p.gift_received_points ?? 0) },
                 ].map((s) => (
                   <div key={s.label} className="flex items-baseline gap-1.5">
                     <dd className="text-base font-bold">{s.value}</dd>
