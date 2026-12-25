@@ -9,6 +9,7 @@ import bg from "@/assets/bg.webp";
 import crest from "@/assets/gift-crest.webp";
 import mask from "@/assets/mask.webp";
 import { AvatarFrame, EmptyPanel, FamilyLogo, UserBadges, UserDisplayName } from "@/components/rooms/bits";
+import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 import { MomentFeed } from "@/components/rooms/moment-feed";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useIsAdmin } from "@/hooks/use-admin";
@@ -114,7 +115,20 @@ function ProfilePage() {
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
   const entries = useQuery({ queryKey: keys.entries(userId), queryFn: () => fetchEntries(userId) });
-  const entryItems = entries.data ?? [];
+  const [entryEffect, setEntryEffect] = useState<ProfileCatalogAsset | null>(null);
+  const entryProfileId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!entries.isSuccess || entryProfileId.current === userId) return;
+    entryProfileId.current = userId;
+    setEntryEffect(entries.data?.[0] ?? null);
+  }, [entries.data, entries.isSuccess, userId]);
+  useEffect(() => {
+    if (!entryEffect) return;
+    const mime = entryEffect.mimeType.toLowerCase();
+    if (mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/")) return;
+    const timeout = window.setTimeout(() => setEntryEffect(null), 4500);
+    return () => window.clearTimeout(timeout);
+  }, [entryEffect]);
 
   // Once the name and signature scroll under the top edge, a compact bar with the name and signature takes over.
   const dividerRef = useRef<HTMLDivElement>(null);
@@ -168,6 +182,21 @@ function ProfilePage() {
   return (
     <div className="min-h-dvh bg-stage">
       <main style={barVars} className="relative mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip bg-surface pb-[calc(env(safe-area-inset-bottom)+5.5rem)] font-sans text-ink">
+        {entryEffect ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/40">
+            {entryEffect.mimeType.toLowerCase().includes("svga") ? (
+              <SvgaAssetPlayer src={entryEffect.url} className="absolute inset-0 size-full" loops={1} contentMode="AspectFit" onFinished={() => setEntryEffect(null)} />
+            ) : entryEffect.mimeType.startsWith("video/") ? (
+              <video src={entryEffect.url} autoPlay playsInline loop={false} onEnded={() => setEntryEffect(null)} onError={() => setEntryEffect(null)} className="absolute inset-0 size-full object-cover" />
+            ) : entryEffect.mimeType.startsWith("audio/") ? (
+              <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span><audio src={entryEffect.url} autoPlay onEnded={() => setEntryEffect(null)} onError={() => setEntryEffect(null)} /></div>
+            ) : (
+              <img src={entryEffect.url} alt="" className="absolute inset-0 size-full object-contain" />
+            )}
+            <button type="button" aria-label="تخطي الدخولية وإغلاقها" onClick={() => setEntryEffect(null)} className="absolute end-4 z-[60] rounded-full border border-white/30 bg-black/65 px-5 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-sm" style={{ top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}>تخطي ×</button>
+            <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">{profile.data?.display_name ?? profile.data?.name ?? "مستخدم"}</span>
+          </div>
+        ) : null}
         {compact && p ? (
           <div className="fixed inset-x-0 top-0 z-20 mx-auto w-full max-w-[480px] bg-surface pt-[env(safe-area-inset-top)]">
             <div className="grid h-12 grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 px-2.5">
