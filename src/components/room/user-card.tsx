@@ -7,6 +7,7 @@ import { Link } from "@tanstack/react-router";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 import { FRAMED_VIP, IMG, type MemberTag } from "./data";
+import { vipLevel } from "@/lib/vip-catalog";
 import { TagBadge } from "./info-pages";
 import { Sheet, Sprite } from "./panels";
 import { ConfirmDialog } from "./tool-panels";
@@ -121,7 +122,7 @@ export function UserCard({
         )}
 
         <div className="pt-[84px] text-center">
-          <p className={cn("truncate text-lg font-bold drop-shadow-md", user.vip > 0 && "vip-name")} style={user.vip > 0 ? { backgroundImage: `linear-gradient(90deg,hsl(${(user.vip * 37) % 360} 95% 82%),hsl(${(user.vip * 37 + 58) % 360} 95% 72%),hsl(${(user.vip * 37 + 118) % 360} 95% 84%))` } : undefined} dir="auto">{user.name}</p>
+          <p className={cn("truncate text-lg font-bold drop-shadow-md", user.vip > 0 && "vip-name")} style={user.vip > 0 ? { backgroundImage: `linear-gradient(90deg,hsl(${vipLevel(user.vip).hue} 96% 82%),hsl(${(vipLevel(user.vip).hue + 65) % 360} 96% 72%),hsl(${(vipLevel(user.vip).hue + 135) % 360} 96% 84%),hsl(${vipLevel(user.vip).hue} 96% 82%))` } : undefined} dir="auto">{user.name}</p>
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
             <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
             {badge?.url && <img src={badge.url} alt={badge.name || "شارة"} title={badge.name} className="size-5 shrink-0 object-contain" />}
