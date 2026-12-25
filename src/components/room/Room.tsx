@@ -553,6 +553,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     void loadRoomDisplaySettings().catch(error => console.warn("Room display settings unavailable", error));
     const channel = supabase.channel("room-display-settings")
       .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, () => { void loadRoomDisplaySettings(); })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_assets" }, () => { void loadRoomDisplaySettings(); })
       .subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
   }, []);
