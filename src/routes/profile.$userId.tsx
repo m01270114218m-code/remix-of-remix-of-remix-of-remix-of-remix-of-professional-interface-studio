@@ -16,7 +16,7 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
-import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchVipTitleAsset, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchVipTitleAsset, fetchVipBadgeAsset, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -65,6 +65,7 @@ function ProfilePage() {
   const own = !!user?.id && user.id === profileId;
   const vipLevel = useVipLevel(profileId);
   const vipTitle = useQuery({ queryKey: ["vip-title-asset", vipLevel], queryFn: () => fetchVipTitleAsset(vipLevel), enabled: vipLevel > 0, staleTime: 60_000 });
+  const ownVipBadge = useQuery({ queryKey: ["vip-badge-asset", vipLevel], queryFn: () => fetchVipBadgeAsset(vipLevel), enabled: own && vipLevel > 0, staleTime: 60_000 });
   const frame = useFrame(profileId);
   const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
   const recentRooms = useQuery({ queryKey: ["profile-recent-rooms", profileId], queryFn: () => fetchRecentRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
@@ -241,7 +242,7 @@ function ProfilePage() {
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
               {own ? (
                 <Link to="/vip" search={{}} className="flex w-16 flex-col items-center justify-self-start">
-                  {emblem ? <img src={emblem} alt={`لقب VIP${vipLevel}`} className="size-20 object-contain" /> : <span className="vip-plate rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span> }
+                  {ownVipBadge.data?.url ? <img src={ownVipBadge.data.url} alt={`شارة VIP${vipLevel}`} className="size-20 object-contain" /> : <span className="vip-plate rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span> }
                   <span className="frame-gold -mt-2.5 rounded-sm px-1.5 text-[10px] font-bold leading-4 text-gold-brown">فتح المقعد</span>
                 </Link>
               ) : vipLevel > 0 ? (
