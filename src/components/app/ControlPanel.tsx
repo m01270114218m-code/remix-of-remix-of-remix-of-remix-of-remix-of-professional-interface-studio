@@ -1093,6 +1093,15 @@ function DailyGiftSettings(p: P) {
   const days = Array.isArray(cfg["days"]) ? cfg["days"].map((v, i) => { const { vip: _vip, vip_days: _vipDays, ...safe } = obj(v as Json); return { ...defaults[i % 7], ...safe }; }) : defaults;
   const daysRef = useRef(days);
   useEffect(() => { daysRef.current = days; }, [cfg["days"]]);
+  useEffect(() => {
+    if (!Array.isArray(cfg["days"])) return;
+    const clean = cfg["days"].map((value, index) => {
+      const { vip, vip_days, ...rest } = obj(value as Json);
+      return { ...defaults[index % 7], ...rest };
+    });
+    const hadVipRewards = cfg["days"].some(value => { const row = obj(value as Json); return Number(row["vip"] ?? 0) > 0 || "vip" in row || "vip_days" in row; });
+    if (hadVipRewards) void update("daily_rewards", { days: clean as unknown as Json });
+  }, [cfg["days"]]);
   const assets = p.assets.filter(a => a.is_active !== false && String(a.mime || a.mime_type || "").startsWith("image/"));
   const frames = p.d.catalog.filter(item => item.kind === "frame" && item.enabled);
   const entries = p.d.catalog.filter(item => item.kind === "entry" && item.enabled);
@@ -1543,7 +1552,7 @@ function ResetUserProgress({ d, uid, setUid, refresh }: P) {
     const label = all ? 'جميع المستخدمين' : `${user?.name} · ID ${user?.special_id ?? user?.uid}`;
     const warning = all
       ? 'سيتم تصفير العملات والألماس والمستوى والخبرة والإحصائيات، وسحب الإطارات والدخوليات والهدايا وجميع عناصر الحقيبة من كل المستخدمين. حسابات الدخول والصلاحيات وسجل الإدارة ستبقى كما هي.'
-      : 'سيتم تصفير العملات والألماس وVIP والمستوى والخبرة والإحصائيات، وسحب الإطارات والدخوليات والهدايا وجميع عناصر الحقيبة لهذا المستخدم فقط. حساب تسجيل الدخول سيبقى كما هو.';
+      : 'سيتم تصفير العملات والألماس والمستوى والخبرة والإحصائيات، وسحب الإطارات والدخوليات والهدايا وجميع عناصر الحقيبة لهذا المستخدم فقط. حساب تسجيل الدخول سيبقى كما هو.';
     if (!window.confirm(`تأكيد إعادة ضبط ${label}؟\n\n${warning}\n\nلا يمكن التراجع عن العملية.`)) return;
     if (all && !window.confirm('تأكيد أخير: هل تريد تطبيق إعادة الضبط على كل المستخدمين؟')) return;
     setWorking(true);
