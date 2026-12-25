@@ -586,7 +586,7 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
           <UserDisplayName name={ME.name} className="text-[11px] leading-[14px]" />
           <span className="gift-banner-sub block truncate text-[10px] leading-[13px]">أرسل إلى {toLabel}</span>
         </span> : null}
-        <span className="relative z-10 flex shrink-0 -space-x-2.5 rtl:space-x-reverse">
+        {barFields.includes("sender") ? <span className="relative z-10 flex shrink-0 -space-x-2.5 rtl:space-x-reverse">
           {to.slice(0, 3).map((r) => (
             <span key={r.no} className="gold-ring rounded-full p-[1.5px]">
               <img src={r.img} alt="" className="size-7 rounded-full object-cover" />
@@ -597,7 +597,7 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
               +{to.length - 3}
             </span>
           )}
-        </span>
+        </span> : null}
         {barFields.includes("gift_image") ? <GiftVisual gift={gift} className="gift-glow size-12 shrink-0 text-4xl" /> : null}
         {barFields.includes("gift_count") ? <span key={total} dir="ltr" className={cn("combo-number ms-1 shrink-0 animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-4xl" : "text-3xl", tier === 3 && "combo-number-fire")}>×{Math.max(0, Math.floor(barStartNumber) - 1 + total)}</span> : null}
       </div>
