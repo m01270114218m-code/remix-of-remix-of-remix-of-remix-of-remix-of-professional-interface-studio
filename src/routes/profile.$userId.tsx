@@ -174,7 +174,7 @@ function ProfilePage() {
               <Link to="/" search={{ tab: "me" }} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
                 <ChevronRight className="size-7" strokeWidth={2.6} />
               </Link>
-              <p className={`truncate text-center text-[17px] font-bold ${vipLevel > 0 ? "vip-name" : "text-ink"}`}>{p.display_name ?? p.name ?? "مستخدم"}</p>
+              <p className={`truncate text-center text-[17px] font-bold ${Number(p.vip ?? 0) > 0 ? "vip-name" : "text-ink"}`}>{p.display_name ?? p.name ?? "مستخدم"}</p>
               {own ? (
                 <Link to="/profile/info" aria-label="تعديل الملف الشخصي" className="grid size-9 place-items-center">
                   <SquarePen className="size-6" />
@@ -236,8 +236,8 @@ function ProfilePage() {
               ) : (
                 <span />
               )}
-              <span className="relative">
-                <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-[5.5rem] rounded-full object-cover shadow-md" />
+              <span className="relative block size-[5.5rem] shrink-0">
+                <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-full rounded-full object-cover shadow-md" />
                 <AvatarFrame asset={frame} />
                 <span className="absolute bottom-1 left-1 size-3.5 rounded-full bg-online ring-2 ring-surface" aria-hidden="true" />
               </span>
@@ -245,7 +245,7 @@ function ProfilePage() {
             </div>
 
             <div className="flex flex-col items-center px-4 text-center">
-              <h1 className={`mt-5 max-w-full truncate text-xl font-bold ${vipLevel > 0 ? "vip-name" : "text-ink"}`}>
+              <h1 className={`mt-5 max-w-full truncate text-xl font-bold ${Number(p.vip ?? 0) > 0 ? "vip-name" : "text-ink"}`}>
                 {p.display_name ?? p.name ?? "مستخدم"}
               </h1>
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
