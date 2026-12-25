@@ -19,9 +19,6 @@ const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
   { id: "entry", label: "الدخوليات" },
   { id: "bubble", label: "فقاعات الدردشة" },
   { id: "sid", label: "الأرقام المميزة" },
-  { id: "seat", label: "المقاعد" },
-  { id: "badge", label: "الشارات" },
-  { id: "vip", label: "VIP" },
 ];
 
 export const Route = createFileRoute("/store")({
@@ -33,26 +30,25 @@ export const Route = createFileRoute("/store")({
   component: Store,
 });
 
-function Art({ item, className = "", animate = false }: { item: StoreCatalogItem; className?: string; animate?: boolean }) {
+function Art({ item, className = "", animate = false, naturalSize = false }: { item: StoreCatalogItem; className?: string; animate?: boolean; naturalSize?: boolean }) {
   const mime = item.mimeType.toLowerCase();
   if (!item.image) {
     return <span className={`grid place-items-center rounded-xl bg-store-line/50 px-3 text-center text-xs text-gold-light ${className}`}>{item.name}</span>;
   }
   if (mime.includes("svga") || item.image.toLowerCase().includes(".svga")) {
-    return <SvgaAssetPlayer src={item.image} className={className || "size-full"} loops={animate ? 0 : 1} staticFrame={!animate} muteAudio />;
+    return <SvgaAssetPlayer src={item.image} className={className || "size-full"} loops={animate ? 0 : 1} staticFrame={!animate} muteAudio naturalSize={naturalSize} />;
   }
   if (mime.startsWith("video/")) {
-    return <video src={item.image} autoPlay={animate} muted loop playsInline preload={animate ? "auto" : "metadata"} className={`max-h-full max-w-full object-contain ${className}`} />;
+    return <video src={item.image} autoPlay={animate} muted loop playsInline preload={animate ? "auto" : "metadata"} className={`max-h-[62dvh] max-w-full object-contain ${className}`} />;
   }
   if (mime.startsWith("audio/")) {
     return <span className={`grid place-items-center rounded-xl bg-store-line/50 px-3 text-center text-xs text-gold-light ${className}`}>ملف صوتي</span>;
   }
-  return <img src={item.image} alt="" loading="lazy" decoding="async" className={`max-h-full max-w-full object-contain drop-shadow-lg ${className}`} />;
+  return <img src={item.image} alt="" loading="lazy" decoding="async" className={`max-h-[62dvh] max-w-full object-contain drop-shadow-lg ${className}`} />;
 }
 
 function Store() {
   const { cat } = Route.useSearch();
-  const category: StoreCatalogKind = cat ?? "frame";
   const { user } = useAuthUser();
   const balance = useQuery({ queryKey: keys.coinBalance(user?.id ?? ""), queryFn: () => fetchCoinBalance(user!.id), enabled: !!user, staleTime: 10_000 });
   const COIN_BALANCE = balance.data ?? 0;
@@ -63,6 +59,11 @@ function Store() {
   const profile = useQuery({ queryKey: keys.profile(user?.id ?? ""), queryFn: () => fetchProfile(user!.id), enabled: !!user });
   const catalogQuery = useQuery({ queryKey: ["store-catalog"], queryFn: fetchStoreCatalog, staleTime: 30_000 });
   const allItems = catalogQuery.data ?? [];
+  // Hide categories with no enabled store products; retain only the four supported sections.
+  const availableCategories = STORE_CATEGORIES.filter((entry) => catalogQuery.isPending || allItems.some((product) => product.kind === entry.id));
+  const category: StoreCatalogKind = availableCategories.some((entry) => entry.id === cat)
+    ? (cat ?? "frame")
+    : (availableCategories[0]?.id ?? "frame");
   const items = allItems.filter((entry) => entry.kind === category);
   const item = items.find((entry) => entry.id === selectedId) ?? items[0] ?? null;
   const preview = items.find((entry) => entry.id === previewId);
@@ -118,7 +119,7 @@ function Store() {
           />
 
           <nav className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-3 pb-2" aria-label="أقسام المتجر">
-            {STORE_CATEGORIES.map((entry) => {
+            {availableCategories.map((entry) => {
               const active = entry.id === category;
               const firstItem = allItems.find((product) => product.kind === entry.id);
               return (
@@ -169,7 +170,7 @@ function Store() {
                           {entry.durationDays > 0 ? `${entry.durationDays} أيام` : "دائم"}
                         </span>
                       </span>
-                      <span className="grid aspect-square w-[78%] place-items-center py-1">
+                      <span className="grid aspect-square w-[88%] place-items-center overflow-hidden py-1">
                         <Art item={entry} className="size-full" animate={active} />
                       </span>
                       <span className="max-w-full truncate px-2 text-[13px] text-on-media/80">{entry.name}</span>
@@ -242,16 +243,16 @@ function Store() {
                   <DialogDescription className="mt-1 text-[13px] text-on-media/80">
                     {STORE_CATEGORIES.find((entry) => entry.id === category)?.label} · {preview.durationDays > 0 ? `صالح لمدة ${preview.durationDays} أيام` : "دائم"}
                   </DialogDescription>
-                  <div className="relative mt-3 grid size-56 place-items-center">
+                  <div className="relative mt-3 flex min-h-56 w-[min(82vw,360px)] max-h-[62dvh] items-center justify-center overflow-visible">
                     {category === "frame" ? (
                       <img
                         src={profile.data?.avatar_url ?? mask}
                         alt=""
                         referrerPolicy="no-referrer"
-                        className="absolute inset-[24%] size-[52%] rounded-full object-cover"
+                        className="absolute z-0 size-[38%] rounded-full object-cover"
                       />
                     ) : null}
-                    <Art item={preview} className="relative size-full" animate />
+                    <Art item={preview} className="relative z-10 max-h-[62dvh] max-w-full" animate naturalSize />
                   </div>
                   <p className="mt-2 flex items-center gap-1 text-xl font-bold text-gold">
                     <img src={coin} alt="" className="size-6 object-contain" />
