@@ -15,19 +15,19 @@ import { screenHead } from "@/lib/head";
 import { supabase } from "@/integrations/supabase/client";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { buyStoreItem, fetchProfile, keys } from "@/lib/rooms-data";
-import { STORE_DAYS as DAYS, canAfford, catalog, order, type Category, type Item } from "@/lib/store-catalog";
+import { STORE_DAYS as DAYS, CATEGORY_LABELS, order, type Category, type Item } from "@/lib/store-catalog";
 
 export const Route = createFileRoute("/store")({
   validateSearch: (search: Record<string, unknown>): { cat?: Exclude<Category, "frame"> } => {
     const cat = search["cat"];
-    return cat === "entry" || cat === "gate" || cat === "page" || cat === "bubble" ? { cat } : {};
+    return cat === "entry" || cat === "bubble" ? { cat } : {};
   },
   head: () => screenHead("المتجر", "إطارات الصور، سيارات الدخول وخلفيات الصفحة بالعملات الذهبية."),
   component: Store,
 });
 
 function Art({ item, category, className = "" }: { item: Item; category: Category; className?: string }) {
-  const classes = "max-h-full max-w-full object-contain drop-shadow-lg " + (category === "page" ? "rounded-lg ring-1 ring-gold " : "") + className;
+  const classes = "max-h-full max-w-full object-contain drop-shadow-lg " + className;
   if (item.mediaType?.includes("svga")) return <SvgaAssetPlayer src={item.image} className={classes} loops={1} staticFrame muteAudio />;
   if (item.mediaType?.startsWith("video/")) return <video src={item.image} autoPlay muted loop playsInline preload="metadata" className={classes} />;
   return <img src={item.image} alt="" loading="lazy" className={classes} />;
@@ -41,13 +41,13 @@ function Store() {
   const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const [liveItems, setLiveItems] = useState<{ frame: Item[]; entry: Item[] }>({ frame: [], entry: [] });
+  const [liveItems, setLiveItems] = useState<Record<Category, Item[]>>({ frame: [], entry: [], bubble: [] });
   const [catalogLoading, setCatalogLoading] = useState(true);
   useEffect(() => {
     let active = true;
     const db = supabase as any;
     const loadCatalog = async () => {
-      const { data: rows, error } = await db.from("app_catalog").select("id,name,kind,price,asset_id,position,rank,duration_days").in("kind", ["frame", "entry"]).eq("enabled", true).order("position", { ascending: true }).order("rank", { ascending: true }).limit(200);
+      const { data: rows, error } = await db.from("app_catalog").select("id,name,kind,price,asset_id,position,rank,duration_days").in("kind", ["frame", "entry", "bubble"]).eq("enabled", true).eq("in_store", true).gt("price", 0).order("position", { ascending: true }).order("rank", { ascending: true }).limit(250);
       if (error) throw error;
       const assetIds = [...new Set((rows ?? []).map((row: any) => row.asset_id).filter(Boolean))] as string[];
       const { data: assets, error: assetsError } = assetIds.length ? await db.from("app_assets").select("id,storage_path,mime_type").eq("is_active", true).in("id", assetIds) : { data: [], error: null };
@@ -57,11 +57,11 @@ function Store() {
       if (signed.error) throw signed.error;
       const urls = new Map<string, string>((signed.data ?? []).flatMap((entry: any) => entry.signedUrl ? [[entry.path, entry.signedUrl] as [string, string]] : []));
       const byId = new Map<string, any>((assets ?? []).map((asset: any) => [asset.id, asset]));
-      const next = { frame: [] as Item[], entry: [] as Item[] };
+      const next: Record<Category, Item[]> = { frame: [], entry: [], bubble: [] };
       for (const row of rows ?? []) {
         const asset = byId.get(row.asset_id);
         const image = asset ? urls.get(asset.storage_path) : null;
-        if (!image || (row.kind !== "frame" && row.kind !== "entry")) continue;
+        if (!image || (row.kind !== "frame" && row.kind !== "entry" && row.kind !== "bubble")) continue;
         next[row.kind].push({ id: row.id, name: row.name || (row.kind === "frame" ? "إطار" : "دخولية"), image, price: Number(row.price ?? 0), mediaType: asset.mime_type ?? "", durationDays: row.duration_days });
       }
       if (active) setLiveItems(next);
@@ -76,7 +76,7 @@ function Store() {
   }, []);
   const profile = useQuery({ queryKey: keys.profile(user?.id ?? ""), queryFn: () => fetchProfile(user?.id ?? ""), enabled: !!user });
 
-  const items = category === "frame" || category === "entry" ? liveItems[category] : catalog[category].items;
+  const items = liveItems[category];
   const item = items.find((i) => i.id === selectedId) ?? items[0] ?? null;
   const preview = items.find((i) => i.id === previewId);
 
@@ -98,7 +98,7 @@ function Store() {
       return toast("سجّل الدخول أولًا للشراء", { action: { label: "دخول", onClick: () => void navigate({ to: "/auth" }) } });
     }
     const isCatalogItem = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(target.id);
-    if (!isCatalogItem && !canAfford(COIN_BALANCE, target.price)) return toast.error("رصيد العملات غير كافٍ", { action: toWallet });
+    if (!isCatalogItem) return toast.error("هذا الأصل غير مرتبط بكتالوج الشراء، أعد تحميل المتجر.");
     setPreviewId(null);
     return setConfirm(target);
   };
@@ -120,8 +120,8 @@ function Store() {
 
           <nav className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-3 pb-2" aria-label="أقسام المتجر">
             {order.map((key) => {
-              const c = catalog[key];
               const active = key === category;
+              const first = liveItems[key][0];
               return (
                 <Link
                   key={key}
@@ -135,9 +135,9 @@ function Store() {
                 >
                   {active ? <span className="absolute inset-[2px] rounded-[14px] bg-teal-deep" aria-hidden="true" /> : null}
                   <span className="relative grid size-12 place-items-center">
-                    <Art item={c.items[0]} category={key} className="h-12 w-auto" />
+                    {first ? <Art item={first} category={key} className="h-12 w-auto" /> : <ShoppingBag className="size-7 text-gold" />}
                   </span>
-                  <span className="relative w-full truncate text-center text-[13px]">{c.label}</span>
+                  <span className="relative w-full truncate text-center text-[13px]">{CATEGORY_LABELS[key]}</span>
                 </Link>
               );
             })}
@@ -161,7 +161,7 @@ function Store() {
                     <span className="flex w-full">
                       <span className="flex items-center gap-1 rounded-ee-xl bg-store-line/70 px-2.5 py-1 text-xs text-gold-light">
                         <AlarmClock className="size-3.5 text-gold" />
-                        {(f.durationDays ?? DAYS)}يوما
+                        {f.durationDays && f.durationDays > 0 ? "باقي " + f.durationDays + " يوماً" : "دائم"}
                       </span>
                     </span>
                     <span className="grid aspect-square w-[78%] place-items-center py-1">
@@ -191,7 +191,7 @@ function Store() {
           {item ? (
             <>
               <p className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 pb-2 text-[13px] text-on-media/80">
-                <span className="truncate">{item.name} · {item.durationDays ?? DAYS} أيام</span>
+                <span className="truncate">{item.name} · {item.durationDays && item.durationDays > 0 ? item.durationDays + " أيام" : "دائم"}</span>
                 <span className="flex items-center gap-1 font-bold text-gold"><img src={coin} alt="" className="size-4 object-contain" />{item.price}</span>
               </p>
               <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
@@ -213,7 +213,7 @@ function Store() {
                 <div className="panel-pattern flex flex-col items-center rounded-[1.6rem] px-4 pb-5 pt-5">
                   <DialogTitle className="text-gold-shine font-title text-2xl font-normal tracking-normal">{preview.name}</DialogTitle>
                   <DialogDescription className="mt-1 text-[13px] text-on-media/80">
-                    {catalog[category].label} · صالح لمدة {preview.durationDays ?? DAYS} أيام
+                    {CATEGORY_LABELS[category]} · {preview.durationDays && preview.durationDays > 0 ? "صالح لمدة " + preview.durationDays + " أيام" : "مدة دائمة"}
                   </DialogDescription>
                   <div className="relative mt-3 grid size-56 place-items-center">
                     {category === "frame" ? (
@@ -243,7 +243,7 @@ function Store() {
           open={confirm !== null}
           onOpenChange={(open) => (open ? null : setConfirm(null))}
           message={<>هل تؤكد استهلاك {confirm?.price} لشراء «{confirm?.name}»؟</>}
-          note={<>المدة {confirm?.durationDays ?? DAYS} أيام.</>}
+          note={<>المدة {confirm?.durationDays && confirm.durationDays > 0 ? confirm.durationDays + " أيام" : "دائمة"}.</>}
           confirmLabel="تاكيد الشراء"
           onConfirm={() => (confirm ? purchase.mutate(confirm) : null)}
         />
