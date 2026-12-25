@@ -556,6 +556,27 @@ export async function fetchCoinBalance(userId: string) {
   return row?.coins ?? 0;
 }
 
+/** Diamond balance follows the same profile row synchronized by the wallet triggers. */
+export async function fetchDiamondBalance(userId: string) {
+  const row = unwrap(await supabase.from("profiles").select("diamonds").eq("id", userId).maybeSingle());
+  return Number(row?.diamonds ?? 0);
+}
+
+/** Atomic server-side exchange; the database validates the session and available diamonds. */
+export async function exchangeDiamondsForCoins(coins: number) {
+  return unwrap(await (supabase as any).rpc("exchange_diamonds_for_coins", { p_coins: coins }));
+}
+
+/** Real diamond ledger entries written by the exchange RPC. */
+export async function fetchMyDiamondTransactions(userId: string) {
+  return unwrap(await (supabase as any).from("wallet_transactions")
+    .select("id,transaction_type,amount,currency,created_at,metadata")
+    .eq("user_id", userId)
+    .eq("currency", "diamonds")
+    .order("created_at", { ascending: false })
+    .limit(100)) ?? [];
+}
+
 /** Sends a recharge request for the manager to approve or reject; one may wait at a time. */
 export async function requestRecharge(userId: string, coins: number) {
   const res = await supabase.from("recharge_requests").insert({ user_id: userId, coins });
