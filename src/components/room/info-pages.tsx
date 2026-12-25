@@ -392,7 +392,7 @@ export function RoomInfo({
           <TagBadge tag={tag} />
         </InfoRow>
         <InfoRow label="دولة الغرفة" value="الجزائر 🇩🇿" />
-        <InfoRow label="قائمة الحظر" value={banned.length ? `${banned.length} شخص` : ""} onClick={() => setView("bans")} />
+        {canManageMembers ? <InfoRow label="قائمة الحظر" value={banned.length ? `${banned.length} شخص` : ""} onClick={() => setView("bans")} /> : null}
       </Group>
 
       {edit && (
