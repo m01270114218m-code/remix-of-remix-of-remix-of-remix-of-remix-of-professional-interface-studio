@@ -295,6 +295,7 @@ export function GiftsPanel({
     <Sheet label="الهدايا" onClose={onClose} className="gift-box-glass flex h-[min(390px,72dvh)] max-h-[72dvh] flex-col overflow-hidden">
       <div className="gift-box-handle" aria-hidden="true" />
       <div className="flex shrink-0 items-center gap-2 px-3 pb-1.5 pt-3">
+        <span className="shrink-0 text-[11px] font-bold text-foreground/75">إرسال:</span>
         {recipients.length === 0 ? (
           <span className="flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
         ) : (
@@ -444,7 +445,7 @@ export function GiftsPanel({
         <p className="max-w-full truncate text-center text-[10px] text-foreground/70">
           {gift && targets.length > 0 ? (
             <>
-              الإجمالي <span className="font-bold text-coin" aria-label="إجمالي التكلفة">{fmt(total)}</span>
+              الإجمالي <span className="inline-flex items-center gap-0.5 font-bold text-coin" aria-label="إجمالي التكلفة">{fmt(total)} <Coin className="size-3" /></span>
             </>
           ) : targets.length === 0 ? (
             "اختر مستلمًا"
