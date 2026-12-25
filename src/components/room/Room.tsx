@@ -90,14 +90,15 @@ type Panel =
   | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
   | "mode" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music" | "roulette" | "farmWheel";
 type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
-type Tab = "all" | "chat" | "gift";
+type Tab = "all" | "chat" | "gift" | "system";
 /** How long the repeat-send button stays after a gift. */
 const COMBO_SECONDS = 5;
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "الكل" },
   { id: "chat", label: "الدردشة" },
-  { id: "gift", label: "المكافآت" },
+  { id: "gift", label: "الهدايا" },
+  { id: "system", label: "النظام / الرسمي" },
 ];
 
 function SofaIcon({ className }: { className?: string }) {
@@ -1311,7 +1312,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       .filter((seat) => !!seat.user_id && seat.seat_status === "occupied" && seat.mic_enabled)
       .map((seat) => seat.user_id as string),
   );
-  const visible = msgs.filter((m) => tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky"));
+  const visible = msgs.filter((message) => {
+    if (tab === "all") return true;
+    if (tab === "chat") return message.kind === "chat" || message.kind === "lucky";
+    if (tab === "gift") return message.kind === "gift";
+    return message.kind === "system" || message.kind === "share" || message.kind === "join";
+  });
 
   if (roomSync.passwordRequired) {
     return (
