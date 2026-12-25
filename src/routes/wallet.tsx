@@ -56,7 +56,7 @@ function Coins() {
   const [target, setTarget] = useState<CoinPackage | null>(null);
   const mine = useQuery({ queryKey: keys.myRecharges(userId), queryFn: () => fetchMyRecharges(userId), enabled: !!user });
   const packages = useQuery({ queryKey: ["recharge-packages"], queryFn: fetchRechargePackages });
-  const agents = useQuery({ queryKey: keys.rechargeDirectory(), queryFn: fetchRechargeDirectory });
+  const agents = useQuery({ queryKey: keys.rechargeDirectory(), queryFn: fetchRechargeDirectory, enabled: !!user });
   const waiting = () => toast("لديك طلب شحن قيد المراجعة، انتظر رد المدير");
 
   const send = useMutation({
