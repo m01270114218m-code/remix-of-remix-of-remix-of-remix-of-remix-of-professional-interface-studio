@@ -302,7 +302,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [inboxPeerId, setInboxPeerId] = useState<string | undefined>(undefined);
   const idRef = useRef(3);
   const listRef = useRef<HTMLDivElement>(null);
-  const mic = useMic(roomId, authUserId, roomSync.ready && !roomSync.passwordRequired && !roomSync.syncError);
+  const mic = useMic(roomId, authUserId, roomSync.ready && !roomSync.passwordRequired && !roomSync.syncError && roomSync.guests.some((guest) => guest.uid === authUserId));
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
   const [giftBag, setGiftBag] = useState<GiftBagItem[]>([]);
   const [emojiAssets, setEmojiAssets] = useState<{ id: string; title: string; url: string }[]>([]);
