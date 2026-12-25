@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft } from "lucide-react";
 
 import bg from "@/assets/bg.webp";
 import mask from "@/assets/mask.webp";
@@ -78,16 +78,33 @@ const circleClass = "flex flex-col items-center gap-1";
 function Inbox({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const [showFans, setShowFans] = useState(false);
+  const [showSystem, setShowSystem] = useState(true);
   useEffect(() => {
     const channel = supabase.channel(`inbox-${userId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${userId}` }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
         void queryClient.invalidateQueries({ queryKey: ["messages", userId, "unread"] });
       })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
+      })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [queryClient, userId]);
   const fans = useQuery({ queryKey: keys.fans(userId), queryFn: () => fetchFans(userId) });
+  const systemMessages = useQuery({
+    queryKey: ["user-notifications", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("notifications")
+        .select("id,type,title,body,read_at,created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data ?? [];
+    },
+    refetchInterval: 30_000,
+  });
   const family = useQuery({ queryKey: keys.myFamily(userId), queryFn: () => fetchMyFamily(userId) });
   const chats = useQuery({ queryKey: keys.conversations(userId), queryFn: fetchConversations, refetchInterval: 15_000 });
   const now = Date.now();
@@ -111,6 +128,38 @@ function Inbox({ userId }: { userId: string }) {
       </div>
 
       <div className="divide-y divide-chip-border/40 bg-surface">
+        <button type="button" onClick={() => setShowSystem(!showSystem)} aria-expanded={showSystem} className={rowClass}>
+          <span className="grid size-12 place-items-center rounded-xl bg-primary/10 text-primary"><Bell className="size-6" /></span>
+          <span className="min-w-0">
+            <span className="block text-[15px] font-bold">رسائل النظام</span>
+            <span className="block truncate text-xs text-ink-soft">
+              {systemMessages.data?.filter((item) => !item.read_at).length ?? 0} رسائل غير مقروءة
+            </span>
+          </span>
+          <ChevronDown className={`size-5 text-ink-soft ${showSystem ? "rotate-180" : ""}`} />
+        </button>
+        {showSystem ? (systemMessages.data ?? []).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={async () => {
+              if (item.read_at) return;
+              const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id).eq("user_id", userId);
+              if (error) return;
+              await queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
+            }}
+            className={`${rowClass} ps-8 ${item.read_at ? "opacity-70" : "bg-primary/5"}`}
+          >
+            <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary"><Bell className="size-5" /></span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold">{item.title}</span>
+              <span className="block line-clamp-2 text-xs text-ink-soft">{item.body}</span>
+              <span className="block text-[10px] text-ink-soft">{item.type === "reward" ? "مكافأة" : item.type === "official" ? "رسمي" : "إشعار نظام"} · {timeAgo(item.created_at, now)}</span>
+            </span>
+            {!item.read_at ? <span className="size-2 rounded-full bg-badge-red" /> : <span />}
+          </button>
+        )) : null}
+        {systemMessages.isError ? <p className="px-4 py-3 text-xs text-destructive">تعذّر تحميل رسائل النظام</p> : null}
         <button type="button" onClick={() => setShowFans(!showFans)} aria-expanded={showFans} className={rowClass}>
           <img src={icon3d.fans} alt="" className="size-12 object-contain" />
           <span className="min-w-0">
