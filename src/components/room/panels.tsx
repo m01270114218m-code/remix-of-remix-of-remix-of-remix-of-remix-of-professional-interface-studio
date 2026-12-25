@@ -558,7 +558,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
     <div ref={ref} data-fast={fast} className="pointer-events-none absolute inset-0 z-30">
       {first ? (
         <div className="absolute inset-0 grid place-items-center">
-          <div className="size-[min(78vw,400px)] animate-pop-in">
+          <div className="size-[min(78vw,400px)] animate-gift-center" style={{ animationDuration: `${durationMs}ms` }}>
             <GiftVisual gift={gift} playAudio className="gift-glow size-full text-9xl" />
           </div>
         </div>
