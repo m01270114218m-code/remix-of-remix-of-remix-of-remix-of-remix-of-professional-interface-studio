@@ -4,7 +4,6 @@ import {
   Home,
   LayoutGrid,
   Lock,
-  Mail,
   MessageCircleMore,
   Mic,
   MicOff,
@@ -47,7 +46,6 @@ import {
   GiftFlight,
   GiftsPanel,
   ComboButton,
-  InboxPanel,
   LevelPanel,
   PartiesDrawer,
   SeatMenu,
@@ -74,7 +72,7 @@ import {
 } from "./tool-panels";
 
 type Panel =
-  | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
+  | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info"
   | "mode" | "effects" | "frames" | "log" | "chatSettings" | "backgrounds" | "music";
 type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
@@ -1670,14 +1668,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           <Mic className="size-[26px] drop-shadow-md" />
           {!room.micOn && <span className="absolute inset-y-0 start-1/2 w-[3px] -translate-x-1/2 -rotate-45 rounded bg-destructive rtl:translate-x-1/2" aria-hidden />}
         </button>
-        <button
-          type="button"
-          aria-label="الرسائل"
-          onClick={() => setPanel("inbox")}
-          className="relative"
-        >
-          <Mail className="size-[26px] drop-shadow-md" />
-        </button>
         <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
         <span className="flex-1" />
         {gameMenuEnabled && <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={IMG.gamepad} alt="" className="h-[35px] w-[35px] object-contain" /></button>}
@@ -1902,7 +1892,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           })}
         />
       )}
-      {panel === "inbox" && <InboxPanel onClose={close} userId={authUserId} />}
       {panel === "parties" && (
         <PartiesDrawer
           onClose={close}
