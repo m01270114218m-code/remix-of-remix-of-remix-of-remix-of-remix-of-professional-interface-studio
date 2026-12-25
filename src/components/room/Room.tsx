@@ -290,6 +290,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const currentTrack = tracks.find((t) => t.id === playing)?.url;
   const [unread, setUnread] = useState(1);
   const [followed, setFollowed] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const flightId = useRef(0);
@@ -317,6 +318,38 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const idRef = useRef(3);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId, roomSync.ready && !roomSync.passwordRequired && !roomSync.syncError && roomSync.guests.some((guest) => guest.uid === authUserId));
+
+  useEffect(() => {
+    let active = true;
+    if (!authUserId || !roomId) { setFollowed(false); return; }
+    void (supabase as any).from("room_follows").select("room_id")
+      .eq("user_id", authUserId).eq("room_id", roomId).maybeSingle()
+      .then(({ data, error }: any) => {
+        if (error) throw error;
+        if (active) setFollowed(!!data);
+      })
+      .catch((error: unknown) => console.warn("[room-follow] Could not load follow state", error));
+    return () => { active = false; };
+  }, [authUserId, roomId]);
+
+  const toggleFollowRoom = async () => {
+    if (followBusy || !authUserId) return;
+    setFollowBusy(true);
+    const next = !followed;
+    try {
+      const query = (supabase as any).from("room_follows");
+      const { error } = next
+        ? await query.insert({ user_id: authUserId, room_id: roomId })
+        : await query.delete().eq("user_id", authUserId).eq("room_id", roomId);
+      if (error && error.code !== "23505") throw error;
+      setFollowed(next || error?.code === "23505");
+      toast.success(next ? "تم حفظ الغرفة في قائمة المتابعة" : "تم إلغاء متابعة الغرفة");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تحديث متابعة الغرفة");
+    } finally {
+      setFollowBusy(false);
+    }
+  };
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
   const [giftBag, setGiftBag] = useState<GiftBagItem[]>([]);
   const [emojiAssets, setEmojiAssets] = useState<{ id: string; title: string; url: string }[]>([]);
@@ -1395,8 +1428,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             type="button"
             aria-label={followed ? "إلغاء المتابعة" : "متابعة الغرفة"}
             aria-pressed={followed}
-            onClick={() => setFollowed((v) => !v)}
-            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/15"
+            disabled={followBusy}
+            onClick={() => void toggleFollowRoom()}
+            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/15 disabled:opacity-50"
           >
             <Heart className={cn("size-4 text-heart", followed && "fill-heart")} />
           </button>
