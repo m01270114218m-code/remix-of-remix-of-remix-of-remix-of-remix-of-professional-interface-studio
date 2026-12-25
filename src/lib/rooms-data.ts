@@ -107,7 +107,8 @@ export async function fetchRooms() {
 
 /** Rooms this account has visited, retained after leaving the live room membership. */
 export async function fetchRecentRooms(userId: string) {
-  const rows = unwrap(await supabase
+  const db = supabase as any;
+  const rows = unwrap(await db
     .from("room_visit_history")
     .select("room_id,last_visited_at,visit_count,room:rooms!room_visit_history_room_id_fkey(id,name,title,cover_url,cover,status)")
     .eq("user_id", userId)
