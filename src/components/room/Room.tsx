@@ -168,7 +168,7 @@ function SeatView({
         aria-label={mine ? "مقعدي" : guest ? `ملف ${guest.name}` : `المقعد ${seat.no}${seat.locked ? " مغلق" : ""}`}
         className={cn(
           "relative z-0 flex items-center justify-center rounded-full",
-          compact ? "size-[52px]" : "size-[60px]",
+          compact ? "size-[48px]" : "size-[56px]",
         )}
       >
         {mine && micOn && speaking && !staticFrame && (
@@ -191,31 +191,17 @@ function SeatView({
         )}
         {(mine && !micOn) || (guest && guestMuted) ? (
           <span
-            className="absolute -right-1 -top-1 z-30 flex size-6 items-center justify-center rounded-full border-2 border-[#f5d27a] bg-[#8f2028] text-white shadow-[0_2px_7px_rgba(0,0,0,.75)]"
+            className="absolute -left-1 -bottom-1 z-30 flex size-5 items-center justify-center rounded-full border border-[#f5d27a] bg-[#8f2028] text-white shadow-[0_2px_7px_rgba(0,0,0,.75)]"
             aria-label="الميك مكتوم"
             title="الميك مكتوم"
           >
-            <MicOff className="size-3.5" aria-hidden />
+            <MicOff className="size-3" aria-hidden />
           </span>
         ) : null}
         {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
       </button>
-      <div className={cn("flex max-w-full items-center justify-center gap-1 px-0.5 leading-[14px]", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
-        {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
-        <span className="max-w-[78%] truncate" dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
-        {mine || guest ? (
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center justify-center rounded-full border px-1 py-px text-[8px] font-extrabold leading-[10px] shadow-sm",
-              (mine ? ME.vip : (guest?.vip ?? 0)) >= FRAMED_VIP
-                ? "border-amber-200 bg-gradient-to-b from-amber-200 to-amber-500 text-amber-950"
-                : "border-white/35 bg-black/45 text-white",
-            )}
-            title={`VIP ${mine ? ME.vip : (guest?.vip ?? 0)}`}
-          >
-            VIP {mine ? ME.vip : (guest?.vip ?? 0)}
-          </span>
-        ) : null}
+      <div className={cn("flex max-w-full items-center justify-center gap-1 px-1 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
+        <span className="max-w-[82%] truncate" dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
             مشرف
@@ -1095,7 +1081,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             </button>
           ))}
         </div>
-        <div ref={listRef} className="no-scrollbar me-[26%] min-w-0 flex-1 space-y-2 overflow-y-auto pb-2">
+        <div ref={listRef} className="no-scrollbar me-[84px] min-w-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto pb-2">
           {visible.length === 0 && <p className="rounded-md bg-foreground/10 px-2.5 py-1.5 text-[11.5px] text-foreground/70">لا توجد رسائل هنا بعد</p>}
           {visible.map((m) =>
             m.kind === "chat" || m.kind === "lucky" ? (
@@ -1133,7 +1119,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
               <div
                 key={m.id}
                 className={cn(
-                  "w-fit max-w-full rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4",
+                  "w-fit max-w-full break-words whitespace-pre-wrap rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4",
                   (m.kind === "system" || m.kind === "join") && "text-mint",
                   m.kind === "gift" && "text-coin",
                 )}
