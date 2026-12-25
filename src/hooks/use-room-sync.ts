@@ -30,7 +30,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
       supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
       supabase.from("room_bans").select("user_id").eq("room_id", roomId),
-      supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,room_type,mode_id,seat_count,status,updated_at").eq("id", roomId).single(),
+      (supabase as any).from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,room_type,mode_id,seat_count,status,updated_at").eq("id", roomId).single(),
       supabase.from("room_gift_events").select("id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(20),
     ]);
     if (seatResult.error) throw seatResult.error;
@@ -41,7 +41,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     if (roomResult.error) throw roomResult.error;
     if (giftResult.error) throw giftResult.error;
 
-    const configuredSeatCount = Math.max(1, Math.min(20, Number(roomResult.data.seat_count ?? 20)));\n    const seatRows = ((seatResult.data ?? []) as SeatRow[]).filter((seat) => seat.seat_number < configuredSeatCount);
+    const roomData = roomResult.data as RoomRow;\n    const configuredSeatCount = Math.max(1, Math.min(20, Number(roomData.seat_count ?? 20)));\n    const seatRows = ((seatResult.data ?? []) as SeatRow[]).filter((seat) => seat.seat_number < configuredSeatCount);
     const chatRows = (chatResult.data ?? []) as ChatRow[];
     const giftRows = (giftResult.data ?? []) as GiftEventRow[];
     const memberRows = memberResult.data ?? [];
@@ -54,7 +54,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       : { data: [], error: null };
     if (bannedProfiles.error) throw bannedProfiles.error;
     setBannedMembers((bannedProfiles.data ?? []).map((profile) => ({ id: profile.id, name: profile.display_name || profile.name || "مستخدم", img: profile.avatar_url || profile.avatar || "" })));
-    setRoom(roomResult.data as RoomRow);
+    setRoom(roomData);
     const profileIds = [...new Set([
       ...memberRows.map((member) => member.user_id),
       ...chatRows.map((message) => message.sender_id),
