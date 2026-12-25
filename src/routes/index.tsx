@@ -61,7 +61,7 @@ function Index() {
   const findUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const id = searchId.trim();
-    if (!/^\\d{1,20}$/.test(id)) { setSearchError("اكتب ID المستخدم بالأرقام فقط"); return; }
+    if (!/^\d{1,20}$/.test(id)) { setSearchError("اكتب ID المستخدم بالأرقام فقط"); return; }
     setSearching(true); setSearchError("");
     try {
       const { data, error } = await supabase.from("profiles").select("id").or("uid.eq." + id + ",public_id.eq." + id).limit(1).maybeSingle();
@@ -141,7 +141,7 @@ function Index() {
             <form onSubmit={findUser} className="relative z-10 w-full max-w-sm rounded-3xl border border-gold/50 bg-[#064f49] p-5 text-white shadow-2xl">
               <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">البحث عن حساب</h2><button type="button" aria-label="إغلاق" onClick={() => setSearchOpen(false)} className="grid size-9 place-items-center rounded-full bg-white/10"><X className="size-5" /></button></div>
               <label htmlFor="account-id-search" className="mb-2 block text-sm text-white/80">أدخل ID المستخدم</label>
-              <div className="flex items-center gap-2 rounded-2xl border border-gold/50 bg-black/20 px-3"><Search className="size-5 shrink-0 text-gold" /><input id="account-id-search" inputMode="numeric" dir="ltr" autoFocus value={searchId} onChange={e => setSearchId(e.target.value.replace(/\\D/g, "").slice(0,20))} placeholder="مثال: 12345" className="h-12 min-w-0 flex-1 bg-transparent text-left text-base outline-none placeholder:text-white/40" /></div>
+              <div className="flex items-center gap-2 rounded-2xl border border-gold/50 bg-black/20 px-3"><Search className="size-5 shrink-0 text-gold" /><input id="account-id-search" inputMode="numeric" dir="ltr" autoFocus value={searchId} onChange={e => setSearchId(e.target.value.replace(/\D/g, "").slice(0,20))} placeholder="مثال: 12345" className="h-12 min-w-0 flex-1 bg-transparent text-left text-base outline-none placeholder:text-white/40" /></div>
               {searchError && <p role="alert" className="mt-2 text-sm text-rose-200">{searchError}</p>}
               <button type="submit" disabled={searching || !searchId.trim()} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#ffe68a] to-[#c68a17] font-bold text-[#543300] disabled:opacity-50">{searching ? <><Loader2 className="size-4 animate-spin" /> جارٍ البحث</> : "بحث عن الحساب"}</button>
             </form>
