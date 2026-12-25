@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlarmClock, Backpack, Play, Plus, Send, ShoppingBag } from "lucide-react";
+import { AlarmClock, Backpack, Play, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 
 import coin from "@/assets/coin.webp";
@@ -194,12 +194,11 @@ function Store() {
                 <span className="truncate">{item.name} · {item.durationDays && item.durationDays > 0 ? item.durationDays + " أيام" : "دائم"}</span>
                 <span className="flex items-center gap-1 font-bold text-gold"><img src={coin} alt="" className="size-4 object-contain" />{item.price}</span>
               </p>
-              <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
                 <Link to="/wallet" search={{}} aria-label={"رصيد العملات " + COIN_BALANCE + "، شحن"} className="flex h-11 items-center gap-1.5 rounded-full border border-store-line bg-store ps-2 pe-1.5 text-base font-bold text-gold">
                   <img src={coin} alt="" className="size-6 object-contain" />{COIN_BALANCE}
                   <span className="btn-gold grid size-6 place-items-center rounded-full"><Plus className="size-4" strokeWidth={3} /></span>
                 </Link>
-                <button type="button" onClick={() => toast("إرسال الهدايا للأصدقاء سيتوفر قريبًا")} className="flex h-11 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-gold bg-teal-deep text-base font-bold text-gold-light active:translate-y-px"><Send className="size-4 -scale-x-100" /> ارسال</button>
                 <button type="button" onClick={() => buy(item)} className="btn-gold flex h-11 items-center justify-center gap-1.5 rounded-full text-base"><ShoppingBag className="size-4" /> شراء</button>
               </div>
             </>
