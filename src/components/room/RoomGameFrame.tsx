@@ -123,19 +123,19 @@ export function RoomGameFrame({
         ref={frameRef}
         src={config.url}
         title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
-        className="absolute inset-0 size-full border-0 bg-transparent"
+        className="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-1/2 h-[56dvh] max-h-[620px] min-h-[320px] w-[min(94vw,420px)] -translate-x-1/2 rounded-2xl border-0 bg-transparent shadow-[0_14px_45px_rgba(0,0,0,.38)]"
         allow="autoplay; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin"
       />
-      <div className="pointer-events-none absolute left-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[202] max-w-[72%] rounded-full bg-black/65 px-3 py-1.5 text-[11px] text-white shadow-lg">
+      <div className="pointer-events-none absolute left-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[202] max-w-[72%] rounded-full bg-black/45 px-3 py-1.5 text-[11px] text-white shadow-lg backdrop-blur-sm">
         {status}
       </div>
       <button
         type="button"
         onClick={onClose}
         aria-label="إغلاق اللعبة والعودة إلى الغرفة"
-        className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[203] grid size-10 place-items-center rounded-full border border-white/30 bg-black/75 text-2xl font-bold leading-none text-white shadow-lg"
+        className="pointer-events-auto absolute right-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[203] grid size-10 place-items-center rounded-full border border-white/30 bg-black/65 text-2xl font-bold leading-none text-white shadow-lg"
       >
         ×
       </button>
