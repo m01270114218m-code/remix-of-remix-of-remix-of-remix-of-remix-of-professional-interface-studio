@@ -27,16 +27,16 @@ export function WorldGiftBanner({ item, bannerUrl, onSwipe }: { item: Broadcast;
       role="status"
       aria-label="شريط الهدايا الفاخرة"
       data-tier={tier}
-      className={cn("pointer-events-auto absolute inset-x-3 top-4 z-20 touch-pan-y", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
+      className={cn("pointer-events-auto absolute inset-x-5 top-0 z-20 touch-pan-y", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
       onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
       onTouchEnd={(event) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) onSwipe?.(); touchStartX.current = null; }}
     >
-      <div className={cn("world-banner relative grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", design?.cls)}>
+      <div className={cn("world-banner relative grid h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", design?.cls)}>
         {bannerUrl ? <SvgaAssetPlayer src={bannerUrl} className="absolute inset-0 size-full" loops={1} muteAudio contentMode="AspectFit" /> : <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />}
         <span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" />
         <span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" />
         <span className="world-banner-tag absolute -top-2.5 start-1/2 rounded-full px-2.5 text-[9px] font-black leading-4">{design?.label}</span>
-        <img src={item.img} alt="" className="world-banner-photo relative size-9 shrink-0 rounded-full object-cover" />
+        <img src={item.img} alt="" className="world-banner-photo relative size-11 shrink-0 rounded-full object-cover" />
         <span className="relative min-w-0 leading-tight">
           <span className="block truncate text-[11px] font-bold">
             <span className="world-banner-name">{item.from}</span> أرسل إلى <span className="world-banner-name">{item.to}</span>
