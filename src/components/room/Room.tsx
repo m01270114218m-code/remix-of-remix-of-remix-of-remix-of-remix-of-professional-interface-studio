@@ -969,7 +969,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   return (
     <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black">
       {entryEffect ? (
-        <div className="pointer-events-none absolute inset-0 z-40 flex h-full w-full items-center justify-center overflow-hidden bg-black/80">
+        <div className="pointer-events-none absolute inset-0 z-40 flex h-full w-full items-center justify-center overflow-hidden bg-black/35">
           {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
             <SvgaAssetPlayer
               src={entryEffect.asset.url}
