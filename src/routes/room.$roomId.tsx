@@ -6,6 +6,7 @@ import { fetchCoinBalance, fetchProfile } from "@/lib/rooms-data";
 import { useVipLevel } from "@/hooks/use-wallet";
 import { supabase } from "@/integrations/supabase/client";
 import type { RoomIdentity } from "@/components/room/data";
+import { wealthLevel } from "@/lib/wealth-catalog";
 
 export const Route = createFileRoute("/room/$roomId")({ component: VoiceRoomRoute });
 
@@ -38,7 +39,7 @@ function VoiceRoomRoute() {
     uid: String(profile.data.uid ?? user.id),
     avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
     vip: vipLevel,
-    wealth: Number(profile.data.gift_value ?? 0),
+    wealth: wealthLevel(Number(profile.data.gift_value ?? 0)),
     city: profile.data.location ?? profile.data.country ?? "",
     gifts: Number(profile.data.gift_value ?? 0),
     fans: 0,
