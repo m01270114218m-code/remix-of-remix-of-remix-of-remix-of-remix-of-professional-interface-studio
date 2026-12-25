@@ -117,7 +117,7 @@ function Rank() {
             <p className="rounded-2xl bg-chip/60 px-4 py-8 text-center text-[15px] text-ink-soft ring-1 ring-chip-border/50">{board.empty}</p>
           ) : (
             <>
-              {<p className="pb-2 text-center text-[13px] text-ink-soft">{current === "charisma" ? "الكاريزما = قيمة الهدايا المستلمة هذا الأسبوع" : current === "gifts" ? "ترتيب حسب قيمة الهدايا المرسلة هذا الأسبوع" : "ترتيب حسب أرباح الحظ من الهدايا والألعاب هذا الأسبوع"} · يتجدد كل يوم اثنين</p>}
+              {<p className="pb-2 text-center text-[13px] text-ink-soft">{current === "charisma" ? "الكاريزما = نقاط الهدايا المستلمة هذا الأسبوع" : current === "gifts" ? "ترتيب حسب قيمة الهدايا المرسلة هذا الأسبوع" : "ترتيب حسب أرباح الحظ من الهدايا والألعاب هذا الأسبوع"} · يتجدد كل يوم اثنين</p>}
               <ol start={4} className="divide-y divide-chip-border/40 rounded-2xl bg-surface shadow-sm">
                 {rest.map((e, i) => (
                   <li key={e.id}>
