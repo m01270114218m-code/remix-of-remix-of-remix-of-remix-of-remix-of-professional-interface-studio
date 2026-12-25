@@ -1191,36 +1191,40 @@ export async function deleteAgency(agencyId: string) {
 
 /* ---- Recharge agents ---- */
 
-export async function fetchAgent(userId: string) {
-  const row = unwrap(await supabase.from("recharge_agents").select("contact, active, agent_balances(balance)").eq("user_id", userId).maybeSingle());
-  return row ? { contact: row.contact, active: row.active, balance: row.agent_balances?.balance ?? 0 } : null;
+export async function fetchAgent(_userId: string) {
+  try {
+    const snapshot = unwrap(await (supabase as any).rpc("get_my_recharge_agent_snapshot"));
+    const agent = snapshot?.agent;
+    if (!agent) return null;
+    return {
+      id: agent.id,
+      contact: agent.contact_phone ?? "",
+      active: agent.status === "active" && agent.can_recharge === true,
+      balance: Number(agent.available_coins ?? 0),
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes("وكيل الشحن غير مفعل") || message.includes("لا يوجد وكيل شحن")) return null;
+    throw error;
+  }
 }
 
 export async function fetchAllAgents() {
   const rows =
     unwrap(
-      await supabase
+      await (supabase as any)
         .from("recharge_agents")
-        .select("user_id, contact, active, agent_balances(balance), profile:profiles!recharge_agents_user_id_fkey(display_name, avatar_url, public_id)")
+        .select("user_id,agent_number,display_name,contact_phone,status,visible_in_wallet,can_recharge,available_coins,commission_percent,commission_balance_coins,profile:profiles!recharge_agents_user_id_fkey(display_name,avatar_url,public_id)")
         .order("created_at")
         .order("user_id")
         .limit(100),
     ) ?? [];
-  return rows.map((r) => ({ ...r, balance: r.agent_balances?.balance ?? 0 }));
+  return rows.map((r) => ({ ...r, active: r.status === "active", contact: r.contact_phone ?? "", balance: Number(r.available_coins ?? 0) }));
 }
 
-export async function fetchAgentTransfers(userId: string) {
-  return (
-    unwrap(
-      await supabase
-        .from("agent_transfers")
-        .select("id, coins, created_at, recipient:profiles!agent_transfers_recipient_id_fkey(display_name, public_id)")
-        .eq("agent_id", userId)
-        .order("created_at", { ascending: false })
-        .order("id")
-        .limit(50),
-    ) ?? []
-  );
+export async function fetchAgentTransfers(_userId: string) {
+  const snapshot = unwrap(await (supabase as any).rpc("get_my_recharge_agent_snapshot"));
+  return snapshot?.transactions ?? [];
 }
 
 export async function findAccount(publicId: number) {
@@ -1228,11 +1232,11 @@ export async function findAccount(publicId: number) {
 }
 
 export async function agentTransfer(publicId: number, coins: number) {
-  unwrap(await supabase.rpc("agent_transfer", { _public_id: publicId, _coins: coins }));
+  return unwrap(await (supabase as any).rpc("agent_recharge_user", { p_target_uid: String(publicId), p_coins: coins }));
 }
 
-export async function updateAgentContact(userId: string, contact: string) {
-  unwrap(await supabase.from("recharge_agents").update({ contact: contact.trim() }).eq("user_id", userId));
+export async function updateAgentContact(_userId: string, contact: string) {
+  return unwrap(await (supabase as any).rpc("update_my_recharge_agent_contact", { p_contact_phone: contact.trim() }));
 }
 
 export async function setAgent(publicId: number, active: boolean) {
