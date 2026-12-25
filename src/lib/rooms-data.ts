@@ -758,6 +758,34 @@ export async function fetchFrame(userId: string) {
 }
 
 /** Equipped entrance assets, resolved from the same catalog the admin panel manages. */
+export type RoomEmojiAsset = { id: string; name: string; url: string; mimeType: string };
+
+/** Active room emoji stickers uploaded through the admin asset library. */
+export async function fetchRoomEmojis(): Promise<RoomEmojiAsset[]> {
+  const db = supabase as any;
+  const rows = unwrap(await db.from("app_assets")
+    .select("id,name,title,storage_path,mime_type,sort_order")
+    .eq("section", "emoji")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true })) ?? [];
+  const usable = rows.filter((row: any) => row.storage_path && String(row.mime_type ?? "").startsWith("image/"));
+  if (!usable.length) return [];
+  const signed = await supabase.storage.from("app-assets").createSignedUrls(
+    usable.map((row: any) => row.storage_path), 60 * 60,
+  );
+  if (signed.error) throw signed.error;
+  return usable.flatMap((row: any) => {
+    const item = signed.data?.find((entry: any) => entry.path === row.storage_path);
+    return item?.signedUrl ? [{
+      id: row.id,
+      name: row.title ?? row.name ?? "إيموجي",
+      url: item.signedUrl,
+      mimeType: row.mime_type ?? "image/webp",
+    }] : [];
+  });
+}
+
 export async function fetchEntries(userId: string) {
   return fetchEquippedCatalogAssets(userId, "entry", 20);
 }
