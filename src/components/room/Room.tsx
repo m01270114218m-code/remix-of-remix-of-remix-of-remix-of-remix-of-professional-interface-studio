@@ -349,7 +349,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const db = supabase as any;
     const loadCatalog = async () => {
       const { data: catalog, error } = await db.from("app_catalog")
-        .select("id,name,price,asset_id")
+        .select("id,name,price,asset_id,metadata")
         .eq("kind", "gift")
         .eq("enabled", true)
         .order("position", { ascending: true })
@@ -381,6 +381,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           price: Number(item.price ?? 0),
           imageUrl,
           mediaType: asset.mime_type ?? "",
+          section: (() => {
+            const metadata = item.metadata ?? {};
+            const explicit = String(metadata.gift_category ?? metadata.category ?? metadata.section ?? "").toLowerCase();
+            if (explicit === "lucky" || String(metadata.type ?? "").toLowerCase() === "lucky") return "lucky" as const;
+            if (explicit === "vip" || Number(metadata.min_vip ?? 0) > 0 || Number(item.price ?? 0) >= 100000) return "vip" as const;
+            if (explicit === "normal" || explicit === "ordinary" || String(metadata.type ?? "").toLowerCase() === "static") return "normal" as const;
+            return "gifts" as const;
+          })(),
         }];
       });
       if (active) setCatalogGifts(next);
@@ -863,9 +871,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         toast.error(error.message);
         return false;
       }
-      const profile = await supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
-      if (!profile.error && profile.data) setRoom((current) => ({ ...current, coins: Number(profile.data.coins ?? 0) }));
-      await roomSync.refresh();
+      void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data, error: profileError }) => {
+        if (!profileError && data) setRoom((current) => ({ ...current, coins: Number(data.coins ?? 0) }));
+      });
+      void roomSync.refresh().catch((refreshError) => console.warn("[gift-sync] Background refresh failed", refreshError));
       return true;
     }
     const res = sendGiftToMany(room, still, gift.price, qty);
