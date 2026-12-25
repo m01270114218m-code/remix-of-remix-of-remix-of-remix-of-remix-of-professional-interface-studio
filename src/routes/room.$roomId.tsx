@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchCoinBalance, fetchProfile } from "@/lib/rooms-data";
+import { useVipLevel } from "@/hooks/use-wallet";
 import { supabase } from "@/integrations/supabase/client";
 import type { RoomIdentity } from "@/components/room/data";
 
@@ -23,6 +24,7 @@ function VoiceRoomRoute() {
   });
   const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => fetchProfile(user!.id), enabled: !!user });
   const wallet = useQuery({ queryKey: ["wallet", user?.id], queryFn: () => fetchCoinBalance(user!.id), enabled: !!user });
+  const vipLevel = useVipLevel(user?.id);
 
   if (loading || (user && (room.isPending || profile.isPending || wallet.isPending))) {
     return <div className="flex h-dvh items-center justify-center bg-stage text-ink">جارٍ فتح الغرفة…</div>;
@@ -35,7 +37,7 @@ function VoiceRoomRoute() {
     // public_id is the human-facing ID; auth UUID remains the internal identity.
     uid: String(profile.data.uid ?? user.id),
     avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
-    vip: Number(profile.data.vip ?? 0),
+    vip: vipLevel,
     wealth: Number(profile.data.gift_value ?? 0),
     city: profile.data.location ?? profile.data.country ?? "",
     gifts: Number(profile.data.gift_value ?? 0),
