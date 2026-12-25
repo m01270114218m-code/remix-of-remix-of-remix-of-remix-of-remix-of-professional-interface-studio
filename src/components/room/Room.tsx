@@ -239,7 +239,19 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     return () => window.clearInterval(id);
   }, []);
   const giftTurn = !!own && luxury && (!wins || tick % 2 === 0);
-  if (giftTurn) return <WorldGiftBanner key={own.id} item={own} bannerUrl={roomStripUrl ?? giftStripUrl ?? undefined} bannerMime={roomStripUrl ? roomStripMime : giftStripMime} onSwipe={() => setTick((value) => value + 1)} />;
+  if (giftTurn) return <WorldGiftBanner
+    key={own.id}
+    item={own}
+    bannerUrl={giftBarConfig.luxury_bar_enabled === false ? undefined : roomStripUrl ?? giftStripUrl ?? undefined}
+    bannerMime={roomStripUrl ? roomStripMime : giftStripMime}
+    width={Number(giftBarConfig.luxury_bar_width) || 340}
+    height={Number(giftBarConfig.luxury_bar_height) || 80}
+    speed={Number(giftBarConfig.luxury_bar_speed) || 1}
+    durationSeconds={Number(giftBarConfig.luxury_bar_duration_seconds) || 10}
+    position={String(giftBarConfig.luxury_bar_position || "top")}
+    fields={Array.isArray(giftBarConfig.luxury_bar_fields) ? giftBarConfig.luxury_bar_fields.filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]}
+    onSwipe={() => setTick((value) => value + 1)}
+  />;
   if (!allowed || !wins || !winner) return null;
   return (
     <button
