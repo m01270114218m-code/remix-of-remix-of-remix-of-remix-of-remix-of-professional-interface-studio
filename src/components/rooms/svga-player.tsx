@@ -50,6 +50,17 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       if (!SVGA?.Player || !SVGA?.Parser) throw new Error("مشغل SVGA غير متاح");
       player = new SVGA.Player(host.current);
       parser = new SVGA.Parser(host.current);
+      // SVGA's own resize routine applies a transform matrix to the intrinsic canvas.
+      // Anchor that canvas at the host's top-left and keep the library's center transform-origin;
+      // do not force CSS width/height, which would apply a second scale and shift avatar frames.
+      const drawingCanvas = host.current.querySelector("canvas");
+      if (drawingCanvas) {
+        drawingCanvas.style.position = "absolute";
+        drawingCanvas.style.left = "0";
+        drawingCanvas.style.top = "0";
+        drawingCanvas.style.display = "block";
+        drawingCanvas.style.transformOrigin = "50% 50%";
+      }
       // Preserve the SVGA file aspect ratio like image/GIF assets; AspectFill crops edges.
       player.setClipsToBounds?.(false);
       player.loops = loops;
