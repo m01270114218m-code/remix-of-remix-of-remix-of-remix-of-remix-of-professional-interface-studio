@@ -2,7 +2,8 @@ import { Armchair, AtSign, Ban, ChevronLeft, Gem, LogOut, MapPin, MicOff, Mic, S
 import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { AvatarFrame } from "@/components/rooms/bits";
+import { AvatarFrame, FamilyLogo } from "@/components/rooms/bits";
+import { Link } from "@tanstack/react-router";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 import { FRAMED_VIP, IMG, type MemberTag } from "./data";
@@ -22,6 +23,7 @@ export type CardUser = {
   city: string;
   gifts: number;
   fans: number;
+  family?: { id: string; name: string; badge: string | null; logo_url: string | null } | null;
 };
 
 /** What the room owner can do to the person on the card. */
@@ -95,13 +97,13 @@ export function UserCard({
           {user.vip >= FRAMED_VIP ? (
             <>
               <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[24%] top-[23%] aspect-square w-[52%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-                <img src={user.img} alt="" className="size-full rounded-full object-cover" />
+                <img src={user.img} alt="" className={cn("rounded-full object-cover", frame || user.vip >= FRAMED_VIP ? "absolute inset-[13%] size-[74%]" : "size-full")} />
                 {frame ? <AvatarFrame asset={frame} /> : <img src={IMG.vipFrame} alt={`VIP${user.vip}`} className="absolute inset-0 size-full object-contain drop-shadow-xl" />}
               </button>
             </>
           ) : (
             <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[22%] top-[21%] block aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-              <img src={user.img} alt="" className="size-full rounded-full object-cover ring-2 ring-gold" />
+              <img src={user.img} alt="" className={cn("rounded-full object-cover ring-2 ring-gold", frame ? "absolute inset-[13%] size-[74%]" : "size-full")} />
               {frame ? <AvatarFrame asset={frame} /> : null}
             </button>
           )}
@@ -123,6 +125,7 @@ export function UserCard({
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
             <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
             {badge?.url && <img src={badge.url} alt={badge.name || "شارة"} title={badge.name} className="size-5 shrink-0 object-contain" />}
+            {user.family && <Link to="/family/$familyId" params={{ familyId: user.family.id }} className="inline-flex items-center gap-1 text-foreground/80"><FamilyLogo url={user.family.logo_url} name={user.family.name} className="size-4 rounded-full" /><span className="max-w-20 truncate">{user.family.name}</span></Link>}
             <span className="flex items-center gap-1 text-gold">
               <MapPin className="size-3.5" aria-hidden /> {user.city}
             </span>
