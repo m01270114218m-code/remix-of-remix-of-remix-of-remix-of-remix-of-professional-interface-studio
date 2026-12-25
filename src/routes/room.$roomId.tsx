@@ -30,19 +30,21 @@ function VoiceRoomRoute() {
 
   useEffect(() => {
     if (!user) return;
-    const channel = supabase.channel(`room-account-sync:${user.id}`)
+    let channel = supabase.channel(`room-account-sync:${user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "user_vip", filter: `user_id=eq.${user.id}` }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.vip(user.id) });
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "family_members", filter: `user_id=eq.${user.id}` }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.myFamily(user.id) });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "families" }, () => {
+      });
+    if (family.data?.id) {
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "families", filter: `id=eq.${family.data.id}` }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.myFamily(user.id) });
-      })
-      .subscribe();
+      });
+    }
+    channel.subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [user?.id, queryClient]);
+  }, [user?.id, family.data?.id, queryClient]);
 
   if (loading || (user && (room.isPending || profile.isPending || wallet.isPending || vip.isPending || family.isPending))) {
     return <div className="flex h-dvh items-center justify-center bg-stage text-ink">جارٍ فتح الغرفة…</div>;
