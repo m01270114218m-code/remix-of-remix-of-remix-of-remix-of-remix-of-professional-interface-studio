@@ -571,7 +571,7 @@ export async function fetchCoinBalance(userId: string) {
 }
 
 export async function fetchDiamondBalance(userId: string) {
-  const row = unwrap(await supabase.from("wallets").select("diamonds").eq("user_id", userId).maybeSingle());
+  const row = unwrap(await (supabase as any).from("wallets").select("diamonds").eq("user_id", userId).maybeSingle());
   return Number(row?.diamonds ?? 0);
 }
 
@@ -592,7 +592,7 @@ export type RechargePackage = {
 
 export async function fetchRechargePackages(): Promise<RechargePackage[]> {
   return unwrap(
-    await supabase
+    await (supabase as any)
       .from("recharge_packages")
       .select("id,name,base_coins,bonus_coins,total_coins,price_usd,local_prices")
       .eq("is_active", true)
@@ -671,11 +671,11 @@ export async function fetchBag(userId: string) {
   if (!catalogIds.length) return [];
 
   const catalog = unwrap(
-    await supabase.from("app_catalog").select("id,name,kind,price,asset_id,duration_days").in("id", catalogIds),
+    await (supabase as any).from("app_catalog").select("id,name,kind,price,asset_id,duration_days").in("id", catalogIds),
   ) ?? [];
   const assetIds = [...new Set(catalog.map((item) => item.asset_id).filter((id): id is string => !!id))];
   const assets = assetIds.length
-    ? unwrap(await supabase.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? []
+    ? unwrap(await (supabase as any).from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? []
     : [];
   const signed = assets.length
     ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 604800)) ?? []
