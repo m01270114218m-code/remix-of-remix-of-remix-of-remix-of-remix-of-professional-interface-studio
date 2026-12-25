@@ -357,10 +357,42 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   };
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
   const [giftBag, setGiftBag] = useState<GiftBagItem[]>([]);
+  const [giftBoxBackground, setGiftBoxBackground] = useState("");
   const [emojiAssets, setEmojiAssets] = useState<{ id: string; title: string; url: string }[]>([]);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
+
+  useEffect(() => {
+    let active = true;
+    const loadGiftBoxBackground = async () => {
+      const db = supabase as any;
+      const { data: setting, error: settingError } = await db.from("app_settings")
+        .select("value").eq("key", "room_ui_assets").maybeSingle();
+      if (settingError) throw settingError;
+      const config = setting?.value && typeof setting.value === "object" ? setting.value : {};
+      const assetId = typeof config.gift_box_bg === "string" ? config.gift_box_bg : "";
+      if (!assetId) { if (active) setGiftBoxBackground(""); return; }
+      const { data: asset, error: assetError } = await db.from("app_assets")
+        .select("storage_path,mime_type").eq("id", assetId).eq("is_active", true).maybeSingle();
+      if (assetError) throw assetError;
+      if (!asset?.storage_path) { if (active) setGiftBoxBackground(""); return; }
+      const { data: signed, error: signedError } = await supabase.storage.from("app-assets")
+        .createSignedUrl(asset.storage_path, 604800);
+      if (signedError) throw signedError;
+      if (active) setGiftBoxBackground(signed.signedUrl || "");
+    };
+    void loadGiftBoxBackground().catch((error) => console.warn("[gift-box] Could not load original gift-box artwork", error));
+    const channel = supabase.channel("room-gift-box-artwork")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "key=eq.room_ui_assets" }, () => {
+        void loadGiftBoxBackground().catch((error) => console.warn("[gift-box] Live artwork refresh failed", error));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => {
+        void loadGiftBoxBackground().catch(() => undefined);
+      })
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -518,10 +550,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           section: (() => {
             const metadata = item.metadata ?? {};
             const explicit = String(metadata.gift_category ?? metadata.category ?? metadata.section ?? "").toLowerCase();
-            if (explicit === "lucky" || String(metadata.type ?? "").toLowerCase() === "lucky") return "lucky" as const;
-            if (explicit === "vip" || String(metadata.type ?? "").toLowerCase() === "vip" || Number(metadata.min_vip ?? 0) > 0 || Number(item.price ?? 0) >= 100000) return "vip" as const;
-            if (explicit === "normal" || explicit === "ordinary" || String(metadata.type ?? "").toLowerCase() === "static") return "normal" as const;
-            return "gifts" as const;
+            const type = String(metadata.type ?? "").toLowerCase();
+            const mime = String(asset.mime_type ?? "").toLowerCase();
+            if (explicit === "lucky" || type === "lucky") return "lucky" as const;
+            if (explicit === "vip" || type === "vip" || Number(metadata.min_vip ?? 0) > 0 || Number(item.price ?? 0) >= 100000) return "vip" as const;
+            if (explicit === "normal" || explicit === "ordinary" || type === "static") return "normal" as const;
+            const animated = explicit === "animated" || explicit === "luxury" || type === "animated" || metadata.animated === true
+              || mime.startsWith("video/") || mime.includes("svga") || mime === "image/gif" || Number(item.price ?? 0) >= 1000;
+            return animated ? "gifts" as const : "normal" as const;
           })(),
         }];
       });
@@ -1720,6 +1756,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           onSendFromBag={onSendGiftFromBag}
           catalogGifts={catalogGifts}
           giftBag={giftBag}
+          giftBoxBackground={giftBoxBackground}
         />
       )}
       {panel === "mode" && (
