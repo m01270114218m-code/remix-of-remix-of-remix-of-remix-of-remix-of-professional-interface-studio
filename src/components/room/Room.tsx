@@ -71,7 +71,7 @@ import { PasswordDialog, RoomEntryPasswordDialog, RoomInfo, TagBadge, type Membe
 import { UserCard, type CardUser } from "./user-card";
 import { InviteSheet } from "./invite-sheet";
 import { WorldGiftBanner, type Broadcast } from "./world-banner";
-import { GameWinTicker, type GameWinEvent } from "./game-win-ticker";
+import { GameWinTicker, type GameWinBarConfig, type GameWinEvent } from "./game-win-ticker";
 import { BackgroundPage, FramesPage, MusicSheet, type Track } from "./room-pages";
 import {
   ChatSettingsSheet,
@@ -283,6 +283,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBadges, setSeatBadges] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [gameWin, setGameWin] = useState<GameWinEvent | null>(null);
+  const [gameWinConfig, setGameWinConfig] = useState<{ roulette: GameWinBarConfig; farmWheel: GameWinBarConfig; farmWheelImageUrl: string }>({
+    roulette: { enabled: true, url: "", mime: "", speed: 1, width: 360, height: 48, durationMs: 7000, minCoins: 1_000_000 },
+    farmWheel: { enabled: true, url: "", mime: "", speed: 1, width: 360, height: 56, durationMs: 10000, minCoins: 1_000_000 },
+    farmWheelImageUrl: "",
+  });
+  const gameWinConfigRef = useRef(gameWinConfig);
+  gameWinConfigRef.current = gameWinConfig;
   const entryTimer = useRef<number | null>(null);
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
@@ -432,6 +439,69 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const frameUsersKey = [authUserId, ...roomSync.guests.map((guest) => guest.uid)].filter(Boolean).sort().join("|");
   useEffect(() => {
     let active = true;
+    const loadGameWinConfig = async () => {
+      const { data: settings, error } = await (supabase as any).from("app_settings")
+        .select("key,value").in("key", ["room_gift_bars", "roulette_game", "farm_wheel_game"]);
+      if (error) throw error;
+      const values = new Map((settings ?? []).map((row: any) => [row.key, row.value]));
+      const objectValue = (key: string): Record<string, any> => {
+        const value = values.get(key);
+        return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      };
+      const bars = objectValue("room_gift_bars");
+      const farmGame = objectValue("farm_wheel_game");
+      const assetIds = [...new Set([
+        bars.roulette_win_bar_asset_id,
+        bars.farm_wheel_win_bar_asset_id,
+        farmGame.image_asset_id,
+      ].filter((id): id is string => typeof id === "string" && !!id))];
+      if (!assetIds.length) return;
+      const [assetsResult, presentationResult] = await Promise.all([
+        (supabase as any).from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true),
+        (supabase as any).from("asset_presentation_controls").select("asset_id,duration_ms,animation_speed").in("asset_id", assetIds),
+      ]);
+      if (assetsResult.error) throw assetsResult.error;
+      const assets = assetsResult.data ?? [];
+      const paths = assets.map((asset: any) => asset.storage_path).filter(Boolean);
+      const signed = paths.length ? await supabase.storage.from("app-assets").createSignedUrls(paths, 604800) : { data: [], error: null };
+      if (signed.error) throw signed.error;
+      const urlByPath = new Map((signed.data ?? []).map((item: any) => [item.path, item.signedUrl]));
+      const assetById = new Map(assets.map((asset: any) => [asset.id, asset]));
+      const urlFor = (id: unknown) => {
+        if (typeof id !== "string") return "";
+        const asset = assetById.get(id) as any;
+        return asset ? String(urlByPath.get(asset.storage_path) || "") : "";
+      };
+      const presentationById = new Map((presentationResult.data ?? []).map((item: any) => [item.asset_id, item]));
+      const makeConfig = (kind: "roulette" | "farmWheel"): GameWinBarConfig => {
+        const key = kind === "roulette" ? "roulette" : "farm_wheel";
+        const assetId = bars[`${key}_win_bar_asset_id`];
+        const presentation = presentationById.get(assetId) as any;
+        const durationSeconds = Number(bars[`${key}_win_bar_duration_seconds`] ?? (kind === "roulette" ? 7 : 10));
+        return {
+          enabled: bars[`${key}_win_bar_enabled`] !== false,
+          url: urlFor(assetId),
+          mime: String((assetById.get(assetId) as any)?.mime_type || ""),
+          speed: Math.max(0.25, Math.min(4, Number(bars[`${key}_win_bar_speed`] ?? presentation?.animation_speed ?? 1) || 1)),
+          width: Math.max(180, Math.min(520, Number(bars[`${key}_win_bar_width`] ?? 360) || 360)),
+          height: Math.max(36, Math.min(kind === "roulette" ? 120 : 160, Number(bars[`${key}_win_bar_height`] ?? (kind === "roulette" ? 48 : 56)) || (kind === "roulette" ? 48 : 56))),
+          durationMs: Math.max(1000, Math.min(60000, Number(presentation?.duration_ms ?? durationSeconds * 1000) || durationSeconds * 1000)),
+          minCoins: Math.max(1, Math.floor(Number(bars[`${key}_win_min_coins`] ?? 1) || 1)),
+        };
+      };
+      if (!active) return;
+      setGameWinConfig({
+        roulette: makeConfig("roulette"),
+        farmWheel: makeConfig("farmWheel"),
+        farmWheelImageUrl: urlFor(farmGame.image_asset_id),
+      });
+    };
+    void loadGameWinConfig().catch((error) => console.warn("[room-win-bars] Could not load original win bar settings", error));
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     const queue: GameWinEvent[] = [];
     const seen = new Set<string>();
     let showing = false;
@@ -457,12 +527,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           activeKey = "";
           showing = false;
           pump();
-        }, 5000);
+        }, gameWinConfigRef.current[next.game === "roulette77" ? "roulette" : "farmWheel"].durationMs);
       }, waitForStop);
     };
     const enqueue = (game: GameWinEvent["game"], row: any) => {
       const payout = Math.max(0, Number(row?.payout) || 0);
-      if (!row?.id || !row?.user_id || payout <= 0) return;
+      const config = gameWinConfigRef.current[game === "roulette77" ? "roulette" : "farmWheel"];
+      if (!row?.id || !row?.user_id || !config.enabled || payout < config.minCoins) return;
       const event: GameWinEvent = {
         id: String(row.id),
         game,
@@ -1106,7 +1177,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   return (
     <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-background">
-      {gameWin && <GameWinTicker event={gameWin} />}
+      {gameWin && <GameWinTicker event={gameWin} config={gameWinConfig[gameWin.game === "roulette77" ? "roulette" : "farmWheel"]} gameImageUrl={gameWin.game === "farmWheel" ? gameWinConfig.farmWheelImageUrl : "https://hush-and-holler-hall.lovable.app/__l5e/assets-v1/c902d63e-4c92-4647-8f30-208eff5bf187/games.jpg"} />}
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
           <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
