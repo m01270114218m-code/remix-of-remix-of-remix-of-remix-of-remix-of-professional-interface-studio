@@ -857,6 +857,21 @@ export async function setCatalogItemEquipped(userItemId: string, equipped: boole
 }
 
 /** Original VIP title artwork from the original VIP package, not the generic emblem. */
+/** Original VIP badge artwork used only on the signed-in user's own profile card. */
+export async function fetchVipBadgeAsset(level: number) {
+  if (!Number.isInteger(level) || level < 1 || level > 10) return null;
+  const key = `vip-package/vip${level}/badge.webp`;
+  const asset = unwrap(await (supabase as any).from("app_assets")
+    .select("id,storage_path,mime_type")
+    .eq("asset_key", key)
+    .eq("is_active", true)
+    .maybeSingle());
+  if (!asset?.storage_path) return null;
+  const signed = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+  if (signed.error || !signed.data?.signedUrl) return null;
+  return { id: asset.id, url: signed.data.signedUrl, mimeType: asset.mime_type ?? "image/webp" };
+}
+
 export async function fetchVipTitleAsset(level: number) {
   if (!Number.isInteger(level) || level < 1 || level > 10) return null;
   const key = `vip-package/vip${level}/title.webp`;
