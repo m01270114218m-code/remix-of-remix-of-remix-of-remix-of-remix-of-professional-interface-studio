@@ -690,8 +690,6 @@ export function ToolsPanel({
   canManageRoom: boolean;
   muted: boolean;
   effects: boolean;
-  showHearts: boolean;
-  requestMode: boolean;
 }) {
   const fun: { a: ToolAction; label: string; i: number }[] = canManageRoom
     ? [{ a: "mode", label: "نمط الغرفة", i: 0 }]
