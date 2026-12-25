@@ -65,7 +65,7 @@ import {
   type ToolAction,
 } from "./panels";
 
-import { LuckyBagCountdown, LuckyBagSheet, PkSheet, PkTimer, RoomModeSheet } from "./fun-panels";
+import { PkSheet, PkTimer, RoomModeSheet } from "./fun-panels";
 import { Sheet } from "./panels";
 import { PasswordDialog, RoomEntryPasswordDialog, RoomInfo, TagBadge, type Member, type RoomInfoState } from "./info-pages";
 import { UserCard, type CardUser } from "./user-card";
@@ -85,7 +85,7 @@ import {
 
 type Panel =
   | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
-  | "mode" | "luckyBag" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music" | "roulette" | "farmWheel";
+  | "mode" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music" | "roulette" | "farmWheel";
 type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
@@ -284,7 +284,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
   const [banner, setBanner] = useState<{ gift: Gift; targets: number[]; total: number } | null>(null);
-  const [luckyBagDrop, setLuckyBagDrop] = useState<{ bag: string; winners: number; price: number; endsAt: number } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; count: number; msgId: number } | null>(null);
@@ -939,9 +938,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       case "effects":
         setPanel("effects");
         break;
-      case "lucky":
-        setPanel("luckyBag");
-        break;
       case "mode":
         setPanel("mode");
         break;
@@ -1226,8 +1222,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <button type="button" aria-label="الهدايا" onClick={() => openGifts()}><img src={IMG.gift} alt="" className="w-8" /></button>
       </nav>
 
-      {luckyBagDrop && <LuckyBagCountdown {...luckyBagDrop} onClose={() => setLuckyBagDrop(null)} />}
-
       {/* Gift effect */}
       {banner && !fx.gift && (
         <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} />
@@ -1294,22 +1288,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             setRoom((r) => setSeatCount(r, m.seats));
             setModeId(m.id);
             toast(`تم تغيير نمط الغرفة إلى ${m.label}`);
-            close();
-          }}
-        />
-      )}
-      {panel === "luckyBag" && (
-        <LuckyBagSheet
-          onClose={close}
-          onSend={(bag, price, count, delay) => {
-            const res = buy(room, price * count);
-            if (!res.ok) {
-              toast.error("رصيدك غير كافٍ");
-              return;
-            }
-            setRoom(res.room);
-            addMsg("gift", `${ME.name} أرسل ${bag}: ${count} × ${price}${delay ? ` (تُفتح بعد ${delay} دقيقة)` : ""}`);
-            setLuckyBagDrop({ bag, winners: count, price, endsAt: Date.now() + (delay > 0 ? delay * 60000 : 5000) });
             close();
           }}
         />
