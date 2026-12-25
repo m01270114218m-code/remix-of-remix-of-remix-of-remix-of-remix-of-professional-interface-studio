@@ -10,12 +10,13 @@ import mask from "@/assets/mask.webp";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useFrame, useVipLevel } from "@/hooks/use-wallet";
-import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchProfile, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
+import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchProfile, fetchSentGiftWealth, fetchVipBadgeAsset, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
 import { AvatarFrame, UserBadges, UserDisplayName } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
 
 const shortcutClass = "flex w-full flex-col items-center gap-1.5";
+const compactCount = (value: number | string | null | undefined) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value ?? 0));
 
 function Shortcut({ label, icon }: { label: string; icon: string }) {
   return (
@@ -43,6 +44,7 @@ export function MeTab() {
   const coinBalance = useCoinBalance();
   const frame = useFrame(user?.id);
   const vipLevel = useVipLevel(user?.id);
+  const vipBadge = useQuery({ queryKey: ["me-vip-badge", vipLevel], queryFn: () => fetchVipBadgeAsset(vipLevel), enabled: !!user && vipLevel > 0, staleTime: 60_000 });
   const userId = user?.id ?? "";
   const [dailyOpen, setDailyOpen] = useState(false);
 
@@ -120,7 +122,7 @@ export function MeTab() {
         <div className="min-w-0 flex-1">
           {user ? (
             <Link to="/profile/$userId" params={{ userId }} className="block min-w-0">
-              <UserDisplayName name={name} vip={vipLevel} className="text-start text-xl" />
+              <div className="flex items-center gap-2"><UserDisplayName name={name} vip={0} className="text-start text-xl" />{vipLevel > 0 ? (vipBadge.data?.url ? <img src={vipBadge.data.url} alt={`شارة VIP${vipLevel}`} className="size-14 shrink-0 object-contain" /> : <span className="vip-plate rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span>) : null}</div>
             </Link>
           ) : (
             <>
@@ -145,7 +147,7 @@ export function MeTab() {
                   UID:{uid}
                 </button>
               ) : null}
-              <UserBadges vip={vipLevel} level={Number(profile.data?.level ?? 0)} />
+              <UserBadges vip={0} level={Number(profile.data?.level ?? 0)} />
             </div>
           ) : null}
         </div>
@@ -165,7 +167,7 @@ export function MeTab() {
         ].map((s) => (
           <div key={s.label} className="flex flex-col-reverse">
             <dt className="text-sm text-ink-soft">{s.label}</dt>
-            <dd className="text-xl text-ink">{s.value}</dd>
+            <dd className="text-xl text-ink">{compactCount(s.value)}</dd>
           </div>
         ))}
       </dl>
@@ -179,7 +181,7 @@ export function MeTab() {
               <span className="block text-base font-bold text-gold-brown">عملة</span>
               <span className="flex items-center gap-1 text-sm font-bold text-gold-deep">
                 <img src={coin} alt="" className="size-4 object-contain" />
-                {coinBalance}
+                {compactCount(coinBalance)}
               </span>
             </span>
           </span>
@@ -190,7 +192,7 @@ export function MeTab() {
             <span className="text-start">
               <span className="block text-base font-bold text-gem">ألماس</span>
               <span className="flex items-center gap-1 text-sm font-bold text-gem">
-                <img src={diamond} alt="" className="size-4 object-contain" />{diamonds.data ?? 0}
+                <img src={diamond} alt="" className="size-4 object-contain" />{compactCount(diamonds.data ?? 0)}
               </span>
             </span>
           </span>
