@@ -118,6 +118,7 @@ function ProfilePage() {
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
   const entries = useQuery({ queryKey: keys.entries(profileId), queryFn: async () => { try { return await fetchEntries(profileId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess && !!profileId, retry: 1 });
+  const entryItems = entries.data ?? [];
   // Once the name and signature scroll under the top edge, a compact bar with the name and signature takes over.
   const dividerRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
