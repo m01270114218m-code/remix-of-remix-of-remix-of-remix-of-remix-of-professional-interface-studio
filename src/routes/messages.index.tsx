@@ -6,7 +6,6 @@ import { ChevronDown, ChevronLeft } from "lucide-react";
 import bg from "@/assets/bg.webp";
 import mask from "@/assets/mask.webp";
 import { BottomNav } from "@/components/rooms/bottom-nav";
-import { ProfileAvatar } from "@/components/rooms/bits";
 import { icon3d } from "@/components/rooms/icons3d";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { screenHead } from "@/lib/head";
@@ -110,7 +109,7 @@ function Inbox({ userId }: { userId: string }) {
         {showFans
           ? (fans.data ?? []).map((f) => (
               <Link key={f.follower_id} to="/profile/$userId" params={{ userId: f.follower_id }} className={`${rowClass} ps-8`}>
-                <ProfileAvatar userId={f.follower_id} src={f.fan?.avatar_url ?? mask} className="size-10 rounded-full" />
+                <img src={f.fan?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover" />
                 <span className="truncate text-sm">{f.fan?.display_name ?? "مستخدم"}</span>
                 <span className="text-xs text-ink-soft">{timeAgo(f.created_at, now)}</span>
               </Link>
@@ -137,7 +136,7 @@ function Inbox({ userId }: { userId: string }) {
         )}
         {(chats.data ?? []).map((c) => (
           <Link key={c.user_id} to="/messages/$userId" params={{ userId: c.user_id }} className={rowClass}>
-            <ProfileAvatar userId={c.user_id} src={c.avatar_url ?? mask} className={avatarClass} />
+            <img src={c.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className={avatarClass} />
             <span className="min-w-0">
               <span className="block truncate text-[15px] font-bold">{c.display_name}</span>
               <span className="block truncate text-xs text-ink-soft">
@@ -175,7 +174,7 @@ function Friends({ userId }: { userId: string }) {
       {friends.data.map((f) => (
         <li key={f.user_id}>
           <Link to="/messages/$userId" params={{ userId: f.user_id }} className={rowClass}>
-            <ProfileAvatar userId={f.user_id} src={f.avatar_url ?? mask} className={avatarClass} />
+            <img src={f.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className={avatarClass} />
             <span className="min-w-0">
               <span className="block truncate text-[15px] font-bold">{f.display_name}</span>
               <span className="block text-xs text-ink-soft">UID:{f.public_id}</span>
