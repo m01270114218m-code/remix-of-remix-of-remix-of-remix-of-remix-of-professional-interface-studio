@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 
 import { BACKGROUNDS, CUSTOM_BG_PRICE, FRAMES, IMG, type Background } from "./data";
 import { Coin, Sheet, Sprite } from "./panels";
-import { ConfirmDialog } from "./tool-panels";
 
 export type Track = { id: string; uploaderId: string; storagePath: string; name: string; url: string };
 
@@ -26,19 +25,10 @@ function Page({ title, coins, onClose, children }: { title: string; coins: numbe
   );
 }
 
-function PriceTag({ children }: { children: ReactNode }) {
-  return (
-    <span className="absolute start-0 top-0 z-10 flex items-center gap-1.5 rounded-es-2xl bg-primary px-3 py-1 text-sm text-primary-foreground">
-      {children}
-    </span>
-  );
-}
-
 /* ---------- Room background ---------- */
 export function BackgroundPage({
   coins,
   current,
-  owned,
   customUrl,
   onPick,
   onCustom,
@@ -46,13 +36,11 @@ export function BackgroundPage({
 }: {
   coins: number;
   current: string;
-  owned: string[];
   customUrl: string | null;
   onPick: (bg: Background) => void;
   onCustom: (file: File) => void;
   onClose: () => void;
 }) {
-  const [ask, setAsk] = useState<Background | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const card = "relative block aspect-[33/37] w-full overflow-hidden rounded-2xl text-primary-foreground";
   const name = "absolute inset-x-0 bottom-0 bg-linear-to-t from-panel/80 to-transparent px-3 pb-3 pt-8 text-base font-bold whitespace-nowrap";
@@ -65,9 +53,7 @@ export function BackgroundPage({
     <Page title="خلفية الغرفة" coins={coins} onClose={onClose}>
       <div className="grid grid-cols-2 gap-3">
         <button type="button" onClick={() => fileRef.current?.click()} className={cn(card, "bg-sheet-line")}>
-          <PriceTag>
-            <Coin /> <span dir="ltr">{CUSTOM_BG_PRICE} / 1</span> أيام
-          </PriceTag>
+          <span className="absolute start-0 top-0 z-10 rounded-es-2xl bg-primary px-3 py-1 text-sm text-primary-foreground">رفع صورة</span>
           {customUrl ? (
             <img src={customUrl} alt="" className="absolute inset-0 size-full object-cover" />
           ) : (
@@ -89,26 +75,14 @@ export function BackgroundPage({
           }}
         />
         {BACKGROUNDS.map((bg) => {
-          const mine = owned.includes(bg.id);
           return (
             <button
               key={bg.id}
               type="button"
               aria-pressed={current === bg.id}
-              onClick={() => (mine ? onPick(bg) : setAsk(bg))}
+              onClick={() => onPick(bg)}
               className={cn(card, "bg-panel")}
             >
-              {bg.price > 0 && (
-                <PriceTag>
-                  {mine ? (
-                    "تم الشراء"
-                  ) : (
-                    <>
-                      <Coin /> <span dir="ltr">{bg.price} / {bg.days}</span> أيام
-                    </>
-                  )}
-                </PriceTag>
-              )}
               <img src={bg.img} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
               {current === bg.id && check}
               <span className={name} dir="auto">{bg.name}</span>
@@ -116,19 +90,6 @@ export function BackgroundPage({
           );
         })}
       </div>
-      {ask && (
-        <ConfirmDialog
-          label="شراء الخلفية"
-          stacked
-          onClose={() => setAsk(null)}
-          onConfirm={() => {
-            onPick(ask);
-            setAsk(null);
-          }}
-        >
-          هل تريد شراء خلفية <bdi>{ask.name}</bdi> مقابل <bdi>{ask.price}</bdi> لمدة {ask.days} أيام؟
-        </ConfirmDialog>
-      )}
     </Page>
   );
 }
