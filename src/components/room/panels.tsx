@@ -254,7 +254,8 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
         allow="autoplay; fullscreen"
         allowFullScreen
         scrolling="no"
-        style={{ background: "transparent", colorScheme: "dark" }}
+        allowTransparency
+        style={{ background: "transparent", backgroundColor: "transparent", colorScheme: "normal" }}
       />
     </div>
   );
