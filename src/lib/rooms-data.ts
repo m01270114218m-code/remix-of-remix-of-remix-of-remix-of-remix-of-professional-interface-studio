@@ -774,6 +774,11 @@ export async function fetchUserFollowingCount(userId: string) {
   return count(await supabase.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userId));
 }
 
+/** How many accounts follow this account. */
+export async function fetchUserFollowersCount(userId: string) {
+  return count(await supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", userId));
+}
+
 export async function fetchIsFollowing(userId: string, otherId: string) {
   return count(await supabase.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userId).eq("following_id", otherId)) > 0;
 }
