@@ -696,7 +696,8 @@ export async function fetchVip(userId: string) {
   ]);
   if (membership.error) throw new Error(membership.error.message);
   if (profile.error) throw new Error(profile.error.message);
-  const level = Math.max(Number(membership.data?.level ?? 0), Number(profile.data?.vip ?? 0));
+  // The active profile entitlement is authoritative: room privileges read profiles.vip/vip_until.
+  const level = Number(profile.data?.vip ?? membership.data?.level ?? 0);
   if (level <= 0) return null;
   const expiries = [membership.data?.expires_at, profile.data?.vip_until].filter((value): value is string => !!value);
   return { level, expires_at: expiries.sort().at(-1) ?? null };
