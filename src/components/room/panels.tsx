@@ -169,7 +169,7 @@ export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 export function GamesPanel({ onClose, onPick, title = "الألعاب المصغرة", backgroundUrl }: { onClose: () => void; onPick: (name: string) => void; title?: string; backgroundUrl?: string | null }) {
   return (
     <Sheet label={title} onClose={onClose} className="relative overflow-hidden px-4 pb-8 pt-5">
-      <>{backgroundUrl && <img src={backgroundUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-35" />}<div className="relative z-10"><h2 className="text-xl font-bold">{title}</h2>
+      {backgroundUrl && <img src={backgroundUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-35" />}<div className="relative z-10"><h2 className="text-xl font-bold">{title}</h2>
       <div className="mt-5 grid grid-cols-4 gap-x-2 gap-y-5" dir="ltr">
         {GAMES.map((g, i) => (
           <button key={g} type="button" onClick={() => onPick(g)} className="flex flex-col items-center gap-2">
