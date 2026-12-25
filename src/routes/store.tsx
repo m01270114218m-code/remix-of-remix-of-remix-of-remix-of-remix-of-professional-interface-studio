@@ -15,7 +15,7 @@ import { screenHead } from "@/lib/head";
 import { supabase } from "@/integrations/supabase/client";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { buyStoreItem, fetchProfile, keys } from "@/lib/rooms-data";
-import { STORE_DAYS as DAYS, CATEGORY_LABELS, order, type Category, type Item } from "@/lib/store-catalog";
+import { CATEGORY_LABELS, order, type Category, type Item } from "@/lib/store-catalog";
 
 export const Route = createFileRoute("/store")({
   validateSearch: (search: Record<string, unknown>): { cat?: Exclude<Category, "frame"> } => {
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/store")({
   component: Store,
 });
 
-function Art({ item, category, className = "" }: { item: Item; category: Category; className?: string }) {
+function Art({ item, category: _category, className = "" }: { item: Item; category: Category; className?: string }) {
   const classes = "max-h-full max-w-full object-contain drop-shadow-lg " + className;
   if (item.mediaType?.includes("svga")) return <SvgaAssetPlayer src={item.image} className={classes} loops={1} staticFrame muteAudio />;
   if (item.mediaType?.startsWith("video/")) return <video src={item.image} autoPlay muted loop playsInline preload="metadata" className={classes} />;
