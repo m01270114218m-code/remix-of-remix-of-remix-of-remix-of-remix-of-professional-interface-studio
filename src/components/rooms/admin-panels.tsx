@@ -20,7 +20,7 @@ import {
   setAgencyStatus,
   setAgent,
 } from "@/lib/rooms-data";
-import { FamilyLogo } from "./bits";
+import { FamilyLogo, UserDisplayName } from "./bits";
 import { ConfirmCard } from "./confirm-card";
 import { EVENT_ART, eventArt, type EventArt } from "./event-art";
 
@@ -88,7 +88,7 @@ export function AdminAgencies() {
               <div className="min-w-0">
                 <p className="truncate font-bold">{a.name}</p>
                 <p className="truncate text-xs text-ink-soft">
-                  ID:{a.public_id} · UID:{a.owner?.public_id} {a.owner?.display_name} · {a.hosts} مضيف
+                  ID:{a.public_id} · UID:{a.owner?.public_id} <UserDisplayName name={a.owner?.display_name ?? "مستخدم"} className="inline text-xs" /> · {a.hosts} مضيف
                 </p>
               </div>
               <button type="button" onClick={() => setTarget({ id: a.id, name: a.name })} aria-label={`حذف وكالة ${a.name}`} className="grid size-9 place-items-center text-destructive">
@@ -171,7 +171,7 @@ export function AdminAgents() {
             <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
               <img src={a.profile?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover" />
               <Link to="/profile/$userId" params={{ userId: a.user_id }} className="min-w-0">
-                <span className="block truncate font-bold">{a.profile?.display_name ?? "مستخدم"}</span>
+                <UserDisplayName name={a.profile?.display_name ?? "مستخدم"} className="text-start" />
                 <span className="block truncate text-xs text-ink-soft">
                   UID:{a.profile?.public_id} {a.contact}
                 </span>
