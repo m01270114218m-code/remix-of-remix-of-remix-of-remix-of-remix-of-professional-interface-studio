@@ -5,7 +5,7 @@ import coin from "@/assets/coin.webp";
 import diamond from "@/assets/diamond.webp";
 import { RecordsEmpty, RecordsScreen, TabMark, recordTabClass, recordTabsClass } from "@/components/rooms/records-screen";
 import { useAuthUser } from "@/hooks/use-auth";
-import { useRechargeRealtime } from "@/hooks/use-wallet";
+import { useRechargeRealtime, useWalletTransactionsRealtime } from "@/hooks/use-wallet";
 import { screenHead } from "@/lib/head";
 import { fetchMyRecharges, fetchWalletTransactions, keys } from "@/lib/rooms-data";
 import { RECHARGE_STATUS_LABEL, asRechargeStatus, type RechargeStatus } from "@/lib/wallet-catalog";
@@ -57,6 +57,7 @@ function rechargePrice(request: { price?: string | null; price_usd?: number | nu
 function DiamondMovements() {
   const { user, loading } = useAuthUser();
   const userId = user?.id ?? "";
+  useWalletTransactionsRealtime(userId, "diamonds");
   const list = useQuery({
     queryKey: keys.walletTransactions(userId, "diamonds"),
     queryFn: () => fetchWalletTransactions(userId, "diamonds"),
