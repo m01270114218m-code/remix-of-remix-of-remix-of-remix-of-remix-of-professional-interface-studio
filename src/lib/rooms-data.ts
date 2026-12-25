@@ -1245,8 +1245,8 @@ export async function fetchFans(userId: string) {
   return (
     unwrap(
       await supabase
-        .from("user_follows")
-        .select("follower_id, created_at, fan:profiles!user_follows_follower_id_fkey(display_name, avatar_url, public_id)")
+        .from("follows")
+        .select("follower_id, created_at, fan:profiles!follows_follower_id_fkey(display_name, avatar_url, public_id)")
         .eq("followed_id", userId)
         .order("created_at", { ascending: false })
         .order("follower_id")
