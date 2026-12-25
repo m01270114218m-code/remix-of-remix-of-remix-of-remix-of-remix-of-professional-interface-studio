@@ -221,7 +221,7 @@ function SeatView({
 }
 
 /** The strip crossing the top of the room: game winners and luxury gifts take turns; my own luxury gift shows at once. */
-function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boolean; own: Broadcast | null; onHide: () => void }) {
+function WinBanner({ wins, luxury, own, onHide, giftStripUrl }: { wins: boolean; luxury: boolean; own: Broadcast | null; onHide: () => void; giftStripUrl: string | null }) {
   const [tick, setTick] = useState(0);
   const [allowed, setAllowed] = useState(false);
   useEffect(() => {
@@ -230,12 +230,12 @@ function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boole
     const id = window.setInterval(() => setTick((t) => t + 1), 6000);
     return () => window.clearInterval(id);
   }, []);
-  if (own && luxury) return <WorldGiftBanner key={own.id} item={own} />;
+  if (own && luxury) return <WorldGiftBanner key={own.id} item={own} bannerUrl={giftStripUrl ?? undefined} />;
   if (!allowed || tick % 2 === 0) return null;
   const turn = Math.floor(tick / 2);
   if (luxury && (!wins || turn % 2 === 0)) {
     const item = LUXURY_FEED[Math.floor(wins ? turn / 2 : turn) % LUXURY_FEED.length];
-    return item ? <WorldGiftBanner key={tick} item={item} /> : null;
+    return item ? <WorldGiftBanner key={tick} item={item} bannerUrl={giftStripUrl ?? undefined} /> : null;
   }
   const w = WINNERS[Math.floor(turn / 2) % WINNERS.length];
   if (!wins || !w) return null;
@@ -312,8 +312,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const flightId = useRef(0);
-  const giftQueue = useRef<{ gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
-  const giftFlightActive = useRef(false);
+  const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBubbles, setSeatBubbles] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const entryTimer = useRef<number | null>(null);
@@ -329,6 +328,24 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const loadGiftStrip = async () => {
+      const { data, error } = await supabase.from("app_assets")
+        .select("storage_path")
+        .eq("id", "3f38ef81-7f7f-4ab1-998b-92a2fd41cb83")
+        .eq("is_active", true)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data?.storage_path) return;
+      const signed = await supabase.storage.from("app-assets").createSignedUrl(data.storage_path, 3600);
+      if (signed.error) throw signed.error;
+      if (active) setGiftStripUrl(signed.data.signedUrl);
+    };
+    void loadGiftStrip().catch((error) => console.warn("Gift banner asset unavailable", error));
+    return () => { active = false; };
+  }, []);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
@@ -708,25 +725,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     setCast({ id: Date.now(), from: ME.name, img: IMG.avatar, to, gift, qty, room: info.name, total: gift.price * qty * n });
   };
 
-  /** Queue gift animations: one full gift finishes before the next gift starts. */
-  const startNextGiftFlight = () => {
-    const next = giftQueue.current.shift();
-    if (!next) { giftFlightActive.current = false; return; }
-    giftFlightActive.current = true;
-    flightId.current += 1;
-    const id = flightId.current;
-    setFlights([{ id, ...next }]);
-  };
-  const finishGiftFlight = () => {
-    if (!giftFlightActive.current) return;
-    setFlights([]);
-    giftFlightActive.current = false;
-    startNextGiftFlight();
+  /** Each incoming gift starts immediately; simultaneous gifts never wait in a serial queue. */
+  const finishGiftFlight = (id: number) => {
+    setFlights((current) => current.filter((flight) => flight.id !== id));
   };
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
-    if (fx.gift) return;
-    giftQueue.current.push({ gift, targets, fast, qty });
-    if (!giftFlightActive.current) startNextGiftFlight();
+    flightId.current += 1;
+    const id = flightId.current;
+    setFlights((current) => [...current, { id, gift, targets, fast, qty }]);
   };
 
   useEffect(() => {
@@ -1048,7 +1054,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={cast} onHide={() => setFx((f) => ({ ...f, lucky: true }))} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={cast} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
@@ -1271,10 +1277,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
       {/* Gift effect */}
       {banner && !fx.gift && (
-        <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} />
+        <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} stripUrl={giftStripUrl ?? undefined} />
       )}
       {flights.map((f) => (
-        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} onFinished={finishGiftFlight} />
+        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} onFinished={() => finishGiftFlight(f.id)} />
       ))}
 
       {combo && panel === null && (
