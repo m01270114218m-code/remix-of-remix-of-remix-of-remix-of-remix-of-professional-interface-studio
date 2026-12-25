@@ -21,6 +21,8 @@
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.16 0.01 160);
   --card-foreground: oklch(0.985 0 0);
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
   --primary: oklch(0.5 0.085 178);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.25 0.02 160);
@@ -37,36 +39,16 @@
   --coin: oklch(0.88 0.17 98);
   --coin-foreground: oklch(0.22 0.03 90);
   --panel: oklch(0.11 0.004 160);
-  --panel-soft: oklch(0.13 0.004 160);
-  --sheet: oklch(0.09 0.004 160);
-  --sheet-foreground: oklch(0.985 0 0);
-  --sheet-muted: oklch(0.7 0.01 160);
-  --sheet-line: oklch(0.18 0.003 160);
+  --panel-soft: oklch(0.2 0.006 160);
+  --sheet: oklch(1 0 0);
+  --sheet-foreground: oklch(0.27 0 0);
+  --sheet-muted: oklch(0.62 0 0);
+  --sheet-line: oklch(0.95 0 0);
   --heart: oklch(0.68 0.24 0);
   --cover: oklch(0.62 0.15 135);
   --mint: oklch(0.86 0.07 178);
-  --surface: oklch(0.11 0.004 160);
-  --ink: oklch(0.985 0 0);
-  --ink-soft: oklch(0.72 0.02 160);
-  --chip: oklch(0.2 0.006 160);
-  --chip-border: oklch(1 0 0 / 14%);
-  --on-media: oklch(1 0 0);
-  --scrim: oklch(0.04 0 0 / 0.88);
 }
 
- .voice-room [role="dialog"] {
-  background-color: #050505 !important;
-  color: #fff;
-}
-.voice-room [role="dialog"] .bg-sheet-line {
-  background-color: #111 !important;
-}
-.voice-room [role="dialog"] input,
-.voice-room [role="dialog"] textarea,
-.voice-room [role="dialog"] select {
-  background-color: #101010 !important;
-  color: #fff !important;
-}
 .voice-room {
   font-family: var(--font-sans);
   background-color: oklch(0.08 0.01 160);
@@ -125,31 +107,8 @@
   85% { transform: translate(var(--dx), var(--dy)) scale(0.55); opacity: 1; }
   100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
 }
-@utility animate-gift-spray { animation: gift-spray 0.32s cubic-bezier(0.18, 0.72, 0.22, 1) both; }
+@utility animate-gift-spray { animation: gift-spray 0.55s cubic-bezier(0.3, 0.6, 0.4, 1) both; }
 @utility animate-gift-to-seat { animation: gift-to-seat 2s cubic-bezier(0.5, 0, 0.3, 1) both; }
-@keyframes vip-name-flow {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-@utility vip-name {
-  background-size: 200% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: vip-name-flow 3.2s linear infinite;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
-}
-@keyframes gift-tray-rise {
-  from { transform: translateY(14px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-@utility gift-tray-anim { animation: gift-tray-rise 240ms ease-out both; }
-@keyframes gift-center-hold {
-  0% { opacity: 0; transform: scale(.86); }
-  5% { opacity: 1; transform: scale(1); }
-  92% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(.94); }
-}
-@utility animate-gift-center { animation: gift-center-hold 4.2s ease-in-out both; }
 @utility gift-glow {
   filter: drop-shadow(0 6px 14px oklch(0 0 0 / 55%)) drop-shadow(0 0 18px oklch(0.85 0.15 90 / 45%));
 }
@@ -529,24 +488,4 @@
 @utility invite-row {
   background: oklch(1 0 0 / 6%);
   box-shadow: inset 0 0 0 1px oklch(0.82 0.13 88 / 28%);
-}
-
-
-
-@keyframes vip-name-flow {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-.vip-name {
-  display: inline-block;
-  background-size: 200% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  animation: vip-name-flow 3.2s linear infinite;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 42%));
-}
-@media (prefers-reduced-motion: reduce) {
-  .vip-name { animation: none; }
 }
