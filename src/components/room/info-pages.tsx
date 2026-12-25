@@ -258,6 +258,13 @@ export function RoomInfo({
   }
 
   if (view === "bans") {
+    if (!canManageMembers) {
+      return (
+        <Shell title="قائمة الحظر" onBack={back}>
+          <Empty icon={<ShieldOff className="size-12" aria-hidden />}>قائمة الحظر متاحة لصاحب الغرفة والإدارة فقط</Empty>
+        </Shell>
+      );
+    }
     return (
       <Shell title="قائمة الحظر" onBack={back}>
         {banned.length === 0 ? (
