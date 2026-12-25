@@ -473,19 +473,82 @@ export async function fetchSuggestions(userId: string) {
 export const RANK_LIMIT = 100;
 
 /** Top accounts by charisma: the likes their moments received. */
+export type RankBoardType = "charisma" | "gifts" | "luck";
+export type RankEntry = { id: string; name: string; avatar: string | null; publicId: string | null; score: number };
+
+async function fetchGiftEventTotals(column: "sender_id" | "receiver_id", luckyOnly = false): Promise<Map<string, number>> {
+  const totals = new Map<string, number>();
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    let query = (supabase as any).from("room_gift_events")
+      .select("sender_id,receiver_id,total_price,lucky_win,is_refunded")
+      .eq("is_refunded", false)
+      .order("created_at", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (luckyOnly) query = query.gt("lucky_win", 0);
+    const rows = unwrap(await query) ?? [];
+    for (const row of rows) {
+      const id = row[column];
+      const value = luckyOnly ? Number(row.lucky_win ?? 0) : Number(row.total_price ?? 0);
+      if (id && value > 0) totals.set(id, (totals.get(id) ?? 0) + value);
+    }
+    if (rows.length < pageSize) break;
+  }
+  return totals;
+}
+
+export async function fetchRankBoard(type: RankBoardType): Promise<RankEntry[]> {
+  if (type === "charisma") {
+    const rows = unwrap(await supabase.from("profiles")
+      .select("id,display_name,name,avatar_url,avatar,public_id,uid,gift_value")
+      .gt("gift_value", 0)
+      .order("gift_value", { ascending: false })
+      .order("uid")
+      .limit(RANK_LIMIT)) ?? [];
+    return rows.flatMap((row) => row.id ? [{
+      id: row.id, name: row.display_name ?? row.name ?? "مستخدم",
+      avatar: row.avatar_url ?? row.avatar ?? null, publicId: row.public_id ?? String(row.uid ?? ""),
+      score: Number(row.gift_value ?? 0),
+    }] : []);
+  }
+
+  const totals = type === "gifts"
+    ? await fetchGiftEventTotals("sender_id")
+    : await fetchGiftEventTotals("sender_id", true);
+  if (type === "luck") {
+    for (const table of ["roulette_win_events", "farm_wheel_win_events"] as const) {
+      for (let from = 0; ; from += 1000) {
+        const rows = unwrap(await (supabase as any).from(table)
+          .select("user_id,payout,created_at")
+          .gt("payout", 0)
+          .order("created_at", { ascending: true })
+          .range(from, from + 999)) ?? [];
+        for (const row of rows) {
+          if (row.user_id) totals.set(row.user_id, (totals.get(row.user_id) ?? 0) + Math.max(0, Number(row.payout ?? 0)));
+        }
+        if (rows.length < 1000) break;
+      }
+    }
+  }
+  const top = [...totals.entries()].filter(([, score]) => score > 0)
+    .sort((x, y) => y[1] - x[1]).slice(0, RANK_LIMIT);
+  if (!top.length) return [];
+  const profiles = unwrap(await supabase.from("profiles")
+    .select("id,display_name,name,avatar_url,avatar,public_id,uid")
+    .in("id", top.map(([id]) => id))) ?? [];
+  const byId = new Map(profiles.map((row) => [row.id, row]));
+  return top.flatMap(([id, score]) => {
+    const row = byId.get(id);
+    return row ? [{
+      id, name: row.display_name ?? row.name ?? "مستخدم",
+      avatar: row.avatar_url ?? row.avatar ?? null, publicId: row.public_id ?? String(row.uid ?? ""),
+      score,
+    }] : [];
+  });
+}
+
 export async function fetchCharismaRanking() {
-  const rows =
-    unwrap(
-      await supabase
-        .from("profiles")
-        .select("id, display_name, avatar_url, public_id, uid, gift_value")
-        .order("gift_value", { ascending: false })
-        .order("uid")
-        .limit(RANK_LIMIT),
-    ) ?? [];
-  return rows.flatMap((r) =>
-    r.id ? [{ id: r.id, name: r.display_name ?? "مستخدم", avatar: r.avatar_url, publicId: r.public_id, score: Number(r.gift_value ?? 0) }] : [],
-  );
+  return fetchRankBoard("charisma");
 }
 
 /* ---- Manager: moderation, bans, all suggestions ---- */
