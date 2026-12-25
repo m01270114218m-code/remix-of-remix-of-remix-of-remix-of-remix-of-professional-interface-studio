@@ -333,6 +333,7 @@ export function GiftsPanel({
   onSendFromBag,
   catalogGifts = [],
   giftBag = [],
+  giftBoxBackground,
 }: {
   onClose: () => void;
   coins: number;
@@ -342,6 +343,7 @@ export function GiftsPanel({
   onSendFromBag?: (gift: Gift, qty: number, targets: number[]) => void;
   catalogGifts?: Gift[];
   giftBag?: GiftBagItem[];
+  giftBoxBackground?: string;
 }) {
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(0);
@@ -350,10 +352,11 @@ export function GiftsPanel({
   const [qty, setQty] = useState(1);
   const [showGiftBag, setShowGiftBag] = useState(false);
   const [picked, setPicked] = useState<number[]>(initial);
-  const availableGifts = catalogGifts.filter((gift) => gift.section !== "lucky");
+  const availableGifts = catalogGifts;
   const tabs = [
     { id: "static", label: "ثابتة", gifts: availableGifts.filter((gift) => gift.section === "normal") },
-    { id: "animated", label: "فاخرة", gifts: availableGifts.filter((gift) => gift.section !== "normal") },
+    { id: "animated", label: "فاخرة", gifts: availableGifts.filter((gift) => gift.section !== "normal" && gift.section !== "lucky") },
+    { id: "lucky", label: "حظ", gifts: availableGifts.filter((gift) => gift.section === "lucky") },
   ];
   const current = showGiftBag ? { id: "bag", label: "حقيبتي", gifts: giftBag } : (tabs[tab] ?? tabs[0]);
   const pages = toPages(current?.gifts ?? [], 8);
@@ -369,6 +372,9 @@ export function GiftsPanel({
   const toggle = (no: number) => setPicked((p) => (p.includes(no) ? p.filter((x) => x !== no) : [...p, no]));
   return (
     <Sheet label="الهدايا" onClose={onClose} className="gift-surface gift-tray-anim max-h-[74%]">
+      <div className="relative isolate overflow-hidden rounded-2xl">
+        {giftBoxBackground ? <img src={giftBoxBackground} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 h-full w-full object-fill" /> : null}
+        <div className="relative z-[1]">
       <div className="flex items-center gap-2 px-3 pb-1.5 pt-2.5">
         {recipients.length === 0 ? (
           <span className="flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
@@ -520,6 +526,8 @@ export function GiftsPanel({
         >
           {showGiftBag ? "إرسال من الحقيبة" : "إرسال"}{targets.length > 1 ? ` (${targets.length})` : ""}
         </button>
+      </div>
+        </div>
       </div>
     </Sheet>
   );
