@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-import { giftTier, toPages } from "@/lib/room";
+import { toPages } from "@/lib/room";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchRoomEmojis, type RoomEmojiAsset } from "@/lib/rooms-data";
 import { cn } from "@/lib/utils";
@@ -547,17 +547,14 @@ export function GiftBanner({ gift, to, total, stripUrl }: { gift: Gift; to: Reci
   const first = to[0];
   if (!first) return null;
   const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
-  const tier = giftTier(total, GIFT_STRIP_TIERS);
-  const strip = ["", "gift-banner-2", "gift-banner-3", "gift-banner-4"][tier];
   return (
     <div
       role="status"
       aria-label={`${ME.name} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
       className="pointer-events-none absolute start-2 top-[47%] z-30 flex animate-banner-in items-center"
     >
-      <div key={tier} data-tier={tier} className={cn("relative flex h-14 min-w-[300px] items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1", !stripUrl && "gift-banner", !stripUrl && strip, !stripUrl && (tier === 1 || tier === 2) && "animate-tier-up")}>
+      <div key={tier} data-tier={tier} className="relative flex h-14 min-w-[300px] items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1">
         {stripUrl ? <img src={stripUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" /> : null}
-        {!stripUrl && tier === 3 && <Crown className="absolute -top-2.5 start-3 z-10 size-4 -rotate-12 fill-coin text-coin drop-shadow" aria-hidden />}
         <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
           <img src={IMG.avatar} alt="" className="size-8 rounded-full object-cover" />
         </span>
