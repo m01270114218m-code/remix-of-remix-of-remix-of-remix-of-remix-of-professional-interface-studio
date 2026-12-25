@@ -62,6 +62,7 @@ import {
   Sprite,
   ToolsPanel,
   type Recipient,
+  type GiftBagItem,
   type ToolAction,
 } from "./panels";
 
@@ -303,6 +304,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
+  const [giftBag, setGiftBag] = useState<GiftBagItem[]>([]);
   const [emojiAssets, setEmojiAssets] = useState<{ id: string; title: string; url: string }[]>([]);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
@@ -344,6 +346,65 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       void supabase.removeChannel(channel);
     };
   }, []);
+  useEffect(() => {
+    if (panel !== "gifts" || !authUserId) return;
+    let active = true;
+    const loadGiftBag = async () => {
+      try {
+        const db = supabase as any;
+        const { data: owned, error: ownedError } = await db.from("user_items")
+          .select("catalog_id,quantity,expires_at")
+          .eq("user_id", authUserId)
+          .gt("quantity", 0)
+          .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+        if (ownedError) throw ownedError;
+        const ids = [...new Set((owned ?? []).map((row: any) => row.catalog_id).filter(Boolean))] as string[];
+        if (!ids.length) { if (active) setGiftBag([]); return; }
+        const { data: catalog, error: catalogError } = await db.from("app_catalog")
+          .select("id,name,price,asset_id,metadata")
+          .eq("kind", "gift").eq("enabled", true).in("id", ids);
+        if (catalogError) throw catalogError;
+        const assetIds = [...new Set((catalog ?? []).map((item: any) => item.asset_id).filter(Boolean))] as string[];
+        if (!assetIds.length) { if (active) setGiftBag([]); return; }
+        const [{ data: assets, error: assetsError }, { data: controls, error: controlsError }] = await Promise.all([
+          db.from("app_assets").select("id,storage_path,mime_type").eq("is_active", true).in("id", assetIds),
+          db.from("asset_presentation_controls").select("asset_id,duration_ms,animation_speed").in("asset_id", assetIds),
+        ]);
+        if (assetsError) throw assetsError;
+        if (controlsError) throw controlsError;
+        const paths = (assets ?? []).map((asset: any) => asset.storage_path).filter(Boolean);
+        const { data: signed, error: signedError } = paths.length
+          ? await supabase.storage.from("app-assets").createSignedUrls(paths, 604800)
+          : { data: [], error: null };
+        if (signedError) throw signedError;
+        const urlByPath = new Map((signed ?? []).map((item: any) => [item.path, item.signedUrl]));
+        const assetById = new Map((assets ?? []).map((asset: any) => [asset.id, asset]));
+        const controlById = new Map((controls ?? []).map((control: any) => [control.asset_id, control]));
+        const ownedById = new Map((owned ?? []).map((row: any) => [row.catalog_id, row]));
+        const next = (catalog ?? []).flatMap((item: any) => {
+          const asset: any = assetById.get(item.asset_id);
+          const imageUrl = asset ? urlByPath.get(asset.storage_path) : null;
+          const row: any = ownedById.get(item.id);
+          const control: any = controlById.get(item.asset_id);
+          if (!asset || !imageUrl || !row) return [];
+          return [{
+            id: item.id, catalogId: item.id, name: item.name, price: Number(item.price ?? 0),
+            imageUrl, mediaType: asset.mime_type ?? "", section: "gifts" as const,
+            durationMs: Number(control?.duration_ms ?? item.metadata?.duration_ms ?? 0),
+            animationSpeed: Number(control?.animation_speed ?? item.metadata?.animation_speed ?? 1),
+            quantity: Math.max(0, Number(row.quantity ?? 0)),
+          }];
+        }).filter((item: GiftBagItem) => item.quantity > 0);
+        if (active) setGiftBag(next);
+      } catch (error) {
+        console.warn("[gift-bag] Could not load owned gifts", error);
+        if (active) setGiftBag([]);
+      }
+    };
+    void loadGiftBag();
+    return () => { active = false; };
+  }, [panel, authUserId]);
+
   useEffect(() => {
     let active = true;
     const db = supabase as any;
@@ -888,7 +949,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       return false;
     }
     if (gift.catalogId) {
-      const receiverIds = still.map((no) => roomSync.guests.find((guest) => guest.seat === no)?.uid).filter((id): id is string => !!id);
+      const receiverIds = still.map((no) => no === room.mySeat ? authUserId : roomSync.guests.find((guest) => guest.seat === no)?.uid).filter((id): id is string => !!id);
       if (receiverIds.length !== still.length) {
         toast.error("تعذر تحديد حساب أحد المستلمين داخل الغرفة");
         return false;
@@ -988,6 +1049,27 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     setBanner({ gift, targets, total: qty });
     announce(gift, qty, targets, 0);
     setCombo({ gift, qty, targets, count: 1, msgId });
+    close();
+  };
+
+  const onSendGiftFromBag = async (gift: Gift, qty: number, targets: number[]) => {
+    if (!gift.catalogId) return toast.error("تعذر تحديد الهدية داخل الحقيبة");
+    const still = targets.filter((no) => recipients.some((recipient) => recipient.no === no));
+    const receiverIds = still.map((no) => no === room.mySeat ? authUserId : roomSync.guests.find((guest) => guest.seat === no)?.uid).filter((id): id is string => !!id);
+    if (!receiverIds.length || receiverIds.length !== still.length) return toast.error("تعذر تحديد حساب أحد المستلمين");
+    const { error } = await (supabase as any).rpc("send_owned_catalog_gift_batch", {
+      p_catalog_id: gift.catalogId,
+      p_receiver_ids: receiverIds,
+      p_room_id: roomId,
+      p_quantity: qty,
+    });
+    if (error) return toast.error(error.message);
+    setGiftBag((current) => current.map((item) => item.id === gift.id ? { ...item, quantity: item.quantity - qty * receiverIds.length } : item).filter((item) => item.quantity > 0));
+    addMsg("gift", giftText(gift, qty, still) + " · من الحقيبة");
+    showGift(gift, still, false, qty);
+    setBanner({ gift, targets: still, total: qty });
+    announce(gift, qty, still, 0);
+    void roomSync.refresh().catch((refreshError) => console.warn("[gift-bag-sync] Refresh failed", refreshError));
     close();
   };
 
@@ -1526,7 +1608,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           recipients={recipients}
           initial={giftTo ?? (firstRecipient ? [firstRecipient.no] : [])}
           onSend={onSendGift}
+          onSendFromBag={onSendGiftFromBag}
           catalogGifts={catalogGifts}
+          giftBag={giftBag}
         />
       )}
       {panel === "mode" && (
