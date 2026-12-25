@@ -32,6 +32,7 @@ const groups: { n: string; items: Sec[] }[] = [
 ];
 const allSections = groups.flatMap(g => g.items);
 const catalogKinds = ['gift', 'entry', 'frame', 'sid', 'bubble', 'seat', 'badge', 'level', 'welcome', 'banner', 'vip', 'room_frame', 'event', 'music'];
+const db: any = supabase;
 const roleNames: Record<string, string> = { admin: 'مسؤول التطبيق', supervisor: 'مشرف لوحة التحكم', moderator: 'مشرف غرفة', bd: 'BD', recharge_agent: 'وكيل شحن', host_agent: 'وكيل مضيفين', host: 'مضيف' };
 const giftTypes = [{ k: 'static', n: 'عادية' }, { k: 'animated', n: 'فاخرة' }, { k: 'lucky', n: 'حظ' }] as const;
 const kindNames = [{ k: 'notification', n: 'إشعار' }, { k: 'official', n: 'رسمي' }, { k: 'reward', n: 'مكافأة' }] as const;
@@ -60,7 +61,7 @@ export function ControlPanel() {
       const rows: any[] = [];
       const pageSize = 500;
       for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await supabase.from('app_assets').select('*')
+        const { data, error } = await db.from('app_assets').select('*')
           .order('created_at', { ascending: false }).range(offset, offset + pageSize - 1);
         if (error) throw error;
         rows.push(...(data ?? []));
@@ -262,7 +263,7 @@ function RoomGamesSettings({ d, busy, save, refresh }: P) {
   const imagesOnly = d.assets.filter(asset => asset.is_active !== false && /^image\//i.test(String(asset.mime || asset.mime_type || '')));
   const preview = imagesOnly.find(asset => asset.id === imageId);
   const background = imagesOnly.find(asset => asset.id === backgroundId);
-  const persist = () => save(() => supabase.from('app_settings').upsert({
+  const persist = () => save(() => db.from('app_settings').upsert({
     key: 'room_games', setting_key: 'room_games',
     value: { name: name.trim() || 'روليت 77', enabled, image_asset_id: imageId || null, background_asset_id: backgroundId || null },
   } as any), 'تم تحديث بطاقة الألعاب');
@@ -368,14 +369,14 @@ function Assets({ d, busy, save, refresh }: P) {
       const assignments: any[] = [];
       const pageSize = 500;
       for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await supabase.from('app_assets').select('*')
+        const { data, error } = await db.from('app_assets').select('*')
           .order('created_at', { ascending: false }).range(offset, offset + pageSize - 1);
         if (error) throw error;
         rows.push(...(data ?? []));
         if ((data ?? []).length < pageSize) break;
       }
       for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await supabase.from('asset_presentation_controls').select('*')
+        const { data, error } = await db.from('asset_presentation_controls').select('*')
           .order('asset_id').range(offset, offset + pageSize - 1);
         if (error) throw error;
         presentations.push(...(data ?? []));
@@ -437,7 +438,7 @@ function Assets({ d, busy, save, refresh }: P) {
         const { error } = await supabase.storage.from('app-assets').remove([storagePath]);
         if (error) throw new Error(error.message);
       }
-      const removed = await supabase.from('app_assets').delete().eq('id', id);
+      const removed = await db.from('app_assets').delete().eq('id', id);
       if (removed.error) throw new Error(removed.error.message);
       setPreviewAsset((current: any) => current?.id === id ? null : current);
       setAssetPreviewUrls(current => { const next = { ...current }; delete next[id]; return next; });
@@ -471,7 +472,7 @@ function Assets({ d, busy, save, refresh }: P) {
       const failed = detachments.find((result: any) => result.error);
       if (failed?.error) throw new Error(failed.error.message);
 
-      const settingsResult = await supabase.from('app_settings').select('key,value');
+      const settingsResult = await db.from('app_settings').select('key,value');
       if (settingsResult.error) throw new Error(settingsResult.error.message);
       const clearId = (value: any): { value: any; changed: boolean } => {
         if (value === id) return { value: null, changed: true };
@@ -495,10 +496,10 @@ function Assets({ d, busy, save, refresh }: P) {
         if (!JSON.stringify(row.value ?? null).includes(id)) continue;
         const cleaned = clearId(row.value);
         if (!cleaned.changed) continue;
-        const { error } = await supabase.from('app_settings').update({ value: cleaned.value as Json }).eq('key', row.key);
+        const { error } = await db.from('app_settings').update({ value: cleaned.value as Json }).eq('key', row.key);
         if (error) throw new Error(error.message);
       }
-      const { error: deactivateError } = await supabase.from('app_assets').update({ is_active: false }).eq('id', id);
+      const { error: deactivateError } = await db.from('app_assets').update({ is_active: false }).eq('id', id);
       if (deactivateError) throw new Error(deactivateError.message);
       setPreviewAsset((current: any) => current?.id === id ? { ...current, is_active: false } : current);
       toast.success('تم إيقاف الأصل من التطبيق مع الاحتفاظ به في المكتبة');
@@ -542,7 +543,7 @@ function Assets({ d, busy, save, refresh }: P) {
         // If an existing catalog item was selected, bind the first uploaded
         // file to that exact item so it replaces the old artwork immediately.
         if (replaceCatalogId && i === 0) {
-          const { data: linked, error: linkError } = await supabase.from('app_catalog')
+          const { data: linked, error: linkError } = await db.from('app_catalog')
             .update({ asset_id: assetId })
             .eq('id', replaceCatalogId)
             .select('id')
@@ -563,7 +564,7 @@ function Assets({ d, busy, save, refresh }: P) {
   };
   const savePresentation = async (assetId: string, patch: Record<string, unknown>) => {
     const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined && v !== ''));
-    await save(() => supabase.from('asset_presentation_controls').upsert({ asset_id: assetId, ...clean, updated_by: d.profile?.id ?? null }), 'تم حفظ إعدادات العرض');
+    await save(() => db.from('asset_presentation_controls').upsert({ asset_id: assetId, ...clean, updated_by: d.profile?.id ?? null }), 'تم حفظ إعدادات العرض');
     void qc.invalidateQueries({ queryKey: ['admin-assets', d.profile?.id] });
   };
   const shown = useMemo(() => libraryAssets.filter(a => (filter === 'all' || (a.sections ?? [a.section]).includes(filter))
@@ -577,7 +578,7 @@ function Assets({ d, busy, save, refresh }: P) {
     const id = String(asset.id);
     setBusy(true);
     try {
-      const { error } = await supabase.from('app_assets').update({ is_active: true }).eq('id', id);
+      const { error } = await db.from('app_assets').update({ is_active: true }).eq('id', id);
       if (error) throw new Error(error.message);
       setPreviewAsset((current: any) => current?.id === id ? { ...current, is_active: true } : current);
       toast.success('تم تفعيل الأصل في المكتبة؛ اختره من إعدادات القسم لربطه مجددًا');
@@ -1248,7 +1249,7 @@ function Catalog({ kind, ...p }: P & { kind: string }) {
   const meta = obj(editor?.metadata);
   const open = (value: CatalogInsert) => { setPublishDays(-1); setEditor(value); };
   const now = Date.now();
-  const submit = () => { if (!editor) return; const row: CatalogInsert = { ...editor, name: editor.name.trim(), ...(publishDays >= 0 ? { publish_until: publishDays === 0 ? null : new Date(Date.now() + publishDays * 86400000).toISOString() } : {}) }; void save(async () => { const result = await supabase.from('app_catalog').upsert(row); if (!result.error) setEditor(null); return result; }, 'تم الحفظ والنشر'); };
+  const submit = () => { if (!editor) return; const row: CatalogInsert = { ...editor, name: editor.name.trim(), ...(publishDays >= 0 ? { publish_until: publishDays === 0 ? null : new Date(Date.now() + publishDays * 86400000).toISOString() } : {}) }; void save(async () => { const result = await db.from('app_catalog').upsert(row); if (!result.error) setEditor(null); return result; }, 'تم الحفظ والنشر'); };
   return <>
     <Button className="h-11 w-full text-[13.5px] font-black" onClick={() => open({ kind, name: '', price: 0, rank: ranked ? 1 : 0, description: '', link: '', enabled: true, home: kind === 'banner', position: list.length, duration_days: own ? 7 : 0, in_store: true, metadata: kind === 'gift' ? { type: 'static', banner_style: 'luxury', duration_ms: 0, display_scale: 1, animation_speed: 1 } : {} })}>إضافة إلى {name}</Button>
     {kind === 'level' && <LevelBadgeSettings {...p} />}
@@ -1284,7 +1285,7 @@ function Catalog({ kind, ...p }: P & { kind: string }) {
           // selects an asset; newly-created items remain local until Save & Publish.
           if (editor.id) {
             void save(
-              () => supabase.from('app_catalog').update({ asset_id }).eq('id', editor.id!).select('id').single(),
+              () => db.from('app_catalog').update({ asset_id }).eq('id', editor.id!).select('id').single(),
               'تم استبدال أصل العنصر وتحديثه'
             );
           }
@@ -1316,7 +1317,7 @@ function Catalog({ kind, ...p }: P & { kind: string }) {
         {kind === 'banner' && <div className="flex items-center justify-between"><span>عرض في الصفحة الرئيسية</span><Switch checked={editor.home ?? false} onCheckedChange={home => setEditor({ ...editor, home })} /></div>}
       </div>
       <Button className="h-11 w-full font-black" disabled={busy || !editor.name.trim() || (!editor.asset_id && kind !== 'sid') || (!!editor.link && !/^https:\/\//.test(editor.link))} onClick={submit}>حفظ ونشر</Button>
-      {editor.id && <Button variant="destructive" disabled={busy} className="w-full" onClick={() => { const id = editor.id; if (id && window.confirm('حذف العنصر؟')) void save(async () => { const result = await supabase.from('app_catalog').delete().eq('id', id); if (!result.error) setEditor(null); return { error: result.error ? { message: 'لا يمكن حذف عنصر يملكه مستخدمون؛ اجعله مخفياً بدلاً من ذلك' } : null }; }, 'تم الحذف'); }}>حذف العنصر</Button>}
+      {editor.id && <Button variant="destructive" disabled={busy} className="w-full" onClick={() => { const id = editor.id; if (id && window.confirm('حذف العنصر؟')) void save(async () => { const result = await db.from('app_catalog').delete().eq('id', id); if (!result.error) setEditor(null); return { error: result.error ? { message: 'لا يمكن حذف عنصر يملكه مستخدمون؛ اجعله مخفياً بدلاً من ذلك' } : null }; }, 'تم الحذف'); }}>حذف العنصر</Button>}
     </>}</div></Sheet>
   </>;
 }
@@ -1340,7 +1341,7 @@ function DirectSend({ d, assets, busy, action, uid, setUid, refresh, kind }: P &
     if (!asset || !user) return;
     setWorking(true);
     try {
-      const { data, error } = await supabase.from('app_catalog').insert({ kind: pKind, name: pName.trim() || assets.find(a => a.id === asset)?.name || 'هدية خاصة', asset_id: asset, price: 0, enabled: true, in_store: false, duration_days: days }).select('id').single();
+      const { data, error } = await db.from('app_catalog').insert({ kind: pKind, name: pName.trim() || assets.find(a => a.id === asset)?.name || 'هدية خاصة', asset_id: asset, price: 0, enabled: true, in_store: false, duration_days: days }).select('id').single();
       if (error) throw new Error(error.message);
       if (await action('grant', { uid, id: data.id, days }, `تم الإرسال إلى ${user.name} فقط`)) { setAsset(null); setPName(''); }
     } catch (e) { toast(e instanceof Error ? e.message : 'تعذّر الإرسال'); }
@@ -1728,7 +1729,7 @@ function AssetSounds({ d, save }: P) {
   const sound = sounds.find(a => a.id === soundId);
   const saveSound = () => {
     if (!assetId) return;
-    void save(() => supabase.from('asset_presentation_controls').upsert({
+    void save(() => db.from('asset_presentation_controls').upsert({
       asset_id: assetId,
       audio_asset_id: soundId || null,
       updated_by: d.profile?.id ?? null,
@@ -1855,7 +1856,7 @@ function AssetDisplay({ d, save, refresh }: P) {
 
   const saveAsset = async () => {
     if (!assetId) return;
-    await save(() => supabase.from('asset_presentation_controls').upsert({
+    await save(() => db.from('asset_presentation_controls').upsert({
       asset_id: assetId,
       display_scale: Number(frameSize) || 1,
       animation_speed: Math.max(.25, Math.min(3, Number(speed) || 1)),
@@ -2090,8 +2091,8 @@ function Rooms({ d, busy, save }: P) {
       <Button variant={isPinned ? 'default' : 'outline'} disabled={busy} size="sm" className="h-8 px-2 text-[11px]" onClick={() => void persist(isPinned ? pinned.filter(x => x !== r.id) : [...pinned, r.id], ids)}><Pin className="me-1 h-3.5 w-3.5" />{isPinned ? 'مثبتة' : 'تثبيت'}</Button>
       <Button variant="outline" disabled={busy || pos <= 0} size="icon" className="h-8 w-8" aria-label="رفع ترتيب الغرفة" onClick={() => move(r.id, -1)}><ArrowUp className="h-4 w-4" /></Button>
       <Button variant="outline" disabled={busy || pos < 0 || pos >= ids.length - 1} size="icon" className="h-8 w-8" aria-label="خفض ترتيب الغرفة" onClick={() => move(r.id, 1)}><ArrowDown className="h-4 w-4" /></Button>
-      <Button variant={control?.banned ? 'outline' : 'destructive'} disabled={busy} size="sm" className="h-8 text-[11px]" onClick={() => void save(() => supabase.from('room_controls').upsert({ room_id: roomDbId, banned: !control?.banned, frame_id: control?.frame_id && d.assets.some(a => a.id === control.frame_id) ? control.frame_id : null }))}>{control?.banned ? 'فك الحظر' : 'حظر'}</Button></div>
-    <select aria-label={`إطار ${r.name}`} disabled={busy} className={fieldClass} value={control?.frame_id ?? ''} onChange={e => void save(() => supabase.from('room_controls').upsert({ room_id: roomDbId, frame_id: e.target.value && d.assets.some(a => a.id === e.target.value) ? e.target.value : null, banned: control?.banned ?? false }))}><option value="">بدون إطار</option>{frames.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      <Button variant={control?.banned ? 'outline' : 'destructive'} disabled={busy} size="sm" className="h-8 text-[11px]" onClick={() => void save(() => db.from('room_controls').upsert({ room_id: roomDbId, banned: !control?.banned, frame_id: control?.frame_id && d.assets.some(a => a.id === control.frame_id) ? control.frame_id : null }))}>{control?.banned ? 'فك الحظر' : 'حظر'}</Button></div>
+    <select aria-label={`إطار ${r.name}`} disabled={busy} className={fieldClass} value={control?.frame_id ?? ''} onChange={e => void save(() => db.from('room_controls').upsert({ room_id: roomDbId, frame_id: e.target.value && d.assets.some(a => a.id === e.target.value) ? e.target.value : null, banned: control?.banned ?? false }))}><option value="">بدون إطار</option>{frames.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
   </div>; })}</Block>;
 }
 function useSetting({ d, save }: Pick<P, 'd' | 'save'>) {
@@ -2107,7 +2108,7 @@ function useSetting({ d, save }: Pick<P, 'd' | 'save'>) {
     const value = { ...previous, ...patch };
     latest.current[key] = value;
     return save(async () => {
-      const result = await supabase.from('app_settings').upsert({ key, setting_key: key, value } as any);
+      const result = await db.from('app_settings').upsert({ key, setting_key: key, value } as any);
       if (result.error && latest.current[key] === value) latest.current[key] = previous;
       return result;
     });
