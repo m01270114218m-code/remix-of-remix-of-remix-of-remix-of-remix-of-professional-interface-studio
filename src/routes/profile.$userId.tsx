@@ -279,7 +279,7 @@ function ProfilePage() {
                 ))}
               </dl>
 
-              <UserBadges className="mt-4 w-full" vip={vipLevel} />
+              <UserBadges className="mt-4 w-full" vip={vipLevel} level={Number(p.level ?? 0)} />
 
               {p.bio ? (
                 <p className="mt-3 w-full whitespace-pre-wrap break-words text-start text-[15px] leading-6 text-ink-soft">{p.bio}</p>
