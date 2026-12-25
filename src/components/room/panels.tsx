@@ -557,7 +557,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
 }
 
 /** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
-export function GiftBanner({ gift, to, total, stripUrl, stripMime = "" }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string }) {
+export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barFields = ["gift_image", "sender", "gift_count"] }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barFields?: string[] }) {
   const first = to[0];
   if (!first) return null;
   const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
@@ -566,21 +566,26 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "" }: { gift
     <div
       role="status"
       aria-label={`${ME.name} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
-      className="pointer-events-none absolute start-2 top-[47%] z-30 flex animate-banner-in items-center"
+      className="pointer-events-none absolute start-2 z-30 flex animate-banner-in items-center"
+      style={{
+        top: barPosition === "top" ? "8%" : barPosition === "bottom" ? "72%" : "47%",
+        width: `min(${Math.max(120, Math.min(420, barWidth))}px, calc(100vw - 1rem))`,
+        animationDuration: `${Math.max(0.25, 0.7 / Math.max(0.25, barSpeed))}s`,
+      }}
     >
-      <div key={tier} data-tier={tier} className="relative flex h-14 min-w-[300px] items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1">
+      <div key={tier} data-tier={tier} style={{ height: `${Math.max(36, Math.min(260, barHeight))}px` }} className="relative flex w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1">
         {stripUrl ? (stripMime.toLowerCase().includes("svga")
           ? <SvgaAssetPlayer src={stripUrl} className="pointer-events-none absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
           : stripMime.toLowerCase().startsWith("video/")
             ? <video src={stripUrl} autoPlay muted loop playsInline preload="metadata" className="pointer-events-none absolute inset-0 size-full object-fill" />
             : <img src={stripUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" />) : null}
-        <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
+        {barFields.includes("sender") ? <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
           <img src={IMG.avatar} alt="" className="size-8 rounded-full object-cover" />
-        </span>
-        <span className="relative z-10 min-w-0 max-w-[92px] rounded-md bg-black/35 px-1 leading-tight">
+        </span> : null}
+        {barFields.includes("sender") ? <span className="relative z-10 min-w-0 max-w-[92px] rounded-md bg-black/35 px-1 leading-tight">
           <UserDisplayName name={ME.name} className="text-[11px] leading-[14px]" />
           <span className="gift-banner-sub block truncate text-[10px] leading-[13px]">أرسل إلى {toLabel}</span>
-        </span>
+        </span> : null}
         <span className="relative z-10 flex shrink-0 -space-x-2.5 rtl:space-x-reverse">
           {to.slice(0, 3).map((r) => (
             <span key={r.no} className="gold-ring rounded-full p-[1.5px]">
