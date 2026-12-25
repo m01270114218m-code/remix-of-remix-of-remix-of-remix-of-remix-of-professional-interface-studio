@@ -141,22 +141,15 @@ export function RestrictionsSheet({ onClose }: { onClose: () => void }) {
 /* ---------- Chat settings ---------- */
 export function ChatSettingsSheet({
   onClose,
-  ownersOnly,
-  onToggle,
   onClear,
 }: {
   onClose: () => void;
-  ownersOnly: boolean;
-  onToggle: () => void;
   onClear: () => void;
 }) {
   return (
     <Sheet label="إعداد الدردشة" onClose={onClose} className="rounded-t-2xl px-5 pb-8 pt-5 text-center">
       <h2 className="text-sm text-muted-foreground">إعداد الدردشة</h2>
-      <button type="button" onClick={onToggle} className="mt-4 block w-full py-3 text-base font-bold">
-        {ownersOnly ? "تبديل للسماح للجميع بالتحدث" : "تبديل للسماح فقط لأصحاب الغرفة والمشرف بالتحدث"}
-      </button>
-      <button type="button" onClick={onClear} className="block w-full py-3 text-base font-bold">
+      <button type="button" onClick={onClear} className="mt-4 block w-full rounded-full bg-destructive/10 py-3 text-base font-bold text-destructive">
         مسح سجل الشات العام
       </button>
     </Sheet>
