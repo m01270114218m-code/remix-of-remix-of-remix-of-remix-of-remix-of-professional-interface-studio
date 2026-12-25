@@ -292,8 +292,9 @@ export function GiftsPanel({
   const total = gift ? gift.price * qty * targets.length : 0;
   const toggle = (no: number) => setPicked((p) => (p.includes(no) ? p.filter((x) => x !== no) : [...p, no]));
   return (
-    <Sheet label="الهدايا" onClose={onClose} className="gift-surface max-h-[62%]">
-      <div className="flex items-center gap-2 px-3 pb-1.5 pt-2.5">
+    <Sheet label="الهدايا" onClose={onClose} className="gift-box-glass flex h-[min(390px,72dvh)] max-h-[72dvh] flex-col overflow-hidden">
+      <div className="gift-box-handle" aria-hidden="true" />
+      <div className="flex shrink-0 items-center gap-2 px-3 pb-1.5 pt-3">
         {recipients.length === 0 ? (
           <span className="flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
         ) : (
@@ -335,11 +336,8 @@ export function GiftsPanel({
             })}
           </div>
         )}
-        <span className="flex shrink-0 items-center gap-1 rounded-full bg-panel/60 px-2 py-1 text-[11px] font-semibold ring-1 ring-gold/40">
-          <Coin className="size-3.5" /> <span aria-label="رصيد العملات">{fmt(coins)}</span>
-        </span>
       </div>
-      <div role="tablist" aria-label="أقسام الهدايا" className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 pb-2">
+      <div role="tablist" aria-label="أقسام الهدايا" className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto border-b border-foreground/10 px-3 pb-2 pt-1">
         {tabs.map((t, i) => (
           <button
             key={t.id}
@@ -365,14 +363,14 @@ export function GiftsPanel({
         key={current?.id}
         ref={pagesRef}
         onScroll={(e) => setPage(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}
-        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        className="no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >
         {pages.map((items, pi) => (
           <div
             key={pi}
             role="group"
             aria-label={`صفحة الهدايا ${pi + 1}`}
-            className="grid w-full shrink-0 snap-start grid-cols-4 content-start gap-1 px-2 pb-1.5"
+            className="grid w-full shrink-0 snap-start grid-cols-4 content-start gap-1.5 px-2 pb-1.5 pt-2"
           >
         {items.map((g) => {
           const active = g.id === selected;
@@ -394,7 +392,7 @@ export function GiftsPanel({
               ) : (
                 g.hot && <span className="absolute end-0 top-0 z-10 rounded-es-md rounded-se-lg bg-destructive px-1 text-[8px] font-bold leading-[13px]">حدث</span>
               )}
-              <GiftVisual gift={g} staticPreview className="size-9 text-2xl" />
+              <GiftVisual gift={g} staticPreview className="size-12 text-2xl" />
               <UserDisplayName name={g.name} className="w-full text-[9px] leading-3" />
               <span className="flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
                 {fmt(g.price)} <Coin className="size-3" />
@@ -419,7 +417,12 @@ export function GiftsPanel({
           ))}
         </div>
       )}
-      <div className="flex items-center gap-2 border-t border-gold/25 bg-panel/70 px-3 pb-2.5 pt-1.5">
+      <div className="flex shrink-0 items-center gap-2 border-t border-gold/30 bg-panel/55 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-xl">
+        <div className="flex shrink-0 flex-col items-center gap-0.5 rounded-xl bg-panel/65 px-2 py-1 ring-1 ring-gold/35">
+          <Coin className="size-5" />
+          <strong className="text-[11px] font-bold tabular-nums text-coin" aria-label="رصيد المحفظة">{fmt(coins)}</strong>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
         <div role="radiogroup" aria-label="الكمية" className="flex items-center gap-0.5 rounded-full bg-foreground/8 p-0.5">
           {QUANTITIES.map((q) => (
             <button
@@ -438,7 +441,7 @@ export function GiftsPanel({
             </button>
           ))}
         </div>
-        <p className="min-w-0 flex-1 truncate text-center text-[10px] text-foreground/70">
+        <p className="max-w-full truncate text-center text-[10px] text-foreground/70">
           {gift && targets.length > 0 ? (
             <>
               الإجمالي <span className="font-bold text-coin" aria-label="إجمالي التكلفة">{fmt(total)}</span>
@@ -449,13 +452,15 @@ export function GiftsPanel({
             "اختر هدية"
           )}
         </p>
+        <span className="sr-only">إجمالي الهدية حسب عدد المستلمين</span>
+        </div>
         <button
           type="button"
           disabled={!gift || targets.length === 0}
           onClick={() => gift && onSend(gift, qty, targets)}
-          className="gold-button h-8 shrink-0 rounded-full px-5 text-[13px] font-bold disabled:opacity-45"
+          className="gold-button h-9 shrink-0 rounded-full px-4 text-[12px] font-black shadow-lg disabled:opacity-45"
         >
-          ارسال{targets.length > 1 ? ` (${targets.length})` : ""}
+          إهداء
         </button>
       </div>
     </Sheet>
