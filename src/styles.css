@@ -1015,15 +1015,6 @@ html, body {
   color: #f8fafc;
 }
 
-/* App-wide light utility surfaces were leaving white cards inside the dark interface. */
-:where(.bg-white, [class*="bg-white/"], .bg-page, .bg-surface) {
-  background-color: oklch(0.17 0.025 165) !important;
-  background-image: none;
-}
-:where(.bg-white, [class*="bg-white/"], .bg-page, .bg-surface) {
-  border-color: oklch(1 0 0 / 14%);
-}
-
 /* Room sheets and dialogs must never fall back to a white panel. */
 .voice-room :where(.bg-white, [class*="bg-white/"], .bg-page, .bg-surface) {
   background-color: oklch(0.15 0.025 165) !important;
