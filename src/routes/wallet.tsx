@@ -13,8 +13,8 @@ import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { Input } from "@/components/ui/input";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance } from "@/hooks/use-wallet";
-import { fetchMyRecharges, keys, requestRecharge } from "@/lib/rooms-data";
-import { COIN_PACKAGES, EXCHANGE_OPTIONS, canExchange, canRequestRecharge, diamondsForCoins, formatEgp } from "@/lib/wallet-catalog";
+import { fetchMyRecharges, fetchRechargePackages, keys, requestRecharge, type RechargePackage } from "@/lib/rooms-data";
+import { EXCHANGE_OPTIONS, canExchange, diamondsForCoins } from "@/lib/wallet-catalog";
 
 export const Route = createFileRoute("/wallet")({
   validateSearch: (search: Record<string, unknown>): { tab?: "diamond" } => (search["tab"] === "diamond" ? { tab: "diamond" } : {}),
@@ -41,7 +41,15 @@ function exchangeArt(coins: number) {
   return coins >= 1500000 ? pile : coin;
 }
 
-type CoinPackage = (typeof COIN_PACKAGES)[number];
+type CoinPackage = RechargePackage;
+
+function packagePrice(p: CoinPackage) {
+  const local = p.local_prices?.EG ?? p.local_prices?.Egypt;
+  if (local?.amount != null && local.currency) {
+    return new Intl.NumberFormat("ar-EG", { style: "currency", currency: local.currency }).format(Number(local.amount));
+  }
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(p.price_usd));
+}
 
 function Coins() {
   const { user } = useAuthUser();
@@ -51,41 +59,55 @@ function Coins() {
   const balance = useCoinBalance();
   const [target, setTarget] = useState<CoinPackage | null>(null);
   const mine = useQuery({ queryKey: keys.myRecharges(userId), queryFn: () => fetchMyRecharges(userId), enabled: !!user });
+  const packages = useQuery({ queryKey: ["recharge-packages"], queryFn: fetchRechargePackages });
   const waiting = () => toast("لديك طلب شحن قيد المراجعة، انتظر رد المدير");
 
   const send = useMutation({
-    mutationFn: (coins: number) => requestRecharge(userId, coins),
-    onSuccess: () => toast("تم إرسال طلب الشحن، بانتظار موافقة المدير"),
-    onError: (err) => (err instanceof Error && err.message === "pending" ? waiting() : toast.error("تعذّر إرسال الطلب، حاول مرة أخرى")),
+    mutationFn: (item: CoinPackage) => requestRecharge(item.id),
+    onSuccess: () => {
+      toast("تم إرسال طلب الشحن إلى الإدارة، وسيُضاف الرصيد بعد اعتماد الطلب");
+      setTarget(null);
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "تعذّر إرسال طلب الشحن، حاول مرة أخرى"),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.myRecharges(userId) }),
   });
 
   const choose = (p: CoinPackage) => {
     if (!user) return toast("سجّل الدخول أولًا للشحن", { action: { label: "دخول", onClick: () => void navigate({ to: "/auth" }) } });
-    if (!mine.data) return toast("جارٍ التحميل، حاول بعد لحظة");
-    if (!canRequestRecharge(p.coins, mine.data.map((r) => r.status))) return waiting();
+    if (!mine.data || packages.isPending) return toast("جارٍ تحميل بيانات الشحن، حاول بعد لحظة");
+    if (mine.data.some((request) => request.status === "pending")) return waiting();
     return setTarget(p);
   };
 
   return (
     <>
-      <p className="flex items-center justify-center gap-2 pb-9 pt-7" aria-label={`رصيد العملات ${balance}`}>
+      <p className="flex items-center justify-center gap-2 pb-6 pt-7" aria-label={`رصيد العملات ${balance}`}>
         <img src={coin} alt="" className="size-10 object-contain" />
         <span className="text-[2.75rem] font-bold leading-none text-sun">{balance}</span>
       </p>
+      <p className="mx-4 mb-3 rounded-xl border border-sun-border bg-sun-soft px-3 py-2 text-center text-xs text-ink-soft">
+        باقات الشحن تُحمّل من قاعدة البيانات. لا توجد وسيلة دفع إلكترونية مفعّلة حاليًا؛ الطلب يُرسل للإدارة للمراجعة والاعتماد.
+      </p>
+      {packages.isPending ? <p className="py-8 text-center text-sm text-ink-soft">جارٍ تحميل باقات الشحن…</p> : null}
+      {packages.isError ? <p role="alert" className="py-8 text-center text-sm text-destructive">تعذّر تحميل باقات الشحن. أعد المحاولة لاحقًا.</p> : null}
+      {!packages.isPending && !packages.isError && (packages.data?.length ?? 0) === 0 ? (
+        <p className="py-8 text-center text-sm text-ink-soft">لا توجد باقات شحن مفعّلة حاليًا.</p>
+      ) : null}
       <ul className="space-y-2.5 px-3.5">
-        {COIN_PACKAGES.map((p) => (
-          <li key={p.coins}>
+        {(packages.data ?? []).map((p) => (
+          <li key={p.id}>
             <button
               type="button"
               onClick={() => choose(p)}
-              className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-sun-border bg-sun-soft px-3.5 py-3.5 text-start"
+              disabled={send.isPending}
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-sun-border bg-sun-soft px-3.5 py-3.5 text-start disabled:opacity-50"
             >
-              <span className="flex items-center gap-1.5">
-                <img src={coin} alt="" className="size-6 object-contain" />
-                <span className="text-xl font-bold text-gold-deep">{p.coins}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <img src={coin} alt="" className="size-6 shrink-0 object-contain" />
+                <span className="truncate text-xl font-bold text-gold-deep">{Number(p.total_coins ?? (p.base_coins + p.bonus_coins)).toLocaleString("en-US")}</span>
+                {p.bonus_coins > 0 ? <span className="shrink-0 text-[10px] text-teal">+{p.bonus_coins.toLocaleString("en-US")} هدية</span> : null}
               </span>
-              <span className="rounded-full border border-sun px-3 py-1 text-[13px] text-sun">{formatEgp(p.priceEgp)}</span>
+              <span className="rounded-full border border-sun px-3 py-1 text-[13px] text-sun">{packagePrice(p)}</span>
             </button>
           </li>
         ))}
@@ -94,10 +116,10 @@ function Coins() {
       <ConfirmCard
         open={target !== null}
         onOpenChange={(open) => (open ? null : setTarget(null))}
-        message={<>هل تؤكد طلب شحن {target?.coins} عملة ذهبية بسعر {target ? formatEgp(target.priceEgp) : ""}؟</>}
-        note="يُرسل الطلب إلى المدير وتُضاف العملات إلى رصيدك بعد موافقته."
-        confirmLabel="تاكيد الطلب"
-        onConfirm={() => (target ? send.mutate(target.coins) : null)}
+        message={<>هل تؤكد طلب شحن {target ? Number(target.total_coins ?? (target.base_coins + target.bonus_coins)).toLocaleString("en-US") : ""} عملة بسعر {target ? packagePrice(target) : ""}؟</>}
+        note="سيُرسل الطلب إلى الإدارة، ولا تُضاف العملات إلا بعد الاعتماد."
+        confirmLabel="إرسال طلب الشحن"
+        onConfirm={() => (target ? send.mutate(target) : null)}
       />
     </>
   );
