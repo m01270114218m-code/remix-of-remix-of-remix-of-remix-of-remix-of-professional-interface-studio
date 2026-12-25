@@ -73,7 +73,7 @@ export function RoomGameFrame({
     const requestAuth = () => {
       if (!alive || sendingRef.current || authenticatedRef.current) return;
       sendingRef.current = true;
-      setStatus("جارٍ التحقق من حسابك وربط المحفظة…");
+      setStatus("جارٍ التحقق من حسابك وربط جلسة اللعبة…");
       void sendAuth().catch((error) => {
         if (alive) setStatus(error instanceof Error ? error.message : "تعذر ربط حساب اللعبة");
       }).finally(() => {
@@ -92,9 +92,10 @@ export function RoomGameFrame({
           return;
         }
         authenticatedRef.current = true;
-        setStatus("متصل بحسابك ومحفظتك الحقيقية");
+        setStatus("تم التحقق من حسابك؛ اللعبة تستخدم حسابك نفسه");
       } else if (type === config.walletUpdated) {
         onWalletUpdated();
+        setStatus("تم تحديث رصيد الحساب من اللعبة");
       }
     };
 
