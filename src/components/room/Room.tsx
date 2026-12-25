@@ -654,6 +654,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     };
   }, [frameUsersKey, roomId]);
   useEffect(() => {
+    if (!roomSync.ready || !roomSync.room) return;
+    const mode = ROOM_MODES.find((item) => item.id === roomSync.room?.mode_id) ?? ROOM_MODES[0];
+    setModeId(mode.id);
+  }, [roomSync.ready, roomSync.room?.mode_id]);
+
+  useEffect(() => {
+    if (!roomSync.ready) return;
+    if (!roomSync.seats.some((seat) => seat.user_id === authUserId)) mic.stop();
+  }, [roomSync.ready, roomSync.seats, authUserId, mic.stop]);
+
+  useEffect(() => {
     if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
     const mine = roomSync.seats.find((row) => row.user_id === authUserId);
@@ -1468,12 +1479,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <RoomModeSheet
           current={modeId}
           onClose={close}
-          onConfirm={(m) => {
+          onConfirm={async (m) => {
             if (!canManageRoomSeats) { toast.error("تغيير نمط الغرفة من صلاحية صاحب الغرفة والمشرف فقط"); return; }
+            const { error } = await (supabase as any).rpc("set_room_mode", { p_room_id: roomId, p_mode_id: m.id });
+            if (error) { toast.error(error.message); return; }
             if (room.mySeat !== null && room.mySeat > m.seats) mic.stop();
-            setRoom((r) => setSeatCount(r, m.seats));
+            await roomSync.refresh();
             setModeId(m.id);
-            toast(`تم تغيير نمط الغرفة إلى ${m.label}`);
+            toast.success(`تم تغيير نمط الغرفة إلى ${m.label} ومزامنته للجميع`);
             close();
           }}
         />
