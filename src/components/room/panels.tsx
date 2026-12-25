@@ -1,5 +1,4 @@
 import {
-  Armchair,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -9,8 +8,6 @@ import {
   Flame,
   History,
   Hexagon,
-  ImagePlus,
-  ListChecks,
   Lock,
   LockOpen,
   Medal,
@@ -20,7 +17,6 @@ import {
   Power,
   Shirt,
   Timer,
-  Video,
   Volume2,
   VolumeX,
   X,
@@ -36,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 
-import { EMOJI_TABS, GAMES, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, VIP_GIFT_IDS, type Gift } from "./data";
+import { EMOJI_TABS, GAMES, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, VIP_GIFT_IDS, type Gift } from "./data";
 
 const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
 
@@ -634,8 +630,8 @@ export function ComboButton({
 
 /* ---------- Tools ---------- */
 export type ToolAction =
-  | "mode" | "music" | "background" | "frame" | "video" | "public"
-  | "request" | "counter" | "chat" | "settings" | "log" | "mute" | "frameSettings" | "effects";
+  | "mode" | "music" | "background" | "public"
+  | "chat" | "settings" | "log" | "mute" | "frameSettings" | "effects";
 
 function ToolButton({
   label,
@@ -684,8 +680,6 @@ export function ToolsPanel({
   isPrivate,
   muted,
   effects,
-  showHearts,
-  requestMode,
   isRoomOwner,
   canManageRoom,
 }: {
@@ -721,16 +715,10 @@ export function ToolsPanel({
       <div className="mt-5 grid grid-cols-5 gap-y-6">
         <ToolButton label="موسيقى" onClick={() => onAction("music")}><Music className="size-6" /></ToolButton>
         {isRoomOwner && <ToolButton label="خلفية الغرفة" onClick={() => onAction("background")}><Shirt className="size-6" /></ToolButton>}
-        {isRoomOwner && <ToolButton label="إطار الغطاء" onClick={() => onAction("frame")}><ImagePlus className="size-6" /></ToolButton>}
-        {isRoomOwner && <ToolButton label="فيديو" badge="NEW" onClick={() => onAction("video")}><Video className="size-6" /></ToolButton>}
         {isRoomOwner && <ToolButton label={isPrivate ? "غرفة خاصة" : "غرفة عامة"} active={isPrivate} onClick={() => onAction("public")}>
           {isPrivate ? <Lock className="size-6" /> : <LockOpen className="size-6" />}
         </ToolButton>}
-        {isRoomOwner && <ToolButton label="طلب الميك" active={requestMode} onClick={() => onAction("request")}><Armchair className="size-6" /></ToolButton>}
-        {isRoomOwner && <ToolButton label="العداد" badge="جميع" sub={showHearts ? "مفعّل" : "متوقف"} onClick={() => onAction("counter")}>
-          <ListChecks className="size-6" />
-        </ToolButton>}
-        {canManageRoom && <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>}
+        {isRoomOwner && <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>}
         {canManageRoom && <ToolButton label="اعدادات" onClick={() => onAction("settings")}><Hexagon className="size-6" /></ToolButton>}
         {canManageRoom && <ToolButton label="سجل تشغيلات الغرفه" onClick={() => onAction("log")}><History className="size-6" /></ToolButton>}
       </div>
@@ -920,16 +908,14 @@ export function SeatMenu({
 export function PartiesDrawer({
   onClose,
   onExit,
-  onPick,
 }: {
   onClose: () => void;
   onExit: () => void;
-  onPick: (name: string) => void;
 }) {
   return (
     <div className="absolute inset-0 z-40 bg-panel/60" dir="ltr">
       <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
-      <div role="dialog" aria-label="المزيد من الحفلات" className="no-scrollbar relative h-full w-1/2 animate-drawer-in overflow-y-auto bg-card px-4 pb-6 pt-12" dir="rtl">
+      <div role="dialog" aria-label="الخروج من الغرفة" className="relative flex h-full w-1/2 animate-drawer-in flex-col bg-card px-4 pb-6 pt-12 text-center" dir="rtl">
         <div className="flex justify-around">
           <button type="button" aria-label="تصغير الغرفة" onClick={onClose} className="flex size-12 items-center justify-center rounded-full bg-primary">
             <Minimize2 className="size-6" />
@@ -938,15 +924,9 @@ export function PartiesDrawer({
             <Power className="size-6" />
           </button>
         </div>
-        <h2 className="mt-5 text-muted-foreground">المزيد من الحفلات</h2>
-        <div className="mt-3 space-y-4">
-          {PARTIES.map((p) => (
-            <button key={p.name} type="button" onClick={() => onPick(p.name)} className="relative block w-full overflow-hidden rounded-2xl">
-              <img src={p.img} alt={p.name} loading="lazy" className="aspect-square w-full object-cover" />
-              <span className="absolute bottom-2 left-3 text-sm font-bold" dir="ltr">{p.count} ıl</span>
-            </button>
-          ))}
-        </div>
+        <h2 className="mt-6 text-base font-bold text-foreground">الخروج من الغرفة</h2>
+        <p className="mt-2 text-xs leading-6 text-muted-foreground">يمكنك تصغير نافذة الغرفة أو الخروج والعودة إلى التطبيق.</p>
+        <button type="button" onClick={onExit} className="mt-auto rounded-full bg-primary py-3 text-sm font-bold text-primary-foreground">خروج من الغرفة</button>
       </div>
     </div>
   );
