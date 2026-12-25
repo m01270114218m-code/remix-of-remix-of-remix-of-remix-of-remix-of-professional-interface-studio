@@ -270,7 +270,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripU
   );
 }
 
-export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void }) {
+export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMinimize, isMinimized = false }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void; onMinimize: () => void; isMinimized?: boolean }) {
   setRoomUser(user);
   const navigate = useNavigate();
   // Initialize the room subscription before reading any of its state below.
@@ -1366,7 +1366,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   }
 
   return (
-    <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black">
+    <main data-room-mini={isMinimized ? "true" : "false"} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", isMinimized ? "h-full min-h-0" : "h-dvh min-h-[100dvh]")}>
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-0 z-40 flex h-full w-full items-center justify-center overflow-hidden bg-black/35">
           {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
@@ -1436,7 +1436,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             <p className="truncate text-[11px] font-bold leading-tight">{user.name}</p>
             <p className="flex items-center gap-1 truncate text-[10px] leading-tight text-foreground/85">
               {info.isPrivate && <Lock className="size-2.5 shrink-0 text-gold" aria-label="غرفة خاصة" />}
-              <span className="truncate">{info.name}</span>
+              <span className="truncate">{roomSync.room?.name?.trim() || info.name || user.roomName}</span>
             </p>
           </div>
           <button
@@ -1852,6 +1852,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       {panel === "parties" && (
         <PartiesDrawer
           onClose={close}
+          onMinimize={() => { close(); onMinimize(); }}
           onExit={() => {
             mic.stop();
             setPlaying(null);
