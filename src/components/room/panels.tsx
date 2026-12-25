@@ -659,7 +659,7 @@ export function ComboButton({
 
 /* ---------- Tools ---------- */
 export type ToolAction =
-  | "mode" | "lucky" | "pk" | "music" | "background" | "frame" | "video" | "public"
+  | "mode" | "pk" | "music" | "background" | "frame" | "video" | "public"
   | "request" | "counter" | "chat" | "settings" | "log" | "mute" | "number" | "frameSettings" | "effects";
 
 function ToolButton({
@@ -726,7 +726,6 @@ export function ToolsPanel({
 }) {
   const fun: { a: ToolAction; label: string; i: number }[] = [
     ...(canManageRoom ? [{ a: "mode" as ToolAction, label: "نمط الغرفة", i: 0 }] : []),
-    { a: "lucky", label: "حزمة الحظ", i: 1 },
     ...(canManageRoom ? [{ a: "pk" as ToolAction, label: "PK الغرفة", i: 2 }] : []),
   ];
   return (
