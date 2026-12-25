@@ -15,7 +15,6 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
-import { vipEmblem } from "@/lib/vip-catalog";
 import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
@@ -164,7 +163,6 @@ function ProfilePage() {
               );
 
   const p = profile.data;
-  const emblem = vipEmblem(vipLevel) ?? vipEmblem(1);
   const barVars = { "--bar": p?.bio ? "4.75rem" : "3rem" } as CSSProperties;
 
   return (
@@ -230,11 +228,11 @@ function ProfilePage() {
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
               {own ? (
                 <Link to="/vip" search={{}} className="flex w-16 flex-col items-center justify-self-start">
-                  <img src={emblem ?? ""} alt="" className={`size-16 object-contain ${vipLevel > 0 ? "" : "grayscale"}`} />
+                  <span className="vip-plate flex h-6 items-center rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" dir="ltr">VIP{vipLevel > 0 ? vipLevel : ""}</span>
                   <span className="frame-gold -mt-2.5 rounded-sm px-1.5 text-[10px] font-bold leading-4 text-gold-brown">فتح المقعد</span>
                 </Link>
               ) : vipLevel > 0 ? (
-                <img src={emblem ?? ""} alt={`VIP ${vipLevel}`} className="size-16 justify-self-start object-contain" />
+                <span className="vip-plate flex h-6 items-center justify-self-start rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" dir="ltr">VIP{vipLevel}</span>
               ) : (
                 <span />
               )}
@@ -380,7 +378,7 @@ function ProfilePage() {
                           {vipLevel > 0 ? `Lv.${vipLevel}` : "-"}
                         </p>
                       </div>
-                      <img src={emblem ?? ""} alt="" loading="lazy" className={`size-12 object-contain ${vipLevel > 0 ? "" : "grayscale"}`} />
+                      <span className="vip-plate flex h-6 items-center rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" dir="ltr">VIP{vipLevel > 0 ? vipLevel : ""}</span>
                     </div>
                   </div>
                   {gallery.length > 0 ? (
