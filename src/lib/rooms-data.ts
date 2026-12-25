@@ -572,7 +572,7 @@ export type StoreCatalogItem = {
   mimeType: string;
 };
 
-/** The shop uses the same enabled catalog and uploaded assets managed by the in-app admin. */
+/** Load every enabled item explicitly marked for the store and resolve its Supabase asset URL. */
 export async function fetchStoreCatalog(): Promise<StoreCatalogItem[]> {
   const rows = unwrap(await supabase.from("app_catalog")
     .select("id,kind,name,price,duration_days,asset_id,position,rank")
@@ -581,26 +581,35 @@ export async function fetchStoreCatalog(): Promise<StoreCatalogItem[]> {
     .in("kind", ["frame", "entry", "bubble", "sid", "seat", "badge", "vip"])
     .order("position", { ascending: true })
     .order("rank", { ascending: true })
-    .limit(250)) ?? [];
+    .order("name", { ascending: true })
+    .limit(1000)) ?? [];
   const assetIds = [...new Set(rows.map((row) => row.asset_id).filter((id): id is string => !!id))];
   const assets = assetIds.length
-    ? (unwrap(await supabase.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? [])
+    ? (unwrap(await supabase.from("app_assets")
+        .select("id,storage_path,mime_type,is_active")
+        .in("id", assetIds)
+        .eq("is_active", true)) ?? [])
     : [];
-  const signed = assets.length
-    ? (unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 3600)) ?? [])
+  const paths = [...new Set(assets.map((asset) => asset.storage_path).filter(Boolean))];
+  const signed = paths.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? []
     : [];
-  const urlByPath = new Map(signed.map((item) => [item.path, item.signedUrl]));
+  const urlByPath = new Map(signed.flatMap((item) => item.path && item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
   const assetById = new Map(assets.map((asset) => [asset.id, asset]));
   return rows.map((row) => {
     const asset = row.asset_id ? assetById.get(row.asset_id) : null;
+    const path = asset?.storage_path ?? "";
+    const extension = path.split(".").pop()?.toLowerCase() ?? "";
+    const fallbackMime: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", mp3: "audio/mpeg", wav: "audio/wav", svga: "application/x-svga" };
+    const mimeType = asset?.mime_type || fallbackMime[extension] || "";
     return {
       id: row.id,
       kind: row.kind as StoreCatalogKind,
       name: row.name,
-      price: Number(row.price),
-      durationDays: row.duration_days,
-      image: asset ? (urlByPath.get(asset.storage_path) ?? "") : "",
-      mimeType: asset?.mime_type ?? "",
+      price: Number(row.price ?? 0),
+      durationDays: Number(row.duration_days ?? 0),
+      image: path ? (urlByPath.get(path) ?? "") : "",
+      mimeType,
     };
   });
 }
