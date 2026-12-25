@@ -15,14 +15,14 @@ export const fieldClass = 'h-10 w-full rounded-xl border border-border bg-second
 export const ASSET_SECTIONS: readonly { k: string; n: string }[] = [
   { k: 'gift', n: 'الهدايا' }, { k: 'bar_lucky', n: 'شريط الحظ' }, { k: 'bar_luxury', n: 'شريط الهدايا الفاخرة' },
   { k: 'entry', n: 'الدخوليات' }, { k: 'frame', n: 'الإطارات' }, { k: 'bubble', n: 'الفقاعات' }, { k: 'seat', n: 'المايكات' },
-  { k: 'vip', n: 'VIP' }, { k: 'sid', n: 'الأرقام المميزة' }, { k: 'badge', n: 'الشارات' }, { k: 'level', n: 'المستويات' },
+ { k: 'sid', n: 'الأرقام المميزة' }, { k: 'badge', n: 'الشارات' }, { k: 'level', n: 'المستويات' },
   { k: 'profile_card', n: 'بطاقة ملف تعريف المستخدم' }, { k: 'emoji', n: 'الإيموجي المتحرك' },
   { k: 'music', n: 'الأغاني' }, { k: 'splash', n: 'إعلان الفتح' }, { k: 'banner', n: 'البنرات' }, { k: 'event', n: 'الفعاليات' },
   { k: 'welcome', n: 'الترحيب' }, { k: 'room_frame', n: 'إطارات الغرف' }, { k: 'font', n: 'الخطوط' }, { k: 'general', n: 'عام' },
 ];
 export const sectionName = (k: string) => ASSET_SECTIONS.find(s => s.k === k)?.n ?? k;
 /** Kinds a user can own (buy, receive, wear). */
-export const OWNABLE = ['frame', 'entry', 'bubble', 'sid', 'seat', 'badge', 'vip'] as const;
+export const OWNABLE = ['frame', 'entry', 'bubble', 'sid', 'seat', 'badge'] as const;
 export const isOwnable = (kind: string) => (OWNABLE as readonly string[]).includes(kind);
 export const ACCEPT = '*/*';
 export const MAX_UPLOAD_MB = 50;
