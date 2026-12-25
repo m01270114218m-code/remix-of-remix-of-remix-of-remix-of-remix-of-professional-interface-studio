@@ -158,7 +158,7 @@ export function MineTab() {
           </ul>
         ) : (
           <EmptyPanel text="لا توجد زيارات بعد" />
-        )
+        )}
       </section>
 
       <section className="space-y-2" aria-label="متابعتي">
