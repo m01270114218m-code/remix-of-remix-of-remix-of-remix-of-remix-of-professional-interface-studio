@@ -309,6 +309,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const entryTimer = useRef<number | null>(null);
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
+  const [entryQueue, setEntryQueue] = useState<Guest[]>([]);
   const [banner, setBanner] = useState<{ gift: Gift; targets: number[]; total: number } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
@@ -524,21 +525,45 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const currentIds = new Set(roomSync.guests.map((guest) => guest.uid));
     const previousIds = previousRoomMemberIds.current;
     previousRoomMemberIds.current = currentIds;
-    const entering = !previousIds
-      ? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: user.vip, level: user.level, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }
-      : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
-    if (!entering || playedEntryUsers.current.has(entering.uid)) return;
-    playedEntryUsers.current.add(entering.uid);
-    let active = true;
-    void fetchEntries(entering.uid).then((assets) => {
-      if (!active || !assets[0]) return;
-      if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
-      setEntryEffect({ guest: entering, asset: assets[0] });
-      const durationMs = Math.max(1000, Math.min(60000, Number(assets[0].durationMs) || 4500));
-      entryTimer.current = window.setTimeout(() => setEntryEffect(null), durationMs);
-    }).catch((error) => console.warn("[room-entry] Could not load entrance asset", error));
-    return () => { active = false; };
+    const entering: Guest[] = !previousIds
+      ? [{ seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: user.vip, level: user.level, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }]
+      : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid));
+    const fresh = entering.filter((guest) => !playedEntryUsers.current.has(guest.uid));
+    for (const guest of fresh) playedEntryUsers.current.add(guest.uid);
+    if (fresh.length) setEntryQueue((queue) => [...queue, ...fresh]);
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.level, user.wealth, user.city, user.gifts, user.fans]);
+
+  useEffect(() => {
+    if (entryEffect || entryQueue.length === 0) return;
+    let active = true;
+    const nextEntry = entryQueue[0];
+    void fetchEntries(nextEntry.uid).then((assets) => {
+      if (!active) return;
+      if (!assets[0]) {
+        setEntryQueue((queue) => queue.slice(1));
+        return;
+      }
+      setEntryEffect({ guest: nextEntry, asset: assets[0] });
+    }).catch((error) => {
+      console.warn("[room-entry] Could not load entrance asset", error);
+      if (active) setEntryQueue((queue) => queue.slice(1));
+    });
+    return () => { active = false; };
+  }, [entryQueue, entryEffect]);
+
+  useEffect(() => {
+    if (!entryEffect) return;
+    const durationMs = Math.max(1000, Math.min(60000, Number(entryEffect.asset.durationMs) || 4500));
+    const timer = window.setTimeout(() => {
+      setEntryEffect(null);
+      setEntryQueue((queue) => queue.slice(1));
+    }, durationMs);
+    entryTimer.current = timer;
+    return () => {
+      window.clearTimeout(timer);
+      if (entryTimer.current === timer) entryTimer.current = null;
+    };
+  }, [entryEffect]);
 
   const frameUsersKey = [authUserId, ...roomSync.guests.map((guest) => guest.uid)].filter(Boolean).sort().join("|");
   useEffect(() => {
