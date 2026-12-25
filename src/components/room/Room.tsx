@@ -1180,7 +1180,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     flightId.current += 1;
     const id = flightId.current;
     setFlights([{ id, ...next }]);
-    const durationMs = Math.max(1200, Math.min(60000, Number(next.gift.durationMs) || 2000));
+    const durationMs = Math.max(1000, Math.min(125000, Number(next.gift.durationMs) || 4200));
     const sprayTailMs = next.qty > 1 ? 1050 : 120;
     window.setTimeout(() => {
       setFlights([]);
