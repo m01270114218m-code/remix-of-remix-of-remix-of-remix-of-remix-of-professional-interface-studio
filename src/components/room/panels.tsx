@@ -166,17 +166,20 @@ export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 }
 
 /* ---------- Games ---------- */
-export function GamesPanel({ onClose, onPick, title = "الألعاب المصغرة", backgroundUrl }: { onClose: () => void; onPick: (name: string) => void; title?: string; backgroundUrl?: string | null }) {
+export function GamesPanel({ onClose, onPick, title = "الألعاب المصغرة", backgroundUrl, rouletteImageUrl, farmImageUrl }: { onClose: () => void; onPick: (name: string) => void; title?: string; backgroundUrl?: string | null; rouletteImageUrl?: string | null; farmImageUrl?: string | null }) {
   return (
     <Sheet label={title} onClose={onClose} className="relative overflow-hidden px-4 pb-8 pt-5">
       {backgroundUrl && <img src={backgroundUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-35" />}<div className="relative z-10"><h2 className="text-xl font-bold">{title}</h2>
       <div className="mt-5 grid grid-cols-4 gap-x-2 gap-y-5" dir="ltr">
-        {GAMES.map((g, i) => (
-          <button key={g} type="button" onClick={() => onPick(g)} className="flex flex-col items-center gap-2">
-            <Sprite url={IMG.games} cols={4} rows={4} index={i} className="size-16 rounded-xl ring-2 ring-gold" />
-            <span className="max-w-full truncate text-sm text-foreground/90">{g}</span>
-          </button>
-        ))}
+        {GAMES.map((g, i) => {
+          const imageUrl = i === 0 ? rouletteImageUrl : farmImageUrl;
+          return (
+            <button key={g} type="button" onClick={() => onPick(g)} className="flex flex-col items-center gap-2">
+              {imageUrl ? <img src={imageUrl} alt={g} loading="lazy" className="size-16 rounded-xl object-cover ring-2 ring-gold" /> : <Sprite url={IMG.games} cols={4} rows={4} index={i} className="size-16 rounded-xl ring-2 ring-gold" />}
+              <span className="max-w-full truncate text-sm text-foreground/90">{g}</span>
+            </button>
+          );
+        })}
       </div>
       </div>
     </Sheet>
