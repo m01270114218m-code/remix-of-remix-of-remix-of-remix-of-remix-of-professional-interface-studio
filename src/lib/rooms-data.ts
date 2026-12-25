@@ -485,6 +485,25 @@ function currentRankingWeekStart(now = new Date()): string {
   return start.toISOString();
 }
 
+async function fetchWeeklyCharismaTotals(weekStart: string): Promise<Map<string, number>> {
+  const totals = new Map<string, number>();
+  for (let from = 0; ; from += 1000) {
+    const rows = unwrap(await (supabase as any).from("gift_reward_ledger")
+      .select("receiver_id,points,created_at")
+      .is("reversed_at", null)
+      .gte("created_at", weekStart)
+      .order("created_at", { ascending: true })
+      .range(from, from + 999)) ?? [];
+    for (const row of rows) {
+      const id = row.receiver_id;
+      const points = Math.max(0, Number(row.points ?? 0));
+      if (id && points > 0) totals.set(id, (totals.get(id) ?? 0) + points);
+    }
+    if (rows.length < 1000) break;
+  }
+  return totals;
+}
+
 async function fetchGiftEventTotals(
   column: "sender_id" | "receiver_id",
   weekStart: string,
@@ -514,7 +533,7 @@ async function fetchGiftEventTotals(
 export async function fetchRankBoard(type: RankBoardType): Promise<RankEntry[]> {
   const weekStart = currentRankingWeekStart();
   const totals = type === "charisma"
-    ? await fetchGiftEventTotals("receiver_id", weekStart)
+    ? await fetchWeeklyCharismaTotals(weekStart)
     : type === "gifts"
       ? await fetchGiftEventTotals("sender_id", weekStart)
       : await fetchGiftEventTotals("sender_id", weekStart, true);
