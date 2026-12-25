@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AlarmClock, ShoppingBag } from "lucide-react";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import emptyArt from "@/assets/empty.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
@@ -27,6 +28,14 @@ export const Route = createFileRoute("/bag")({
   head: () => screenHead("حقيبتي", "العناصر التي اشتريتها من المتجر."),
   component: Bag,
 });
+
+function BagArt({ image, mimeType }: { image: string; mimeType: string }) {
+  const mime = mimeType.toLowerCase();
+  if (mime.includes("svga") || image.toLowerCase().includes(".svga")) return <SvgaAssetPlayer src={image} className="size-full" loops={0} muteAudio />;
+  if (mime.startsWith("video/")) return <video src={image} autoPlay muted loop playsInline preload="metadata" className="max-h-full max-w-full object-contain" />;
+  if (mime.startsWith("audio/")) return <span className="text-xs text-gold-light">ملف صوتي</span>;
+  return <img src={image} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain drop-shadow-lg" />;
+}
 
 function Bag() {
   const { cat } = Route.useSearch();
@@ -99,12 +108,10 @@ function Bag() {
                     </span>
                   </span>
                   <span className="grid aspect-square w-[78%] place-items-center py-1">
-                    {item.image && item.mimeType.startsWith("image/") ? (
-                      <img src={item.image} alt="" loading="lazy" className="max-h-full max-w-full object-contain drop-shadow-lg" />
+                    {item.image ? (
+                      <BagArt image={item.image} mimeType={item.mimeType} />
                     ) : (
-                      <span className="grid size-full place-items-center rounded-xl bg-store-line/40 text-center text-xs text-gold-light">
-                        {item.mimeType.includes("svga") ? "إطار متحرك" : item.mimeType.startsWith("video/") ? "دخولية متحركة" : item.name}
-                      </span>
+                      <span className="grid size-full place-items-center rounded-xl bg-store-line/40 text-center text-xs text-gold-light">{item.name}</span>
                     )}
                   </span>
                   <span className="max-w-full truncate px-2 text-[13px]">{item.name}</span>
