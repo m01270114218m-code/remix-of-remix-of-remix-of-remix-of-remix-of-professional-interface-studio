@@ -354,12 +354,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
+  const removedExitHandled = useRef(false);
   useEffect(() => {
-    if (!roomSync.removedFromRoom) return;
+    if (!roomSync.removedFromRoom || removedExitHandled.current) return;
+    removedExitHandled.current = true;
     toast.error("تم إخراجك من الغرفة بواسطة الإدارة");
     mic.stop();
     onExitRoom();
-  }, [roomSync.removedFromRoom, mic, onExitRoom]);
+  }, [roomSync.removedFromRoom, onExitRoom]);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
   const [roomEmojis, setRoomEmojis] = useState<import("@/lib/rooms-data").RoomEmojiAsset[]>([]);
   useEffect(() => {
