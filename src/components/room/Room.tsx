@@ -485,6 +485,21 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           width: Math.max(160, Math.min(420, Number(value.strip_width_px) || 360)),
           height: Math.max(36, Math.min(180, Number(value.strip_height_px) || 76)),
         });
+        setGameMenuName(typeof value.name === "string" && value.name.trim() ? value.name.trim() : "الألعاب المصغرة");
+        setGameMenuEnabled(value.enabled !== false);
+        const signImage = async (assetId: unknown) => {
+          if (typeof assetId !== "string" || !assetId) return null;
+          const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
+            .select("storage_path,mime_type").eq("id", assetId).eq("is_active", true).maybeSingle();
+          if (assetError || !asset?.storage_path || !String(asset.mime_type ?? "").toLowerCase().startsWith("image/")) return null;
+          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+          return signedError ? null : signed?.signedUrl ?? null;
+        };
+        const [buttonImage, panelBackground] = await Promise.all([signImage(value.image_asset_id), signImage(value.background_asset_id)]);
+        if (active) {
+          setGameButtonAssetUrl(buttonImage);
+          setGamePanelBackgroundUrl(panelBackground);
+        }
         const selectedAssetId = typeof value.game_strip_asset_id === "string" ? value.game_strip_asset_id : "";
         if (selectedAssetId) {
           const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
