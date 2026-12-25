@@ -477,14 +477,14 @@ export async function fetchCharismaRanking() {
   const rows =
     unwrap(
       await supabase
-        .from("charisma_ranking")
-        .select("id, display_name, avatar_url, public_id, charisma")
-        .order("charisma", { ascending: false })
-        .order("public_id")
+        .from("profiles")
+        .select("id, display_name, avatar_url, public_id, uid, gift_value")
+        .order("gift_value", { ascending: false })
+        .order("uid")
         .limit(RANK_LIMIT),
     ) ?? [];
   return rows.flatMap((r) =>
-    r.id ? [{ id: r.id, name: r.display_name ?? "مستخدم", avatar: r.avatar_url, publicId: r.public_id, score: r.charisma ?? 0 }] : [],
+    r.id ? [{ id: r.id, name: r.display_name ?? "مستخدم", avatar: r.avatar_url, publicId: r.public_id, score: Number(r.gift_value ?? 0) }] : [],
   );
 }
 
@@ -557,6 +557,24 @@ export async function fetchCoinBalance(userId: string) {
 }
 
 /** Diamond balance follows the same profile row synchronized by the wallet triggers. */
+/** Total value of non-refunded room gifts sent by this account, used for wealth progression. */
+export async function fetchSentGiftWealth(userId: string): Promise<number> {
+  if (!userId) return 0;
+  let total = 0;
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const rows = unwrap(await (supabase as any).from("room_gift_events")
+      .select("total_price")
+      .eq("sender_id", userId)
+      .eq("is_refunded", false)
+      .order("created_at", { ascending: true })
+      .range(from, from + pageSize - 1)) ?? [];
+    for (const row of rows) total += Math.max(0, Number(row.total_price ?? 0));
+    if (rows.length < pageSize) break;
+  }
+  return total;
+}
+
 export async function fetchDiamondBalance(userId: string) {
   const row = unwrap(await supabase.from("profiles").select("diamonds").eq("id", userId).maybeSingle());
   return Number(row?.diamonds ?? 0);
