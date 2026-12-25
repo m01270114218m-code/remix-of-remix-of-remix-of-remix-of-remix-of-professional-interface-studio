@@ -28,7 +28,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance } from "@/hooks/use-wallet";
 import { screenHead } from "@/lib/head";
-import { buyVip, fetchVip, keys } from "@/lib/rooms-data";
+import { buyVip, fetchVip, fetchVipTierConfig, keys } from "@/lib/rooms-data";
 import { daysLeft } from "@/lib/store-catalog";
 import {
   VIP_DAYS,
@@ -118,18 +118,22 @@ function VipPage() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const mine = useQuery({ queryKey: keys.vip(userId), queryFn: () => fetchVip(userId), enabled: !!user });
+  const tierConfig = useQuery({ queryKey: ["vip-tier-config", vip.level], queryFn: () => fetchVipTierConfig(vip.level), staleTime: 60_000 });
   const currentLevel = mine.data?.level ?? 0;
+  const price = tierConfig.data?.price ?? vip.price;
+  const durationDays = tierConfig.data?.durationDays ?? VIP_DAYS;
   const toWallet = { label: "شحن", onClick: () => void navigate({ to: "/wallet", search: {} }) };
   const short = () => toast.error("رصيد العملات غير كافٍ", { action: toWallet });
   const lower = () => toast(`لديك VIP${currentLevel} ساري، اختر مستواك أو مستوى أعلى`);
 
   const purchase = useMutation({
     mutationFn: () => buyVip(vip.level),
-    onSuccess: () => toast(`تم تفعيل VIP${vip.level} لمدة ${VIP_DAYS} يوما`),
+    onSuccess: () => toast(`تم تفعيل VIP${vip.level} لمدة ${durationDays} يوما`),
     onError: (err) => {
       const message = err instanceof Error ? err.message : "";
-      if (message.includes("insufficient coins")) return short();
-      if (message.includes("lower level")) return lower();
+      if (message.includes("insufficient coins") || message.includes("رصيد غير كاف")) return short();
+      if (message.includes("lower level") || message.includes("مستوى أقل")) return lower();
+      if (message.includes("مستوى VIP غير متاح") || message.includes("مستوى VIP غير صحيح")) return toast.error("هذا المستوى غير متاح للشراء حاليًا");
       return toast.error("تعذّر الشراء، حاول مرة أخرى");
     },
     onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["wallet"] }), queryClient.invalidateQueries({ queryKey: ["vip"] })]),
@@ -137,8 +141,10 @@ function VipPage() {
 
   const buy = () => {
     if (!user) return toast("سجّل الدخول أولًا للشراء", { action: { label: "دخول", onClick: () => void navigate({ to: "/auth" }) } });
-    if (mine.isPending) return toast("جارٍ التحميل، حاول بعد لحظة");
-    const check = checkVipPurchase(balance, vip.level, currentLevel);
+    if (vip.level > 6) return toast.error("شراء VIP متاح حاليًا للمستويات من 1 إلى 6 فقط");
+    if (mine.isPending || tierConfig.isPending) return toast("جارٍ تحميل بيانات VIP، حاول بعد لحظة");
+    if (tierConfig.isError) return toast.error("تعذّر تحميل أسعار VIP من الخادم");
+    const check = checkVipPurchase(balance, vip.level, currentLevel, price);
     if (check === "lower") return lower();
     if (check === "short") return short();
     return setConfirmOpen(true);
@@ -183,11 +189,11 @@ function VipPage() {
 
         <section className="flex flex-col items-center px-4 pt-2" aria-label={`VIP${vip.level}`}>
           <img src={vip.emblem} alt={`شارة VIP${vip.level}`} className="aspect-square w-[72%] object-contain drop-shadow-[0_10px_24px_oklch(0_0_0/0.6)]" />
-          <button type="button" onClick={buy} disabled={purchase.isPending} className="vip-plate mt-2 h-14 w-[62%] rounded-full text-2xl font-bold text-gold disabled:opacity-60">
-            شراء بالذهب
+          <button type="button" onClick={buy} disabled={purchase.isPending || vip.level > 6} className="vip-plate mt-2 h-14 w-[62%] rounded-full text-2xl font-bold text-gold disabled:opacity-60">
+            {vip.level > 6 ? "غير متاح حاليًا" : "شراء بالذهب"}
           </button>
           <p className="mt-3 text-base text-gold">
-            {vip.price} كونز/{VIP_DAYS}يوما
+            {price.toLocaleString("en-US")} كونز/{durationDays}يوما
           </p>
           {owned > 0 ? <p className="mt-1 text-sm text-on-media/80">عضويتك سارية · باقي {owned} يوما</p> : null}
         </section>
@@ -271,10 +277,10 @@ function VipPage() {
           onOpenChange={setConfirmOpen}
           message={
             <>
-              هل تؤكد استهلاك {vip.price} لشراء <span dir="ltr">VIP{vip.level}</span>؟
+              هل تؤكد استهلاك {price.toLocaleString("en-US")} لشراء <span dir="ltr">VIP{vip.level}</span>؟
             </>
           }
-          note={<>المدة {VIP_DAYS} يوما{owned > 0 ? " تُضاف إلى عضويتك الحالية" : ""}.</>}
+          note={<>المدة {durationDays} يوما{owned > 0 ? " تُضاف إلى عضويتك الحالية" : ""}.</>}
           confirmLabel="تاكيد الشراء"
           onConfirm={() => purchase.mutate()}
         />
