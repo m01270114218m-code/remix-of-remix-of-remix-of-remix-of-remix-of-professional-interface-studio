@@ -1206,6 +1206,7 @@ export async function fetchAgent(_userId: string) {
       contact: agent.contact_phone ?? "",
       active: agent.status === "active" && agent.can_recharge === true,
       balance: Number(agent.available_coins ?? 0),
+      transactions: snapshot.transactions ?? [],
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
