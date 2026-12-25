@@ -127,6 +127,7 @@ function SeatView({
   emoji,
   emojiKey,
   showHearts,
+  supportValue,
   onClick,
 }: {
   seat: Seat;
@@ -142,6 +143,7 @@ function SeatView({
   emoji: string | null;
   emojiKey: number;
   showHearts: boolean;
+  supportValue: number;
   onClick: () => void;
 }) {
   return (
@@ -198,7 +200,7 @@ function SeatView({
       </div>
       {showHearts && (
         <span dir="ltr" className={cn("flex h-3 w-[43px] items-center justify-between rounded-full bg-panel/35 ps-2.5 text-[9px] leading-none", compact ? "mt-0.5" : "mt-1")}>
-          <span>{seat.hearts}</span>
+          <span>{new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(Math.max(0, supportValue))}</span>
           <Heart className="heart-3d size-3.5 fill-heart text-heart" aria-hidden />
         </span>
       )}
@@ -284,7 +286,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }, [roomSync.room?.mode_id, roomSync.room?.seat_count]);
   useEffect(() => {
     if (!roomSync.room) return;
-    setInfo((current) => ({ ...current, name: roomSync.room?.name || roomSync.room?.title || current.name, isPrivate: roomSync.room?.room_type === "private" }));
+    setInfo((current) => ({ ...current, name: roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || "", isPrivate: roomSync.room?.room_type === "private" }));
   }, [roomSync.room?.room_type, roomSync.room?.name, roomSync.room?.title]);
   const [giftTo, setGiftTo] = useState<number[] | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -297,7 +299,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [tab, setTab] = useState<Tab>("all");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [info, setInfo] = useState<RoomInfoState>({
-    name: user.roomName,
+    name: "",
     topic: "تعالوا إلى الميكروفون معًا وتحدثوا بحرية",
     notice: "",
     isPrivate: false,
@@ -321,6 +323,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const audioRef = useRef<HTMLAudioElement>(null);
   const currentTrack = tracks.find((t) => t.id === playing)?.url;
   const [followed, setFollowed] = useState(false);
+  const seatGiftBaseline = useRef<Record<string, number>>({});
+  useEffect(() => {
+    if (!roomSync.ready) return;
+    const seatedIds = new Set(roomSync.seats.map((seat) => seat.user_id).filter((id): id is string => !!id));
+    for (const id of Object.keys(seatGiftBaseline.current)) {
+      if (!seatedIds.has(id)) delete seatGiftBaseline.current[id];
+    }
+    for (const id of seatedIds) {
+      if (seatGiftBaseline.current[id] === undefined) seatGiftBaseline.current[id] = roomSync.giftStats.byReceiver[id] ?? 0;
+    }
+  }, [roomSync.ready, roomSync.seats, roomSync.giftStats.byReceiver]);
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
   const [seatEmojiKey, setSeatEmojiKey] = useState(0);
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
@@ -1460,7 +1473,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             {coverUrl ? <img src={coverUrl} alt="" decoding="async" fetchPriority="high" className="size-full object-cover object-center" /> : "م"}
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-bold leading-tight">{roomSync.room?.name?.trim() || info.name || user.roomName || "غرفة صوتية"}</p>
+            <p className="truncate text-[11px] font-bold leading-tight">{roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || info.name?.trim() || "غرفة صوتية"}</p>
             <p className="flex items-center gap-1 truncate text-[10px] leading-tight text-foreground/85">
               {info.isPrivate && <Lock className="size-2.5 shrink-0 text-gold" aria-label="غرفة خاصة" />}
               <span className="truncate">{info.isPrivate ? "غرفة خاصة" : "غرفة عامة"}</span>
@@ -1513,6 +1526,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             emoji={seatEmoji}
             emojiKey={seatEmojiKey}
             showHearts={showHearts}
+            supportValue={(() => { const uid = s.no === room.mySeat ? authUserId : guestAt(s.no)?.uid; return uid ? Math.max(0, (roomSync.giftStats.byReceiver[uid] ?? 0) - (seatGiftBaseline.current[uid] ?? (roomSync.giftStats.byReceiver[uid] ?? 0))) : 0; })()}
             onClick={() => onSeat(s)}
           />
         ))}
