@@ -195,7 +195,7 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
   // Use the exact current production builds from the latest الوحدة العربية game integration.
   // Derive the message origin from the iframe URL so AUTH messages cannot be sent to a stale host.
   const gameUrl = game === "roulette77"
-    ? "https://vox-royale-roulette-77-voice-play.vercel.app/?embed=room"
+    ? "https://vox-royale-roulette-77-git-main-voice-play.vercel.app/?embed=room"
     : "https://vox-royale-farm-wheel-voice-play.vercel.app/?embed=room";
   const targetOrigin = new URL(gameUrl).origin;
   const readyType = game === "roulette77" ? "VOX_ROULETTE_READY" : "VOX_FARM_WHEEL_READY";
