@@ -173,7 +173,7 @@ function SeatView({
         )}
         {mine || guest ? (
           <span className="block size-full scale-[1.08]">
-            <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} vip={mine ? ME.vip : (guest?.vip ?? 0)} frame={frame} />
+            <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} vip={0} frame={frame} />
           </span>
         ) : (
           <span className="seat-glass relative flex size-full items-center justify-center overflow-hidden rounded-full">
@@ -642,7 +642,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const previousIds = previousRoomMemberIds.current;
     previousRoomMemberIds.current = currentIds;
     const entering = !previousIds
-      ? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: user.vip, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }
+      ? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: 0, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }
       : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
@@ -659,7 +659,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       playedEntryUsers.current.delete(entering.uid);
       console.warn("[room-entry] Could not load entrance asset", error);
     });
-  }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.wealth, user.city, user.gifts, user.fans]);
+  }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.wealth, user.city, user.gifts, user.fans]);
 
   const frameUsersKey = [authUserId, ...roomSync.guests.map((guest) => guest.uid)].filter(Boolean).sort().join("|");
   useEffect(() => {
@@ -1330,7 +1330,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     cardSeat === null
       ? null
       : cardSeat === room.mySeat
-        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, publicId: user.uid, vip: ME.vip, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
+        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, publicId: user.uid, vip: 0, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
         : cardGuest
           ? { no: cardSeat, ...cardGuest }
           : null
@@ -1531,7 +1531,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                   <span className="relative block size-6"><img src={m.senderId === authUserId ? (user.avatarUrl || IMG.avatar) : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.img || IMG.avatar)} alt="" className="size-full rounded-full object-cover" /><AvatarFrame asset={seatFrames[m.senderId ?? ""] ?? null} /></span>
                 </button>
                 <div className="min-w-0">
-                  <UserDisplayName name={m.senderName ?? ME.name} vip={m.senderId === authUserId ? user.vip : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.vip ?? 0)} className="text-start text-[11px] leading-4 text-white" />
+                  <UserDisplayName name={m.senderName ?? ME.name} vip={0} className="text-start text-[11px] leading-4 text-white" />
                   <TagBadge tag={tag} />
                   {(() => {
                     const bubble = m.senderId ? seatBubbles[m.senderId] : null;
