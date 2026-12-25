@@ -385,7 +385,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             const metadata = item.metadata ?? {};
             const explicit = String(metadata.gift_category ?? metadata.category ?? metadata.section ?? "").toLowerCase();
             if (explicit === "lucky" || String(metadata.type ?? "").toLowerCase() === "lucky") return "lucky" as const;
-            if (explicit === "vip" || Number(metadata.min_vip ?? 0) > 0 || Number(item.price ?? 0) >= 100000) return "vip" as const;
+            if (explicit === "vip" || String(metadata.type ?? "").toLowerCase() === "vip" || Number(metadata.min_vip ?? 0) > 0 || Number(item.price ?? 0) >= 100000) return "vip" as const;
             if (explicit === "normal" || explicit === "ordinary" || String(metadata.type ?? "").toLowerCase() === "static") return "normal" as const;
             return "gifts" as const;
           })(),
