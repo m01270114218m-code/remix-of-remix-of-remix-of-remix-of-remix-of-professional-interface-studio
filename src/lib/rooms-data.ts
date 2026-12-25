@@ -105,6 +105,24 @@ export async function fetchRooms() {
   });
 }
 
+/** Rooms this account has visited most recently, based on its room membership timestamps. */
+export async function fetchRecentRooms(userId: string) {
+  const rows = unwrap(await supabase
+    .from("room_members")
+    .select("room_id,joined_at,last_seen_at,room:rooms!room_members_room_id_fkey(id,name,title,cover_url,cover,status)")
+    .eq("user_id", userId)
+    .order("last_seen_at", { ascending: false, nullsFirst: false })
+    .order("joined_at", { ascending: false })
+    .limit(8)) ?? [];
+  return rows.flatMap((row) => row.room ? [{
+    id: row.room.id,
+    name: row.room.name ?? row.room.title ?? "غرفة صوتية",
+    cover: row.room.cover_url ?? row.room.cover ?? null,
+    lastVisitedAt: row.last_seen_at ?? row.joined_at,
+    status: row.room.status ?? null,
+  }] : []);
+}
+
 export async function fetchFollowing(userId: string) {
   return unwrap(
     await supabase
@@ -578,13 +596,13 @@ export type StoreCatalogItem = {
 export async function fetchStoreCatalog(includeOwned = false): Promise<StoreCatalogItem[]> {
   let catalogQuery = supabase.from("app_catalog")
     .select("id,kind,name,price,duration_days,asset_id,position,rank");
-  // The bag must still resolve purchases after an item is hidden from the public store
-  // or disabled for new purchases. The store itself keeps the enabled/in_store filters.
+  // Only items currently published to the public store are eligible for display
+  // in either the store or bag. Upload-only and unpublished catalog rows stay hidden.
   catalogQuery = catalogQuery
     .eq("enabled", true)
+    .eq("in_store", true)
     .not("asset_id", "is", null)
     .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`);
-  if (!includeOwned) catalogQuery = catalogQuery.eq("in_store", true);
   const rows = unwrap(await catalogQuery
     .in("kind", ["frame", "entry", "bubble", "sid", "seat", "badge", "vip"])
     .order("position", { ascending: true })
@@ -685,6 +703,7 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
     .in("id", ids)
     .eq("kind", kind)
     .eq("enabled", true)
+    .eq("in_store", true)
     .not("asset_id", "is", null)
     .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`)) ?? [];
   const assetIds = [...new Set(catalog.map((item) => item.asset_id).filter((id): id is string => !!id))];
@@ -752,19 +771,19 @@ export function canFollow(userId: string | null, otherId: string): boolean {
 
 /** How many accounts this account follows. */
 export async function fetchUserFollowingCount(userId: string) {
-  return count(await supabase.from("user_follows").select("followed_id", { count: "exact", head: true }).eq("follower_id", userId));
+  return count(await supabase.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userId));
 }
 
 export async function fetchIsFollowing(userId: string, otherId: string) {
-  return count(await supabase.from("user_follows").select("followed_id", { count: "exact", head: true }).eq("follower_id", userId).eq("followed_id", otherId)) > 0;
+  return count(await supabase.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userId).eq("following_id", otherId)) > 0;
 }
 
 export async function followUser(userId: string, otherId: string) {
-  unwrap(await supabase.from("user_follows").upsert({ follower_id: userId, followed_id: otherId }));
+  unwrap(await supabase.from("follows").upsert({ follower_id: userId, following_id: otherId }));
 }
 
 export async function unfollowUser(userId: string, otherId: string) {
-  unwrap(await supabase.from("user_follows").delete().eq("follower_id", userId).eq("followed_id", otherId));
+  unwrap(await supabase.from("follows").delete().eq("follower_id", userId).eq("following_id", otherId));
 }
 
 /* ---- Families ---- */
