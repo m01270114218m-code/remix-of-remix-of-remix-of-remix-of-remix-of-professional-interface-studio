@@ -125,7 +125,8 @@ function ProfilePage() {
   useEffect(() => {
     if (!entryEffect) return;
     const mime = String(entryEffect.mimeType ?? "").toLowerCase();
-    const timeout = window.setTimeout(() => setEntryEffect(null), mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/") ? 12000 : 4500);
+    // Let animated entrance media finish naturally; the previous short timeout cut longer SVGA/video entries.
+    const timeout = window.setTimeout(() => setEntryEffect(null), mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/") ? 60000 : 4500);
     return () => window.clearTimeout(timeout);
   }, [entryEffect]);
 
