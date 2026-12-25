@@ -363,7 +363,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (!roomSync.ready) return;
+    if (!roomSync.ready || panel !== "music") return;
     let active = true;
     const loadTracks = async () => {
       const { data, error } = await (supabase as any).from("room_music_tracks")
@@ -387,14 +387,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       setPlaying((current) => current && rows.some((track) => track.id === current) ? current : null);
     };
     void loadTracks();
-    const channel = supabase.channel("room-music-" + roomId)
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_music_tracks", filter: "room_id=eq." + roomId }, () => void loadTracks())
-      .subscribe();
+    const interval = window.setInterval(() => void loadTracks(), 5000);
+    const onFocus = () => void loadTracks();
+    window.addEventListener("focus", onFocus);
     return () => {
       active = false;
-      void supabase.removeChannel(channel);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
     };
-  }, [roomId, roomSync.ready]);
+  }, [roomId, roomSync.ready, panel]);
 
 
 
@@ -1770,7 +1771,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <ChatSettingsSheet
           onClose={close}
           onClear={async () => {
-            const { error } = await supabase.rpc("clear_room_chat", { p_room_id: roomId });
+            const { error } = await (supabase as any).rpc("clear_room_chat", { p_room_id: roomId });
             if (error) return toast.error(error.message);
             setMsgs((messages) => messages.filter((message) => message.kind === "system"));
             await roomSync.refresh();
