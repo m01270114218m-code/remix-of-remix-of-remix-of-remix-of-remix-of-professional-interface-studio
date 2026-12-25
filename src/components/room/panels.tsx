@@ -142,7 +142,8 @@ export function EmojiPanel({ onClose, onPick, assets = [] }: { onClose: () => vo
   return (
     <Sheet label="الإيموجي" onClose={onClose} className="px-5 pb-8 pt-8">
       <h2 className="text-base font-bold">الإيموجي</h2>
-      <div className="mt-5 grid grid-cols-5 gap-y-5">
+      <p className="mt-1 text-xs text-muted-foreground">الإيموجي الأصلية وإيموجي التطبيق المرفوعة.</p>
+      <div className="mt-6 grid grid-cols-5 gap-y-6">
         {LEGACY_ROOM_EMOJIS.map((emoji, index) => (
           <button key={"legacy-" + index} type="button" aria-label={"إيموجي " + emoji} onClick={() => onPick(emoji)} className="mx-auto grid size-12 place-items-center text-[28px] transition-transform active:scale-90">
             {emoji}
@@ -150,7 +151,7 @@ export function EmojiPanel({ onClose, onPick, assets = [] }: { onClose: () => vo
         ))}
         {assets.map((asset) => (
           <button key={asset.id} type="button" aria-label="الإيموجي" onClick={() => onPick("asset:" + asset.id)} className="mx-auto grid size-12 place-items-center transition-transform active:scale-90">
-            <img src={asset.url} alt="" loading="lazy" className="size-11 object-contain" />
+            <img src={asset.url} alt={asset.title} loading="lazy" className="size-11 object-contain" />
           </button>
         ))}
       </div>
@@ -238,25 +239,18 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
       className="absolute inset-0 z-[80] overflow-hidden bg-transparent"
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className="absolute inset-x-0 bottom-0 h-[52%] overflow-hidden border-t border-white/20 bg-transparent shadow-[0_-10px_30px_rgba(0,0,0,.22)]">
+      <div className={game === "roulette77" ? "absolute inset-0 grid place-items-center" : "absolute inset-0"}>
         <iframe
           ref={frame}
           title={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}
           src={gameUrl}
-          className="absolute inset-0 size-full border-0 bg-transparent"
+          className={game === "roulette77" ? "h-[97%] w-[97%] max-w-[430px] rounded-2xl border-0 bg-transparent" : "absolute inset-0 size-full border-0 bg-transparent"}
           allow="autoplay; fullscreen"
           allowFullScreen
           scrolling="no"
           allowTransparency
           style={{ background: "transparent", backgroundColor: "transparent", colorScheme: "normal" }}
         />
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-3 py-2">
-          <span className="rounded-full bg-black/65 px-3 py-1 text-[11px] font-bold text-white shadow">{game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}</span>
-          <button type="button" aria-label="إغلاق اللعبة" onClick={onClose} className="pointer-events-auto grid size-10 place-items-center rounded-full border border-white/60 bg-black/85 text-white shadow-xl ring-2 ring-white/25 active:scale-95">
-            <X className="size-6" strokeWidth={3} />
-          </button>
-        </div>
-        <span className="sr-only" role="status">{status}</span>
       </div>
     </div>
   );
@@ -343,12 +337,12 @@ export function GiftsPanel({
   const [selected, setSelected] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<number[]>(initial);
-  const availableGifts = catalogGifts.filter((gift) => gift.section !== "lucky");
   const tabs = [
-    { id: "all", label: "الكل", gifts: availableGifts },
-    { id: "normal", label: "عادة", gifts: availableGifts.filter((gift) => gift.section === "normal") },
-    { id: "gifts", label: "هدايا", gifts: availableGifts.filter((gift) => gift.section === "gifts") },
-    { id: "vip", label: "مميزة", gifts: availableGifts.filter((gift) => gift.section === "vip") },
+    { id: "all", label: "الكل", gifts: catalogGifts },
+    { id: "normal", label: "عادة", gifts: catalogGifts.filter((gift) => gift.section === "normal") },
+    { id: "gifts", label: "هدايا", gifts: catalogGifts.filter((gift) => gift.section === "gifts") },
+    { id: "vip", label: "مميزة", gifts: catalogGifts.filter((gift) => gift.section === "vip") },
+    { id: "lucky", label: "هدايا الحظ", gifts: catalogGifts.filter((gift) => gift.section === "lucky") },
   ];
   const current = tabs[tab] ?? tabs[0];
   const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
