@@ -21,7 +21,7 @@ function WalletRecords() {
 
   return (
     <RecordsScreen
-      title="سجلات العملات الذهبية للشحن"
+      title={diamond ? "سجل الماس" : "سجل شحن العملات الذهبية"}
       back="wallet"
       tinted
     >
@@ -31,7 +31,7 @@ function WalletRecords() {
           {diamond ? null : <TabMark smile />}
         </Link>
         <Link to="/records/wallet" search={{ tab: "diamond" }} replace aria-current={diamond ? "page" : undefined} className={recordTabClass(diamond)}>
-          سجلة الماس
+          سجل الماس
           {diamond ? <TabMark smile /> : null}
         </Link>
       </nav>
