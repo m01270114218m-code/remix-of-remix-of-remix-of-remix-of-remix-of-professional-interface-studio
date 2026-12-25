@@ -148,11 +148,11 @@ export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (
       {loading ? (
         <p className="py-8 text-center text-sm text-foreground/60">جارٍ تحميل الإيموجي…</p>
       ) : items.length ? (
-        <div className="mt-2 grid grid-cols-5 gap-4">
+        <div className="mt-2 grid grid-cols-4 gap-3">
           {items.map((item) => (
             <button key={item.id} type="button" aria-label={`إرسال ${item.name}`}
-              onClick={() => onPick(item)} className="grid aspect-square place-items-center rounded-xl bg-panel-soft p-1 transition-transform active:scale-90">
-              <img src={item.url} alt={item.name} loading="lazy" className="size-full object-contain" />
+              onClick={() => onPick(item)} className="grid aspect-square min-h-16 place-items-center rounded-xl bg-panel-soft p-1.5 transition-transform active:scale-90">
+              <img src={item.url} alt={item.name} loading="lazy" className="size-full max-h-16 max-w-16 object-contain" />
             </button>
           ))}
         </div>
