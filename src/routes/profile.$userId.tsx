@@ -17,7 +17,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
 import { vipEmblem } from "@/lib/vip-catalog";
-import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileStats, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileStats, fetchRecentRooms, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -59,6 +59,7 @@ function ProfilePage() {
   const frame = useFrame(profileId);
   const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
   const stats = useQuery({ queryKey: keys.stats(profileId), queryFn: () => fetchProfileStats(profileId), enabled: profile.isSuccess && !!profileId });
+  const recentRooms = useQuery({ queryKey: ["profile-recent-rooms", profileId], queryFn: () => fetchRecentRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
 
   const photos = useQuery({ queryKey: keys.photos(profileId), queryFn: () => fetchProfilePhotos(profileId), enabled: profile.isSuccess && !!profileId });
   const cover = photos.data?.find((ph) => ph.slot === 0)?.url;
@@ -298,7 +299,7 @@ function ProfilePage() {
                 {[
                   { label: "متابعة", value: following.data ?? 0 },
                   { label: "المعجبين", value: stats.data?.likes ?? 0 },
-                  { label: "الكاريزما", value: 0 },
+                  { label: "الكاريزما", value: Number(p.gift_value ?? 0) },
                 ].map((s) => (
                   <div key={s.label} className="flex items-baseline gap-1.5">
                     <dd className="text-base font-bold">{s.value}</dd>
@@ -393,9 +394,9 @@ function ProfilePage() {
                   <div className="grid grid-cols-2 gap-2.5">
                     <Link to="/wealth" className="grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-wealth px-3">
                       <div className="min-w-0">
-                        <p className="truncate text-xs text-on-media">مستوى الثروة</p>
+                        <p className="truncate text-xs text-on-media">مستوى الحساب</p>
                         <p className="text-lg font-bold leading-6 text-on-media" dir="ltr" style={{ textAlign: "right" }}>
-                          Lv.0
+                          Lv.{Number(p.level ?? 0)}
                         </p>
                       </div>
                       <span className="plate-silver grid size-10 place-items-center rounded-full text-ink-soft">
@@ -424,6 +425,25 @@ function ProfilePage() {
                       </ul>
                     </>
                   ) : null}
+                  <h2 className="pt-2 text-base">الغرف الأخيرة</h2>
+                  {recentRooms.isPending ? (
+                    <p className="py-3 text-center text-xs text-ink-soft">جارٍ تحميل الغرف…</p>
+                  ) : recentRooms.data?.length ? (
+                    <ul className="grid grid-cols-2 gap-2">
+                      {recentRooms.data.map((room) => (
+                        <li key={room.id}>
+                          <Link to="/room/$roomId" params={{ roomId: room.id }} className="flex min-w-0 items-center gap-2 rounded-xl bg-chip/70 p-2">
+                            <span className="size-11 shrink-0 overflow-hidden rounded-lg bg-surface">
+                              {room.cover ? <img src={room.cover} alt="" loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-lg">🎙️</span>}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{room.name}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <EmptyPanel text="لا توجد غرف زارها هذا الحساب بعد" />
+                  )}
                   <h2 className="pt-2 text-base">العائلة</h2>
                   {family.data ? (
                     <Link to="/family/$familyId" params={{ familyId: family.data.id }} className="plate-steel grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4">
