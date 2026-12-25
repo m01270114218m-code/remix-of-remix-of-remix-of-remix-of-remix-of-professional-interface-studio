@@ -9,7 +9,6 @@ import magic from "@/assets/ev-magic.webp";
 import mask from "@/assets/mask.webp";
 import { Flag, type Country } from "@/components/rooms/bits";
 import { BottomNav } from "@/components/rooms/bottom-nav";
-import { eventArt } from "@/components/rooms/event-art";
 import { screenHead } from "@/lib/head";
 import { fetchCharismaRanking, fetchEvents, keys } from "@/lib/rooms-data";
 
@@ -107,14 +106,15 @@ function Events() {
               {events.data.map((e) => (
                 <li key={e.id} className="overflow-hidden rounded-2xl bg-surface shadow-md">
                   <div className="relative">
-                    <img src={eventArt(e.art)} alt="" loading="lazy" className="aspect-[1024/378] w-full object-cover" />
+                    <img src={e.art} alt="" loading="lazy" className="aspect-[1024/378] w-full object-cover" />
                     <p className="absolute inset-y-0 right-3 flex w-1/2 items-center justify-center text-center text-2xl font-bold leading-9 text-on-media text-outline-dark">{e.title}</p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm text-ink-soft">
-                    <h3 className="min-w-0 truncate">{e.title}</h3>
-                    <p dir="ltr">
-                      {e.starts_on} ~ {e.ends_on}
-                    </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm text-ink-soft">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate font-bold text-ink">{e.title}</h3>
+                      {e.description ? <p className="mt-1 text-xs leading-5">{e.description}</p> : null}
+                    </div>
+                    {e.link ? <a href={e.link} target="_blank" rel="noreferrer" className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">التفاصيل</a> : null}
                   </div>
                 </li>
               ))}
