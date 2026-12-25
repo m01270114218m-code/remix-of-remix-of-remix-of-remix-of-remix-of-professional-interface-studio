@@ -315,6 +315,7 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
 }
 
 export type Recipient = { no: number; name: string; img: string };
+export type GiftBagItem = Gift & { quantity: number };
 
 export function GiftsPanel({
   onClose,
@@ -322,38 +323,45 @@ export function GiftsPanel({
   recipients,
   initial,
   onSend,
+  onSendFromBag,
   catalogGifts = [],
+  giftBag = [],
 }: {
   onClose: () => void;
   coins: number;
   recipients: Recipient[];
   initial: number[];
   onSend: (gift: Gift, qty: number, targets: number[]) => void;
+  onSendFromBag?: (gift: Gift, qty: number, targets: number[]) => void;
   catalogGifts?: Gift[];
+  giftBag?: GiftBagItem[];
 }) {
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(0);
   const pagesRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
+  const [showGiftBag, setShowGiftBag] = useState(false);
   const [picked, setPicked] = useState<number[]>(initial);
+  const availableGifts = catalogGifts.filter((gift) => gift.section !== "lucky");
   const tabs = [
-    { id: "all", label: "الكل", gifts: catalogGifts },
-    { id: "normal", label: "عادة", gifts: catalogGifts.filter((gift) => gift.section === "normal") },
-    { id: "gifts", label: "هدايا", gifts: catalogGifts.filter((gift) => gift.section === "gifts") },
-    { id: "vip", label: "مميزة", gifts: catalogGifts.filter((gift) => gift.section === "vip") },
-    { id: "lucky", label: "هدايا الحظ", gifts: catalogGifts.filter((gift) => gift.section === "lucky") },
+    { id: "static", label: "ثابتة", gifts: availableGifts.filter((gift) => gift.section === "normal") },
+    { id: "animated", label: "فاخرة", gifts: availableGifts.filter((gift) => gift.section !== "normal") },
   ];
-  const current = tabs[tab] ?? tabs[0];
-  const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
+  const current = showGiftBag ? { id: "bag", label: "حقيبتي", gifts: giftBag } : (tabs[tab] ?? tabs[0]);
+  const pages = toPages(current?.gifts ?? [], 8);
   const goToPage = (i: number) => pagesRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
   const gift = current?.gifts.find((g) => g.id === selected) ?? null;
+  const bagQuantity = showGiftBag ? giftBag.find((item) => item.id === gift?.id)?.quantity ?? 0 : 0;
+  const quantityOptions = showGiftBag
+    ? [...new Set([1, 2, 5, 10, Math.min(99, bagQuantity)].filter((value) => value > 0 && value <= bagQuantity))].sort((a, b) => a - b)
+    : QUANTITIES;
   const targets = recipients.filter((r) => picked.includes(r.no)).map((r) => r.no);
   const all = recipients.length > 0 && targets.length === recipients.length;
-  const total = gift ? gift.price * qty * targets.length : 0;
+  const total = gift && !showGiftBag ? gift.price * qty * targets.length : 0;
   const toggle = (no: number) => setPicked((p) => (p.includes(no) ? p.filter((x) => x !== no) : [...p, no]));
   return (
-    <Sheet label="الهدايا" onClose={onClose} className="gift-surface max-h-[74%]">
+    <Sheet label="الهدايا" onClose={onClose} className="gift-surface gift-tray-anim max-h-[74%]">
       <div className="flex items-center gap-2 px-3 pb-1.5 pt-2.5">
         {recipients.length === 0 ? (
           <span className="flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
@@ -402,27 +410,19 @@ export function GiftsPanel({
       </div>
       <div role="tablist" aria-label="أقسام الهدايا" className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 pb-2">
         {tabs.map((t, i) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={i === tab}
-            onClick={() => {
-              setTab(i);
-              setPage(0);
-              setSelected(null);
-            }}
-            className={cn(
-              "flex h-6 shrink-0 items-center gap-1 rounded-full px-3 text-[11px]",
-              i === tab ? "gold-button font-bold" : "bg-foreground/8 text-foreground/70",
-            )}
-          >
-            {t.id === "vip" && <Crown className="size-3" aria-hidden />}
+          <button key={t.id} type="button" role="tab" aria-selected={!showGiftBag && i === tab}
+            onClick={() => { setShowGiftBag(false); setTab(i); setPage(0); setSelected(null); setQty(1); }}
+            className={cn("flex h-7 shrink-0 items-center gap-1 rounded-full px-3 text-[11px]", !showGiftBag && i === tab ? "gold-button font-bold" : "bg-foreground/8 text-foreground/70")}>
+            {t.id === "animated" && <Crown className="size-3" aria-hidden />}
             {t.label}
           </button>
         ))}
+        <button type="button" role="tab" aria-selected={showGiftBag} onClick={() => { setShowGiftBag(true); setPage(0); setSelected(null); setQty(1); }}
+          className={cn("flex h-7 shrink-0 items-center gap-1 rounded-full px-3 text-[11px]", showGiftBag ? "gold-button font-bold" : "bg-foreground/8 text-foreground/70")}>
+          حقيبتي <span dir="ltr">({giftBag.reduce((sum, item) => sum + item.quantity, 0)})</span>
+        </button>
       </div>
-      {pages.length === 0 ? <p className="px-4 py-8 text-center text-xs text-muted-foreground">لا توجد هدايا في هذا القسم حاليًا</p> : null}
+      {pages.length === 0 ? <p className="px-4 py-8 text-center text-xs text-muted-foreground">{showGiftBag ? "حقيبتك لا تحتوي على هدايا مستلمة" : "لا توجد هدايا في هذا القسم حاليًا"}</p> : null}
       <div
         key={current?.id}
         ref={pagesRef}
@@ -459,7 +459,7 @@ export function GiftsPanel({
               <GiftVisual gift={g} staticPreview className="size-9 text-2xl" />
               <span className="w-full truncate text-center text-[9px] leading-3 text-foreground/85">{g.name}</span>
               <span className="flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
-                {fmt(g.price)} <Coin className="size-3" />
+                {showGiftBag ? `×${(g as GiftBagItem).quantity}` : <>{fmt(g.price)} <Coin className="size-3" /></>}
               </span>
             </button>
           );
@@ -483,7 +483,7 @@ export function GiftsPanel({
       )}
       <div className="flex items-center gap-2 border-t border-gold/25 bg-panel/70 px-3 pb-2.5 pt-1.5">
         <div role="radiogroup" aria-label="الكمية" className="flex items-center gap-0.5 rounded-full bg-foreground/8 p-0.5">
-          {QUANTITIES.map((q) => (
+          {quantityOptions.map((q) => (
             <button
               key={q}
               type="button"
@@ -502,22 +502,16 @@ export function GiftsPanel({
         </div>
         <p className="min-w-0 flex-1 truncate text-center text-[10px] text-foreground/70">
           {gift && targets.length > 0 ? (
-            <>
-              الإجمالي <span className="font-bold text-coin" aria-label="إجمالي التكلفة">{fmt(total)}</span>
-            </>
-          ) : targets.length === 0 ? (
-            "اختر مستلمًا"
-          ) : (
-            "اختر هدية"
-          )}
+            showGiftBag ? <>في الحقيبة <span className="font-bold text-coin" dir="ltr">×{bagQuantity}</span></> : <>الإجمالي <span className="font-bold text-coin" aria-label="إجمالي التكلفة">{fmt(total)}</span></>
+          ) : targets.length === 0 ? "اختر مستلمًا" : "اختر هدية"}
         </p>
         <button
           type="button"
-          disabled={!gift || targets.length === 0}
-          onClick={() => gift && onSend(gift, qty, targets)}
+          disabled={!gift || targets.length === 0 || (showGiftBag && (qty > bagQuantity || !onSendFromBag))}
+          onClick={() => gift && (showGiftBag ? onSendFromBag?.(gift, qty, targets) : onSend(gift, qty, targets))}
           className="gold-button h-8 shrink-0 rounded-full px-5 text-[13px] font-bold disabled:opacity-45"
         >
-          ارسال{targets.length > 1 ? ` (${targets.length})` : ""}
+          {showGiftBag ? "إرسال من الحقيبة" : "إرسال"}{targets.length > 1 ? ` (${targets.length})` : ""}
         </button>
       </div>
     </Sheet>
