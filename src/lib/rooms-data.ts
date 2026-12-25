@@ -500,15 +500,15 @@ async function fetchGiftEventTotals(column: "sender_id" | "receiver_id", luckyOn
 export async function fetchRankBoard(type: RankBoardType): Promise<RankEntry[]> {
   if (type === "charisma") {
     const rows = unwrap(await supabase.from("profiles")
-      .select("id,display_name,name,avatar_url,avatar,public_id,uid,gift_value")
-      .gt("gift_value", 0)
-      .order("gift_value", { ascending: false })
+      .select("id,display_name,name,avatar_url,avatar,public_id,uid,gift_received_points")
+      .gt("gift_received_points", 0)
+      .order("gift_received_points", { ascending: false })
       .order("uid")
       .limit(RANK_LIMIT)) ?? [];
     return rows.flatMap((row) => row.id ? [{
       id: row.id, name: row.display_name ?? row.name ?? "مستخدم",
       avatar: row.avatar_url ?? row.avatar ?? null, publicId: row.public_id ?? String(row.uid ?? ""),
-      score: Number(row.gift_value ?? 0),
+      score: Number(row.gift_received_points ?? 0),
     }] : []);
   }
 
