@@ -2,7 +2,7 @@ import { Armchair, AtSign, Ban, ChevronLeft, Gem, LogOut, MapPin, MicOff, Mic, S
 import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { AvatarFrame } from "@/components/rooms/bits";
+import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 import { FRAMED_VIP, IMG, type MemberTag } from "./data";
@@ -116,7 +116,7 @@ export function UserCard({
         )}
 
         <div className="pt-[84px] text-center">
-          <p className={`truncate text-lg font-bold drop-shadow-md ${user.vip > 0 ? "vip-name" : "text-white"}`} dir="auto">{user.name}</p>
+          <UserDisplayName name={user.name} vip={user.vip} className="text-lg" />
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
             <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
             <span className="flex items-center gap-1 text-gold">
