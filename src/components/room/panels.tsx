@@ -473,11 +473,14 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
     if (bounds) {
       const centerX = bounds.left + bounds.width / 2;
       const centerY = bounds.top + bounds.height / 2;
-      const next = targets.flatMap((seat) => {
+      const next = targets.map((seat, index) => {
         const node = document.querySelector<HTMLElement>(`[data-seat="${seat}"]`);
-        if (!node) return [];
-        const rect = node.getBoundingClientRect();
-        return [{ seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY }];
+        if (node) {
+          const rect = node.getBoundingClientRect();
+          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY };
+        }
+        // Keep one distinct destination per selected receiver if a seat is temporarily unmounted.
+        return { seat, dx: (index - (targets.length - 1) / 2) * 64, dy: 150 };
       });
       setDestinations(next);
     }
@@ -524,19 +527,19 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
         </>
       ) : (
         <div className="absolute inset-0">
-          {sprayTargets.map((target) => Array.from({ length: 4 }, (_, index) => (
+          {sprayTargets.map((target) => (
             <span
-              key={`${target.seat}-${index}`}
+              key={target.seat}
               className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 block size-11 -ms-[22px] -mt-[22px]"
               style={{
-                "--dx": `${target.dx + (index - 1.5) * 18}px`,
-                "--dy": `${target.dy + (index - 1.5) * 14}px`,
-                animationDelay: `${index * 65}ms`,
+                "--dx": `${target.dx}px`,
+                "--dy": `${target.dy}px`,
+                animationDelay: "0ms",
               } as CSSProperties}
             >
               <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
             </span>
-          )))}
+          ))}
         </div>
       )}
     </div>
