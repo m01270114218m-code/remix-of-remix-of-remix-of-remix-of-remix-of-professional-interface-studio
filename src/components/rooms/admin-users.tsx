@@ -4,7 +4,6 @@ import { Coins, Search, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthUser } from "@/hooks/use-auth";
-import { ProfileAvatar } from "@/components/rooms/bits";
 import { supabase } from "@/integrations/supabase/client";
 import { banUser, unbanUser } from "@/lib/rooms-data";
 
@@ -91,7 +90,7 @@ export function AdminUsers() {
         <>
           <section className={card + " space-y-3"}>
             <div className="flex items-center gap-3">
-              {target.avatar_url || target.avatar ? <ProfileAvatar userId={target.id} src={target.avatar_url || target.avatar} className="size-12 rounded-full" /> : <span className="grid size-12 place-items-center rounded-full bg-surface"><UserRound className="size-6" /></span>}
+              {target.avatar_url || target.avatar ? <img src={target.avatar_url || target.avatar} alt="" className="size-12 rounded-full object-cover" /> : <span className="grid size-12 place-items-center rounded-full bg-surface"><UserRound className="size-6" /></span>}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{target.display_name || target.name || "مستخدم"}</p>
                 <p className="text-xs text-ink-soft" dir="ltr">UID: {target.uid}</p>
