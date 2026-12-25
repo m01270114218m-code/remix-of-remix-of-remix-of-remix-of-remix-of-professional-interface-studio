@@ -557,7 +557,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
 }
 
 /** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
-export function GiftBanner({ gift, to, total, stripUrl }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string }) {
+export function GiftBanner({ gift, to, total, stripUrl, stripMime = "" }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string }) {
   const first = to[0];
   if (!first) return null;
   const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
@@ -569,7 +569,11 @@ export function GiftBanner({ gift, to, total, stripUrl }: { gift: Gift; to: Reci
       className="pointer-events-none absolute start-2 top-[47%] z-30 flex animate-banner-in items-center"
     >
       <div key={tier} data-tier={tier} className="relative flex h-14 min-w-[300px] items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1">
-        {stripUrl ? <img src={stripUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" /> : null}
+        {stripUrl ? (stripMime.toLowerCase().includes("svga")
+          ? <SvgaAssetPlayer src={stripUrl} className="pointer-events-none absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
+          : stripMime.toLowerCase().startsWith("video/")
+            ? <video src={stripUrl} autoPlay muted loop playsInline preload="metadata" className="pointer-events-none absolute inset-0 size-full object-fill" />
+            : <img src={stripUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" />) : null}
         <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
           <img src={IMG.avatar} alt="" className="size-8 rounded-full object-cover" />
         </span>
