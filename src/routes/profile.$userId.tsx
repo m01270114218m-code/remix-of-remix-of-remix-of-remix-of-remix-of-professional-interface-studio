@@ -63,24 +63,24 @@ function ProfilePage() {
   // Keep account statistics and entitlements current when gifts, follows, visits, or VIP change.
   useEffect(() => {
     if (!profileId) return;
-    const channel = supabase.channel(\`profile-live:\${profileId}\`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: \`id=eq.\${profileId}\` }, () => {
+    const channel = supabase.channel(`profile-live:${profileId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${profileId}` }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.profile(userId) });
         void queryClient.invalidateQueries({ queryKey: keys.vip(profileId) });
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "user_vip", filter: \`user_id=eq.\${profileId}\` }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_vip", filter: `user_id=eq.${profileId}` }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.vip(profileId) });
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: \`followed_id=eq.\${profileId}\` }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: `followed_id=eq.${profileId}` }, () => {
         void queryClient.invalidateQueries({ queryKey: ["profile-followers-count", profileId] });
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: \`follower_id=eq.\${profileId}\` }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: `follower_id=eq.${profileId}` }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.userFollowing(profileId) });
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_follows", filter: \`user_id=eq.\${profileId}\` }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_follows", filter: `user_id=eq.${profileId}` }, () => {
         void queryClient.invalidateQueries({ queryKey: ["profile-followed-rooms", profileId] });
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_visit_history", filter: \`user_id=eq.\${profileId}\` }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_visit_history", filter: `user_id=eq.${profileId}` }, () => {
         void queryClient.invalidateQueries({ queryKey: ["profile-recent-rooms", profileId] });
       })
       .subscribe();
