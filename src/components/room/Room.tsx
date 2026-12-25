@@ -394,6 +394,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => {
     let active = true;
     const db = supabase as any;
+    const signAsset = async (assetId: string) => {
+      const { data, error } = await db.from("app_assets").select("storage_path").eq("id", assetId).eq("is_active", true).maybeSingle();
+      if (error) throw error;
+      if (!data?.storage_path) return null;
+      const signed = await supabase.storage.from("app-assets").createSignedUrl(data.storage_path, 3600);
+      if (signed.error) throw signed.error;
+      return signed.data.signedUrl as string;
+    };
     const loadCatalogAsset = async (kind: string, name: string) => {
       const { data, error } = await db.from("app_catalog").select("asset_id")
         .eq("kind", kind).eq("name", name).eq("enabled", true)
@@ -1390,7 +1398,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                             <span className="flex items-center gap-2">
                               رقم الحظ <span className="lucky-number text-2xl font-black leading-none" dir="ltr">{m.text}</span>
                             </span>
-                          ) : /^\\[\\[emoji:[0-9a-f-]+\\]\\]$/i.test(m.text) ? (
+                          ) : /^\[\[emoji:[0-9a-f-]+\]\]$/i.test(m.text) ? (
                             <img src={roomEmojis.find((emoji) => emoji.id === m.text.slice(8, -2))?.url ?? ""} alt="إيموجي" className="size-12 object-contain" />
                           ) : m.text}
                         </span>
