@@ -118,12 +118,12 @@ export function RoomGameFrame({
   }, [config, onWalletUpdated, userAvatar, userId, userName]);
 
   return (
-    <div className="fixed inset-0 z-[200] bg-transparent" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
+    <div className="pointer-events-none fixed inset-0 z-[200] bg-transparent" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
       <iframe
         ref={frameRef}
         src={config.url}
         title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
-        className="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-1/2 h-[56dvh] max-h-[620px] min-h-[320px] w-[min(94vw,420px)] -translate-x-1/2 rounded-2xl border-0 bg-transparent shadow-[0_14px_45px_rgba(0,0,0,.38)]"
+        className="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] left-1/2 h-[48dvh] max-h-[560px] min-h-[300px] w-[min(92vw,400px)] -translate-x-1/2 rounded-2xl border-0 bg-transparent shadow-[0_14px_45px_rgba(0,0,0,.38)]"
         allow="autoplay; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin"
