@@ -203,8 +203,8 @@ function SeatView({
         {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
       </button>
       <div className={cn("flex max-w-full items-center justify-center gap-1 px-1 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
-        <span className="max-w-[82%] truncate text-white" dir={mine || guest ? "rtl" : "ltr"} title={mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}>
-          {Array.from(mine ? ME.name : (guest?.name ?? `No.${seat.no}`)).slice(0, 10).join("")}{Array.from(mine ? ME.name : (guest?.name ?? `No.${seat.no}`)).length > 10 ? "…" : ""}
+        <span className={cn("max-w-[82%] truncate", (mine ? ME.vip : (guest?.vip ?? 0)) > 0 ? "vip-name" : "text-white")} dir={mine || guest ? "rtl" : "ltr"} title={mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}>
+          {Array.from(mine ? ME.name : (guest?.name ?? `No.${seat.no}`)).slice(0, 10).join("")}
         </span>
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
