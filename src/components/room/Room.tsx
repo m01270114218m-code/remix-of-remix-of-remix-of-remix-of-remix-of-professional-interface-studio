@@ -821,7 +821,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       }
       // Do not hold the animation or gift sheet open while wallet/room snapshots refresh.
       void Promise.all([
-        supabase.from("wallets").select("coins").eq("user_id", authUserId).maybeSingle(),
+        supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
         roomSync.refresh(),
       ]).then(([wallet]) => {
         if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
