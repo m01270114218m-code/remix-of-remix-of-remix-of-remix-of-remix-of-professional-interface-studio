@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Medal } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import emptyArt from "@/assets/empty.webp";
 import { WealthEmblem } from "./wealth-emblem";
@@ -166,11 +166,62 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
   );
 }
 
+function MeasuredSvgaFrame({ src }: { src: string }) {
+  const host = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      const canvas = host.current?.querySelector("canvas");
+      if (!canvas || !canvas.width || !canvas.height) {
+        if (++attempts >= 40) window.clearInterval(timer);
+        return;
+      }
+      try {
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
+        for (let y = 0; y < canvas.height; y += 2) {
+          for (let x = 0; x < canvas.width; x += 2) {
+            if (pixels[(y * canvas.width + x) * 4 + 3] > 18) {
+              minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+              minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+            }
+          }
+        }
+        if (maxX < minX || maxY < minY) {
+          if (++attempts >= 40) window.clearInterval(timer);
+          return;
+        }
+        const width = host.current?.clientWidth ?? 0;
+        const height = host.current?.clientHeight ?? 0;
+        if (!width || !height) return;
+        const sx = width / canvas.width, sy = height / canvas.height;
+        const contentWidth = (maxX - minX + 1) * sx;
+        const contentHeight = (maxY - minY + 1) * sy;
+        const scale = Math.max(width * 1.14 / contentWidth, height * 1.14 / contentHeight);
+        const left = (width - contentWidth * scale) / 2 - minX * sx * scale;
+        const top = (height - contentHeight * scale) / 2 - minY * sy * scale;
+        canvas.style.transformOrigin = "0 0";
+        canvas.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
+        window.clearInterval(timer);
+      } catch (error) {
+        console.warn("[avatar-frame] Unable to measure SVGA transparent margins", error);
+        window.clearInterval(timer);
+      }
+      attempts++;
+      if (attempts >= 40) window.clearInterval(timer);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [src]);
+  return <span ref={host} className="pointer-events-none absolute inset-0 z-20 overflow-visible"><SvgaAssetPlayer src={src} className="size-full" loops={0} muteAudio /></span>;
+}
+
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
   const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-20 h-[112%] w-[112%] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-visible";
-  if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio />;
+  if (asset.mimeType.includes("svga")) return <MeasuredSvgaFrame src={asset.url} />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-fill"} />;
   if (asset.mimeType.startsWith("audio/")) return null;
   return <img src={asset.url} alt="" loading="eager" decoding="async" className={frameClass + " object-contain"} />;
