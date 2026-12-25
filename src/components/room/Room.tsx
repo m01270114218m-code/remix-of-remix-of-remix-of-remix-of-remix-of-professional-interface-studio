@@ -41,7 +41,7 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchEntries, fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchBubble, fetchEntries, fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
@@ -315,6 +315,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const giftQueue = useRef<{ gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const giftFlightActive = useRef(false);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
+  const [seatBubbles, setSeatBubbles] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const entryTimer = useRef<number | null>(null);
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
@@ -448,6 +449,30 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       void supabase.removeChannel(channel);
     };
   }, [frameUsersKey, roomId]);
+
+  useEffect(() => {
+    if (!frameUsersKey) return;
+    let active = true;
+    const ids = frameUsersKey.split("|");
+    const refreshBubble = (id: string) => {
+      if (!ids.includes(id)) return;
+      void fetchBubble(id).then((asset) => {
+        if (active) setSeatBubbles((current) => ({ ...current, [id]: asset }));
+      }).catch((error) => console.warn("[room-bubble] Could not load chat bubble", error));
+    };
+    void Promise.all(ids.map(async (id) => [id, await fetchBubble(id).catch(() => null)] as const))
+      .then((entries) => { if (active) setSeatBubbles(Object.fromEntries(entries)); });
+    const channel = supabase.channel("room-equipped-bubbles:" + roomId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_items" }, (payload) => {
+        const row = (payload.new ?? payload.old) as { user_id?: string };
+        if (row?.user_id) refreshBubble(row.user_id);
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, () => ids.forEach(refreshBubble))
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => ids.forEach(refreshBubble))
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [frameUsersKey, roomId]);
+
   useEffect(() => {
     if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
@@ -1138,15 +1163,33 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                 <div className="min-w-0">
                   <UserDisplayName name={m.senderName ?? ME.name} vip={m.senderId === authUserId ? user.vip : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.vip ?? 0)} className="text-start text-[11px] leading-4 text-white" />
                   <TagBadge tag={tag} />
-                  <div className="mt-1 w-fit max-w-full rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4">
-                    {m.kind === "lucky" ? (
-                      <p className="flex items-center gap-2">
-                        رقم الحظ <span className="lucky-number text-2xl font-black leading-none" dir="ltr">{m.text}</span>
-                      </p>
-                    ) : (
-                      <p className="break-words">{m.text}</p>
-                    )}
-                  </div>
+                  {(() => {
+                    const bubble = m.senderId ? seatBubbles[m.senderId] : null;
+                    const bubbleMime = bubble?.mimeType.toLowerCase() ?? "";
+                    return (
+                      <div className={cn(
+                        "relative mt-1 w-fit max-w-full overflow-hidden rounded-md text-[11.5px] leading-4",
+                        bubble ? "min-h-9 px-3 py-2" : "bg-foreground/12 px-2.5 py-1.5",
+                      )}>
+                        {bubble ? (
+                          bubbleMime.includes("svga") ? (
+                            <SvgaAssetPlayer src={bubble.url} className="pointer-events-none absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFill" />
+                          ) : bubbleMime.startsWith("video/") ? (
+                            <video src={bubble.url} autoPlay muted loop playsInline className="pointer-events-none absolute inset-0 size-full object-fill" />
+                          ) : (
+                            <img src={bubble.url} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" />
+                          )
+                        ) : null}
+                        <span className="relative z-10 break-words">
+                          {m.kind === "lucky" ? (
+                            <span className="flex items-center gap-2">
+                              رقم الحظ <span className="lucky-number text-2xl font-black leading-none" dir="ltr">{m.text}</span>
+                            </span>
+                          ) : m.text}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             ) : (
