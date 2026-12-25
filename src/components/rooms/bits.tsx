@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Medal } from "lucide-react";
 import { useEffect } from "react";
 
 import emptyArt from "@/assets/empty.webp";
@@ -66,31 +65,22 @@ export function EmptyPanel({ text }: { text: string }) {
   );
 }
 
-// Levels and badges are not earned anywhere yet, so every account starts at zero.
-const LEVEL: number = 0;
-const BADGES: number = 0;
-
-const badgePill = "flex h-5 items-center gap-1 rounded-full bg-teal px-2 text-xs font-bold text-on-media";
+// Account level comes from the real profiles.level field; no synthetic badge count is shown.
 
 /** The level pill shown beside a user's ID, followed by VIP and badges once the account has any. */
-export function UserBadges({ className = "", vip: VIP = 0 }: { className?: string; vip?: number }) {
+export function UserBadges({ className = "", vip: VIP = 0, level = 0 }: { className?: string; vip?: number; level?: number }) {
   return (
     <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى والشارات">
-      <li className="flex h-5 items-center gap-1.5 rounded-full bg-ink-soft/60 pe-2 ps-0.5 text-xs font-bold text-on-media" aria-label={`المستوى ${LEVEL}`}>
-        <WealthEmblem level={LEVEL} className="size-4" />
-        {LEVEL}
+      <li className="flex h-5 items-center gap-1.5 rounded-full bg-ink-soft/60 pe-2 ps-0.5 text-xs font-bold text-on-media" aria-label={`المستوى ${level}`}>
+        <WealthEmblem level={level} className="size-4" />
+        {level}
       </li>
       {VIP > 0 ? (
         <li className="vip-plate flex h-5 items-center rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" aria-label={`لقب VIP${VIP}`} dir="ltr">
           VIP{VIP}
         </li>
       ) : null}
-      {BADGES > 0 ? (
-        <li className={badgePill} aria-label={`الشارات ${BADGES}`}>
-          <Medal className="size-3.5" />
-          {BADGES}
-        </li>
-      ) : null}
+
     </ul>
   );
 }
