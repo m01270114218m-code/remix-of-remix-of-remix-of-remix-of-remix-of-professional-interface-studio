@@ -75,7 +75,7 @@ export function GameWinTicker({ event, config, gameImageUrl }: {
         {config.url && (
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[18px]" aria-hidden="true">
             {config.mime.toLowerCase().includes("svga") ? (
-              <SvgaAssetPlayer src={config.url} className="absolute inset-0 h-full w-full" loops={1} />
+              <SvgaAssetPlayer src={config.url} className="absolute inset-0 h-full w-full" loops={0} />
             ) : config.mime.toLowerCase().startsWith("video/") ? (
               <video src={config.url} autoPlay muted playsInline loop className="absolute inset-0 h-full w-full object-fill" />
             ) : (
