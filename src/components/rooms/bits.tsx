@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Medal } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import emptyArt from "@/assets/empty.webp";
 import { WealthEmblem } from "./wealth-emblem";
@@ -167,11 +167,87 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
 }
 
 
+
+function MeasuredSvgaFrame({ src, className }: { src: string; className: string }) {
+  const host = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let samples = 0;
+    let attempts = 0;
+    let minX = Number.POSITIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxX = -1;
+    let maxY = -1;
+    const timer = window.setInterval(() => {
+      const hostElement = host.current;
+      const canvas = hostElement?.querySelector("canvas");
+      if (!hostElement || !canvas || !canvas.width || !canvas.height) {
+        if (++attempts >= 40) window.clearInterval(timer);
+        return;
+      }
+      try {
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let frameMinX = canvas.width;
+        let frameMinY = canvas.height;
+        let frameMaxX = -1;
+        let frameMaxY = -1;
+        for (let y = 0; y < canvas.height; y += 2) {
+          for (let x = 0; x < canvas.width; x += 2) {
+            if (pixels[(y * canvas.width + x) * 4 + 3] > 18) {
+              frameMinX = Math.min(frameMinX, x);
+              frameMinY = Math.min(frameMinY, y);
+              frameMaxX = Math.max(frameMaxX, x);
+              frameMaxY = Math.max(frameMaxY, y);
+            }
+          }
+        }
+        if (frameMaxX >= frameMinX && frameMaxY >= frameMinY) {
+          minX = Math.min(minX, frameMinX);
+          minY = Math.min(minY, frameMinY);
+          maxX = Math.max(maxX, frameMaxX);
+          maxY = Math.max(maxY, frameMaxY);
+        }
+        samples += 1;
+        attempts += 1;
+        if (samples < 12 && attempts < 40) return;
+        window.clearInterval(timer);
+        if (maxX < minX || maxY < minY) return;
+        const hostRect = hostElement.getBoundingClientRect();
+        const canvasRect = canvas.getBoundingClientRect();
+        const width = hostElement.clientWidth;
+        const height = hostElement.clientHeight;
+        if (!width || !height || !canvasRect.width || !canvasRect.height) return;
+        const sx = canvasRect.width / canvas.width;
+        const sy = canvasRect.height / canvas.height;
+        const offsetX = canvasRect.left - hostRect.left;
+        const offsetY = canvasRect.top - hostRect.top;
+        const contentWidth = (maxX - minX + 1) * sx;
+        const contentHeight = (maxY - minY + 1) * sy;
+        const scale = Math.max(width / contentWidth, height / contentHeight);
+        const left = (width - contentWidth * scale) / 2 - (offsetX + minX * sx) * scale;
+        const top = (height - contentHeight * scale) / 2 - (offsetY + minY * sy) * scale;
+        canvas.style.transformOrigin = "0 0";
+        canvas.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
+      } catch (error) {
+        console.warn("[avatar-frame] SVGA alpha bounds unavailable; keeping AspectFill alignment", error);
+        window.clearInterval(timer);
+      }
+    }, 120);
+    return () => window.clearInterval(timer);
+  }, [src]);
+  return (
+    <span ref={host} className={className}>
+      <SvgaAssetPlayer src={src} className="absolute inset-0 size-full" loops={0} muteAudio />
+    </span>
+  );
+}
+
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
   const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-20 h-[112%] w-[112%] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-visible";
-  if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio />;
+  if (asset.mimeType.includes("svga")) return <MeasuredSvgaFrame src={asset.url} className={frameClass} />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-fill"} />;
   if (asset.mimeType.startsWith("audio/")) return null;
   return <img src={asset.url} alt="" loading="eager" decoding="async" className={frameClass + " object-contain"} />;
