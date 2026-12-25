@@ -20,7 +20,7 @@ import {
   setAgencyStatus,
   setAgent,
 } from "@/lib/rooms-data";
-import { FamilyLogo, ProfileAvatar } from "./bits";
+import { FamilyLogo } from "./bits";
 import { ConfirmCard } from "./confirm-card";
 import { EVENT_ART, eventArt, type EventArt } from "./event-art";
 
@@ -169,7 +169,7 @@ export function AdminAgents() {
         {(list.data ?? []).map((a) => (
           <li key={a.user_id} className={card}>
             <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-              <ProfileAvatar userId={a.user_id} src={a.profile?.avatar_url ?? mask} className="size-10 rounded-full" />
+              <img src={a.profile?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover" />
               <Link to="/profile/$userId" params={{ userId: a.user_id }} className="min-w-0">
                 <span className="block truncate font-bold">{a.profile?.display_name ?? "مستخدم"}</span>
                 <span className="block truncate text-xs text-ink-soft">
