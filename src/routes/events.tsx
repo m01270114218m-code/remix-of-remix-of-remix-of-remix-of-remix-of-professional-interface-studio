@@ -26,6 +26,7 @@ function Events() {
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const queryClient = useQueryClient();
   const events = useQuery({ queryKey: keys.events, queryFn: fetchEvents });
+  const visibleEvents = (events.data ?? []).filter((event) => !selectedCountry || !event.country || event.country === selectedCountry);
   useEffect(() => {
     const channel = supabase.channel("published-events-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, () => {
@@ -81,11 +82,11 @@ function Events() {
             <p role="alert" className="py-6 text-center text-sm text-destructive">
               تعذّر تحميل الفعاليات.
             </p>
-          ) : events.data.length === 0 ? (
+          ) : visibleEvents.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink-soft">لا توجد فعاليات حاليًا</p>
           ) : (
             <ul className="mt-2 space-y-3">
-              {events.data.map((e) => (
+              {visibleEvents.map((e) => (
                 <li key={e.id} className="overflow-hidden rounded-2xl bg-surface shadow-md">
                   <div className="relative">
                     <img src={e.art} alt="" loading="lazy" className="aspect-[1024/378] w-full object-cover" />
