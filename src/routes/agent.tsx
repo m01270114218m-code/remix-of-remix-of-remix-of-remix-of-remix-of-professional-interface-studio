@@ -56,7 +56,7 @@ function Desk({ userId, balance, contact }: { userId: string; balance: number; c
       setAmount("");
     },
     onError: () => toast.error("تعذّر التحويل، تأكد من رصيدك"),
-    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: keys.agent(userId) }), queryClient.invalidateQueries({ queryKey: ["wallet"] })]),
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: keys.agent(userId) }), queryClient.invalidateQueries({ queryKey: keys.agentTransfers(userId) }), queryClient.invalidateQueries({ queryKey: ["wallet"] })]),
   });
   const saveContact = useMutation({
     mutationFn: () => updateAgentContact(userId, phone),
@@ -125,9 +125,9 @@ function Desk({ userId, balance, contact }: { userId: string; balance: number; c
             {(history.data ?? []).map((t) => (
               <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold">{t.recipient?.display_name ?? "مستخدم"}</span>
+                  <span className="block truncate text-sm font-bold">{t.target_name ?? "مستخدم"}</span>
                   <span className="block text-xs text-on-media/70">
-                    UID:{t.recipient?.public_id} · {timeAgo(t.created_at, now)}
+                    UID:{t.target_special_id ?? t.target_uid ?? "—"} · {timeAgo(t.created_at, now)}
                   </span>
                 </span>
                 <span className="flex items-center gap-1 font-bold text-gold">
