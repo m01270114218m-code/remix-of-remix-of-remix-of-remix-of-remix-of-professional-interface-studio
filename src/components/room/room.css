@@ -143,6 +143,13 @@
   to { transform: translateY(0); opacity: 1; }
 }
 @utility gift-tray-anim { animation: gift-tray-rise 240ms ease-out both; }
+@keyframes gift-center-hold {
+  0% { opacity: 0; transform: scale(.86); }
+  5% { opacity: 1; transform: scale(1); }
+  92% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.94); }
+}
+@utility animate-gift-center { animation: gift-center-hold 4.2s ease-in-out both; }
 @utility gift-glow {
   filter: drop-shadow(0 6px 14px oklch(0 0 0 / 55%)) drop-shadow(0 0 18px oklch(0.85 0.15 90 / 45%));
 }
