@@ -250,7 +250,7 @@ function WinBanner({ wins, luxury, own, onHide }: { wins: boolean; luxury: boole
     >
       <Sprite url={IMG.games} cols={4} rows={4} index={w.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
       <span className="truncate">
-        {w.name} <span className="text-gold">كسب</span> <span className="font-bold text-coin" dir="ltr">{w.amount}</span> في {w.game}
+        <UserDisplayName name={w.name} className="inline text-[11px]" /> <span className="text-gold">كسب</span> <span className="font-bold text-coin" dir="ltr">{w.amount}</span> في {w.game}
       </span>
     </button>
   );
