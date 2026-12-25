@@ -470,7 +470,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
       const centerX = bounds.left + bounds.width / 2;
       const centerY = bounds.top + bounds.height / 2;
       const next = targets.map((seat, index) => {
-        const node = document.querySelector<HTMLElement>(`[data-seat="${seat}"]`);
+        const node = document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`);
         if (node) {
           const rect = node.getBoundingClientRect();
           return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY };
