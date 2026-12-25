@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
-import { FRAMED_VIP, IMG, type MemberTag } from "./data";
+import { IMG, type MemberTag } from "./data";
 import { TagBadge } from "./info-pages";
 import { Sheet, Sprite } from "./panels";
 import { ConfirmDialog } from "./tool-panels";
@@ -93,19 +93,10 @@ export function UserCard({
     <Sheet label={`ملف ${user.name}`} onClose={onClose} className="max-h-[88%] overflow-visible rounded-none bg-transparent">
       <div className="vip-card relative mt-20 rounded-t-3xl bg-cover bg-top px-4 pb-4" style={{ backgroundImage: `url(${IMG.vipCard})` }}>
         <div className="absolute inset-x-0 -top-20 mx-auto size-40">
-          {user.vip >= FRAMED_VIP ? (
-            <>
-              <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[24%] top-[23%] aspect-square w-[52%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-                <img src={user.img} alt="" className="size-full rounded-full object-cover" />
-                {frame ? <AvatarFrame asset={frame} /> : <img src={IMG.vipFrame} alt={`VIP${user.vip}`} className="absolute inset-0 size-full object-contain drop-shadow-xl" />}
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[22%] top-[21%] block aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-              <img src={user.img} alt="" className="size-full rounded-full object-cover ring-2 ring-gold" />
-              {frame ? <AvatarFrame asset={frame} /> : null}
-            </button>
-          )}
+          <button type="button" onClick={onOpenProfile} aria-label={"فتح الملف الشخصي " + user.name} className="absolute start-[22%] top-[21%] block aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            <img src={user.img} alt="" className="size-full rounded-full object-cover ring-2 ring-gold" />
+            {frame ? <AvatarFrame asset={frame} /> : null}
+          </button>
         </div>
         {!mine && (
           <button type="button" onClick={() => setReporting(true)} className="absolute start-4 top-3 flex items-center gap-1 text-xs text-foreground/80">
@@ -120,7 +111,7 @@ export function UserCard({
         )}
 
         <div className="pt-[84px] text-center">
-          <UserDisplayName name={user.name} vip={user.vip} className="text-lg" />
+          <UserDisplayName name={user.name} vip={0} className="text-lg" />
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
             <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
             <span className="flex items-center gap-1 text-gold">
@@ -131,7 +122,6 @@ export function UserCard({
         </div>
 
         <div className="mt-3 flex items-center justify-center gap-3 border-t border-gold/25 pt-3">
-          {user.vip > 0 ? <span className="vip-plate rounded-md px-2.5 py-1 text-xs font-black" dir="ltr">VIP{user.vip}</span> : null}
           <span className="flex items-center gap-2 rounded-lg bg-primary px-2.5 py-1">
             <span className="text-end text-[9px] leading-tight text-foreground/80">
               مستوى الثروة<br /><span className="text-xs text-foreground" dir="ltr">Lv.{user.wealth}</span>
