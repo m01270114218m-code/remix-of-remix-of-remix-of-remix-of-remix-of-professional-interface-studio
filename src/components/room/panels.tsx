@@ -598,9 +598,9 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
             </span>
           )}
         </span>
+        {barFields.includes("gift_image") ? <GiftVisual gift={gift} className="gift-glow size-12 shrink-0 text-4xl" /> : null}
+        {barFields.includes("gift_count") ? <span key={total} dir="ltr" className={cn("combo-number ms-1 shrink-0 animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-4xl" : "text-3xl", tier === 3 && "combo-number-fire")}>×{total}</span> : null}
       </div>
-      {barFields.includes("gift_image") ? <GiftVisual gift={gift} className="gift-glow -ms-2 size-14 shrink-0 text-4xl" /> : null}
-      {barFields.includes("gift_count") ? <span key={total} dir="ltr" className={cn("combo-number ms-1 animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-4xl" : "text-3xl", tier === 3 && "combo-number-fire")}>×{total}</span> : null}
     </div>
   );
 }
