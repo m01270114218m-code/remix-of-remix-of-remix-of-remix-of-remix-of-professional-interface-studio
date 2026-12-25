@@ -217,7 +217,7 @@ function SeatView({
 type GameWinner = { id: string; name: string; amount: number; game: string; icon: number };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
-function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripUrl, roomStripUrl }: {
+function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripUrl, roomStripUrl, gameStripWidth, gameStripHeight, luckyCoinRain }: {
   wins: boolean;
   luxury: boolean;
   own: Broadcast | null;
@@ -253,11 +253,12 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripU
       onClick={onHide}
       {...swipeProps}
       aria-label="شريط الفائزين"
-      className={cn("absolute inset-x-5 top-0 z-20 flex h-20 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-[15%] text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
+      style={{ width: `min(${gameStripWidth}px, calc(100vw - 2rem))`, height: `${gameStripHeight}px`, left: "50%", transform: "translateX(-50%)" }}\n      className={cn("absolute top-0 z-20 flex items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
     >
       {gameStripUrl
         ? <SvgaAssetPlayer src={gameStripUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
         : roomStripUrl ? <img src={roomStripUrl} alt="" className="absolute inset-0 size-full object-fill" /> : null}
+      {luckyCoinRain && <span className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true"><style>{`@keyframes unity-coin-fall{0%{transform:translate3d(0,-24px,0) rotate(0deg);opacity:0}15%{opacity:1}100%{transform:translate3d(0,110px,0) rotate(420deg);opacity:0}}`}</style>{Array.from({ length: 12 }, (_, index) => <span key={index} className="absolute top-0 text-lg drop-shadow" style={{ left: `${(index * 37 + 7) % 96}%`, animation: `unity-coin-fall ${1.1 + (index % 5) * 0.22}s linear ${(index % 6) * 0.13}s infinite` }}>🪙</span>)}</span>}
       <span className="relative z-10 flex min-w-0 items-center justify-center gap-1.5">
         <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
         <span className="truncate">
@@ -333,6 +334,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
   const [roomStripUrl, setRoomStripUrl] = useState<string | null>(null);
+  const [gameStripSize, setGameStripSize] = useState({ width: 360, height: 76 });
+  const [luckyCoinRain, setLuckyCoinRain] = useState(true);
   const [globalGift, setGlobalGift] = useState<Broadcast | null>(null);
   const [globalWinner, setGlobalWinner] = useState<GameWinner | null>(null);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
@@ -458,6 +461,32 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       setRoomStripUrl(uploadedBanner);
     });
     return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const loadRoomDisplaySettings = async () => {
+      const [gamesResult, barsResult] = await Promise.all([
+        (supabase as any).from("app_settings").select("value").eq("key", "room_games").maybeSingle(),
+        (supabase as any).from("app_settings").select("value").eq("key", "room_gift_bars").maybeSingle(),
+      ]);
+      if (!active) return;
+      if (!gamesResult.error && gamesResult.data?.value) {
+        const value = gamesResult.data.value as Record<string, unknown>;
+        setGameStripSize({
+          width: Math.max(160, Math.min(420, Number(value.strip_width_px) || 360)),
+          height: Math.max(36, Math.min(180, Number(value.strip_height_px) || 76)),
+        });
+      }
+      if (!barsResult.error && barsResult.data?.value) {
+        const value = barsResult.data.value as Record<string, unknown>;
+        setLuckyCoinRain(value.lucky_coin_rain !== false);
+      }
+    };
+    void loadRoomDisplaySettings().catch(error => console.warn("Room display settings unavailable", error));
+    const channel = supabase.channel("room-display-settings")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "key=in.(room_games,room_gift_bars)" }, () => { void loadRoomDisplaySettings(); })
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
   }, []);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
@@ -1380,7 +1409,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} gameStripUrl={gameStripUrl} roomStripUrl={roomStripUrl} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} gameStripUrl={gameStripUrl} roomStripUrl={roomStripUrl} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
