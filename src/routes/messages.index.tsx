@@ -85,6 +85,10 @@ function Inbox({ userId }: { userId: string }) {
         void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
         void queryClient.invalidateQueries({ queryKey: ["messages", userId, "unread"] });
       })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
+        void queryClient.invalidateQueries({ queryKey: ["messages", userId, "unread"] });
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "app_notifications" }, (payload) => {
         const row = (payload.new ?? payload.old) as { user_id?: string | null };
         if (!row.user_id || row.user_id === userId) void queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
@@ -151,11 +155,11 @@ function Inbox({ userId }: { userId: string }) {
             }}
             className={`${rowClass} ps-8 ${item.read_at ? "opacity-70" : "bg-primary/5"}`}
           >
-            <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">{item.kind === "reward" ? <Gift className="size-5" /> : <Bell className="size-5" />}</span>
+            <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">{item.kind === "reward" || item.kind === "gift" ? <Gift className="size-5" /> : <Bell className="size-5" />}</span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold">{item.title}</span>
               <span className="block line-clamp-2 text-xs text-ink-soft">{item.body}</span>
-              <span className="block text-[10px] text-ink-soft">{item.kind === "reward" ? "مكافأة وهدايا" : item.kind === "official" ? "رسالة رسمية" : "إشعار نظام"} · {timeAgo(item.created_at, now)}</span>
+              <span className="block text-[10px] text-ink-soft">{item.kind === "gift" ? "هدية مستلمة" : item.kind === "reward" ? "مكافأة" : item.kind === "official" ? "رسالة رسمية" : "إشعار نظام"} · {timeAgo(item.created_at, now)}</span>
               {Number(item.coins ?? 0) > 0 ? <span className="block text-[10px] font-bold text-gold-brown">{Number(item.coins).toLocaleString("en-US")} عملة</span> : null}
             </span>
             {!item.read_at ? <span className="size-2 rounded-full bg-badge-red" /> : <span />}
