@@ -338,7 +338,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const db = supabase as any;
     const loadCatalog = async () => {
       const { data: catalog, error } = await db.from("app_catalog")
-        .select("id,name,price,asset_id")
+        .select("id,name,price,asset_id,metadata")
         .eq("kind", "gift")
         .eq("enabled", true)
         .order("position", { ascending: true })
@@ -370,6 +370,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           price: Number(item.price ?? 0),
           imageUrl,
           mediaType: asset.mime_type ?? "",
+          catalogType: String(item.metadata?.type ?? ""),
+          bannerStyle: String(item.metadata?.banner_style ?? ""),
+          durationMs: Number(item.metadata?.duration_ms ?? 0),
+          displayScale: Number(item.metadata?.display_scale ?? 1),
         }];
       });
       if (active) setCatalogGifts(next);
