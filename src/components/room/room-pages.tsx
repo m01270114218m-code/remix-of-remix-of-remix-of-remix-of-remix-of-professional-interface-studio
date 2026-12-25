@@ -7,7 +7,7 @@ import { BACKGROUNDS, CUSTOM_BG_PRICE, FRAMES, IMG, type Background } from "./da
 import { Coin, Sheet, Sprite } from "./panels";
 import { ConfirmDialog } from "./tool-panels";
 
-export type Track = { id: number; name: string; url: string };
+export type Track = { id: string; uploaderId: string; storagePath: string; name: string; url: string };
 
 function Page({ title, coins, onClose, children }: { title: string; coins: number; onClose: () => void; children: ReactNode }) {
   return (
@@ -163,13 +163,15 @@ export function MusicSheet({
   onAdd,
   onToggle,
   onRemove,
+  userId,
 }: {
   onClose: () => void;
   tracks: Track[];
-  playing: number | null;
+  playing: string | null;
   onAdd: (files: File[]) => void;
-  onToggle: (id: number) => void;
-  onRemove: (id: number) => void;
+  onToggle: (id: string) => void;
+  onRemove: (id: string) => void;
+  userId: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
@@ -189,9 +191,11 @@ export function MusicSheet({
                 {playing === t.id ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
               </button>
               <span className="min-w-0 flex-1 truncate text-sm" dir="auto">{t.name}</span>
-              <button type="button" aria-label={`حذف ${t.name}`} onClick={() => onRemove(t.id)} className="p-1 text-muted-foreground">
-                <Trash2 className="size-4" />
-              </button>
+              {t.uploaderId === userId && (
+                <button type="button" aria-label={`حذف ${t.name}`} onClick={() => onRemove(t.id)} className="p-1 text-muted-foreground">
+                  <Trash2 className="size-4" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
