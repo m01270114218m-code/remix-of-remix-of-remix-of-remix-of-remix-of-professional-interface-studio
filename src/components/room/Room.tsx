@@ -1113,7 +1113,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                   <span className="relative block size-6"><img src={m.senderId === authUserId ? (user.avatarUrl || IMG.avatar) : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.img || IMG.avatar)} alt="" className="size-full rounded-full object-cover" /><AvatarFrame asset={seatFrames[m.senderId ?? ""] ?? null} /></span>
                 </button>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] leading-4 text-white">{m.senderName ?? ME.name}</p>
+                  <UserDisplayName name={m.senderName ?? ME.name} vip={m.senderId === authUserId ? user.vip : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.vip ?? 0)} className="text-start text-[11px] leading-4 text-white" />
                   <TagBadge tag={tag} />
                   <div className="mt-1 w-fit max-w-full rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4">
                     {m.kind === "lucky" ? (
