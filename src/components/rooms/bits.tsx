@@ -145,10 +145,31 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
   );
 }
 
+/** One shared name treatment for every profile surface in the app. */
+export function UserDisplayName({ name, vip = 0, className = "" }: { name: string; vip?: number; className?: string }) {
+  const cleanName = name.trim() || "مستخدم";
+  return (
+    <span
+      className={`block min-w-0 max-w-full truncate text-center font-semibold leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,.85)] ${className}`}
+      dir="auto"
+      title={cleanName}
+      style={vip > 0 ? {
+        color: "transparent",
+        backgroundImage: "linear-gradient(100deg,#fff4c2 0%,#f5d06b 28%,#fff9dc 52%,#d9a83e 76%,#fff0b2 100%)",
+        backgroundClip: "text",
+        WebkitBackgroundClip: "text",
+        WebkitTextFillColor: "transparent",
+      } : { color: "#fff" }}
+    >
+      {cleanName}
+    </span>
+  );
+}
+
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
-  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-10 h-[175%] w-[175%] max-w-none -translate-x-1/2 -translate-y-1/2";
+  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-20 h-[140%] w-[140%] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-visible";
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-contain"} />;
   if (asset.mimeType.startsWith("audio/")) return null;
