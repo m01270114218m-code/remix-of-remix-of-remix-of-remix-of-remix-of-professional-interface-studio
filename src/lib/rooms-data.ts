@@ -601,7 +601,7 @@ export async function fetchStoreCatalog(): Promise<StoreCatalogItem[]> {
     const path = asset?.storage_path ?? "";
     const extension = path.split(".").pop()?.toLowerCase() ?? "";
     const fallbackMime: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", mp3: "audio/mpeg", wav: "audio/wav", svga: "application/x-svga" };
-    const mimeType = asset?.mime_type || fallbackMime[extension] || "";
+    const storedMime = asset?.mime_type?.toLowerCase() ?? "";\n    const mimeType = !storedMime || storedMime === "application/octet-stream" ? (fallbackMime[extension] || storedMime) : storedMime;
     return {
       id: row.id,
       kind: row.kind as StoreCatalogKind,
