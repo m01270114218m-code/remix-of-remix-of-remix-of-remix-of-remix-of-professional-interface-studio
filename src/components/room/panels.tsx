@@ -490,8 +490,8 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
   useEffect(() => {
     if (!animatedGift) { beginSpray(); return; }
     const declared = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 0;
-    const fallback = 6500;
-    const timer = window.setTimeout(beginSpray, declared ? Math.min(Math.max(declared, 1200), 6500) : fallback);
+    const fallback = fast ? 900 : 3200;
+    const timer = window.setTimeout(beginSpray, fast ? fallback : declared ? Math.min(Math.max(declared, 900), 4200) : fallback);
     return () => window.clearTimeout(timer);
   }, [gift.id, gift.durationMs, gift.mediaType, fast, targets, animatedGift]);
 
