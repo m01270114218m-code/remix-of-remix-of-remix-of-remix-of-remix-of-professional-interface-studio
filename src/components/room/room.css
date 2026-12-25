@@ -524,3 +524,22 @@
   box-shadow: inset 0 0 0 1px oklch(0.82 0.13 88 / 28%);
 }
 
+
+
+@keyframes vip-name-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.vip-name {
+  display: inline-block;
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: vip-name-flow 3.2s linear infinite;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 42%));
+}
+@media (prefers-reduced-motion: reduce) {
+  .vip-name { animation: none; }
+}
