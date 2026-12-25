@@ -331,6 +331,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const flightId = useRef(0);
   const giftPaymentPending = useRef(false);
+  const pendingGiftFlights = useRef(new Set<number>());
+  const finishedGiftFlights = useRef(new Set<number>());
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
   const [roomStripUrl, setRoomStripUrl] = useState<string | null>(null);
@@ -851,7 +853,20 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   /** Each incoming gift starts immediately; simultaneous gifts never wait in a serial queue. */
   const finishGiftFlight = (id: number) => {
+    if (pendingGiftFlights.current.has(id)) {
+      finishedGiftFlights.current.add(id);
+      return;
+    }
+    finishedGiftFlights.current.delete(id);
     setFlights((current) => current.filter((flight) => flight.id !== id));
+  };
+  const settleGiftFlight = (id: number, paid: boolean) => {
+    pendingGiftFlights.current.delete(id);
+    const alreadyFinished = finishedGiftFlights.current.has(id);
+    if (!paid || alreadyFinished) {
+      finishedGiftFlights.current.delete(id);
+      setFlights((current) => current.filter((flight) => flight.id !== id));
+    }
   };
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
     flightId.current += 1;
@@ -887,16 +902,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (giftPaymentPending.current) return;
     giftPaymentPending.current = true;
     const flight = showGift(gift, targets, false, qty);
+    pendingGiftFlights.current.add(flight);
     close();
     try {
-      if (!(await payGift(gift, qty, targets))) {
-        finishGiftFlight(flight);
-        return;
-      }
+      const paid = await payGift(gift, qty, targets);
+      settleGiftFlight(flight, paid);
+      if (!paid) return;
       const msgId = addMsg("gift", giftText(gift, qty, targets));
       setBanner({ gift, targets, total: qty });
       announce(gift, qty, targets, 0);
       setCombo({ gift, qty, targets, count: 1, msgId });
+    } catch (error) {
+      settleGiftFlight(flight, false);
+      toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
     } finally {
       giftPaymentPending.current = false;
     }
@@ -906,9 +924,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (!combo || giftPaymentPending.current) return;
     giftPaymentPending.current = true;
     const flight = showGift(combo.gift, combo.targets, true, combo.qty);
+    pendingGiftFlights.current.add(flight);
     try {
-      if (!(await payGift(combo.gift, combo.qty, combo.targets))) {
-        finishGiftFlight(flight);
+      const paid = await payGift(combo.gift, combo.qty, combo.targets);
+      settleGiftFlight(flight, paid);
+      if (!paid) {
         setCombo(null);
         return;
       }
@@ -918,6 +938,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       setBanner({ gift: combo.gift, targets: combo.targets, total: combo.qty * count });
       announce(combo.gift, combo.qty * count, combo.targets, combo.qty * combo.count);
       setCombo({ ...combo, count });
+    } catch (error) {
+      settleGiftFlight(flight, false);
+      toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
     } finally {
       giftPaymentPending.current = false;
     }
