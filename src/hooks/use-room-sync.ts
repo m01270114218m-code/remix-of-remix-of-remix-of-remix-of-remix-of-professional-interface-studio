@@ -110,6 +110,22 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       : { data: [], error: null };
     if (profileRows.error) throw profileRows.error;
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
+    const sentGiftTotals = new Map<string, number>();
+    if (profileIds.length) {
+      for (let offset = 0; ; offset += 1000) {
+        const { data, error } = await (supabase as any).from("room_gift_events")
+          .select("sender_id,total_price")
+          .in("sender_id", profileIds)
+          .eq("is_refunded", false)
+          .order("created_at", { ascending: true })
+          .range(offset, offset + 999);
+        if (error) throw error;
+        for (const event of data ?? []) {
+          sentGiftTotals.set(event.sender_id, (sentGiftTotals.get(event.sender_id) ?? 0) + Math.max(0, Number(event.total_price ?? 0)));
+        }
+        if ((data ?? []).length < 1000) break;
+      }
+    }
 
     const rows = memberRows.flatMap((m) => {
       const p = profiles.get(m.user_id);
@@ -122,9 +138,9 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         name: p.display_name || p.name || "مستخدم",
         img: p.avatar_url || p.avatar || "",
         vip: p.vip_until && new Date(p.vip_until).getTime() > Date.now() ? Number(p.vip || 0) : 0,
-        wealth: wealthLevel(Number(p.gift_value || 0)),
+        wealth: wealthLevel(sentGiftTotals.get(m.user_id) ?? 0),
         city: "",
-        gifts: p.gift_value || 0,
+        gifts: sentGiftTotals.get(m.user_id) ?? 0,
         fans: 0,
       }];
     });
