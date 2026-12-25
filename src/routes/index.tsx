@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Search, X, Loader2 } from "lucide-react";
 
 import bg from "@/assets/bg.webp";
@@ -58,7 +58,7 @@ function Index() {
     try { const room = myRoom.data ?? await fetchMyRoom(user.id); if (room?.id) await navigate({ to: "/room/$roomId", params: { roomId: room.id } }); else await navigate({ to: "/", search: { tab: "mine" } }); }
     catch { await navigate({ to: "/", search: { tab: "mine" } }); }
   };
-  const findUser = async (event: React.FormEvent<HTMLFormElement>) => {
+  const findUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const id = searchId.trim();
     if (!/^\\d{1,20}$/.test(id)) { setSearchError("اكتب ID المستخدم بالأرقام فقط"); return; }
