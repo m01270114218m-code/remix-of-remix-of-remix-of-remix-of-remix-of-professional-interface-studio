@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlarmClock, Backpack, Play, Plus, Send, ShoppingBag } from "lucide-react";
@@ -11,6 +11,7 @@ import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuthUser } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { screenHead } from "@/lib/head";
 import { buyStoreItem, fetchCoinBalance, fetchProfile, fetchStoreCatalog, keys, type StoreCatalogItem, type StoreCatalogKind } from "@/lib/rooms-data";
 
@@ -69,6 +70,17 @@ function Store() {
   const preview = items.find((entry) => entry.id === previewId);
 
   const queryClient = useQueryClient();
+  useEffect(() => {
+    const channel = supabase.channel("store-catalog-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["store-catalog"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["store-catalog"] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
   const toWallet = { label: "شحن", onClick: () => void navigate({ to: "/wallet", search: {} }) };
   const purchase = useMutation({
     mutationFn: (target: StoreCatalogItem) => buyStoreItem(target.id),
