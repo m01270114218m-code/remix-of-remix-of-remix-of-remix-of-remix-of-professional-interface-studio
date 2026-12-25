@@ -397,30 +397,38 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => {
     let active = true;
     const db = supabase as any;
-    const signAsset = async (assetId: string) => {
-      const { data, error } = await db.from("app_assets").select("storage_path").eq("id", assetId).eq("is_active", true).maybeSingle();
-      if (error) throw error;
-      if (!data?.storage_path) return null;
-      const signed = await supabase.storage.from("app-assets").createSignedUrl(data.storage_path, 3600);
-      if (signed.error) throw signed.error;
-      return signed.data.signedUrl as string;
-    };
-    const loadCatalogAsset = async (kind: string, name: string) => {
-      const { data, error } = await db.from("app_catalog").select("asset_id")
-        .eq("kind", kind).eq("name", name).eq("enabled", true)
-        .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`).maybeSingle();
-      if (error) throw error;
-      return data?.asset_id ? signAsset(data.asset_id) : null;
+    const loadCatalogAsset = async (kind: string, name: string, expected: "image" | "svga") => {
+      try {
+        const { data: catalog, error: catalogError } = await db.from("app_catalog").select("asset_id")
+          .eq("kind", kind).eq("name", name).eq("enabled", true)
+          .or(\`publish_until.is.null,publish_until.gt.\${new Date().toISOString()}\`)
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (catalogError) throw catalogError;
+        if (!catalog?.asset_id) return null;
+        const { data: asset, error: assetError } = await db.from("app_assets")
+          .select("storage_path,mime_type").eq("id", catalog.asset_id).eq("is_active", true).maybeSingle();
+        if (assetError) throw assetError;
+        if (!asset?.storage_path) return null;
+        const mime = String(asset.mime_type ?? "").toLowerCase();
+        if (expected === "image" ? !mime.startsWith("image/") : !mime.includes("svga")) return null;
+        const { data: signed, error: signedError } = await supabase.storage.from("app-assets")
+          .createSignedUrl(asset.storage_path, 3600);
+        if (signedError) throw signedError;
+        return signed?.signedUrl ?? null;
+      } catch (error) {
+        console.warn(\`Room \${kind} banner unavailable\`, error);
+        return null;
+      }
     };
     void Promise.all([
-      loadCatalogAsset("banner", "بنر"),
-      loadCatalogAsset("bubble", "شريط الالعاب"),
+      loadCatalogAsset("banner", "بنر", "image"),
+      loadCatalogAsset("bubble", "شريط الالعاب", "svga"),
     ]).then(([uploadedBanner, game]) => {
       if (!active) return;
       setGiftStripUrl(uploadedBanner);
       setGameStripUrl(game);
       setRoomStripUrl(uploadedBanner);
-    }).catch((error) => console.warn("Room banner assets unavailable", error));
+    });
     return () => { active = false; };
   }, []);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
