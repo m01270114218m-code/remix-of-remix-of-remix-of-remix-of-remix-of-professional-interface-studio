@@ -700,7 +700,8 @@ export async function fetchVip(userId: string) {
   const level = Number(profile.data?.vip ?? membership.data?.level ?? 0);
   if (level <= 0) return null;
   const expiries = [membership.data?.expires_at, profile.data?.vip_until].filter((value): value is string => !!value);
-  return { level, expires_at: expiries.sort().at(-1) ?? null };
+  expiries.sort();
+  return { level, expires_at: expiries[expiries.length - 1] ?? null };
 }
 
 export async function buyVip(level: number) {
