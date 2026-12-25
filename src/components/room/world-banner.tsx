@@ -31,7 +31,7 @@ export function WorldGiftBanner({ item, bannerUrl, onSwipe }: { item: Broadcast;
       onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
       onTouchEnd={(event) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) onSwipe?.(); touchStartX.current = null; }}
     >
-      <div className={cn("world-banner relative grid h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", design?.cls)}>
+      <div className={cn("relative grid h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", !bannerUrl && "world-banner", !bannerUrl && design?.cls)}>
         {bannerUrl ? <SvgaAssetPlayer src={bannerUrl} className="absolute inset-0 size-full" loops={1} muteAudio contentMode="AspectFit" /> : <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />}
         <span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" />
         <span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" />
