@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, ListFilter, Pause, Play } from "lucide-react";
 
-import banner from "@/assets/banner.webp";
 import roomFrame1 from "@/assets/room-frame1.webp";
 import roomFrame2 from "@/assets/room-frame2.webp";
 import roomFrame3 from "@/assets/room-frame3.webp";
@@ -137,6 +136,85 @@ function RoomCard({
   );
 }
 
+function PublishedBannerCarousel() {
+  const [active, setActive] = useState(0);
+  const pointerStart = useRef<number | null>(null);
+  const banners = useQuery({
+    queryKey: ["published-banners"],
+    queryFn: async () => {
+      const { data: assignments, error: assignmentError } = await supabase
+        .from("asset_section_assignments")
+        .select("asset_id")
+        .eq("section", "banner");
+      if (assignmentError) throw assignmentError;
+      const ids = [...new Set((assignments ?? []).map((row) => row.asset_id).filter(Boolean))];
+      if (!ids.length) return [] as { id: string; url: string; mime: string }[];
+      const { data: assets, error: assetError } = await supabase
+        .from("app_assets")
+        .select("id,storage_path,mime_type,sort_order")
+        .in("id", ids)
+        .eq("category", "banner")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+      if (assetError) throw assetError;
+      const valid = (assets ?? []).filter((asset) => !!asset.storage_path);
+      if (!valid.length) return [] as { id: string; url: string; mime: string }[];
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("app-assets")
+        .createSignedUrls(valid.map((asset) => asset.storage_path), 3600);
+      if (signedError) throw signedError;
+      const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
+      return valid.flatMap((asset) => {
+        const url = urlByPath.get(asset.storage_path);
+        return url ? [{ id: asset.id, url, mime: asset.mime_type ?? "" }] : [];
+      });
+    },
+    staleTime: 60_000,
+  });
+  const items = banners.data ?? [];
+  useEffect(() => {
+    if (items.length < 2) return;
+    const timer = window.setInterval(() => setActive((current) => (current + 1) % items.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [items.length]);
+  useEffect(() => {
+    if (active >= items.length) setActive(0);
+  }, [active, items.length]);
+  if (!items.length) return null;
+  const current = items[active];
+  const swipe = (endX: number) => {
+    const startX = pointerStart.current;
+    pointerStart.current = null;
+    if (startX === null || items.length < 2 || Math.abs(endX - startX) < 35) return;
+    setActive((index) => (endX < startX ? (index + 1) % items.length : (index - 1 + items.length) % items.length));
+  };
+  return (
+    <section className="mx-3 mt-2.5" aria-label="البنرات المنشورة">
+      <div
+        className="relative aspect-[674/196] touch-pan-y overflow-hidden rounded-2xl shadow-lg ring-1 ring-on-media/40"
+        onPointerDown={(event) => { pointerStart.current = event.clientX; }}
+        onPointerUp={(event) => swipe(event.clientX)}
+        onPointerCancel={() => { pointerStart.current = null; }}
+      >
+        {current.mime.toLowerCase().startsWith("video/") ? (
+          <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
+        ) : (
+          <img key={current.id} src={current.url} alt="" draggable={false} className="size-full select-none object-cover" />
+        )}
+        {items.length > 1 ? (
+          <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+            {items.map((item, index) => (
+              <button key={item.id} type="button" aria-label={`عرض البنر ${index + 1}`} aria-current={index === active ? "true" : undefined}
+                onClick={() => setActive(index)}
+                className={`h-1.5 rounded-full transition-all ${index === active ? "w-5 bg-white" : "w-1.5 bg-white/55"}`} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export function PopularTab() {
   const [chip, setChip] = useState("شائع");
   const [playing, setPlaying] = useState(false);
@@ -185,23 +263,7 @@ export function PopularTab() {
 
   return (
     <>
-      <section className="mx-3 mt-2.5" aria-label="فعالية مغامرة سحر عيد الميلاد">
-        <div className="relative aspect-[674/196] overflow-hidden rounded-2xl shadow-lg ring-1 ring-on-media/40" dir="ltr">
-          <img src={banner} alt="" className="size-full object-cover object-left" />
-          <h2
-            className="absolute inset-y-0 right-[6%] flex flex-col items-center justify-center font-title text-[clamp(20px,7.5vw,38px)] leading-[1.05] text-gold-shine"
-            dir="rtl"
-          >
-            <span>مغامرة سحر</span>
-            <span>عيد الميلاد</span>
-          </h2>
-          <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => (
-              <span key={i} className={`h-1 rounded-full bg-on-media ${i === 7 ? "w-3" : "w-1 opacity-50"}`} />
-            ))}
-          </div>
-        </div>
-      </section>
+      <PublishedBannerCarousel />
 
       <section className="relative mt-3 overflow-clip" dir="ltr" aria-label="القوائم">
         <div
