@@ -10,7 +10,7 @@ import mask from "@/assets/mask.webp";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useFrame, useVipLevel } from "@/hooks/use-wallet";
-import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchProfile, fetchProfileStats, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
+import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchProfile, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
 import { AvatarFrame, UserBadges, UserDisplayName } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
@@ -61,7 +61,6 @@ export function MeTab() {
   const showDaily = user ? daily.isSuccess && now !== null && dailyAvailable(lastDaily, now) : !loading;
 
   const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId), enabled: !!user });
-  const stats = useQuery({ queryKey: keys.stats(userId), queryFn: () => fetchProfileStats(userId), enabled: !!user });
   const following = useQuery({ queryKey: keys.userFollowing(userId), queryFn: () => fetchUserFollowingCount(userId), enabled: !!user, refetchInterval: 30_000 });
   const fans = useQuery({ queryKey: ["profile-followers-count", userId], queryFn: () => fetchUserFollowersCount(userId), enabled: !!user, refetchInterval: 30_000 });
   const wealth = useQuery({ queryKey: ["wealth-sent", userId], queryFn: () => fetchSentGiftWealth(userId), enabled: !!user, refetchInterval: 30_000 });
