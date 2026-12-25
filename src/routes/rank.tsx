@@ -5,6 +5,7 @@ import { useGoBack } from "@/hooks/use-back";
 
 import mask from "@/assets/mask.webp";
 import { screenHead } from "@/lib/head";
+import { UserDisplayName } from "@/components/rooms/bits";
 import { RANK_LIMIT, fetchCharismaRanking, keys } from "@/lib/rooms-data";
 
 type RankType = "charisma" | "gifts" | "luck";
@@ -42,7 +43,7 @@ function Podium({ entry, place, icon: Icon }: { entry: Entry | undefined; place:
         <img src={entry?.avatar ?? mask} alt="" referrerPolicy="no-referrer" className={`size-full rounded-full object-cover ${entry ? "" : "opacity-40"}`} />
         <span className="btn-gold absolute -bottom-2 left-1/2 grid size-6 -translate-x-1/2 place-items-center rounded-full text-xs">{place + 1}</span>
       </span>
-      <span className="mt-3 w-full truncate text-center text-[13px] font-bold text-on-media">{entry?.name ?? "—"}</span>
+      <UserDisplayName name={entry?.name ?? "—"} className="mt-3 w-full text-[13px]" />
       <span className="flex items-center gap-1 text-[13px] font-bold text-gold">
         <Icon className="size-3.5" />
         {entry?.score ?? 0}
@@ -124,7 +125,7 @@ function Rank() {
                       <span className="text-center text-base font-bold text-gold-deep">{i + 4}</span>
                       <img src={e.avatar ?? mask} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-11 rounded-full object-cover ring-2 ring-gold" />
                       <span className="min-w-0">
-                        <span className="block truncate text-[15px] font-bold">{e.name}</span>
+                        <UserDisplayName name={e.name} className="text-start text-[15px]" />
                         <span className="block text-xs text-ink-soft" dir="ltr" style={{ textAlign: "right" }}>
                           ID:{e.publicId}
                         </span>
