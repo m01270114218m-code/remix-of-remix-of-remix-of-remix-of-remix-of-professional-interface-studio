@@ -59,6 +59,10 @@ function Chat({ userId, otherId }: { userId: string; otherId: string }) {
         void queryClient.invalidateQueries({ queryKey: keys.chat(userId, otherId) });
         void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
       })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.chat(userId, otherId) });
+        void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
+      })
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
