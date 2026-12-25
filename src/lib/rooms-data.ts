@@ -474,7 +474,7 @@ export const RANK_LIMIT = 100;
 
 /** Top accounts by charisma: the likes their moments received. */
 export type RankBoardType = "charisma" | "gifts" | "luck";
-export type RankEntry = { id: string; name: string; avatar: string | null; publicId: string | null; score: number };
+export type RankEntry = { id: string; name: string; avatar: string | null; publicId: string | null; score: number; country?: string | null };
 
 /** Weekly boards use the device's local Monday 00:00 boundary and naturally roll over every week. */
 function currentRankingWeekStart(now = new Date()): string {
@@ -559,7 +559,7 @@ export async function fetchRankBoard(type: RankBoardType): Promise<RankEntry[]> 
     .sort((x, y) => y[1] - x[1]).slice(0, RANK_LIMIT);
   if (!top.length) return [];
   const profiles = unwrap(await supabase.from("profiles")
-    .select("id,display_name,name,avatar_url,avatar,public_id,uid")
+    .select("id,display_name,name,avatar_url,avatar,public_id,uid,country")
     .in("id", top.map(([id]) => id))) ?? [];
   const byId = new Map(profiles.map((row) => [row.id, row]));
   return top.flatMap(([id, score]) => {
