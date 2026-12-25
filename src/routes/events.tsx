@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";\nimport { useState } from "react";
 import { ListFilter } from "lucide-react";
 import { toast } from "sonner";
 
@@ -56,14 +56,14 @@ function Events() {
               <ul className="no-scrollbar flex gap-2 overflow-x-auto">
                 {countries.map((c) => (
                   <li key={c.id} className="shrink-0">
-                    <button type="button" onClick={countrySoon} className="flex h-10 items-center gap-2 rounded-full bg-surface/80 px-3.5 text-sm text-gold-brown ring-1 ring-gold/40">
+                    <button type="button" onClick={() => setSelectedCountry(current => current === c.id ? null : c.id)} aria-pressed={selectedCountry === c.id} className={`flex h-10 items-center gap-2 rounded-full px-3.5 text-sm ring-1 ring-gold/40 ${selectedCountry === c.id ? "bg-gold text-gold-brown" : "bg-surface/80 text-gold-brown"}`}>
                       <Flag country={c.id} />
                       {c.name}
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={countrySoon} aria-label="تصفية الدول" className="btn-gold grid size-10 place-items-center rounded-full">
+              <button type="button" onClick={() => setSelectedCountry(null)} aria-label="مسح تصفية الدول" className="btn-gold grid size-10 place-items-center rounded-full">
                 <ListFilter className="size-5" />
               </button>
             </div>
