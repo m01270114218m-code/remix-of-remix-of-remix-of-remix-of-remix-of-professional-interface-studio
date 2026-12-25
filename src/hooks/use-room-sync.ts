@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Guest } from "@/components/room/data";
+import { wealthLevel } from "@/lib/wealth-catalog";
 
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
 type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; room_type: "public" | "private"; status: "active" | "closed"; mode_id: string | null; seat_count: number | null; updated_at: string };
@@ -105,7 +106,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       ...giftRows.flatMap((event) => [event.sender_id, event.receiver_id]),
     ])];
     const profileRows = profileIds.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,gift_value,uid").in("id", profileIds)
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,gift_value,uid").in("id", profileIds)
       : { data: [], error: null };
     if (profileRows.error) throw profileRows.error;
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
@@ -120,8 +121,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         publicId: String(p.uid ?? ""),
         name: p.display_name || p.name || "مستخدم",
         img: p.avatar_url || p.avatar || "",
-        vip: p.vip || 0,
-        wealth: p.gift_value || 0,
+        vip: p.vip_until && new Date(p.vip_until).getTime() > Date.now() ? Number(p.vip || 0) : 0,
+        wealth: wealthLevel(Number(p.gift_value || 0)),
         city: "",
         gifts: p.gift_value || 0,
         fans: 0,
