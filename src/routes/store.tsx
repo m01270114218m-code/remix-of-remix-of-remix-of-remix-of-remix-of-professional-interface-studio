@@ -39,10 +39,10 @@ function Art({ item, className = "", animate = false }: { item: StoreCatalogItem
     return <span className={`grid place-items-center rounded-xl bg-store-line/50 px-3 text-center text-xs text-gold-light ${className}`}>{item.name}</span>;
   }
   if (mime.includes("svga") || item.image.toLowerCase().includes(".svga")) {
-    return <SvgaAssetPlayer src={item.image} className={className || "size-full"} loops={0} muteAudio />;
+    return <SvgaAssetPlayer src={item.image} className={className || "size-full"} loops={animate ? 0 : 1} staticFrame={!animate} muteAudio />;
   }
   if (mime.startsWith("video/")) {
-    return <video src={item.image} autoPlay muted loop playsInline preload="metadata" className={`max-h-full max-w-full object-contain ${className}`} />;
+    return <video src={item.image} autoPlay={animate} muted loop playsInline preload={animate ? "auto" : "metadata"} className={`max-h-full max-w-full object-contain ${className}`} />;
   }
   if (mime.startsWith("audio/")) {
     return <span className={`grid place-items-center rounded-xl bg-store-line/50 px-3 text-center text-xs text-gold-light ${className}`}>ملف صوتي</span>;
