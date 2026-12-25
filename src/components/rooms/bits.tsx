@@ -174,7 +174,7 @@ export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
   // Keep ordinary/static frames at the avatar's original bounds. Only animated SVGA
   // frames use the larger transparent canvas so their decorative rim can sit outside the photo.
-  const staticFrameClass = "pointer-events-none absolute -inset-[5%] z-20 size-[110%] max-w-none overflow-visible";
+  const staticFrameClass = "pointer-events-none absolute -inset-[10%] z-20 size-[120%] max-w-none overflow-visible";
   const svgaFrameClass = "pointer-events-none absolute -inset-[28%] z-30 max-w-none overflow-visible";
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={svgaFrameClass} loops={0} muteAudio contentMode="AspectFit" />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={staticFrameClass + " object-fill"} />;
