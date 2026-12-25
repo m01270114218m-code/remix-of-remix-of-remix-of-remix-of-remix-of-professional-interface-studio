@@ -35,7 +35,7 @@ function ensurePlayerLibrary() {
   return playerLibrary;
 }
 
-export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; onFinished?: () => void }) {
+export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFill", onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; onFinished?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const onFinishedRef = useRef(onFinished);
   useEffect(() => { onFinishedRef.current = onFinished; }, [onFinished]);
@@ -51,7 +51,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       player = new SVGA.Player(host.current);
       parser = new SVGA.Parser(host.current);
       // Fill the avatar-frame viewport so transparent letterboxing does not push the visible frame away from the photo.
-      player.setContentMode?.("AspectFill");
+      player.setContentMode?.(contentMode);
       player.setClipsToBounds?.(false);
       player.loops = loops;
       player.clearsAfterStop = !staticFrame;
@@ -79,7 +79,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       try { player?.clear(); } catch { /* optional cleanup */ }
       parser = undefined;
     };
-  }, [src, loops, staticFrame, muteAudio]);
+  }, [src, loops, staticFrame, muteAudio, contentMode]);
 
   return <div ref={host} className={`relative overflow-visible [&>canvas]:!h-full [&>canvas]:!w-full ${className}`} aria-label="رسوم متحركة SVGA" />;
 }
