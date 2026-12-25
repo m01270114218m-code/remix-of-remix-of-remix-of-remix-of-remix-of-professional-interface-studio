@@ -627,6 +627,29 @@ html, body {
 }
 @utility animate-gift-spray { animation: gift-spray 0.55s cubic-bezier(0.3, 0.6, 0.4, 1) both; }
 @utility animate-gift-to-seat { animation: gift-to-seat 2s cubic-bezier(0.5, 0, 0.3, 1) both; }
+@keyframes vip-name-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@utility vip-name {
+  background-size: 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: vip-name-flow 3.2s linear infinite;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+}
+@keyframes gift-tray-rise {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@utility gift-tray-anim { animation: gift-tray-rise 240ms ease-out both; }
+@keyframes gift-center-hold {
+  0% { opacity: 0; transform: scale(.86); }
+  5% { opacity: 1; transform: scale(1); }
+  92% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.94); }
+}
+@utility animate-gift-center { animation: gift-center-hold 4.2s ease-in-out both; }
 @utility gift-glow {
   filter: drop-shadow(0 6px 14px oklch(0 0 0 / 55%)) drop-shadow(0 0 18px oklch(0.85 0.15 90 / 45%));
 }
