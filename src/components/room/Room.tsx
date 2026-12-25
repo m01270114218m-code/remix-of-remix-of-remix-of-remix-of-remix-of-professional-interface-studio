@@ -209,7 +209,7 @@ function SeatView({
 type GameWinner = { id: string; name: string; amount: number; game: string; icon: number };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
-function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, gameStripUrl, roomStripUrl, roomStripMime, gameStripWidth, gameStripHeight, luckyCoinRain }: {
+function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarConfig, gameStripUrl, roomStripUrl, roomStripMime, gameStripWidth, gameStripHeight, luckyCoinRain }: {
   wins: boolean;
   luxury: boolean;
   own: Broadcast | null;
@@ -217,6 +217,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   onHide: () => void;
   giftStripUrl: string | null;
   giftStripMime: string;
+  giftBarConfig: Record<string, unknown>;
   gameStripUrl: string | null;
   roomStripUrl: string | null;
   roomStripMime: string;
@@ -347,6 +348,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const finishedGiftFlights = useRef(new Set<number>());
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
   const [giftStripMime, setGiftStripMime] = useState("");
+  const [giftBarConfig, setGiftBarConfig] = useState<Record<string, unknown>>({});
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
   const [gamePanelBackgroundUrl, setGamePanelBackgroundUrl] = useState<string | null>(null);
   const [rouletteGameImageUrl, setRouletteGameImageUrl] = useState<string | null>(null);
@@ -496,6 +498,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }
       if (!barsResult.error && barsResult.data?.value) {
         const value = barsResult.data.value as Record<string, unknown>;
+        setGiftBarConfig(value);
         const signBar = async (assetId: unknown) => {
           if (typeof assetId !== "string" || !assetId) return null;
           const { data: asset, error } = await (supabase as any).from("app_assets")
@@ -1445,7 +1448,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} gameStripUrl={gameStripUrl} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
@@ -1651,7 +1654,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
       {/* Gift effect */}
       {banner && !fx.gift && (
-        <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} stripUrl={giftStripUrl ?? undefined} stripMime={giftStripMime} />
+        <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} stripUrl={giftBarConfig.lucky_bar_enabled === false ? undefined : giftStripUrl ?? undefined} stripMime={giftStripMime} barWidth={Number(giftBarConfig.lucky_bar_width) || 300} barHeight={Number(giftBarConfig.lucky_bar_height) || 56} barSpeed={Number(giftBarConfig.lucky_bar_speed) || 1} barPosition={String(giftBarConfig.lucky_bar_position || "center")} barFields={Array.isArray(giftBarConfig.lucky_bar_fields) ? giftBarConfig.lucky_bar_fields.filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]} />
       )}
       {flights.map((f) => (
         <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} onFinished={() => finishGiftFlight(f.id)} />
