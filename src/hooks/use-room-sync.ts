@@ -146,6 +146,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       setPasswordRequired(false);
       setPasswordError(null);
       joinedRoom = true;
+      const visit = await supabase.rpc("record_room_visit", { p_room_id: roomId });
+      if (visit.error) console.warn("Room visit history could not be recorded", visit.error);
       await refresh();
       if (!active) return;
       setReady(true);
