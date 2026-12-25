@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchBadge, fetchEntries, fetchFrame, fetchIsAdmin, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame } from "@/components/rooms/bits";
+import { vipLevel } from "@/lib/vip-catalog";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
@@ -112,8 +113,8 @@ function SofaIcon({ className }: { className?: string }) {
 function SeatPhoto({ src, name, vip, frame }: { src: string; name: string; vip: number; frame?: ProfileCatalogAsset | null }) {
   if (frame) {
     return (
-      <span className="relative block size-full rounded-full">
-        <img src={src} alt={name} className="relative z-0 size-full rounded-full object-cover" />
+      <span className="relative block size-full overflow-visible rounded-full">
+        <img src={src} alt={name} className="absolute inset-[13%] z-0 size-[74%] rounded-full object-cover" />
         <AvatarFrame asset={frame} />
       </span>
     );
@@ -203,10 +204,22 @@ function SeatView({
         )}
         {mine && emoji && (emojiAsset ? <img src={emojiAsset.url} alt="" className="absolute inset-0 m-auto size-12 animate-pop-in object-contain" /> : <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>)}
       </button>
-      <p className={cn("flex max-w-full items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 leading-[14px] text-white shadow-sm", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
-        {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
-        <span className="truncate" dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
-      </p>
+      {(() => {
+        const displayVip = mine ? ME.vip : (guest?.vip ?? 0);
+        const hue = displayVip > 0 ? vipLevel(displayVip).hue : 0;
+        return (
+          <p className={cn("flex max-w-full items-center gap-1 px-1 py-0.5 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
+            {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
+            <span
+              className={cn("truncate", displayVip > 0 && "vip-name")}
+              style={displayVip > 0 ? { backgroundImage: `linear-gradient(90deg,hsl(${hue} 96% 82%),hsl(${(hue + 65) % 360} 96% 72%),hsl(${(hue + 135) % 360} 96% 84%),hsl(${hue} 96% 82%))` } : undefined}
+              dir={mine || guest ? "rtl" : "ltr"}
+            >
+              {mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}
+            </span>
+          </p>
+        );
+      })()}
       {showHearts && (
         <span dir="ltr" className={cn("flex h-3 w-[43px] items-center justify-between rounded-full bg-panel/35 ps-2.5 text-[9px] leading-none", compact ? "mt-0.5" : "mt-1")}>
           <span>{seat.hearts}</span>
