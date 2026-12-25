@@ -17,7 +17,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
 import { vipEmblem } from "@/lib/vip-catalog";
-import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileStats, fetchRecentRooms, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileStats, fetchRecentRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -107,6 +107,7 @@ function ProfilePage() {
 
   const navigate = useNavigate();
   const following = useQuery({ queryKey: keys.userFollowing(profileId), queryFn: () => fetchUserFollowingCount(profileId), enabled: profile.isSuccess && !!profileId });
+  const followers = useQuery({ queryKey: ["profile-followers-count", profileId], queryFn: () => fetchUserFollowersCount(profileId), enabled: profile.isSuccess && !!profileId });
   const followable = canFollow(user?.id ?? null, profileId);
   const isFollowing = useQuery({ queryKey: keys.isFollowing(viewerId, profileId), queryFn: () => fetchIsFollowing(viewerId, profileId), enabled: followable });
   const toggleFollow = useMutation({
@@ -298,7 +299,7 @@ function ProfilePage() {
               <dl className="mt-5 flex items-center justify-center gap-6 text-sm">
                 {[
                   { label: "متابعة", value: following.data ?? 0 },
-                  { label: "المعجبين", value: stats.data?.likes ?? 0 },
+                  { label: "المعجبين", value: followers.data ?? 0 },
                   { label: "الكاريزما", value: Number(p.gift_value ?? 0) },
                 ].map((s) => (
                   <div key={s.label} className="flex items-baseline gap-1.5">
