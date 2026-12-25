@@ -576,7 +576,7 @@ export async function fetchDiamondBalance(userId: string) {
 }
 
 export async function exchangeDiamondsForCoins(coins: number) {
-  return unwrap(await supabase.rpc("exchange_diamonds_for_coins", { p_coins: coins }));
+  return unwrap(await (supabase as any).rpc("exchange_diamonds_for_coins", { p_coins: coins }));
 }
 
 /** Packages are managed by the finance panel; never hard-code client-side coin prices. */
@@ -604,7 +604,7 @@ export async function fetchRechargePackages(): Promise<RechargePackage[]> {
 
 /** Create a pending package request through the protected database RPC (direct INSERT is not permitted by RLS). */
 export async function requestRecharge(packageId: string, paymentMethodId: string | null = null) {
-  return unwrap(await supabase.rpc("request_package_recharge", {
+  return unwrap(await (supabase as any).rpc("request_package_recharge", {
     p_package_id: packageId,
     p_payment_method_id: paymentMethodId,
     p_note: "",
