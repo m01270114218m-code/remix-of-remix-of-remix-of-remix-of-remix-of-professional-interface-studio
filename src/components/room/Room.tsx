@@ -283,6 +283,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   // Initialize the room subscription before reading any of its state below.
   const [entryPassword, setEntryPassword] = useState<string | null>(null);
   const roomSync = useRoomSync(roomId, authUserId, entryPassword);
+  const [room, setRoom] = useState(() =>
+    setSeatCount(createRoom(user.coins, GUESTS.filter((g) => g.seat !== OFF_MIC).map((g) => g.seat)), ROOM_MODES.find((m) => m.id === DEFAULT_MODE)?.seats ?? 8),
+  );
+  const [modeId, setModeId] = useState(DEFAULT_MODE);
+
   useEffect(() => {
     const savedMode = roomSync.room?.mode_id;
     if (!savedMode) return;
@@ -292,11 +297,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const count = Number(roomSync.room?.seat_count ?? mode.seats);
     setRoom((current) => setSeatCount(current, count));
   }, [roomSync.room?.mode_id, roomSync.room?.seat_count]);
-
-  const [room, setRoom] = useState(() =>
-    setSeatCount(createRoom(user.coins, GUESTS.filter((g) => g.seat !== OFF_MIC).map((g) => g.seat)), ROOM_MODES.find((m) => m.id === DEFAULT_MODE)?.seats ?? 8),
-  );
-  const [modeId, setModeId] = useState(DEFAULT_MODE);
   const [giftTo, setGiftTo] = useState<number[] | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [activeGame, setActiveGame] = useState<RoomGameId | null>(null);
