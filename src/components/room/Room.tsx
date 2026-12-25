@@ -1399,7 +1399,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
               <span className="truncate">{info.name}</span>
             </p>
             <button type="button" onClick={() => setPanel("level")} aria-label="مستوى الغرفة" className="block text-[10px] leading-tight text-foreground/85" dir="ltr">
-              ID:{ME.uid} LV.{level}
+              ID:{ME.uid} LV.{ME.wealth}
             </button>
           </div>
           <button
