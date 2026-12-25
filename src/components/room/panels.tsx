@@ -31,6 +31,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 
 import { giftTier, toPages } from "@/lib/room";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchRoomEmojis, type RoomEmojiAsset } from "@/lib/rooms-data";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
@@ -130,39 +131,34 @@ export function Sheet({
 }
 
 /* ---------- Emoji ---------- */
-export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (e: string) => void }) {
-  const [tab, setTab] = useState(0);
-  const items = EMOJI_TABS[tab]?.items ?? [];
+export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (e: RoomEmojiAsset) => void }) {
+  const [items, setItems] = useState<RoomEmojiAsset[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void fetchRoomEmojis().then((rows) => {
+      if (active) setItems(rows);
+    }).catch((error) => console.warn("Room emoji assets unavailable", error))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
   return (
     <Sheet label="الإيموجي" onClose={onClose} className="px-5 pb-8 pt-8">
-      <div className="flex gap-3">
-        {EMOJI_TABS.map((t, i) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(i)}
-            className={cn(
-              "rounded-full px-5 py-1.5 text-base",
-              i === tab ? "bg-primary text-primary-foreground" : "bg-panel-soft text-foreground/80",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div className="mt-8 grid grid-cols-5 gap-y-6">
-        {items.map((e) => (
-          <button
-            key={e}
-            type="button"
-            aria-label={`إرسال ${e}`}
-            onClick={() => onPick(e)}
-            className="text-5xl leading-none transition-transform active:scale-90"
-          >
-            {e}
-          </button>
-        ))}
-      </div>
+      <h2 className="mb-4 text-base font-bold">إيموجي الغرفة</h2>
+      {loading ? (
+        <p className="py-8 text-center text-sm text-foreground/60">جارٍ تحميل الإيموجي…</p>
+      ) : items.length ? (
+        <div className="mt-2 grid grid-cols-5 gap-4">
+          {items.map((item) => (
+            <button key={item.id} type="button" aria-label={`إرسال ${item.name}`}
+              onClick={() => onPick(item)} className="grid aspect-square place-items-center rounded-xl bg-panel-soft p-1 transition-transform active:scale-90">
+              <img src={item.url} alt={item.name} loading="lazy" className="size-full object-contain" />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="py-8 text-center text-sm text-foreground/60">لا توجد إيموجي منشورة في مكتبة الإدارة</p>
+      )}
     </Sheet>
   );
 }
@@ -559,9 +555,9 @@ export function GiftBanner({ gift, to, total, stripUrl }: { gift: Gift; to: Reci
       aria-label={`${ME.name} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
       className="pointer-events-none absolute start-2 top-[47%] z-30 flex animate-banner-in items-center"
     >
-      <div key={tier} data-tier={tier} className={cn("gift-banner relative flex h-14 min-w-[300px] items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1", strip, (tier === 1 || tier === 2) && "animate-tier-up", stripUrl && "bg-transparent shadow-none")}>
-        {stripUrl ? <SvgaAssetPlayer src={stripUrl} className="absolute inset-0 size-full" loops={1} muteAudio contentMode="AspectFit" /> : null}
-        {tier === 3 && <Crown className="absolute -top-2.5 start-3 z-10 size-4 -rotate-12 fill-coin text-coin drop-shadow" aria-hidden />}
+      <div key={tier} data-tier={tier} className={cn("relative flex h-14 min-w-[300px] items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1", !stripUrl && "gift-banner", !stripUrl && strip, !stripUrl && (tier === 1 || tier === 2) && "animate-tier-up")}>
+        {stripUrl ? <img src={stripUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" /> : null}
+        {!stripUrl && tier === 3 && <Crown className="absolute -top-2.5 start-3 z-10 size-4 -rotate-12 fill-coin text-coin drop-shadow" aria-hidden />}
         <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
           <img src={IMG.avatar} alt="" className="size-8 rounded-full object-cover" />
         </span>
