@@ -568,8 +568,9 @@ html, body {
 .voice-room {
   --font-sans: "Tajawal", ui-sans-serif, system-ui, sans-serif;
   font-family: "Tajawal", ui-sans-serif, system-ui, sans-serif;
-  background-color: #fff;
-  box-shadow: 0 0 0 100vmax #fff;
+  /* Keep the room and the area around its centered mobile canvas dark. */
+  background-color: #000;
+  box-shadow: 0 0 0 100vmax #000;
 }
 
 @keyframes sheet-up {
