@@ -8,7 +8,8 @@ import { avatarAt } from './data';
 import { Media, Sheet } from './ui';
 import { signMany, type AssetRow, type CloudData } from './cloud';
 
-export const fieldClass = 'h-10 w-full rounded-xl border border-border bg-secondary px-3 text-[12.5px] text-navy outline-none focus:border-primary';
+export const db: any = supabase;
+const fieldClass = 'h-10 w-full rounded-xl border border-border bg-secondary px-3 text-[12.5px] text-navy outline-none focus:border-primary';
 
 /** Sections an uploaded asset can belong to; they match the store/catalog kinds. */
 export const ASSET_SECTIONS: readonly { k: string; n: string }[] = [
@@ -97,7 +98,7 @@ export async function uploadAsset(file: File, section: string, userId: string, n
   if (storageError) throw new Error(/row-level security|policy|Unauthorized/i.test(storageError.message)
     ? 'الرفع يحتاج حساب مسؤول' : storageError.message);
 
-  const { data, error: dbError } = await supabase.from('app_assets').insert({
+  const { data, error: dbError } = await db.from('app_assets').insert({
     asset_key: assetKey,
     title,
     category,
@@ -124,7 +125,7 @@ export async function uploadAsset(file: File, section: string, userId: string, n
     created_by: userId,
   });
   if (assignmentError) {
-    await supabase.from('app_assets').delete().eq('id', data.id);
+    await db.from('app_assets').delete().eq('id', data.id);
     await supabase.storage.from('app-assets').remove([path]);
     throw new Error(assignmentError.message);
   }
