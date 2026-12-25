@@ -1525,7 +1525,39 @@ export async function fetchFans(userId: string) {
 /* ---- Events ---- */
 
 export async function fetchEvents() {
-  return unwrap(await supabase.from("events").select("id, title, art, starts_on, ends_on").order("starts_on", { ascending: false }).order("id").limit(30)) ?? [];
+  // The legacy public.events table is not part of this database. Published events
+  // are the same app_catalog assets managed from the admin panel.
+  const catalog = unwrap(await supabase.from("app_catalog")
+    .select("id,name,description,link,asset_id,metadata,position,publish_until")
+    .eq("kind", "event")
+    .eq("enabled", true)
+    .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`)
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: false })
+    .limit(30)) ?? [];
+  const assetIds = [...new Set(catalog.map((row) => row.asset_id).filter((id): id is string => !!id))];
+  const assets = assetIds.length
+    ? unwrap(await supabase.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? []
+    : [];
+  const signed = assets.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 3600)) ?? []
+    : [];
+  const urls = new Map((signed ?? []).flatMap((item) => item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
+  const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+  return catalog.flatMap((row) => {
+    const asset = row.asset_id ? assetById.get(row.asset_id) : null;
+    const art = asset ? urls.get(asset.storage_path) : null;
+    if (!art) return [];
+    return [{
+      id: row.id,
+      title: row.name,
+      art,
+      description: row.description ?? "",
+      link: row.link ?? "",
+      starts_on: "",
+      ends_on: "",
+    }];
+  });
 }
 
 export async function addEvent(values: { title: string; art: string; starts_on: string; ends_on: string }) {
