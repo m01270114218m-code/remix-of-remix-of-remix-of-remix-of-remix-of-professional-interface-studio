@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Guest } from "@/components/room/data";
 
@@ -6,6 +6,8 @@ type SeatRow = { seat_number: number; user_id: string | null; seat_status: strin
 type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; room_type: "public" | "private"; status: "active" | "closed"; mode_id: string | null; seat_count: number | null; updated_at: string };
 type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string };
 type GiftEventRow = { id: string; sender_id: string; receiver_id: string; catalog_id: string; gift_name: string; quantity: number; total_price: number; created_at: string };
+type GiftStatRow = { id: string; receiver_id: string; total_price: number; is_refunded: boolean };
+type RoomGiftStats = { total: number; byReceiver: Record<string, number> };
 type RoomGiftEvent = { id: string; senderId: string; receiverId: string; catalogId: string; giftName: string; quantity: number; totalPrice: number; createdAt: string; senderName: string; receiverName: string };
 type RoomMessage = { id: string; senderId: string; text: string; senderName: string; createdAt: string };
 
@@ -22,6 +24,48 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [giftEvents, setGiftEvents] = useState<RoomGiftEvent[]>([]);
+  const [giftStats, setGiftStats] = useState<RoomGiftStats>({ total: 0, byReceiver: {} });
+  const giftStatsReady = useRef(false);
+  const processedGiftStatEvents = useRef(new Set<string>());
+  const pendingGiftStatEvents = useRef(new Map<string, GiftStatRow>());
+
+  const refreshGiftStats = useCallback(async () => {
+    giftStatsReady.current = false;
+    const rows: GiftStatRow[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await supabase
+        .from("room_gift_events")
+        .select("id,receiver_id,total_price,is_refunded")
+        .eq("room_id", roomId)
+        .eq("is_refunded", false)
+        .order("created_at", { ascending: true })
+        .range(offset, offset + 999);
+      if (error) throw error;
+      const page = (data ?? []) as GiftStatRow[];
+      rows.push(...page);
+      if (page.length < 1000) break;
+    }
+
+    const ids = new Set(rows.map((event) => event.id));
+    let total = 0;
+    const byReceiver: Record<string, number> = {};
+    for (const event of rows) {
+      const value = Math.max(0, Number(event.total_price) || 0);
+      total += value;
+      byReceiver[event.receiver_id] = (byReceiver[event.receiver_id] ?? 0) + value;
+    }
+    for (const event of pendingGiftStatEvents.current.values()) {
+      if (ids.has(event.id) || event.is_refunded) continue;
+      const value = Math.max(0, Number(event.total_price) || 0);
+      total += value;
+      byReceiver[event.receiver_id] = (byReceiver[event.receiver_id] ?? 0) + value;
+      ids.add(event.id);
+    }
+    pendingGiftStatEvents.current.clear();
+    processedGiftStatEvents.current = ids;
+    setGiftStats({ total, byReceiver });
+    giftStatsReady.current = true;
+  }, [roomId]);
 
   const refresh = useCallback(async () => {
     const [seatResult, memberResult, chatResult, moderatorResult, banResult, roomResult, giftResult] = await Promise.all([
@@ -112,7 +156,34 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, (payload) => {
+        const event = payload.new as GiftStatRow;
+        if (event?.id) {
+          if (!giftStatsReady.current) {
+            pendingGiftStatEvents.current.set(event.id, event);
+          } else if (!processedGiftStatEvents.current.has(event.id)) {
+            processedGiftStatEvents.current.add(event.id);
+            if (!event.is_refunded) {
+              const value = Math.max(0, Number(event.total_price) || 0);
+              setGiftStats((current) => ({
+                total: current.total + value,
+                byReceiver: { ...current.byReceiver, [event.receiver_id]: (current.byReceiver[event.receiver_id] ?? 0) + value },
+              }));
+            }
+          }
+        }
+        if (active) void refresh().catch((e) => setSyncError(e.message));
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => {
+        if (!active) return;
+        void refreshGiftStats().catch((e) => console.warn("Room gift totals refresh failed", e));
+        void refresh().catch((e) => setSyncError(e.message));
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => {
+        if (!active) return;
+        void refreshGiftStats().catch((e) => console.warn("Room gift totals refresh failed", e));
+        void refresh().catch((e) => setSyncError(e.message));
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_moderators", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_bans", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); });
@@ -149,6 +220,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       const visit = await (supabase as any).rpc("record_room_visit", { p_room_id: roomId });
       if (visit.error) console.warn("Room visit history could not be recorded", visit.error);
       await refresh();
+      await refreshGiftStats().catch((error) => console.warn("Room gift totals could not be loaded", error));
       if (!active) return;
       setReady(true);
       heartbeat = window.setInterval(async () => {
@@ -178,7 +250,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       void supabase.removeChannel(channel);
       if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
     };
-  }, [roomId, userId, password, refresh]);
+  }, [roomId, userId, password, refresh, refreshGiftStats]);
 
   const sendMessage = useCallback(async (text: string) => {
     const clean = text.trim().slice(0, 200);
@@ -249,5 +321,5 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, ready, syncError, passwordRequired, passwordError, take, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, syncError, passwordRequired, passwordError, take, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
