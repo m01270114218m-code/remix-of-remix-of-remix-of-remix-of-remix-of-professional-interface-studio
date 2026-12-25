@@ -41,7 +41,7 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchEntries, fetchFrame, fetchIsAdmin, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchBadge, fetchEntries, fetchFrame, fetchIsAdmin, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
@@ -71,6 +71,7 @@ import { PasswordDialog, RoomEntryPasswordDialog, RoomInfo, TagBadge, type Membe
 import { UserCard, type CardUser } from "./user-card";
 import { InviteSheet } from "./invite-sheet";
 import { WorldGiftBanner, type Broadcast } from "./world-banner";
+import { GameWinTicker, type GameWinEvent } from "./game-win-ticker";
 import { BackgroundPage, FramesPage, MusicSheet, type Track } from "./room-pages";
 import {
   ChatSettingsSheet,
@@ -280,6 +281,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const giftQueue = useRef<{ gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const giftFlightActive = useRef(false);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
+  const [seatBadges, setSeatBadges] = useState<Record<string, ProfileCatalogAsset | null>>({});
+  const [gameWin, setGameWin] = useState<GameWinEvent | null>(null);
   const entryTimer = useRef<number | null>(null);
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
@@ -409,7 +412,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const previousIds = previousRoomMemberIds.current;
     previousRoomMemberIds.current = currentIds;
     const entering = !previousIds
-      ? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: user.vip, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }
+      ? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: user.vip, level: user.level, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }
       : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
@@ -424,9 +427,100 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       }
     }).catch((error) => console.warn("[room-entry] Could not load entrance asset", error));
     return () => { active = false; };
-  }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.wealth, user.city, user.gifts, user.fans]);
+  }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.level, user.wealth, user.city, user.gifts, user.fans]);
 
   const frameUsersKey = [authUserId, ...roomSync.guests.map((guest) => guest.uid)].filter(Boolean).sort().join("|");
+  useEffect(() => {
+    let active = true;
+    const queue: GameWinEvent[] = [];
+    const seen = new Set<string>();
+    let showing = false;
+    let activeKey = "";
+    let timer: number | undefined;
+    const keyOf = (event: GameWinEvent) => `${event.game}:${event.round_id || event.id}:${event.user_id}:${event.outcome}`;
+    const pump = () => {
+      if (!active || showing || queue.length === 0) return;
+      const next = queue.shift();
+      if (!next) return;
+      showing = true;
+      const eventAt = next.created_at ? Date.parse(next.created_at) : Date.now();
+      const waitForStop = next.game === "farmWheel" && Number.isFinite(eventAt)
+        ? Math.max(0, eventAt + 5000 - Date.now())
+        : 0;
+      timer = window.setTimeout(() => {
+        if (!active) return;
+        activeKey = keyOf(next);
+        setGameWin(next);
+        timer = window.setTimeout(() => {
+          if (!active) return;
+          setGameWin(null);
+          activeKey = "";
+          showing = false;
+          pump();
+        }, 5000);
+      }, waitForStop);
+    };
+    const enqueue = (game: GameWinEvent["game"], row: any) => {
+      const payout = Math.max(0, Number(row?.payout) || 0);
+      if (!row?.id || !row?.user_id || payout <= 0) return;
+      const event: GameWinEvent = {
+        id: String(row.id),
+        game,
+        round_id: row.round_id ? String(row.round_id) : undefined,
+        user_id: String(row.user_id),
+        user_name: String(row.user_name || "لاعب"),
+        avatar_url: String(row.avatar_url || ""),
+        outcome: String(row.outcome || ""),
+        payout,
+        created_at: row.created_at ? String(row.created_at) : undefined,
+      };
+      const key = keyOf(event);
+      if (seen.has(key)) {
+        const queuedIndex = queue.findIndex((item) => keyOf(item) === key);
+        if (queuedIndex >= 0) {
+          const queued = queue[queuedIndex];
+          if (queued) queue[queuedIndex] = { ...queued, payout: queued.payout + payout };
+        } else if (activeKey === key) {
+          setGameWin((current) => current && keyOf(current) === key
+            ? { ...current, payout: current.payout + payout }
+            : current);
+        }
+        return;
+      }
+      seen.add(key);
+      queue.push(event);
+      pump();
+    };
+    const loadRecent = async () => {
+      const since = new Date(Date.now() - 90_000).toISOString();
+      const [roulette, farm] = await Promise.all([
+        (supabase as any).from("roulette_win_events")
+          .select("id,round_id,user_id,user_name,avatar_url,outcome,payout,created_at")
+          .gte("created_at", since).order("created_at", { ascending: true }).limit(100),
+        (supabase as any).from("farm_wheel_win_events")
+          .select("id,round_id,user_id,user_name,avatar_url,outcome,payout,created_at")
+          .gte("created_at", since).order("created_at", { ascending: true }).limit(100),
+      ]);
+      if (!active) return;
+      if (roulette.error) console.warn("[roulette-win-strip] catch-up failed:", roulette.error.message);
+      else for (const row of roulette.data ?? []) enqueue("roulette77", row);
+      if (farm.error) console.warn("[farm-wheel-win-strip] catch-up failed:", farm.error.message);
+      else for (const row of farm.data ?? []) enqueue("farmWheel", row);
+    };
+    const channel = supabase.channel("room-global-game-win-strips:" + roomId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "roulette_win_events" }, (payload) => enqueue("roulette77", payload.new))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "farm_wheel_win_events" }, (payload) => enqueue("farmWheel", payload.new))
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void loadRecent();
+      });
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+      setGameWin(null);
+      void supabase.removeChannel(channel);
+    };
+  }, [roomId]);
+
   useEffect(() => {
     if (!frameUsersKey) return;
     let active = true;
@@ -442,6 +536,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   useEffect(() => {
     if (!frameUsersKey) return;
+    let active = true;
+    const ids = frameUsersKey.split("|");
+    void Promise.all(ids.map(async (id) => {
+      try { return [id, await fetchBadge(id)] as const; }
+      catch (error) { console.warn("[room-badge] Could not load profile badge", error); return [id, null] as const; }
+    })).then((entries) => {
+      if (active) setSeatBadges(Object.fromEntries(entries));
+    });
+    return () => { active = false; };
+  }, [frameUsersKey]);
+
+  useEffect(() => {
+    if (!frameUsersKey) return;
     const ids = new Set(frameUsersKey.split("|"));
     let active = true;
     const refreshUserFrame = (id: string) => {
@@ -450,13 +557,25 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         if (active) setSeatFrames((current) => ({ ...current, [id]: asset }));
       }).catch((error) => console.warn("[room-frame] Could not refresh avatar frame", error));
     };
+    const refreshUserBadge = (id: string) => {
+      if (!ids.has(id)) return;
+      void fetchBadge(id).then((asset) => {
+        if (active) setSeatBadges((current) => ({ ...current, [id]: asset }));
+      }).catch((error) => console.warn("[room-badge] Could not refresh profile badge", error));
+    };
     const refreshAllFrames = () => {
-      for (const id of ids) refreshUserFrame(id);
+      for (const id of ids) {
+        refreshUserFrame(id);
+        refreshUserBadge(id);
+      }
     };
     const channel = supabase.channel("room-equipped-frames:" + roomId)
       .on("postgres_changes", { event: "*", schema: "public", table: "user_items" }, (payload) => {
         const row = (payload.new ?? payload.old) as { user_id?: string };
-        if (row?.user_id) refreshUserFrame(row.user_id);
+        if (row?.user_id) {
+          refreshUserFrame(row.user_id);
+          refreshUserBadge(row.user_id);
+        }
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, refreshAllFrames)
       .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, refreshAllFrames)
@@ -954,7 +1073,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     cardSeat === null
       ? null
       : cardSeat === room.mySeat
-        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, publicId: user.uid, vip: ME.vip, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
+        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, publicId: user.uid, vip: ME.vip, level: user.level, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
         : cardGuest
           ? { no: cardSeat, ...cardGuest }
           : null
@@ -987,6 +1106,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   return (
     <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-background">
+      {gameWin && <GameWinTicker event={gameWin} />}
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
           <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
@@ -1342,6 +1462,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <UserCard
           user={cardUser}
           frame={seatFrames[cardUser.uid] ?? null}
+          badge={seatBadges[cardUser.uid] ?? null}
           tag={tag}
           mine={cardUser.uid === authUserId}
           followed={following.includes(cardUser.uid)}

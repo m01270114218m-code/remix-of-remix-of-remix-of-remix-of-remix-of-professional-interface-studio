@@ -17,6 +17,7 @@ export type CardUser = {
   uid: string;
   publicId?: string | number;
   vip: number;
+  level: number;
   wealth: number;
   city: string;
   gifts: number;
@@ -57,6 +58,7 @@ export function UserCard({
   user,
   tag,
   frame,
+  badge,
   mine,
   followed,
   onClose,
@@ -70,6 +72,7 @@ export function UserCard({
 }: {
   user: CardUser;
   frame?: ProfileCatalogAsset | null;
+  badge?: ProfileCatalogAsset | null;
   tag: MemberTag;
   mine: boolean;
   followed: boolean;
@@ -119,6 +122,7 @@ export function UserCard({
           <p className="truncate text-lg font-bold drop-shadow-md" dir="auto">{user.name}</p>
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
             <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
+            {badge?.url && <img src={badge.url} alt={badge.name || "شارة"} title={badge.name} className="size-5 shrink-0 object-contain" />}
             <span className="flex items-center gap-1 text-gold">
               <MapPin className="size-3.5" aria-hidden /> {user.city}
             </span>
@@ -128,6 +132,7 @@ export function UserCard({
 
         <div className="mt-3 flex items-center justify-center gap-3 border-t border-gold/25 pt-3">
           <span className="vip-plate rounded-md px-2.5 py-1 text-xs font-black" dir="ltr">VIP{user.vip}</span>
+          <span className="vip-plate rounded-md px-2.5 py-1 text-xs font-black" dir="ltr">LV.{Math.max(1, Math.min(100, Math.floor(Number(user.level) || 1)))}</span>
           <span className="flex items-center gap-2 rounded-lg bg-primary px-2.5 py-1">
             <span className="text-end text-[9px] leading-tight text-foreground/80">
               مستوى الثروة<br /><span className="text-xs text-foreground" dir="ltr">Lv.{user.wealth}</span>

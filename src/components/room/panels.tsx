@@ -137,30 +137,17 @@ export function Sheet({
 export type RoomEmojiAsset = { id: string; title: string; url: string };
 
 export function EmojiPanel({ onClose, onPick, assets = [] }: { onClose: () => void; onPick: (e: string) => void; assets?: RoomEmojiAsset[] }) {
-  const [tab, setTab] = useState(0);
-  const customTab = tab === EMOJI_TABS.length;
-  const items = EMOJI_TABS[tab]?.items ?? [];
   return (
     <Sheet label="الإيموجي" onClose={onClose} className="px-5 pb-8 pt-8">
-      <div className="no-scrollbar flex gap-3 overflow-x-auto">
-        {EMOJI_TABS.map((t, i) => (
-          <button key={t.id} type="button" onClick={() => setTab(i)} className={cn("shrink-0 rounded-full px-5 py-1.5 text-base", i === tab ? "bg-primary text-primary-foreground" : "bg-panel-soft text-foreground/80")}>
-            {t.label}
-          </button>
-        ))}
-        <button type="button" onClick={() => setTab(EMOJI_TABS.length)} className={cn("shrink-0 rounded-full px-5 py-1.5 text-base", customTab ? "bg-primary text-primary-foreground" : "bg-panel-soft text-foreground/80")}>من التخزين</button>
-      </div>
-      <div className="mt-8 grid grid-cols-5 gap-y-6">
-        {customTab ? assets.map((asset) => (
+      <h2 className="text-base font-bold">الإيموجي من مكتبة التطبيق</h2>
+      <p className="mt-1 text-xs text-muted-foreground">تظهر هنا الرموز المفعّلة والمرفوعة في لوحة التحكم.</p>
+      <div className="mt-6 grid grid-cols-5 gap-y-6">
+        {assets.map((asset) => (
           <button key={asset.id} type="button" aria-label={asset.title} onClick={() => onPick("asset:" + asset.id)} className="mx-auto grid size-12 place-items-center transition-transform active:scale-90">
             <img src={asset.url} alt={asset.title} loading="lazy" className="size-11 object-contain" />
           </button>
-        )) : items.map((e) => (
-          <button key={e} type="button" aria-label={"إرسال " + e} onClick={() => onPick(e)} className="text-5xl leading-none transition-transform active:scale-90">
-            {e}
-          </button>
         ))}
-        {customTab && assets.length === 0 && <p className="col-span-5 py-6 text-center text-xs text-muted-foreground">لا توجد إيموجي مفعّلة في التخزين بعد</p>}
+        {assets.length === 0 && <p className="col-span-5 py-6 text-center text-xs text-muted-foreground">لا توجد إيموجي مفعّلة في التخزين حالياً</p>}
       </div>
     </Sheet>
   );
@@ -196,7 +183,7 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
   // Derive the message origin from the iframe URL so AUTH messages cannot be sent to a stale host.
   const gameUrl = game === "roulette77"
     ? "https://vox-royale-roulette-77-git-main-voice-play.vercel.app/?embed=room"
-    : "https://vox-royale-farm-wheel-voice-play.vercel.app/?embed=room";
+    : "https://arabic-copy-2026-12-15.vox-royale-social-club.pages.dev/farm-wheel-embed";
   const targetOrigin = new URL(gameUrl).origin;
   const readyType = game === "roulette77" ? "VOX_ROULETTE_READY" : "VOX_FARM_WHEEL_READY";
   const authType = game === "roulette77" ? "VOX_ROULETTE_AUTH" : "VOX_FARM_WHEEL_AUTH";
@@ -246,17 +233,19 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
       className="absolute inset-0 z-[80] overflow-hidden bg-transparent"
       onContextMenu={(event) => event.preventDefault()}
     >
-      <iframe
-        ref={frame}
-        title={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}
-        src={gameUrl}
-        className="absolute inset-0 size-full border-0 bg-transparent"
-        allow="autoplay; fullscreen"
-        allowFullScreen
-        scrolling="no"
-        allowTransparency
-        style={{ background: "transparent", backgroundColor: "transparent", colorScheme: "normal" }}
-      />
+      <div className={game === "roulette77" ? "absolute inset-0 grid place-items-center p-[2%]" : "absolute inset-0"}>
+        <iframe
+          ref={frame}
+          title={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}
+          src={gameUrl}
+          className={game === "roulette77" ? "h-[96%] w-[96%] max-w-[430px] rounded-2xl border-0 bg-transparent" : "absolute inset-0 size-full border-0 bg-transparent"}
+          allow="autoplay; fullscreen"
+          allowFullScreen
+          scrolling="no"
+          allowTransparency
+          style={{ background: "transparent", backgroundColor: "transparent", colorScheme: "normal" }}
+        />
+      </div>
     </div>
   );
 }

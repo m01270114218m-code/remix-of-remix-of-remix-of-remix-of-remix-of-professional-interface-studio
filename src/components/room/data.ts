@@ -108,16 +108,16 @@ export const IMG = {
   vipFrame: vipFrame,
 };
 
-export type RoomIdentity = { name: string; uid: string; avatarUrl: string; vip: number; wealth: number; city: string; gifts: number; fans: number; coins: number; roomName: string };
-export let ME = { name: "مستخدم", uid: "0", vip: 0, wealth: 0, city: "", gifts: 0, fans: 0 };
-export function setRoomUser(user: RoomIdentity) { ME = { name: user.name, uid: user.uid, vip: user.vip, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }; IMG.avatar = user.avatarUrl || IMG.avatar; }
+export type RoomIdentity = { name: string; uid: string; avatarUrl: string; vip: number; level: number; wealth: number; city: string; gifts: number; fans: number; coins: number; roomName: string };
+export let ME = { name: "مستخدم", uid: "0", vip: 0, level: 1, wealth: 0, city: "", gifts: 0, fans: 0 };
+export function setRoomUser(user: RoomIdentity) { ME = { name: user.name, uid: user.uid, vip: user.vip, level: Math.max(1, Math.min(100, Number(user.level) || 1)), wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }; IMG.avatar = user.avatarUrl || IMG.avatar; }
 export const START_COINS = 500000;
 
 /** The VIP level whose golden winged frame is drawn around the photo. */
 export const FRAMED_VIP = 6;
 
 /** Other accounts already sitting in the room. */
-export type Guest = { seat: number; name: string; img: string; uid: string; publicId?: string; vip: number; wealth: number; city: string; gifts: number; fans: number };
+export type Guest = { seat: number; name: string; img: string; uid: string; publicId?: string; vip: number; level: number; wealth: number; city: string; gifts: number; fans: number };
 /** The seat value of someone who is in the room but not on the mic. */
 export const OFF_MIC = 0;
 export const GUESTS: Guest[] = [];
