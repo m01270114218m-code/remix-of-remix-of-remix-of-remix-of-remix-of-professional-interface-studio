@@ -13,7 +13,7 @@ import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { Input } from "@/components/ui/input";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useDiamondBalance, useRechargeRealtime } from "@/hooks/use-wallet";
-import { exchangeDiamondsForCoins, fetchMyRecharges, fetchRechargePackages, keys, requestRecharge, type RechargePackage } from "@/lib/rooms-data";
+import { exchangeDiamondsForCoins, fetchMyRecharges, fetchRechargeDirectory, fetchRechargePackages, keys, requestRecharge, type RechargePackage } from "@/lib/rooms-data";
 import { EXCHANGE_OPTIONS, canExchange, diamondsForCoins } from "@/lib/wallet-catalog";
 
 export const Route = createFileRoute("/wallet")({
@@ -31,7 +31,6 @@ export const Route = createFileRoute("/wallet")({
   component: Wallet,
 });
 
-// Diamonds are not stored yet, so every account starts at zero.
 function exchangeArt(coins: number) {
   if (coins >= 3000000) return chest;
   return coins >= 1500000 ? pile : coin;
@@ -57,6 +56,7 @@ function Coins() {
   const [target, setTarget] = useState<CoinPackage | null>(null);
   const mine = useQuery({ queryKey: keys.myRecharges(userId), queryFn: () => fetchMyRecharges(userId), enabled: !!user });
   const packages = useQuery({ queryKey: ["recharge-packages"], queryFn: fetchRechargePackages });
+  const agents = useQuery({ queryKey: keys.rechargeDirectory(), queryFn: fetchRechargeDirectory });
   const waiting = () => toast("لديك طلب شحن قيد المراجعة، انتظر رد المدير");
 
   const send = useMutation({
@@ -83,8 +83,38 @@ function Coins() {
         <span className="text-[2.75rem] font-bold leading-none text-sun">{balance}</span>
       </p>
       <p className="mx-4 mb-3 rounded-xl border border-sun-border bg-sun-soft px-3 py-2 text-center text-xs text-ink-soft">
-        باقات الشحن تُحمّل من قاعدة البيانات. لا توجد وسيلة دفع إلكترونية مفعّلة حاليًا؛ الطلب يُرسل للإدارة للمراجعة والاعتماد.
+        باقات الشحن تُحمّل من قاعدة البيانات. لا توجد وسيلة دفع إلكترونية مفعّلة حاليًا. يمكنك التواصل مع وكيل الشحن المتاح أو إرسال طلب للإدارة للمراجعة.
       </p>
+      <section className="mx-3.5 mb-3 rounded-xl border border-sun-border bg-surface p-3.5">
+        <h3 className="text-sm font-bold text-ink">وكلاء الشحن المتاحون</h3>
+        {agents.isPending ? <p className="py-3 text-xs text-ink-soft">جارٍ تحميل الوكلاء…</p> : null}
+        {agents.isError ? <p role="alert" className="py-3 text-xs text-destructive">تعذّر تحميل قائمة الوكلاء.</p> : null}
+        {!agents.isPending && !agents.isError && (agents.data?.length ?? 0) === 0 ? <p className="py-3 text-xs text-ink-soft">لا يوجد وكيل شحن متاح حاليًا.</p> : null}
+        <ul className="mt-2 space-y-2">
+          {(agents.data ?? []).map((agent: any) => {
+            const rawContact = String(agent.contact_phone ?? "").trim();
+            const contactIsUrl = rawContact.startsWith("https://") || rawContact.startsWith("http://");
+            const contactUrl = String(agent.whatsapp_url ?? "").trim() || (contactIsUrl ? rawContact : "");
+            const phone = contactIsUrl ? "" : rawContact.replace(/[^0-9+]/g, "");
+            const pageUrl = String(agent.page_url ?? "").trim();
+            return (
+              <li key={agent.id} className="rounded-lg border border-chip-border bg-sun-soft px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-ink">{agent.display_name || "وكيل شحن"}</span>
+                  <span className="text-xs text-ink-soft">وكيل #{agent.agent_number}</span>
+                </div>
+                <p className="mt-1 text-xs text-ink-soft">UID: {agent.public_id ?? agent.uid ?? "—"}{agent.agency_name ? " · " + agent.agency_name : ""}</p>
+                <div className="mt-2 flex flex-wrap gap-3 text-xs font-bold text-teal">
+                  {contactUrl && (contactUrl.startsWith("https://") || contactUrl.startsWith("http://")) ? <a href={contactUrl} target="_blank" rel="noreferrer">واتساب / تواصل</a> : null}
+                  {phone ? <a href={"tel:" + phone}>اتصال: {rawContact}</a> : null}
+                  {pageUrl && (pageUrl.startsWith("https://") || pageUrl.startsWith("http://")) ? <a href={pageUrl} target="_blank" rel="noreferrer">صفحة الوكيل</a> : null}
+                  {!contactUrl && !phone && !pageUrl ? <span className="font-normal text-ink-soft">لم يضف الوكيل وسيلة تواصل بعد.</span> : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       {packages.isPending ? <p className="py-8 text-center text-sm text-ink-soft">جارٍ تحميل باقات الشحن…</p> : null}
       {packages.isError ? <p role="alert" className="py-8 text-center text-sm text-destructive">تعذّر تحميل باقات الشحن. أعد المحاولة لاحقًا.</p> : null}
       {!packages.isPending && !packages.isError && (packages.data?.length ?? 0) === 0 ? (
