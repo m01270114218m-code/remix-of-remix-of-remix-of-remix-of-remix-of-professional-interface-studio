@@ -1549,12 +1549,16 @@ export async function fetchEvents() {
     const asset = row.asset_id ? assetById.get(row.asset_id) : null;
     const art = asset ? urls.get(asset.storage_path) : null;
     if (!art) return [];
+    const metadata = row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
+      ? row.metadata as Record<string, unknown>
+      : {};
     return [{
       id: row.id,
       title: row.name,
       art,
       description: row.description ?? "",
       link: row.link ?? "",
+      country: typeof metadata.country === "string" ? metadata.country : null,
       starts_on: "",
       ends_on: "",
     }];
