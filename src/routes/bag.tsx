@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlarmClock, Backpack } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import emptyArt from "@/assets/empty.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useAuthUser } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { screenHead } from "@/lib/head";
 import { fetchBag, keys } from "@/lib/rooms-data";
 import { CATEGORY_LABELS, daysLeft, order, type Category } from "@/lib/store-catalog";
@@ -34,7 +36,18 @@ function Bag() {
   const category: Category = cat ?? "frame";
   const { user, loading } = useAuthUser();
   const userId = user?.id ?? "";
+  const queryClient = useQueryClient();
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => { void queryClient.invalidateQueries({ queryKey: keys.bag(userId) }); };
+    const channel = (supabase as any).channel("bag-sync-" + userId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_items", filter: "user_id=eq." + userId }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, refresh)
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [userId, queryClient]);
   const now = Date.now();
   const owned = (bag.data ?? []).filter((item) => item.kind === category);
 
