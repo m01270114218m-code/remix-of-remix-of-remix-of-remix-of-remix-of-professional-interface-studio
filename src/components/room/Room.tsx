@@ -297,6 +297,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [cardSeat, setCardSeat] = useState<number | null>(null);
   const [selectedCardUser, setSelectedCardUser] = useState<CardUser | null>(null);
   const [following, setFollowing] = useState<string[]>([]);
+  const followRequests = useRef(new Set<string>());
   const [tab, setTab] = useState<Tab>("all");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [info, setInfo] = useState<RoomInfoState>({
@@ -710,6 +711,53 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => {
     setAdmins(roomSync.admins);
   }, [roomSync.admins]);
+
+  useEffect(() => {
+    if (!roomSync.ready) return;
+    const targetIds = roomSync.guests.map((guest) => guest.uid).filter((id) => id !== authUserId);
+    if (!targetIds.length) {
+      setFollowing([]);
+      return;
+    }
+    let active = true;
+    void (supabase as any).from("follows").select("following_id")
+      .eq("follower_id", authUserId).in("following_id", targetIds)
+      .then(({ data, error }: { data: { following_id: string }[] | null; error: { message: string } | null }) => {
+        if (!active) return;
+        if (error) {
+          console.warn("Room follow list unavailable", error.message);
+          return;
+        }
+        setFollowing((data ?? []).map((row) => row.following_id));
+      });
+    return () => { active = false; };
+  }, [authUserId, roomSync.ready, roomSync.guests]);
+
+  const toggleUserFollow = async (targetId: string) => {
+    if (targetId === authUserId || followRequests.current.has(targetId)) return;
+    followRequests.current.add(targetId);
+    try {
+      const { data: existing, error: readError } = await (supabase as any).from("follows")
+        .select("following_id").eq("follower_id", authUserId).eq("following_id", targetId).maybeSingle();
+      if (readError) {
+        toast.error(readError.message);
+        return;
+      }
+      const result = existing
+        ? await (supabase as any).from("follows").delete().eq("follower_id", authUserId).eq("following_id", targetId)
+        : await (supabase as any).from("follows").insert({ follower_id: authUserId, following_id: targetId });
+      if (result.error) {
+        toast.error(result.error.message);
+        return;
+      }
+      setFollowing((current) => existing
+        ? current.filter((id) => id !== targetId)
+        : current.includes(targetId) ? current : [...current, targetId]);
+      toast.success(existing ? "تم إلغاء المتابعة" : "تمت متابعة المستخدم");
+    } finally {
+      followRequests.current.delete(targetId);
+    }
+  };
 
   useEffect(() => {
     const meta = roomSync.room;
@@ -1676,15 +1724,29 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             setCardSeat(null);
             openGifts([cardUser.no]);
           }}
-          onFollow={() => setFollowing((f) => (f.includes(cardUser.uid) ? f.filter((u) => u !== cardUser.uid) : [...f, cardUser.uid]))}
+          onFollow={() => void toggleUserFollow(cardUser.uid)}
           onMention={() => {
             setCardSeat(null);
             setDraft(`@${cardUser.name} `);
             setPanel("input");
           }}
-          onReport={() => {
+          onReport={async (category, details) => {
+            const { error } = await (supabase as any).from("user_reports").insert({
+              reporter_id: authUserId,
+              reported_user_id: cardUser.uid,
+              room_id: roomId,
+              category,
+              details,
+              status: "pending",
+            });
+            if (error) {
+              toast.error(error.message);
+              return false;
+            }
+            toast.success("تم إرسال البلاغ إلى الإدارة");
             setCardSeat(null);
-            toast("تم إرسال البلاغ");
+            setSelectedCardUser(null);
+            return true;
           }}
           {...(cardUser.no !== room.mySeat && (authUserId === roomOwnerId || admins.includes(authUserId)) && {
             manage: {
