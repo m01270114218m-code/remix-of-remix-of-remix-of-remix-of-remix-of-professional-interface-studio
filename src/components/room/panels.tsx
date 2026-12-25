@@ -634,8 +634,8 @@ export function ComboButton({
 
 /* ---------- Tools ---------- */
 export type ToolAction =
-  | "mode" | "lucky" | "pk" | "music" | "background" | "frame" | "video" | "public"
-  | "request" | "counter" | "chat" | "settings" | "log" | "mute" | "number" | "frameSettings" | "effects";
+  | "mode" | "music" | "background" | "frame" | "video" | "public"
+  | "request" | "counter" | "chat" | "settings" | "log" | "mute" | "frameSettings" | "effects";
 
 function ToolButton({
   label,
@@ -699,22 +699,24 @@ export function ToolsPanel({
   showHearts: boolean;
   requestMode: boolean;
 }) {
-  const fun: { a: ToolAction; label: string; i: number }[] = [
-    ...(canManageRoom ? [{ a: "mode" as ToolAction, label: "نمط الغرفة", i: 0 }] : []),
-    { a: "lucky", label: "حزمة الحظ", i: 1 },
-    ...(canManageRoom ? [{ a: "pk" as ToolAction, label: "PK الغرفة", i: 2 }] : []),
-  ];
+  const fun: { a: ToolAction; label: string; i: number }[] = canManageRoom
+    ? [{ a: "mode", label: "نمط الغرفة", i: 0 }]
+    : [];
   return (
     <Sheet label="أدوات الغرفة" onClose={onClose} className="px-4 pb-8 pt-5">
-      <h2 className="text-xl font-bold">ترفيه</h2>
-      <div className="mt-4 grid grid-cols-5 gap-y-4">
-        {fun.map((f) => (
-          <button key={f.a} type="button" onClick={() => onAction(f.a)} className="flex flex-col items-center gap-2">
-            <Sprite url={IMG.fun} cols={2} rows={2} index={f.i} className="size-14 mix-blend-lighten" />
-            <span className="text-xs text-muted-foreground">{f.label}</span>
-          </button>
-        ))}
-      </div>
+      {fun.length > 0 && (
+        <>
+          <h2 className="text-xl font-bold">إدارة الغرفة</h2>
+          <div className="mt-4 grid grid-cols-5 gap-y-4">
+            {fun.map((f) => (
+              <button key={f.a} type="button" onClick={() => onAction(f.a)} className="flex flex-col items-center gap-2">
+                <Sprite url={IMG.fun} cols={2} rows={2} index={f.i} className="size-14 mix-blend-lighten" />
+                <span className="text-xs text-muted-foreground">{f.label}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <h2 className="mt-6 text-xl font-bold">الأدوات الأساسية</h2>
       <div className="mt-5 grid grid-cols-5 gap-y-6">
         <ToolButton label="موسيقى" onClick={() => onAction("music")}><Music className="size-6" /></ToolButton>
@@ -736,9 +738,6 @@ export function ToolsPanel({
       <div className="mt-5 grid grid-cols-5 gap-y-6">
         <ToolButton label="كتم" active={muted} onClick={() => onAction("mute")}>
           {muted ? <VolumeX className="size-6" /> : <Volume2 className="size-6" />}
-        </ToolButton>
-        <ToolButton label="رقم الحظ" badge="مجانا" onClick={() => onAction("number")}>
-          <span className="text-xl font-bold">12</span>
         </ToolButton>
         <ToolButton label="إعدادات الإطار" onClick={() => onAction("frameSettings")}><Timer className="size-6" /></ToolButton>
         <ToolButton label={effects ? "اخفاء التأثير" : "اظهار التأثير"} active={!effects} onClick={() => onAction("effects")}>
