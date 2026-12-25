@@ -340,6 +340,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
   const [gameButtonAssetUrl, setGameButtonAssetUrl] = useState<string | null>(null);
   const [gamePanelBackgroundUrl, setGamePanelBackgroundUrl] = useState<string | null>(null);
+  const [rouletteGameImageUrl, setRouletteGameImageUrl] = useState<string | null>(null);
+  const [farmGameImageUrl, setFarmGameImageUrl] = useState<string | null>(null);
   const [gameMenuName, setGameMenuName] = useState("الألعاب المصغرة");
   const [gameMenuEnabled, setGameMenuEnabled] = useState(true);
   const [roomStripUrl, setRoomStripUrl] = useState<string | null>(null);
