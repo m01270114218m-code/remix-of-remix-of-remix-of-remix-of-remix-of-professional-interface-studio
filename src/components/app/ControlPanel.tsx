@@ -1082,15 +1082,15 @@ function DailyGiftSettings(p: P) {
   const { read, update } = useSetting(p);
   const cfg = read("daily_rewards");
   const defaults = [
-    { coins: 15000, vip: 0, vip_days: 1, frame_id: null, entry_id: null },
-    { coins: 20000, vip: 0, vip_days: 1, frame_id: null, entry_id: null },
-    { coins: 0, vip: 2, vip_days: 1, frame_id: null, entry_id: null },
-    { coins: 0, vip: 3, vip_days: 1, frame_id: null, entry_id: null },
-    { coins: 15000, vip: 3, vip_days: 1, frame_id: null, entry_id: null },
-    { coins: 0, vip: 5, vip_days: 1, frame_id: null, entry_id: null },
-    { coins: 20000, vip: 5, vip_days: 1, frame_id: null, entry_id: null },
+    { coins: 15000, frame_id: null, entry_id: null },
+    { coins: 20000, frame_id: null, entry_id: null },
+    { coins: 0, frame_id: null, entry_id: null },
+    { coins: 0, frame_id: null, entry_id: null },
+    { coins: 15000, frame_id: null, entry_id: null },
+    { coins: 0, frame_id: null, entry_id: null },
+    { coins: 20000, frame_id: null, entry_id: null },
   ];
-  const days = Array.isArray(cfg["days"]) ? cfg["days"].map((v, i) => ({ ...defaults[i % 7], ...obj(v as Json) })) : defaults;
+  const days = Array.isArray(cfg["days"]) ? cfg["days"].map((v, i) => { const { vip: _vip, vip_days: _vipDays, ...safe } = obj(v as Json); return { ...defaults[i % 7], ...safe }; }) : defaults;
   const daysRef = useRef(days);
   useEffect(() => { daysRef.current = days; }, [cfg["days"]]);
   const assets = p.assets.filter(a => a.is_active !== false && String(a.mime || a.mime_type || "").startsWith("image/"));
@@ -1119,8 +1119,6 @@ function DailyGiftSettings(p: P) {
           <div className="mb-2 flex items-center justify-between"><b className="text-[12px] text-navy">مكافأة اليوم {index + 1}</b><span className="text-[10px] text-muted-foreground">بعد 24 ساعة</span></div>
           <div className="grid grid-cols-2 gap-2">
             <Field label="عدد العملات"><Input type="number" min="0" max="100000000" className={fieldClass} defaultValue={String(day["coins"] ?? 0)} onBlur={e => updateDays(index, { coins: Math.max(0, Math.min(100000000, Math.floor(Number(e.target.value) || 0))) })} /></Field>
-            <Field label="مستوى VIP (0 للإيقاف)"><Input type="number" min="0" max="6" className={fieldClass} defaultValue={String(day["vip"] ?? 0)} onBlur={e => updateDays(index, { vip: Math.max(0, Math.min(6, Math.floor(Number(e.target.value) || 0))) })} /></Field>
-            <Field label="مدة VIP بالأيام"><Input type="number" min="1" max="365" className={fieldClass} defaultValue={String(day["vip_days"] ?? 1)} onBlur={e => updateDays(index, { vip_days: Math.max(1, Math.min(365, Math.floor(Number(e.target.value) || 1))) })} /></Field>
             <Field label="إطار كمكافأة"><select className={fieldClass} value={String(day["frame_id"] ?? "")} onChange={e => updateDays(index, { frame_id: e.target.value || null })}><option value="">بدون إطار</option>{frames.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
             <Field label="دخولية كمكافأة"><select className={fieldClass} value={String(day["entry_id"] ?? "")} onChange={e => updateDays(index, { entry_id: e.target.value || null })}><option value="">بدون دخولية</option>{entries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
           </div>
@@ -1138,7 +1136,7 @@ function DailyGiftSettings(p: P) {
       </div>
     </Block>
     <Block title="هدية إضافية مع تسجيل الدخول (اختياري)" right={<Switch checked={read("daily_reward_gift")["enabled"] === true} onCheckedChange={enabled => void update("daily_reward_gift", { enabled })} />}>
-      <p className="mb-2 text-[11px] text-muted-foreground">يمكن منح هدية من الحقيبة بالإضافة إلى العملات أو VIP أو الإطار أو الدخولية، وتُضاف تلقائيًا بعد نجاح الاستلام كل 24 ساعة.</p>
+      <p className="mb-2 text-[11px] text-muted-foreground">يمكن منح هدية من الحقيبة بالإضافة إلى العملات أو الإطار أو الدخولية، وتُضاف تلقائيًا بعد نجاح الاستلام كل 24 ساعة.</p>
       <Field label="الهدية الإضافية">
         <select className={fieldClass} value={String(read("daily_reward_gift")["catalog_id"] ?? "")} onChange={e => void update("daily_reward_gift", { catalog_id: e.target.value || null })}>
           <option value="">اختر هدية</option>
@@ -1409,7 +1407,6 @@ function Levels({ d, action, uid, setUid, busy, save }: P) {
   const [xpStep, setXpStep] = useState(String(levelCfg['xp_per_level'] ?? '10000'));
   useEffect(() => setXpStep(String(levelCfg['xp_per_level'] ?? '10000')), [levelCfg['xp_per_level']]);
   const [level, setLevel] = useState('1');
-  const [days, setDays] = useState(0);
   useEffect(() => { if (user) setLevel(String(user.level)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Block title="مستوى المستخدم">
     <UserPick uid={uid} setUid={setUid} profiles={d.profiles} />
@@ -1500,7 +1497,7 @@ function UsersList({ d, action, setUid, go, refresh }: P) {
     <p className="px-1 text-[11px] text-muted-foreground">{list.length} مستخدم</p>
     {list.map(u => { const roles = d.allRoles.filter(r => r.user_id === u.id); return <div key={u.id} className="surface space-y-2 p-3">
       <div className="flex items-center gap-2.5"><img src={u.avatar || avatarAt(0)} alt="" className="h-11 w-11 rounded-full object-cover" />
-        <div className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-black text-navy">{u.name}{u.banned && <span className="ms-1.5 rounded-full bg-destructive/10 px-1.5 text-[9.5px] text-destructive">محظور</span>}</p><p dir="ltr" className="text-start text-[10.5px] text-muted-foreground">ID {u.special_id ?? u.uid} · Lv {u.level} · VIP {u.vip}{u.vip_until ? ` (${remainingLabel(u.vip_until, Date.now())})` : ''}</p></div>
+        <div className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-black text-navy">{u.name}{u.banned && <span className="ms-1.5 rounded-full bg-destructive/10 px-1.5 text-[9.5px] text-destructive">محظور</span>}</p><p dir="ltr" className="text-start text-[10.5px] text-muted-foreground">ID {u.special_id ?? u.uid} · Lv {u.level}</p></div>
         <Coin n={u.coins} className="text-[12px] text-navy" /></div>
       {editing === u.id ? <div className="space-y-2 rounded-xl bg-muted p-2.5">
         <div className="flex items-center gap-2">
@@ -1545,7 +1542,7 @@ function ResetUserProgress({ d, uid, setUid, refresh }: P) {
     if (!all && !user) { toast('اختر المستخدم أولاً'); return; }
     const label = all ? 'جميع المستخدمين' : `${user?.name} · ID ${user?.special_id ?? user?.uid}`;
     const warning = all
-      ? 'سيتم تصفير العملات والألماس وVIP والمستوى والخبرة والإحصائيات، وسحب الإطارات والدخوليات والهدايا وجميع عناصر الحقيبة من كل المستخدمين. حسابات الدخول والصلاحيات وسجل الإدارة ستبقى كما هي.'
+      ? 'سيتم تصفير العملات والألماس والمستوى والخبرة والإحصائيات، وسحب الإطارات والدخوليات والهدايا وجميع عناصر الحقيبة من كل المستخدمين. حسابات الدخول والصلاحيات وسجل الإدارة ستبقى كما هي.'
       : 'سيتم تصفير العملات والألماس وVIP والمستوى والخبرة والإحصائيات، وسحب الإطارات والدخوليات والهدايا وجميع عناصر الحقيبة لهذا المستخدم فقط. حساب تسجيل الدخول سيبقى كما هو.';
     if (!window.confirm(`تأكيد إعادة ضبط ${label}؟\n\n${warning}\n\nلا يمكن التراجع عن العملية.`)) return;
     if (all && !window.confirm('تأكيد أخير: هل تريد تطبيق إعادة الضبط على كل المستخدمين؟')) return;
@@ -1565,7 +1562,7 @@ function ResetUserProgress({ d, uid, setUid, refresh }: P) {
   return <>
     <Block title="إعادة ضبط بيانات مستخدم محدد">
       <UserPick uid={uid} setUid={setUid} profiles={d.profiles} label="ابحث بالاسم أو ID المستخدم" />
-      {user && <div className="rounded-xl bg-muted px-3 py-2 text-[11px] text-navy"><b>{user.name}</b> · ID {user.special_id ?? user.uid} · Lv {user.level} · VIP {user.vip} · كوينز {formatCompactNumber(user.coins)}</div>}
+      {user && <div className="rounded-xl bg-muted px-3 py-2 text-[11px] text-navy"><b>{user.name}</b> · ID {user.special_id ?? user.uid} · Lv {user.level} · كوينز {formatCompactNumber(user.coins)}</div>}
       <p className="text-[11px] leading-relaxed text-muted-foreground">يعيد المستوى إلى 1 ويصفر العملات والألماس وVIP والخبرة والشهرة وإحصائيات النشاط، ويسحب الإطارات والدخوليات والهدايا والمقتنيات من الحقيبة. لا يحذف حساب الدخول أو بيانات الملف الأساسية.</p>
       <Button variant="destructive" className="w-full" disabled={!user || working} onClick={() => void reset(false)}>{working ? 'جارٍ التنفيذ…' : 'إعادة ضبط هذا المستخدم'}</Button>
     </Block>
@@ -1590,13 +1587,13 @@ function ResetAllCoins() {
     } finally { setWorking(false); }
   };
   return <Block title="تصفير كوينز التطبيق">
-    <p className="text-[11px] leading-relaxed text-muted-foreground">يتم تصفير رصيد الكوينز لجميع المستخدمين داخل قاعدة البيانات في عملية واحدة. لا يتم تعديل الألماس أو الشهرة أو VIP.</p>
+    <p className="text-[11px] leading-relaxed text-muted-foreground">يتم تصفير رصيد الكوينز لجميع المستخدمين داخل قاعدة البيانات في عملية واحدة. لا يتم تعديل الألماس أو الشهرة.</p>
     <Button variant="destructive" className="w-full" disabled={working} onClick={() => void reset()}>{working ? 'جارٍ تنفيذ العملية…' : 'تصفير كوينز جميع المستخدمين'}</Button>
   </Block>;
 }
 
 function RevokeUserValue({ d, uid, setUid, refresh }: P) {
-  const [operation, setOperation] = useState('remove_vip');
+  const [operation, setOperation] = useState('remove_coins');
   const [catalogId, setCatalogId] = useState('');
   const [working, setWorking] = useState(false);
   const user = findProfile(d.profiles, uid);
@@ -1609,7 +1606,6 @@ function RevokeUserValue({ d, uid, setUid, refresh }: P) {
   const items = d.catalog.filter(item => ownedCatalogIds.has(item.id));
   const needsItem = operation === 'remove_item';
   const labels: Record<string, string> = {
-    remove_vip: 'إزالة VIP بالكامل',
     remove_coins: 'تصفير كوينز المستخدم',
     remove_diamonds: 'تصفير الألماس',
     remove_popularity: 'تصفير الشهرة / قيمة الهدايا',
@@ -1638,7 +1634,7 @@ function RevokeUserValue({ d, uid, setUid, refresh }: P) {
   return <>
     <Block title="سحب عنصر أو امتياز من مستخدم بالـ ID">
       <UserPick uid={uid} setUid={value => { setUid(value); setCatalogId(''); }} profiles={d.profiles} />
-      {user && <div className="rounded-xl bg-muted px-3 py-2 text-[11px] text-navy">المستخدم: <b>{user.name}</b> · VIP {user.vip} · الكوينز {formatCompactNumber(user.coins)}</div>}
+      {user && <div className="rounded-xl bg-muted px-3 py-2 text-[11px] text-navy">المستخدم: <b>{user.name}</b> · الكوينز {formatCompactNumber(user.coins)}</div>}
       <Field label="نوع السحب">
         <select className={fieldClass} value={operation} onChange={e => { setOperation(e.target.value); setCatalogId(''); }}>
           {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -1654,7 +1650,7 @@ function RevokeUserValue({ d, uid, setUid, refresh }: P) {
       <Button variant="destructive" className="w-full" disabled={!user || working || (needsItem && (!catalogId || !items.some(item => item.id === catalogId)))} onClick={() => void submit()}>{working ? 'جارٍ التنفيذ…' : 'تنفيذ السحب'}</Button>
     </Block>
     <Block title="توضيح">
-      <p className="text-[11px] leading-relaxed text-muted-foreground">قائمة العناصر تعرض فقط ما يملكه المستخدم المحدد في حقيبته أو ما هو مجهز عليه، ولا تعرض بقية مكتبة التطبيق. إزالة VIP تلغي امتيازات VIP المرتبطة به، وإزالة عنصر محدد تسحبه من حقيبته فقط.</p>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">قائمة العناصر تعرض فقط ما يملكه المستخدم المحدد في حقيبته أو ما هو مجهز عليه، ولا تعرض بقية مكتبة التطبيق. إزالة عنصر محدد تسحبه من حقيبته فقط.</p>
     </Block>
   </>;
 }
