@@ -254,6 +254,7 @@ function RoomGamesSettings({ d, busy, save, refresh }: P) {
   const [enabled, setEnabled] = useState(cfg['enabled'] !== false);
   const [imageId, setImageId] = useState(String(cfg['image_asset_id'] ?? ''));
   const [backgroundId, setBackgroundId] = useState(String(cfg['background_asset_id'] ?? ''));
+  const [gameStripAssetId, setGameStripAssetId] = useState(String(cfg['game_strip_asset_id'] ?? ''));
   const [stripWidth, setStripWidth] = useState(String(cfg['strip_width_px'] ?? 360));
   const [stripHeight, setStripHeight] = useState(String(cfg['strip_height_px'] ?? 76));
   useEffect(() => {
@@ -261,6 +262,7 @@ function RoomGamesSettings({ d, busy, save, refresh }: P) {
     setEnabled(cfg['enabled'] !== false);
     setImageId(String(cfg['image_asset_id'] ?? ''));
     setBackgroundId(String(cfg['background_asset_id'] ?? ''));
+    setGameStripAssetId(String(cfg['game_strip_asset_id'] ?? ''));
     setStripWidth(String(cfg['strip_width_px'] ?? 360));
     setStripHeight(String(cfg['strip_height_px'] ?? 76));
   }, [d.settings]);
@@ -269,13 +271,14 @@ function RoomGamesSettings({ d, busy, save, refresh }: P) {
   const background = imagesOnly.find(asset => asset.id === backgroundId);
   const persist = () => save(() => db.from('app_settings').upsert({
     key: 'room_games', setting_key: 'room_games',
-    value: { name: name.trim() || 'روليت 77', enabled, image_asset_id: imageId || null, background_asset_id: backgroundId || null, strip_width_px: Math.max(160, Math.min(420, Number(stripWidth) || 360)), strip_height_px: Math.max(36, Math.min(180, Number(stripHeight) || 76)) },
+    value: { name: name.trim() || 'روليت 77', enabled, image_asset_id: imageId || null, background_asset_id: backgroundId || null, game_strip_asset_id: gameStripAssetId || null, strip_width_px: Math.max(160, Math.min(420, Number(stripWidth) || 360)), strip_height_px: Math.max(36, Math.min(180, Number(stripHeight) || 76)) },
   } as any), 'تم تحديث بطاقة الألعاب');
   return <Block title="تغيير أصل بطاقة زر الألعاب وخلفيتها">
     <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">غيّر اسم اللعبة وصورة اللعبة والخلفية التي تظهر خلف صورة بطاقة زر الألعاب داخل الغرفة. اختر الأصول من مكتبة Supabase، وتظهر التغييرات تلقائيًا دون تحديث التطبيق.</p>
     <Field label="اسم اللعبة"><Input value={name} onChange={e => setName(e.target.value)} placeholder="روليت 77" /></Field>
     <Field label="صورة اللعبة"><select className={fieldClass} value={imageId} onChange={e => setImageId(e.target.value)}><option value="">أيقونة افتراضية</option>{imagesOnly.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
     <Field label="الخلفية خلف بطاقة زر الألعاب"><select className={fieldClass} value={backgroundId} onChange={e => setBackgroundId(e.target.value)}><option value="">خلفية افتراضية</option>{imagesOnly.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
+    <Field label="استبدال أصل شريط فوز الألعاب"><select className={fieldClass} value={gameStripAssetId} onChange={e => setGameStripAssetId(e.target.value)}><option value="">استخدم أصل شريط الألعاب الحالي</option>{d.assets.filter(asset => asset.is_active !== false && /svga/i.test(String(asset.mime || asset.mime_type || ''))).map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
     <div className="grid grid-cols-2 gap-2">
       <Field label="عرض شريط الألعاب (px)"><Input type="number" min="160" max="420" value={stripWidth} onChange={e => setStripWidth(e.target.value)} /></Field>
       <Field label="ارتفاع شريط الألعاب (px)"><Input type="number" min="36" max="180" value={stripHeight} onChange={e => setStripHeight(e.target.value)} /></Field>
