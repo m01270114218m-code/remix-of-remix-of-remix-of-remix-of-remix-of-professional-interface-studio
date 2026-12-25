@@ -347,7 +347,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [cast, setCast] = useState<Broadcast | null>(null);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; count: number; msgId: number } | null>(null);
   const [draft, setDraft] = useState("");
-  const idRef = useRef(Date.now());
+  const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
