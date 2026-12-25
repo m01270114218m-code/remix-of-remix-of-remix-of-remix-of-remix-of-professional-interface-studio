@@ -2,6 +2,7 @@ import { Home } from "lucide-react";
 
 import { giftTier } from "@/lib/room";
 import { cn } from "@/lib/utils";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { LUXURY_TIERS, type Gift } from "./data";
 import { GiftVisual } from "./panels";
@@ -16,7 +17,7 @@ const DESIGNS = [
 ];
 
 /** The raised golden strip that crosses the top of every room when a luxury gift is sent; its design follows the gift's value. */
-export function WorldGiftBanner({ item }: { item: Broadcast }) {
+export function WorldGiftBanner({ item, bannerUrl }: { item: Broadcast; bannerUrl?: string }) {
   const tier = Math.max(1, giftTier(item.total, LUXURY_TIERS));
   const design = DESIGNS[tier - 1] ?? DESIGNS[0];
   return (
@@ -26,8 +27,8 @@ export function WorldGiftBanner({ item }: { item: Broadcast }) {
       data-tier={tier}
       className={cn("pointer-events-none absolute inset-x-3 top-4 z-20", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
     >
-      <div className={cn("world-banner relative grid h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", design?.cls)}>
-        <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />
+      <div className={cn("world-banner relative grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", design?.cls)}>
+        {bannerUrl ? <SvgaAssetPlayer src={bannerUrl} className="absolute inset-0 size-full" loops={1} muteAudio contentMode="AspectFit" /> : <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />}
         <span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" />
         <span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" />
         <span className="world-banner-tag absolute -top-2.5 start-1/2 rounded-full px-2.5 text-[9px] font-black leading-4">{design?.label}</span>
