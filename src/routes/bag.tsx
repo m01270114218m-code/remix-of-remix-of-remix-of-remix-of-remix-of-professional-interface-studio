@@ -16,9 +16,6 @@ const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
   { id: "entry", label: "الدخوليات" },
   { id: "bubble", label: "فقاعات الدردشة" },
   { id: "sid", label: "الأرقام المميزة" },
-  { id: "seat", label: "المقاعد" },
-  { id: "badge", label: "الشارات" },
-  { id: "vip", label: "VIP" },
 ];
 
 export const Route = createFileRoute("/bag")({
