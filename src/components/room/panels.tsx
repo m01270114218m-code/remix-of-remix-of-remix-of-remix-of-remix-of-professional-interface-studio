@@ -236,13 +236,21 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
     return () => { active = false; window.removeEventListener("message", handle); };
   }, [game, targetOrigin, readyType, authType, user.name, user.avatarUrl, onWalletUpdated, onOpenWallet]);
   return (
-    <div role="dialog" aria-label={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"} className="absolute inset-0 z-[80] flex flex-col bg-black text-white">
-      <header className="flex h-11 shrink-0 items-center justify-between border-b border-white/10 bg-black px-3">
-        <button type="button" onClick={onClose} className="rounded-full bg-panel-soft px-3 py-1.5 text-xs">إغلاق اللعبة</button>
+    <div role="dialog" aria-label={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"} className="absolute inset-0 z-[80] overflow-hidden bg-transparent text-white">
+      <iframe
+        ref={frame}
+        title={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}
+        src={gameUrl}
+        className="absolute inset-0 size-full border-0 bg-transparent"
+        allow="autoplay; fullscreen"
+        allowFullScreen
+        style={{ background: "transparent", colorScheme: "dark" }}
+      />
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-11 items-center justify-between border-b border-white/15 bg-black/65 px-3 text-white backdrop-blur-sm">
+        <button type="button" onClick={onClose} className="pointer-events-auto rounded-full bg-black/55 px-3 py-1.5 text-xs">إغلاق اللعبة</button>
         <b className="text-sm">{game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}</b>
-        <span className="max-w-[42%] truncate text-[10px] text-white/60">{status}</span>
+        <span className="max-w-[42%] truncate text-[10px] text-white/75">{status}</span>
       </header>
-      <iframe ref={frame} title={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"} src={gameUrl} className="min-h-0 flex-1 border-0 bg-black" allow="autoplay; fullscreen" />
     </div>
   );
 }
