@@ -127,11 +127,24 @@ export async function fetchFollowing(userId: string) {
   return unwrap(
     await supabase
       .from("room_follows")
-      .select("room_id, room:rooms!room_follows_room_id_fkey(id, name, owner:profiles!rooms_owner_id_fkey(display_name))")
+      .select("room_id, created_at, room:rooms!room_follows_room_id_fkey(id, name, title, cover_url, cover, status, owner:profiles!rooms_owner_id_fkey(display_name, name))")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(50),
   );
+}
+
+/** Rooms followed by this account, normalized for profile cards. */
+export async function fetchFollowingRooms(userId: string) {
+  const rows = await fetchFollowing(userId);
+  return rows.flatMap((row) => row.room ? [{
+    id: row.room.id,
+    name: row.room.name ?? row.room.title ?? "غرفة صوتية",
+    cover: row.room.cover_url ?? row.room.cover ?? null,
+    ownerName: row.room.owner?.display_name ?? row.room.owner?.name ?? "مستخدم",
+    followedAt: row.created_at,
+    status: row.room.status ?? null,
+  }] : []);
 }
 
 export async function followRoom(userId: string, roomId: string) {
@@ -676,9 +689,17 @@ export async function setCatalogItemEquipped(userItemId: string, equipped: boole
 }
 
 export async function fetchVip(userId: string) {
-  return unwrap(
-    await supabase.from("user_vip").select("level, expires_at").eq("user_id", userId).gt("expires_at", new Date().toISOString()).maybeSingle(),
-  );
+  const now = new Date().toISOString();
+  const [membership, profile] = await Promise.all([
+    supabase.from("user_vip").select("level, expires_at").eq("user_id", userId).gt("expires_at", now).maybeSingle(),
+    supabase.from("profiles").select("vip, vip_until").eq("id", userId).gt("vip_until", now).maybeSingle(),
+  ]);
+  if (membership.error) throw new Error(membership.error.message);
+  if (profile.error) throw new Error(profile.error.message);
+  const level = Math.max(Number(membership.data?.level ?? 0), Number(profile.data?.vip ?? 0));
+  if (level <= 0) return null;
+  const expiries = [membership.data?.expires_at, profile.data?.vip_until].filter((value): value is string => !!value);
+  return { level, expires_at: expiries.sort().at(-1) ?? null };
 }
 
 export async function buyVip(level: number) {
