@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Clover, Crown, Gift, Sparkles, type LucideIcon } from "lucide-react";
 import { useGoBack } from "@/hooks/use-back";
 
-import mask from "@/assets/mask.webp";
 import { screenHead } from "@/lib/head";
 import { UserDisplayName } from "@/components/rooms/bits";
 import { RANK_LIMIT, fetchRankBoard, type RankEntry } from "@/lib/rooms-data";
@@ -28,6 +27,9 @@ const order: RankType[] = ["charisma", "gifts", "luck"];
 
 type Entry = RankEntry;
 
+const compactScore = (value: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+const initials = (name: string) => name.trim().slice(0, 1) || "؟";
+
 const podiumStyle = [
   { frame: "frame-gold", size: "size-[5.25rem]", lift: "", crown: "text-gold" },
   { frame: "frame-purple", size: "size-[4.25rem]", lift: "mt-6", crown: "text-on-media/80" },
@@ -40,13 +42,13 @@ function Podium({ entry, place, icon: Icon }: { entry: Entry | undefined; place:
     <>
       <Crown className={`size-6 ${style.crown}`} fill="currentColor" />
       <span className={`relative ${style.frame} ${style.size} rounded-full p-[3px] shadow-lg`}>
-        <img src={entry?.avatar ?? mask} alt="" referrerPolicy="no-referrer" className={`size-full rounded-full object-cover ${entry ? "" : "opacity-40"}`} />
+        {entry?.avatar ? <img src={entry.avatar} alt="" referrerPolicy="no-referrer" className="size-full rounded-full object-cover" /> : <span className="grid size-full place-items-center rounded-full bg-teal-deep text-xl font-bold text-on-media">{entry ? initials(entry.name) : "—"}</span>}
         <span className="btn-gold absolute -bottom-2 left-1/2 grid size-6 -translate-x-1/2 place-items-center rounded-full text-xs">{place + 1}</span>
       </span>
       <UserDisplayName name={entry?.name ?? "—"} className="mt-3 w-full text-[13px]" />
       <span className="flex items-center gap-1 text-[13px] font-bold text-gold">
         <Icon className="size-3.5" />
-        {entry?.score ?? 0}
+        {compactScore(entry?.score ?? 0)}
       </span>
     </>
   );
@@ -123,7 +125,7 @@ function Rank() {
                   <li key={e.id}>
                     <Link to="/profile/$userId" params={{ userId: e.id }} className="grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-2.5">
                       <span className="text-center text-base font-bold text-gold-deep">{i + 4}</span>
-                      <img src={e.avatar ?? mask} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-11 rounded-full object-cover ring-2 ring-gold" />
+                      {e.avatar ? <img src={e.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-11 rounded-full object-cover ring-2 ring-gold" /> : <span className="grid size-11 place-items-center rounded-full bg-teal-deep font-bold text-on-media ring-2 ring-gold">{initials(e.name)}</span>}
                       <span className="min-w-0">
                         <UserDisplayName name={e.name} className="text-start text-[15px]" />
                         <span className="block text-xs text-ink-soft" dir="ltr" style={{ textAlign: "right" }}>
