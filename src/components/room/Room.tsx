@@ -356,6 +356,34 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   useEffect(() => {
     let active = true;
+    void supabase.from("room_follows").select("room_id").eq("user_id", authUserId).eq("room_id", roomId).maybeSingle()
+      .then(({ data, error }) => {
+        if (error) throw error;
+        if (active) setFollowed(!!data);
+      })
+      .catch((error) => console.warn("Room follow state unavailable", error));
+    return () => { active = false; };
+  }, [authUserId, roomId]);
+
+  const toggleRoomFollow = async () => {
+    const next = !followed;
+    try {
+      if (next) {
+        const { error } = await supabase.from("room_follows").upsert({ user_id: authUserId, room_id: roomId }, { onConflict: "user_id,room_id", ignoreDuplicates: true });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("room_follows").delete().eq("user_id", authUserId).eq("room_id", roomId);
+        if (error) throw error;
+      }
+      setFollowed(next);
+      toast(next ? "تمت متابعة الغرفة" : "تم إلغاء متابعة الغرفة");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تحديث متابعة الغرفة");
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
     const db = supabase as any;
     const signAsset = async (assetId: string) => {
       const { data, error } = await db.from("app_assets").select("storage_path").eq("id", assetId).eq("is_active", true).maybeSingle();
@@ -1243,7 +1271,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             type="button"
             aria-label={followed ? "إلغاء المتابعة" : "متابعة الغرفة"}
             aria-pressed={followed}
-            onClick={() => setFollowed((v) => !v)}
+            onClick={() => void toggleRoomFollow()}
             className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/15"
           >
             <Heart className={cn("size-4 text-heart", followed && "fill-heart")} />
