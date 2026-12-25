@@ -176,7 +176,7 @@ function SeatView({
         onClick={onClick}
         data-seat={seat.no}
         aria-label={mine ? "مقعدي" : guest ? `ملف ${guest.name}` : `المقعد ${seat.no}${seat.locked ? " مغلق" : ""}`}
-        className={cn("relative flex items-center justify-center rounded-full", compact ? "size-10" : "size-12")}
+        className={cn("relative flex items-center justify-center rounded-full", compact ? "size-12" : "size-14")}
       >
         {mine && micOn && speaking && !staticFrame && (
           <>
