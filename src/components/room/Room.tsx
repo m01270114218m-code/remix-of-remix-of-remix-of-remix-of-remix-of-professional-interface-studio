@@ -178,7 +178,9 @@ function SeatView({
           </>
         )}
         {mine || guest ? (
-          <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} vip={mine ? ME.vip : (guest?.vip ?? 0)} frame={frame} />
+          <span className="block size-full scale-[1.08]">
+            <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} vip={mine ? ME.vip : (guest?.vip ?? 0)} frame={frame} />
+          </span>
         ) : (
           <span className="seat-glass relative flex size-full items-center justify-center overflow-hidden rounded-full">
             <span aria-hidden className="seat-shine absolute inset-x-[14%] top-[5%] h-[42%] rounded-full" />
@@ -201,21 +203,14 @@ function SeatView({
         {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
       </button>
       <div className={cn("flex max-w-full items-center justify-center gap-1 px-1 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
-        <span
-          className={cn("max-w-[82%] truncate", (mine ? ME.vip : (guest?.vip ?? 0)) > 0 && "vip-name")}
-          style={(mine ? ME.vip : (guest?.vip ?? 0)) > 0 ? ({ "--vip-hue": String(((mine ? ME.vip : (guest?.vip ?? 0)) * 23) % 360) } as React.CSSProperties) : undefined}
-          dir={mine || guest ? "rtl" : "ltr"}
-        >{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
+        <span className="vip-name max-w-[82%] truncate" dir={mine || guest ? "rtl" : "ltr"}>
+          {mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}
+        </span>
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
             مشرف
           </span>
         )}
-        {(mine ? micOn : Boolean(guest && !guestMuted)) ? (
-          <span className="flex size-4 shrink-0 items-center justify-center rounded-full border border-emerald-200/70 bg-emerald-600 text-white shadow-sm" title="على الميك">
-            <Mic className="size-2.5" aria-hidden />
-          </span>
-        ) : null}
       </div>
       {showHearts && (
         <span dir="ltr" className={cn("flex h-3 w-[43px] items-center justify-between rounded-full bg-panel/35 ps-2.5 text-[9px] leading-none", compact ? "mt-0.5" : "mt-1")}>
