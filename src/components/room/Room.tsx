@@ -40,7 +40,7 @@ import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCat
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { ANNOUNCEMENT, BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
+import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
 import {
   Coin,
   EmojiPanel,
@@ -298,11 +298,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [selectedCardUser, setSelectedCardUser] = useState<CardUser | null>(null);
   const [following, setFollowing] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>("all");
-  const [msgs, setMsgs] = useState<Msg[]>([
-    { id: 1, kind: "system", text: ANNOUNCEMENT },
-    { id: 2, kind: "share", text: "أبلغ المعجبين للمساعدة في جعل الغرفة أكثر شعبية" },
-    { id: 3, kind: "join", text: `${ME.name} دخل الغرفة` },
-  ]);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
   const [info, setInfo] = useState<RoomInfoState>({
     name: user.roomName,
     topic: "تعالوا إلى الميكروفون معًا وتحدثوا بحرية",
@@ -327,7 +323,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [playing, setPlaying] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const currentTrack = tracks.find((t) => t.id === playing)?.url;
-  const [unread, setUnread] = useState(1);
   const [followed, setFollowed] = useState(false);
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
   const [seatEmojiKey, setSeatEmojiKey] = useState(0);
@@ -351,7 +346,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [cast, setCast] = useState<Broadcast | null>(null);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; count: number; msgId: number } | null>(null);
   const [draft, setDraft] = useState("");
-  const idRef = useRef(3);
+  const idRef = useRef(Date.now());
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
@@ -721,7 +716,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (!roomSync.ready || !meta) return;
     setInfo((current) => ({ ...current, name: meta.name || meta.title || current.name, topic: meta.description || current.topic, notice: meta.notice ?? current.notice, isPrivate: meta.room_type === "private" }));
     setCoverUrl(meta.cover_url || meta.cover || null);
-    setMsgs((current) => current.map((message) => message.id === 1 ? { ...message, text: meta.notice || ANNOUNCEMENT } : message));
   }, [roomSync.ready, roomSync.room]);
 
   useEffect(() => {
@@ -730,11 +724,20 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   useEffect(() => {
     if (!roomSync.ready) return;
-    setMsgs((current) => {
-      const system = current.filter((message) => message.id <= 2);
-      return [...system, ...roomSync.messages.map((message) => ({ id: Date.parse(message.createdAt), kind: "chat" as const, text: message.text, senderId: message.senderId, senderName: message.senderName }))];
-    });
-  }, [roomSync.ready, roomSync.messages]);
+    const system: Msg[] = roomSync.room?.notice
+      ? [{ id: -1, kind: "system", text: roomSync.room.notice }]
+      : [];
+    setMsgs([
+      ...system,
+      ...roomSync.messages.map((message) => ({
+        id: Date.parse(message.createdAt),
+        kind: "chat" as const,
+        text: message.text,
+        senderId: message.senderId,
+        senderName: message.senderName,
+      })),
+    ]);
+  }, [roomSync.ready, roomSync.messages, roomSync.room?.notice]);
 
   const close = useCallback(() => setPanel(null), []);
 
@@ -1529,16 +1532,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <button
           type="button"
           aria-label="الرسائل"
-          onClick={() => {
-            setUnread(0);
-            setPanel("inbox");
-          }}
+          onClick={() => setPanel("inbox")}
           className="relative"
         >
           <Mail className="size-[26px] drop-shadow-md" />
-          {unread > 0 && (
-            <span className="absolute -top-1.5 -start-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px]">{unread}</span>
-          )}
         </button>
         <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
         <span className="flex-1" />
