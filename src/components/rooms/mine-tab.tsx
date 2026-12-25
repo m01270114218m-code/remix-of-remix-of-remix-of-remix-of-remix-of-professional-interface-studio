@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuthUser } from "@/hooks/use-auth";
-import { createRoom, fetchFollowing, fetchMyRoom, keys, unfollowRoom } from "@/lib/rooms-data";
+import { createRoom, fetchFollowing, fetchMyRoom, fetchRecentRooms, keys, unfollowRoom } from "@/lib/rooms-data";
 import { EmptyPanel, Equalizer, Flag, LetterTile, SectionTitle, UserDisplayName } from "./bits";
 
 function TealCard({ children }: { children: React.ReactNode }) {
@@ -37,6 +37,7 @@ export function MineTab() {
 
   const room = useQuery({ queryKey: keys.myRoom(userId), queryFn: () => fetchMyRoom(userId), enabled: !!user });
   const following = useQuery({ queryKey: keys.following(userId), queryFn: () => fetchFollowing(userId), enabled: !!user });
+  const recent = useQuery({ queryKey: ["mine-recent-rooms", userId], queryFn: () => fetchRecentRooms(userId), enabled: !!user, staleTime: 0, refetchOnMount: "always" });
 
   const create = useMutation({
     mutationFn: (roomName: string) => createRoom(userId, roomName),
@@ -135,7 +136,29 @@ export function MineTab() {
         >
           الزيارة الأخيرة
         </SectionTitle>
-        <EmptyPanel text="لا توجد زيارات بعد" />
+        {loading || (user && recent.isPending) ? (
+          <EmptyPanel text="جارٍ تحميل الزيارات الأخيرة…" />
+        ) : recent.isError ? (
+          <p role="alert" className="rounded-xl bg-surface p-3 text-center text-sm text-destructive">تعذّر تحميل الزيارات الأخيرة</p>
+        ) : recent.data?.length ? (
+          <ul className="grid grid-cols-2 gap-2">
+            {recent.data.map((r) => (
+              <li key={r.id}>
+                <Link to="/room/$roomId" params={{ roomId: r.id }} className="flex min-w-0 items-center gap-2 rounded-xl bg-surface p-2 shadow-sm ring-1 ring-gold/35">
+                  <span className="size-11 shrink-0 overflow-hidden rounded-lg bg-chip">
+                    {r.cover ? <img src={r.cover} alt="" loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-lg">🎙️</span>}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{r.name}</span>
+                    <span className="block text-[10px] text-ink-soft">زيارات: {r.visitCount}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyPanel text="لا توجد زيارات بعد" />
+        )
       </section>
 
       <section className="space-y-2" aria-label="متابعتي">
