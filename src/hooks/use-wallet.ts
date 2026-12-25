@@ -35,6 +35,20 @@ export function useRechargeRealtime(userId: string) {
   }, [userId, queryClient]);
 }
 
+export function useWalletTransactionsRealtime(userId: string, currency: "coins" | "diamonds") {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!userId) return;
+    const channel = (supabase as any)
+      .channel("wallet-transactions-sync-" + userId + "-" + currency)
+      .on("postgres_changes", { event: "*", schema: "public", table: "wallet_transactions", filter: "user_id=eq." + userId }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.walletTransactions(userId, currency) });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [userId, currency, queryClient]);
+}
+
 /** The signed-in account's gold coin balance; zero while signed out or loading. */
 export function useCoinBalance(): number {
   const { user } = useAuthUser();
