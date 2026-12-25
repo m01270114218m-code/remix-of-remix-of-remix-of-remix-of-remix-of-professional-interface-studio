@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
+import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { screenHead } from "@/lib/head";
 import { PROFILE_PHOTO_SLOTS, ageFrom, fetchProfile, fetchProfilePhotos, keys, removeProfilePhoto, setProfilePhoto } from "@/lib/rooms-data";
@@ -97,9 +98,9 @@ function Info({ userId }: { userId: string }) {
       <Link to="/profile/edit" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-surface px-4 py-4" aria-label="تحرير الملف الشخصي">
         <span className="min-w-0">
           <span className="flex items-center gap-3">
-            <img src={p?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-12 shrink-0 rounded-full object-cover" />
-            <span className="min-w-0 truncate text-base font-bold">
-              {p?.display_name ?? "…"}
+            <ProfileAvatar userId={userId} src={p?.avatar_url ?? mask} className="size-12 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <UserDisplayName name={p?.display_name ?? "…"} vip={Number(p?.vip ?? 0)} className="text-start text-base text-ink" />
               {p?.birthday && today ? <span className="ms-2 font-normal">{ageFrom(p.birthday, today)}</span> : null}
             </span>
           </span>
