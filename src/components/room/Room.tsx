@@ -936,12 +936,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return () => window.clearTimeout(t);
   }, [banner, giftBarConfig.lucky_bar_duration_seconds]);
   useEffect(() => {
-    if (!banner || !giftBarSoundUrl || giftBarConfig.lucky_bar_enabled === false) return;
+    if (!banner || !giftBarSoundUrl || giftBarConfig.lucky_bar_enabled === false || fx.gift) return;
     const audio = new Audio(giftBarSoundUrl);
     audio.volume = 0.65;
     void audio.play().catch(() => undefined);
     return () => { audio.pause(); audio.currentTime = 0; };
-  }, [banner, giftBarSoundUrl, giftBarConfig.lucky_bar_enabled]);
+  }, [banner, giftBarSoundUrl, giftBarConfig.lucky_bar_enabled, fx.gift]);
 
   useEffect(() => {
     if (!combo) return;
