@@ -656,9 +656,9 @@ export async function buyVip(level: number) {
 }
 
 /** The picture frame an account wears: its newest running frame from the store, or null. */
-export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" };
+export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" | "bubble" };
 
-async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry", limit: number) {
+async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry" | "bubble", limit: number) {
   const owned = unwrap(await supabase.from("user_items")
     .select("catalog_id,expires_at,created_at")
     .eq("user_id", userId)
@@ -703,6 +703,12 @@ export async function fetchFrame(userId: string) {
 /** Equipped entrance assets, resolved from the same catalog the admin panel manages. */
 export async function fetchEntries(userId: string) {
   return fetchEquippedCatalogAssets(userId, "entry", 20);
+}
+
+/** Active chat-bubble skin selected from the bag. */
+export async function fetchBubble(userId: string) {
+  const bubbles = await fetchEquippedCatalogAssets(userId, "bubble", 1);
+  return bubbles[0] ?? null;
 }
 
 /* ---- Daily sign-in ---- */
