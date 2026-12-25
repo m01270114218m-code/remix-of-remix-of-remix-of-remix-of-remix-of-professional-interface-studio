@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft } from "lucide-react";
@@ -9,8 +9,10 @@ import { BottomNav } from "@/components/rooms/bottom-nav";
 import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 import { icon3d } from "@/components/rooms/icons3d";
 import { SignInGate } from "@/components/rooms/settings-screen";
+import { supabase } from "@/integrations/supabase/client";
 import { screenHead } from "@/lib/head";
 import { fetchConversations, fetchFans, fetchFriends, fetchMyFamily, keys, timeAgo } from "@/lib/rooms-data";
+import { useQueryClient } from "@tanstack/react-query";
 
 type View = "friends";
 
@@ -74,7 +76,17 @@ function Circle({ label, icon }: { label: string; icon: string }) {
 const circleClass = "flex flex-col items-center gap-1";
 
 function Inbox({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
   const [showFans, setShowFans] = useState(false);
+  useEffect(() => {
+    const channel = supabase.channel(`inbox-${userId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${userId}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
+        void queryClient.invalidateQueries({ queryKey: ["messages", userId, "unread"] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient, userId]);
   const fans = useQuery({ queryKey: keys.fans(userId), queryFn: () => fetchFans(userId) });
   const family = useQuery({ queryKey: keys.myFamily(userId), queryFn: () => fetchMyFamily(userId) });
   const chats = useQuery({ queryKey: keys.conversations(userId), queryFn: fetchConversations, refetchInterval: 15_000 });
