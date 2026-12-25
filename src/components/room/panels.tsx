@@ -352,11 +352,10 @@ export function GiftsPanel({
   const [qty, setQty] = useState(1);
   const [showGiftBag, setShowGiftBag] = useState(false);
   const [picked, setPicked] = useState<number[]>(initial);
-  const availableGifts = catalogGifts;
+  const availableGifts = catalogGifts.filter((gift) => gift.section !== "lucky");
   const tabs = [
     { id: "static", label: "ثابتة", gifts: availableGifts.filter((gift) => gift.section === "normal") },
-    { id: "animated", label: "فاخرة", gifts: availableGifts.filter((gift) => gift.section !== "normal" && gift.section !== "lucky") },
-    { id: "lucky", label: "حظ", gifts: availableGifts.filter((gift) => gift.section === "lucky") },
+    { id: "animated", label: "فاخرة", gifts: availableGifts.filter((gift) => gift.section !== "normal") },
   ];
   const current = showGiftBag ? { id: "bag", label: "حقيبتي", gifts: giftBag } : (tabs[tab] ?? tabs[0]);
   const pages = toPages(current?.gifts ?? [], 8);
@@ -553,17 +552,16 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
     );
   }, [targets]);
   const first = moves?.[0];
-  const durationMs = Math.max(1200, Math.min(60000, Number(gift.durationMs) || 2000));
+  const durationMs = Math.max(1000, Math.min(125000, Number(gift.durationMs) || 4200));
   const sprayCount = Math.min(Math.max(0, qty - 1), 24);
   return (
     <div ref={ref} data-fast={fast} className="pointer-events-none absolute inset-0 z-30">
       {first ? (
-        <span
-          className="absolute left-1/2 top-1/2 -ml-24 -mt-24 block size-48 animate-gift-to-seat"
-          style={{ "--dx": `${first.dx}px`, "--dy": `${first.dy}px`, animationDuration: `${durationMs}ms` } as CSSProperties}
-        >
-          <GiftVisual gift={gift} playAudio className="gift-glow size-full text-9xl" />
-        </span>
+        <div className="absolute inset-0 grid place-items-center">
+          <div className="size-[min(78vw,400px)] animate-pop-in">
+            <GiftVisual gift={gift} playAudio className="gift-glow size-full text-9xl" />
+          </div>
+        </div>
       ) : null}
       {sprayCount > 0 ? Array.from({ length: sprayCount }, (_, i) => {
         const target = moves?.[i % Math.max(1, moves.length)] ?? first;
@@ -575,7 +573,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
               "--dx": `${target?.dx ?? 0}px`,
               "--dy": `${target?.dy ?? 0}px`,
               animationDelay: `${(durationMs + 50 + i * 25) / 1000}s`,
-              animationDuration: `${Math.min(600, Math.max(220, durationMs * 0.16))}ms`,
+              animationDuration: "320ms",
             } as CSSProperties}
           >
             <GiftVisual gift={gift} className="gift-glow size-full" />
