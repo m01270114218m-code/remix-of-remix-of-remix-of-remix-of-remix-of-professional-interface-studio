@@ -739,16 +739,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     }
     for (const event of roomSync.giftEvents) {
       if (tracker.ids.has(event.id)) continue;
+      if (!catalogGifts.length) continue;
       tracker.ids.add(event.id);
       if (event.senderId === authUserId) continue;
       const receiver = roomSync.guests.find((guest) => guest.uid === event.receiverId);
       if (!receiver?.seat) continue;
-      const gift = catalogGifts.find((item) => item.catalogId === event.catalogId) ?? {
-        id: event.catalogId,
-        catalogId: event.catalogId,
-        name: event.giftName,
-        price: event.totalPrice,
-      };
+      const gift = catalogGifts.find((item) => item.catalogId === event.catalogId);
+      if (!gift) continue;
       showGift(gift, [receiver.seat], false, event.quantity);
       addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
       setBanner({ gift, targets: [receiver.seat], total: event.quantity });
