@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
-import { fetchCoinBalance, fetchProfile } from "@/lib/rooms-data";
+import { fetchCoinBalance, fetchProfile, fetchVip, fetchMyFamily, keys } from "@/lib/rooms-data";
 import { supabase } from "@/integrations/supabase/client";
 import type { RoomIdentity } from "@/components/room/data";
 
@@ -23,8 +24,24 @@ function VoiceRoomRoute() {
   });
   const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => fetchProfile(user!.id), enabled: !!user });
   const wallet = useQuery({ queryKey: ["wallet", user?.id], queryFn: () => fetchCoinBalance(user!.id), enabled: !!user });
+  const vip = useQuery({ queryKey: keys.vip(user?.id ?? ""), queryFn: () => fetchVip(user!.id), enabled: !!user, staleTime: 30_000 });
+  const family = useQuery({ queryKey: keys.myFamily(user?.id ?? ""), queryFn: () => fetchMyFamily(user!.id), enabled: !!user, staleTime: 30_000 });
+  const queryClient = useQueryClient();
 
-  if (loading || (user && (room.isPending || profile.isPending || wallet.isPending))) {
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase.channel(`room-account-sync:${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_vip", filter: `user_id=eq.${user.id}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.vip(user.id) });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "family_members", filter: `user_id=eq.${user.id}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.myFamily(user.id) });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [user?.id, queryClient]);
+
+  if (loading || (user && (room.isPending || profile.isPending || wallet.isPending || vip.isPending || family.isPending))) {
     return <div className="flex h-dvh items-center justify-center bg-stage text-ink">جارٍ فتح الغرفة…</div>;
   }
   if (!user) return <div className="flex h-dvh items-center justify-center bg-stage text-ink"><Link to="/auth" className="btn-gold rounded-full px-6 py-3">سجّل الدخول لدخول الغرفة</Link></div>;
@@ -35,7 +52,7 @@ function VoiceRoomRoute() {
     // public_id is the human-facing ID; auth UUID remains the internal identity.
     uid: String(profile.data.uid ?? user.id),
     avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
-    vip: Number(profile.data.vip ?? 0),
+    vip: Number(vip.data?.level ?? 0),
     level: Math.max(1, Math.min(100, Number(profile.data.level ?? 1) || 1)),
     wealth: Number(profile.data.gift_value ?? 0),
     city: profile.data.location ?? profile.data.country ?? "",
@@ -43,6 +60,7 @@ function VoiceRoomRoute() {
     fans: 0,
     coins: wallet.data ?? 0,
     roomName: room.data.name,
+    family: family.data ?? null,
   };
   return <div className="voice-room min-h-dvh"><Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} onExitRoom={() => void navigate({ to: "/" })} /></div>;
 }
