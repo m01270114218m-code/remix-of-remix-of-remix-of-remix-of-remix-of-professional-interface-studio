@@ -35,7 +35,7 @@ function ensurePlayerLibrary() {
   return playerLibrary;
 }
 
-export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFit", onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; onFinished?: () => void }) {
+export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFit", naturalSize = false, onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; naturalSize?: boolean; onFinished?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const onFinishedRef = useRef(onFinished);
   useEffect(() => { onFinishedRef.current = onFinished; }, [onFinished]);
@@ -69,6 +69,16 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       parser.load(src, (videoItem: any) => {
         if (cancelled) return;
         player.setVideoItem(videoItem);
+        // Store previews use the asset's intrinsic aspect ratio instead of forcing every preview into a square.
+        if (naturalSize && host.current) {
+          const size = videoItem?.videoSize ?? videoItem?.size;
+          const width = Number(size?.width ?? size?.[0] ?? 0);
+          const height = Number(size?.height ?? size?.[1] ?? 0);
+          if (width > 0 && height > 0) {
+            host.current.style.width = "100%";
+            host.current.style.aspectRatio = `${width} / ${height}`;
+          }
+        }
         // Apply scaling after the video dimensions are known so the first frame is laid out correctly.
         player.setContentMode?.(contentMode);
         if (onFinishedRef.current && typeof player.onFinished === "function") player.onFinished(() => onFinishedRef.current?.());
@@ -91,7 +101,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       try { player?.clear(); } catch { /* optional cleanup */ }
       parser = undefined;
     };
-  }, [src, loops, staticFrame, muteAudio, contentMode]);
+  }, [src, loops, staticFrame, muteAudio, contentMode, naturalSize]);
 
   return <div ref={host} className={`overflow-visible ${className}`} aria-label="رسوم متحركة SVGA" />;
 }
