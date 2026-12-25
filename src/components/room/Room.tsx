@@ -1394,13 +1394,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             {coverUrl ? <img src={coverUrl} alt="" decoding="async" fetchPriority="high" className="size-full object-cover object-center" /> : "م"}
           </button>
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1 text-[11px] leading-tight">
+            <p className="truncate text-[11px] font-bold leading-tight">{user.name}</p>
+            <p className="flex items-center gap-1 truncate text-[10px] leading-tight text-foreground/85">
               {info.isPrivate && <Lock className="size-2.5 shrink-0 text-gold" aria-label="غرفة خاصة" />}
               <span className="truncate">{info.name}</span>
             </p>
-            <button type="button" onClick={() => setPanel("level")} aria-label="مستوى الغرفة" className="block text-[10px] leading-tight text-foreground/85" dir="ltr">
-              ID:{ME.uid} LV.{ME.wealth}
-            </button>
           </div>
           <button
             type="button"
