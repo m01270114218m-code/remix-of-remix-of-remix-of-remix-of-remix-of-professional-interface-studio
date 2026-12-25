@@ -366,7 +366,7 @@ export function GiftsPanel({
           >
         {items.map((g) => {
           const active = g.id === selected;
-          const vip = VIP_GIFT_IDS.has(g.id);
+          const vip = VIP_GIFT_IDS.has(g.id) || current?.id === "vip" || g.bannerStyle === "luxury";
           return (
             <button
               key={g.id}
