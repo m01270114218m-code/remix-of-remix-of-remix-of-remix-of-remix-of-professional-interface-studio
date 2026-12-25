@@ -24,7 +24,6 @@ const countries: { id: Country; name: string }[] = [
   { id: "eg", name: "مصر" },
 ];
 
-// Accounts do not carry a country yet.
 const countryFlags: Record<Country, string> = { eg: "🇪🇬", dz: "🇩🇿", ae: "🇦🇪", jo: "🇯🇴" };
 
 // Centres of the three empty medallions in the banner art, as left offsets.
