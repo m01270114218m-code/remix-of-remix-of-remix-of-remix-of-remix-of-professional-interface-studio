@@ -50,8 +50,12 @@ function Chat({ userId, otherId }: { userId: string; otherId: string }) {
   useEffect(() => {
     const channel = supabase
       .channel(`dm-${userId}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${userId}` }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, (payload) => {
+        const row = payload.new as { sender_id?: string; recipient_id?: string };
+        const belongsToChat = (row.sender_id === userId && row.recipient_id === otherId) || (row.sender_id === otherId && row.recipient_id === userId);
+        if (!belongsToChat) return;
         void queryClient.invalidateQueries({ queryKey: keys.chat(userId, otherId) });
+        void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
       })
       .subscribe();
     return () => {
@@ -69,7 +73,11 @@ function Chat({ userId, otherId }: { userId: string; otherId: string }) {
     mutationFn: (body: string) => sendMessage(userId, otherId, body),
     onSuccess: async () => {
       setText("");
-      await queryClient.invalidateQueries({ queryKey: ["messages", userId] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.chat(userId, otherId) }),
+        queryClient.invalidateQueries({ queryKey: keys.conversations(userId) }),
+        queryClient.invalidateQueries({ queryKey: ["messages", userId, "unread"] }),
+      ]);
     },
     onError: () => toast.error("تعذّر الإرسال، لا يمكنك مراسلة هذا الحساب حاليًا"),
   });
