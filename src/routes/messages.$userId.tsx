@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
 import { SignInGate } from "@/components/rooms/settings-screen";
+import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 import { supabase } from "@/integrations/supabase/client";
 import { useGoBack } from "@/hooks/use-back";
 import { screenHead } from "@/lib/head";
@@ -28,9 +29,9 @@ function ChatPage() {
           <Link to="/messages" search={{}} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
             <ChevronRight className="size-7" strokeWidth={2.6} />
           </Link>
-          <h1 className="truncate text-center text-[17px] font-bold">{other.data?.display_name ?? "…"}</h1>
+          <UserDisplayName name={other.data?.display_name ?? "…"} vip={Number(other.data?.vip ?? 0)} className="text-[17px] text-ink" />
           <Link to="/profile/$userId" params={{ userId: otherId }} aria-label="فتح الملف الشخصي">
-            <img src={other.data?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-9 rounded-full object-cover ring-2 ring-gold" />
+            <ProfileAvatar userId={otherId} src={other.data?.avatar_url ?? mask} className="size-9 rounded-full ring-2 ring-gold" />
           </Link>
         </header>
         <SignInGate>{(userId) => <Chat userId={userId} otherId={otherId} />}</SignInGate>
