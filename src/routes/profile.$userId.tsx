@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, ChevronLeft, ChevronRight, Copy, Check, Gem, Heart, MessageCircle, Plus, ShieldBan, SquarePen } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { useGoBack } from "@/hooks/use-back";
 
 import bg from "@/assets/bg.webp";
@@ -53,6 +54,15 @@ function ProfilePage() {
   // The profile route is opened from room cards with numeric UID and from the account tab with auth UUID.
   const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId) });
   const profileId = profile.data?.id ?? (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) ? userId : "");
+  useEffect(() => {
+    if (!profileId) return;
+    const channel = supabase.channel("profile-live:" + profileId)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: "id=eq." + profileId }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.profile(userId) });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [profileId, queryClient, userId]);
   const own = !!user?.id && user.id === profileId;
   const vipLevel = useVipLevel(profileId);
   const frame = useFrame(profileId);
