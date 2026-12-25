@@ -37,6 +37,9 @@ function VoiceRoomRoute() {
       .on("postgres_changes", { event: "*", schema: "public", table: "family_members", filter: `user_id=eq.${user.id}` }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.myFamily(user.id) });
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "families" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.myFamily(user.id) });
+      })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [user?.id, queryClient]);
