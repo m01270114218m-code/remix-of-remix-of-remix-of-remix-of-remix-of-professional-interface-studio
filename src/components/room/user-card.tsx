@@ -116,7 +116,7 @@ export function UserCard({
         )}
 
         <div className="pt-[84px] text-center">
-          <p className="truncate text-lg font-bold drop-shadow-md" dir="auto">{user.name}</p>
+          <p className={`truncate text-lg font-bold drop-shadow-md ${user.vip > 0 ? "vip-name" : "text-white"}`} dir="auto">{user.name}</p>
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
             <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
             <span className="flex items-center gap-1 text-gold">
