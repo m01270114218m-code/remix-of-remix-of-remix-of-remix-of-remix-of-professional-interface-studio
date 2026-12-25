@@ -14,8 +14,8 @@ import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
+import { vipEmblem } from "@/lib/vip-catalog";
 import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
@@ -59,33 +59,6 @@ function ProfilePage() {
   const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
   const recentRooms = useQuery({ queryKey: ["profile-recent-rooms", profileId], queryFn: () => fetchRecentRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
   const followedRooms = useQuery({ queryKey: ["profile-followed-rooms", profileId], queryFn: () => fetchFollowingRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
-
-  // Keep account statistics and entitlements current when gifts, follows, visits, or VIP change.
-  useEffect(() => {
-    if (!profileId) return;
-    const channel = supabase.channel(`profile-live:${profileId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${profileId}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: keys.profile(userId) });
-        void queryClient.invalidateQueries({ queryKey: keys.vip(profileId) });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "user_vip", filter: `user_id=eq.${profileId}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: keys.vip(profileId) });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: `followed_id=eq.${profileId}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: ["profile-followers-count", profileId] });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: `follower_id=eq.${profileId}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: keys.userFollowing(profileId) });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_follows", filter: `user_id=eq.${profileId}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: ["profile-followed-rooms", profileId] });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_visit_history", filter: `user_id=eq.${profileId}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: ["profile-recent-rooms", profileId] });
-      })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [profileId, queryClient, userId]);
 
   const photos = useQuery({ queryKey: keys.photos(profileId), queryFn: () => fetchProfilePhotos(profileId), enabled: profile.isSuccess && !!profileId });
   const cover = photos.data?.find((ph) => ph.slot === 0)?.url;
@@ -191,6 +164,7 @@ function ProfilePage() {
               );
 
   const p = profile.data;
+  const emblem = vipEmblem(vipLevel) ?? vipEmblem(1);
   const barVars = { "--bar": p?.bio ? "4.75rem" : "3rem" } as CSSProperties;
 
   return (
@@ -256,11 +230,11 @@ function ProfilePage() {
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
               {own ? (
                 <Link to="/vip" search={{}} className="flex w-16 flex-col items-center justify-self-start">
-                  <span className="vip-plate flex h-6 items-center rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" dir="ltr">VIP{vipLevel > 0 ? vipLevel : ""}</span>
+                  <img src={emblem ?? ""} alt="" className={`size-16 object-contain ${vipLevel > 0 ? "" : "grayscale"}`} />
                   <span className="frame-gold -mt-2.5 rounded-sm px-1.5 text-[10px] font-bold leading-4 text-gold-brown">فتح المقعد</span>
                 </Link>
               ) : vipLevel > 0 ? (
-                <span className="vip-plate flex h-6 items-center justify-self-start rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" dir="ltr">VIP{vipLevel}</span>
+                <img src={emblem ?? ""} alt={`VIP ${vipLevel}`} className="size-16 justify-self-start object-contain" />
               ) : (
                 <span />
               )}
@@ -406,7 +380,7 @@ function ProfilePage() {
                           {vipLevel > 0 ? `Lv.${vipLevel}` : "-"}
                         </p>
                       </div>
-                      <span className="vip-plate flex h-6 items-center rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" dir="ltr">VIP{vipLevel > 0 ? vipLevel : ""}</span>
+                      <img src={emblem ?? ""} alt="" loading="lazy" className={`size-12 object-contain ${vipLevel > 0 ? "" : "grayscale"}`} />
                     </div>
                   </div>
                   {gallery.length > 0 ? (
