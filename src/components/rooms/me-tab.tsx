@@ -58,7 +58,7 @@ export function MeTab() {
     const timer = setTimeout(() => setNow(Date.now()), wait);
     return () => clearTimeout(timer);
   }, [lastDaily]);
-  const showDaily = user ? daily.isSuccess && now !== null && dailyAvailable(lastDaily, now) : !loading;
+  const showDaily = user ? ((daily.isSuccess || daily.isError) && now !== null && dailyAvailable(lastDaily, now)) : !loading;
 
   const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId), enabled: !!user });
   const following = useQuery({ queryKey: keys.userFollowing(userId), queryFn: () => fetchUserFollowingCount(userId), enabled: !!user, refetchInterval: 30_000 });
