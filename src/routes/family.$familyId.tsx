@@ -8,7 +8,7 @@ import { useGoBack } from "@/hooks/use-back";
 import hall from "@/assets/family-hall.webp";
 import crest from "@/assets/gift-crest.webp";
 import mask from "@/assets/mask.webp";
-import { EmptyPanel, FamilyLogo, ProfileAvatar } from "@/components/rooms/bits";
+import { EmptyPanel, FamilyLogo } from "@/components/rooms/bits";
 import { MomentFeed } from "@/components/rooms/moment-feed";
 import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { useIsAdmin } from "@/hooks/use-admin";
@@ -207,7 +207,7 @@ function FamilyPage() {
                         {i < 3 ? <Crown className="size-4" /> : null}
                         {i + 1}
                       </span>
-                      <ProfileAvatar userId={m.id} src={m.avatar ?? mask} className="mt-1 size-14 rounded-full ring-2 ring-gold" />
+                      <img src={m.avatar ?? mask} alt="" referrerPolicy="no-referrer" loading="lazy" className="mt-1 size-14 rounded-full object-cover ring-2 ring-gold" />
                       <span className="mt-1.5 w-full truncate text-sm">{m.name}</span>
                       <span className="text-xs text-on-media/70">{m.id === f.owner_id ? "المالك" : "عضو"} · 0</span>
                     </Link>
