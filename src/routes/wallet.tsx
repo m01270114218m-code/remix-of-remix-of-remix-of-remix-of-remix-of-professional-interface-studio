@@ -12,7 +12,7 @@ import { ScreenHeader } from "@/components/rooms/screen-header";
 import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { Input } from "@/components/ui/input";
 import { useAuthUser } from "@/hooks/use-auth";
-import { useCoinBalance, useDiamondBalance } from "@/hooks/use-wallet";
+import { useCoinBalance, useDiamondBalance, useRechargeRealtime } from "@/hooks/use-wallet";
 import { exchangeDiamondsForCoins, fetchMyRecharges, fetchRechargePackages, keys, requestRecharge, type RechargePackage } from "@/lib/rooms-data";
 import { EXCHANGE_OPTIONS, canExchange, diamondsForCoins } from "@/lib/wallet-catalog";
 
@@ -50,6 +50,7 @@ function packagePrice(p: CoinPackage) {
 function Coins() {
   const { user } = useAuthUser();
   const userId = user?.id ?? "";
+  useRechargeRealtime(userId);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const balance = useCoinBalance();
