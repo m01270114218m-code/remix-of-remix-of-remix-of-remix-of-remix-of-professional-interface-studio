@@ -202,9 +202,9 @@ function SeatView({
         ) : null}
         {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
       </button>
-      <div className={cn("flex max-w-full items-center justify-center gap-1 px-1 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
-        <span className={cn("max-w-[82%] truncate", (mine ? ME.vip : (guest?.vip ?? 0)) > 0 ? "vip-name" : "text-white")} dir={mine || guest ? "rtl" : "ltr"} title={mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}>
-          {Array.from(mine ? ME.name : (guest?.name ?? `No.${seat.no}`)).slice(0, 10).join("")}
+      <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[10px]")}>
+        <span className={cn("max-w-full whitespace-nowrap text-center", (mine ? ME.vip : (guest?.vip ?? 0)) > 0 ? "vip-name" : "text-white")} dir="auto" title={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`}>
+          {Array.from((mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`).slice(0, 10).join("")}
         </span>
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
@@ -452,7 +452,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
     const mine = roomSync.seats.find((row) => row.user_id === authUserId);
-    setRoom((current) => ({ ...current, seats: mapped, mySeat: mine ? mine.seat_number + 1 : null, micOn: !!mine?.mic_enabled }));
+    setRoom((current) => {
+      // Keep the configured seat grid stable if a moderation RPC removes a room_seats row.
+      const count = Math.max(current.seats.length, mapped.length);
+      const seats = Array.from({ length: count }, (_, index) =>
+        mapped.find((seat) => seat.no === index + 1) ?? {
+          no: index + 1,
+          occupied: false,
+          locked: false,
+          hearts: current.seats[index]?.hearts ?? 0,
+        },
+      );
+      return { ...current, seats, mySeat: mine ? mine.seat_number + 1 : null, micOn: !!mine?.mic_enabled };
+    });
     setSeatOf(Object.fromEntries(roomSync.guests.map((guest) => [guest.uid, guest.seat || null])));
   }, [roomSync.ready, roomSync.seats, roomSync.guests, authUserId]);
 
@@ -1378,12 +1390,24 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                 });
               },
               onKick: () => {
-                void (supabase as any).rpc("kick_room_member", { p_room_id: roomId, p_user_id: cardUser.uid }).then(async ({ error }: { error: { message: string } | null }) => {
-                  if (error) return toast.error(error.message);
+                void (async () => {
+                  const occupiedSeat = roomSync.seats.find((row) => row.user_id === cardUser.uid);
+                  // Free the occupant without deleting or collapsing the seat itself.
+                  if (occupiedSeat) {
+                    const freed = await (supabase as any).rpc("set_room_seat", {
+                      p_room_id: roomId,
+                      p_seat_number: occupiedSeat.seat_number,
+                      p_user_id: null,
+                      p_seat_status: "available",
+                    });
+                    if (freed.error) return toast.error(freed.error.message);
+                  }
+                  const result = await (supabase as any).rpc("kick_room_member", { p_room_id: roomId, p_user_id: cardUser.uid });
+                  if (result.error) return toast.error(result.error.message);
                   setCardSeat(null);
                   toast("تم طرد " + cardUser.name + " من الغرفة");
                   await roomSync.refresh();
-                });
+                })().catch((error) => toast.error(error instanceof Error ? error.message : "تعذر طرد العضو"));
               },
               onBan: () => {
                 banFromRoom(cardUser.uid);
@@ -1559,7 +1583,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           }}
           onMove={() => {
             if (seatForMenu.locked) toast("المقعد مغلق، افتحه أولاً");
-            else void roomSync.take(seatForMenu.no - 1).then(() => setRoom((r) => takeSeat(r, seatForMenu.no))).catch((error) => toast.error(error.message));
+            else void roomSync.moveToSeat(seatForMenu.no - 1)
+              .then(() => setRoom((r) => takeSeat(r, seatForMenu.no)))
+              .catch((error) => toast.error(error instanceof Error ? error.message : "تعذر تبديل الميك"));
             setSeatMenu(null);
           }}
         />
