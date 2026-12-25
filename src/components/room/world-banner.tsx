@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Home } from "lucide-react";
 
 import { giftTier } from "@/lib/room";
@@ -17,7 +18,8 @@ const DESIGNS = [
 ];
 
 /** The raised golden strip that crosses the top of every room when a luxury gift is sent; its design follows the gift's value. */
-export function WorldGiftBanner({ item, bannerUrl }: { item: Broadcast; bannerUrl?: string }) {
+export function WorldGiftBanner({ item, bannerUrl, onSwipe }: { item: Broadcast; bannerUrl?: string; onSwipe?: () => void }) {
+  const touchStartX = useRef<number | null>(null);
   const tier = Math.max(1, giftTier(item.total, LUXURY_TIERS));
   const design = DESIGNS[tier - 1] ?? DESIGNS[0];
   return (
@@ -25,7 +27,9 @@ export function WorldGiftBanner({ item, bannerUrl }: { item: Broadcast; bannerUr
       role="status"
       aria-label="شريط الهدايا الفاخرة"
       data-tier={tier}
-      className={cn("pointer-events-none absolute inset-x-3 top-4 z-20", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
+      className={cn("pointer-events-auto absolute inset-x-3 top-4 z-20 touch-pan-y", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
+      onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
+      onTouchEnd={(event) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) onSwipe?.(); touchStartX.current = null; }}
     >
       <div className={cn("world-banner relative grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", design?.cls)}>
         {bannerUrl ? <SvgaAssetPlayer src={bannerUrl} className="absolute inset-0 size-full" loops={1} muteAudio contentMode="AspectFit" /> : <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />}
