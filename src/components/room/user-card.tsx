@@ -78,12 +78,16 @@ export function UserCard({
   onGift: () => void;
   onFollow: () => void;
   onMention: () => void;
-  onReport: () => void;
+  onReport: (category: string, details: string) => Promise<boolean>;
   onLeave: () => void;
   manage?: OwnerControls;
 }) {
   const [managing, setManaging] = useState(false);
   const [ask, setAsk] = useState<null | "kick" | "ban">(null);
+  const [reporting, setReporting] = useState(false);
+  const [reportCategory, setReportCategory] = useState("inappropriate_content");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
   const action = "flex flex-1 items-center justify-center gap-1.5 text-sm font-medium";
   return (
     <Sheet label={`ملف ${user.name}`} onClose={onClose} className="max-h-[88%] overflow-visible rounded-none bg-transparent">
@@ -104,7 +108,7 @@ export function UserCard({
           )}
         </div>
         {!mine && (
-          <button type="button" onClick={onReport} className="absolute start-4 top-3 flex items-center gap-1 text-xs text-foreground/80">
+          <button type="button" onClick={() => setReporting(true)} className="absolute start-4 top-3 flex items-center gap-1 text-xs text-foreground/80">
             <ShieldAlert className="size-4" aria-hidden /> ابلاغ
           </button>
         )}
@@ -214,6 +218,42 @@ export function UserCard({
         >
           {ask === "kick" ? "هل تريد طرد" : "هل تريد حظر"} <bdi>{user.name}</bdi> {ask === "kick" ? "من الغرفة؟" : "؟ لن يستطيع دخول الغرفة."}
         </ConfirmDialog>
+      )}
+      {reporting && (
+        <div className="absolute inset-0 z-30 flex items-end bg-black/70 p-3" dir="rtl">
+          <div role="dialog" aria-modal="true" aria-label="الإبلاغ عن المستخدم" className="w-full rounded-2xl bg-card p-4 text-foreground shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold">الإبلاغ عن {user.name}</h3>
+              <button type="button" onClick={() => setReporting(false)} className="text-sm text-muted-foreground">إلغاء</button>
+            </div>
+            <label className="mt-4 block text-xs text-muted-foreground" htmlFor="room-user-report-category">سبب البلاغ</label>
+            <select id="room-user-report-category" value={reportCategory} onChange={(event) => setReportCategory(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-chip-border bg-surface px-3 text-sm">
+              <option value="inappropriate_content">محتوى غير مناسب</option>
+              <option value="harassment">إساءة أو مضايقة</option>
+              <option value="spam">إزعاج أو رسائل مزعجة</option>
+              <option value="impersonation">انتحال شخصية</option>
+              <option value="other">سبب آخر</option>
+            </select>
+            <label className="mt-3 block text-xs text-muted-foreground" htmlFor="room-user-report-details">التفاصيل</label>
+            <textarea id="room-user-report-details" value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} maxLength={1000} rows={3} placeholder="اكتب تفاصيل البلاغ..." className="mt-1 w-full resize-none rounded-xl border border-chip-border bg-surface p-3 text-sm" />
+            <button
+              type="button"
+              disabled={reportBusy || !reportDetails.trim()}
+              onClick={async () => {
+                setReportBusy(true);
+                try {
+                  const sent = await onReport(reportCategory, reportDetails.trim());
+                  if (sent) setReporting(false);
+                } finally {
+                  setReportBusy(false);
+                }
+              }}
+              className="mt-3 h-11 w-full rounded-full bg-destructive font-bold text-white disabled:opacity-50"
+            >
+              {reportBusy ? "جارٍ إرسال البلاغ…" : "إرسال البلاغ للإدارة"}
+            </button>
+          </div>
+        </div>
       )}
     </Sheet>
   );
