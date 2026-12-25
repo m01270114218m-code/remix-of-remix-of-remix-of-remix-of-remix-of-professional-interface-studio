@@ -94,16 +94,16 @@ export function UserCard({
   return (
     <Sheet label={`ملف ${user.name}`} onClose={onClose} className="max-h-[88%] overflow-visible rounded-none bg-transparent">
       <div className="vip-card relative mt-20 rounded-t-3xl bg-cover bg-top px-4 pb-4" style={{ backgroundImage: `url(${IMG.vipCard})` }}>
-        <div className="absolute inset-x-0 -top-20 mx-auto size-40">
+        <div className="absolute inset-x-0 -top-22 mx-auto size-44">
           {user.vip >= FRAMED_VIP ? (
             <>
-              <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[24%] top-[23%] aspect-square w-[52%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[22%] top-[21%] aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
                 <img src={user.img} alt="" className={cn("rounded-full object-cover", frame || user.vip >= FRAMED_VIP ? "absolute inset-[13%] size-[74%]" : "size-full")} />
                 {frame ? <AvatarFrame asset={frame} /> : <img src={IMG.vipFrame} alt={`VIP${user.vip}`} className="absolute inset-0 size-full object-contain drop-shadow-xl" />}
               </button>
             </>
           ) : (
-            <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[22%] top-[21%] block aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            <button type="button" onClick={onOpenProfile} aria-label={`فتح الملف الشخصي ${user.name}`} className="absolute start-[20%] top-[19%] block aspect-square w-[60%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
               <img src={user.img} alt="" className={cn("rounded-full object-cover ring-2 ring-gold", frame ? "absolute inset-[13%] size-[74%]" : "size-full")} />
               {frame ? <AvatarFrame asset={frame} /> : null}
             </button>
@@ -121,7 +121,7 @@ export function UserCard({
           </button>
         )}
 
-        <div className="pt-[84px] text-center">
+        <div className="pt-[92px] text-center">
           <p className={cn("truncate text-lg font-bold drop-shadow-md", user.vip > 0 && "vip-name")} style={user.vip > 0 ? { backgroundImage: `linear-gradient(90deg,hsl(${vipLevel(user.vip).hue} 96% 82%),hsl(${(vipLevel(user.vip).hue + 65) % 360} 96% 72%),hsl(${(vipLevel(user.vip).hue + 135) % 360} 96% 84%),hsl(${vipLevel(user.vip).hue} 96% 82%))` } : undefined} dir="auto">{user.name}</p>
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
             <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
