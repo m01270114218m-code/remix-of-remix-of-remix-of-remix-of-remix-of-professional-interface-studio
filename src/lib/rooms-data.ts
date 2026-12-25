@@ -105,20 +105,20 @@ export async function fetchRooms() {
   });
 }
 
-/** Rooms this account has visited most recently, based on its room membership timestamps. */
+/** Rooms this account has visited, retained after leaving the live room membership. */
 export async function fetchRecentRooms(userId: string) {
   const rows = unwrap(await supabase
-    .from("room_members")
-    .select("room_id,joined_at,last_seen_at,room:rooms!room_members_room_id_fkey(id,name,title,cover_url,cover,status)")
+    .from("room_visit_history")
+    .select("room_id,last_visited_at,visit_count,room:rooms!room_visit_history_room_id_fkey(id,name,title,cover_url,cover,status)")
     .eq("user_id", userId)
-    .order("last_seen_at", { ascending: false, nullsFirst: false })
-    .order("joined_at", { ascending: false })
+    .order("last_visited_at", { ascending: false })
     .limit(8)) ?? [];
   return rows.flatMap((row) => row.room ? [{
     id: row.room.id,
     name: row.room.name ?? row.room.title ?? "غرفة صوتية",
     cover: row.room.cover_url ?? row.room.cover ?? null,
-    lastVisitedAt: row.last_seen_at ?? row.joined_at,
+    lastVisitedAt: row.last_visited_at,
+    visitCount: row.visit_count,
     status: row.room.status ?? null,
   }] : []);
 }
