@@ -39,7 +39,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { EMOJI_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, type Gift } from "./data";
+import { GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, type Gift } from "./data";
 
 const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
 
