@@ -219,6 +219,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
 
     void (async () => {
       setReady(false);
+      setRemovedFromRoom(false);
       setSyncError(null);
       await waitForSubscription();
       const result = await supabase.rpc("join_room", { p_room_id: roomId, p_password: password });
