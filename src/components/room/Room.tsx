@@ -142,6 +142,7 @@ function SeatView({
   staticFrame,
   frame,
   emoji,
+  emojiKey,
   showHearts,
   onClick,
 }: {
@@ -156,6 +157,7 @@ function SeatView({
   staticFrame: boolean;
   frame?: ProfileCatalogAsset | null;
   emoji: string | null;
+  emojiKey: number;
   showHearts: boolean;
   onClick: () => void;
 }) {
@@ -201,7 +203,7 @@ function SeatView({
             <MicOff className="size-3" aria-hidden />
           </span>
         ) : null}
-        {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center">{emoji.startsWith("http") ? <img src={emoji} alt="" className="size-10 object-contain drop-shadow-lg" /> : <span className="text-4xl">{emoji}</span>}</span>}
+        {mine && emoji && <span key={emojiKey} className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center">{emoji.startsWith("http") ? <img src={emoji} alt="" className="size-10 object-contain drop-shadow-lg" /> : <span className="text-4xl">{emoji}</span>}</span>}
       </button>
       <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[10px]")}>
         <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={mine ? ME.vip : (guest?.vip ?? 0)} className="text-[10px]" />
@@ -329,6 +331,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [unread, setUnread] = useState(1);
   const [followed, setFollowed] = useState(false);
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
+  const [seatEmojiKey, setSeatEmojiKey] = useState(0);
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const flightId = useRef(0);
   const giftPaymentPending = useRef(false);
@@ -985,12 +988,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const onEmoji = (item: import("@/lib/rooms-data").RoomEmojiAsset) => {
     if (room.mySeat !== null) {
       setSeatEmoji(item.url);
+      setSeatEmojiKey((key) => key + 1);
     } else {
       const payload = `[[emoji:${item.id}]]`;
       addMsg("chat", payload);
       void roomSync.sendMessage(payload).catch((error) => toast.error(error instanceof Error ? error.message : "تعذر إرسال الإيموجي"));
     }
-    close();
   };
 
   const sendChat = () => {
@@ -1328,6 +1331,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             staticFrame={staticFrames}
             frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
             emoji={seatEmoji}
+            emojiKey={seatEmojiKey}
             showHearts={showHearts}
             onClick={() => onSeat(s)}
           />
