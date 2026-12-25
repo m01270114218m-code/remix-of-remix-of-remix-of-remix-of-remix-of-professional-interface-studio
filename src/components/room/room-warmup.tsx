@@ -114,3 +114,22 @@ export function RoomWarmupGate({
     </>
   );
 }
+
+
+export function RoomLoadingScreen() {
+  return (
+    <div className="flex min-h-dvh w-full items-center justify-center overflow-hidden bg-black">
+      <div className="flex flex-col items-center">
+        <img src={logo} alt="الوحدة العربية" className="yaman-loading-motion h-[172px] w-[172px] animate-[yaman-logo-pulse_1640ms_ease-in-out_infinite] object-contain" />
+        <div className="mt-4 flex items-center gap-2" aria-hidden="true">
+          {[0, 1, 2].map((dot) => <span key={dot} className="yaman-loading-motion size-1.5 rounded-full bg-[#ffc72c] animate-[yaman-loading-dot_860ms_ease-in-out_infinite]" style={{ animationDelay: `${dot * 170}ms` }} />)}
+        </div>
+      </div>
+      <style>{`
+        @keyframes yaman-logo-pulse { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5px) scale(1.04); } }
+        @keyframes yaman-loading-dot { 0%, 100% { opacity: .58; transform: scale(.86); } 50% { opacity: 1; transform: scale(1.1); } }
+        @media (prefers-reduced-motion: reduce) { .yaman-loading-motion { animation: none !important; } }
+      `}</style>
+    </div>
+  );
+}
