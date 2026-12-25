@@ -149,7 +149,7 @@ export const GAMES = [
   "Olympus", "FortuneBingo", "PearlBet", "EgyptSlot",
 ];
 
-export type Gift = { id: string; name: string; price: number; sprite?: number; emoji?: string; hot?: boolean; catalogId?: string; imageUrl?: string; mediaType?: string };
+export type Gift = { id: string; name: string; price: number; sprite?: number; emoji?: string; hot?: boolean; catalogId?: string; imageUrl?: string; mediaType?: string; catalogType?: string; bannerStyle?: string; durationMs?: number; displayScale?: number };
 
 const GIFT_SECTIONS: { id: string; label: string; gifts: Gift[] }[] = [
   {
