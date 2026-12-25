@@ -10,9 +10,9 @@ import { ScreenHeader } from "@/components/rooms/screen-header";
 import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuthUser } from "@/hooks/use-auth";
-import { useCoinBalance } from "@/hooks/use-wallet";
+
 import { screenHead } from "@/lib/head";
-import { buyStoreItem, fetchProfile, keys } from "@/lib/rooms-data";
+import { buyStoreItem, fetchCoinBalance, fetchProfile, keys } from "@/lib/rooms-data";
 import { STORE_DAYS as DAYS, canAfford, catalog, order, type Category, type Item } from "@/lib/store-catalog";
 
 export const Route = createFileRoute("/store")({
@@ -39,7 +39,8 @@ function Store() {
   const { cat } = Route.useSearch();
   const category: Category = cat ?? "frame";
   const { user } = useAuthUser();
-  const COIN_BALANCE = useCoinBalance();
+  const balance = useQuery({ queryKey: keys.coinBalance(user?.id ?? ""), queryFn: () => fetchCoinBalance(user!.id), enabled: !!user, staleTime: 10_000 });
+  const COIN_BALANCE = balance.data ?? 0;
   const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -54,11 +55,14 @@ function Store() {
   const toWallet = { label: "شحن", onClick: () => void navigate({ to: "/wallet", search: {} }) };
   const purchase = useMutation({
     mutationFn: (target: Item) => buyStoreItem(target.id),
-    onSuccess: () => toast("تم الشراء، تجده في حقيبتك", { action: { label: "الحقيبة", onClick: () => void navigate({ to: "/bag", search: {} }) } }),
+    onSuccess: () => {
+      setConfirm(null);
+      toast("تم الشراء، تجده في حقيبتك", { action: { label: "الحقيبة", onClick: () => void navigate({ to: "/bag", search: {} }) } });
+    },
     onError: (err) =>
       err instanceof Error && err.message.includes("insufficient coins")
         ? toast.error("رصيد العملات غير كافٍ", { action: toWallet })
-        : toast.error("تعذّر الشراء، حاول مرة أخرى"),
+        : toast.error(err instanceof Error ? `تعذّر الشراء: ${err.message}` : "تعذّر الشراء، حاول مرة أخرى"),
     onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["wallet"] }), queryClient.invalidateQueries({ queryKey: ["bag"] })]),
   });
 
@@ -66,6 +70,8 @@ function Store() {
     if (!user) {
       return toast("سجّل الدخول أولًا للشراء", { action: { label: "دخول", onClick: () => void navigate({ to: "/auth" }) } });
     }
+    if (balance.isPending) return toast("جارٍ تحميل رصيد العملات، حاول بعد لحظة");
+    if (balance.isError) return toast.error("تعذّر قراءة رصيد العملات. حدّث الصفحة وحاول مجددًا.");
     if (!canAfford(COIN_BALANCE, target.price)) return toast.error("رصيد العملات غير كافٍ", { action: toWallet });
     setPreviewId(null);
     return setConfirm(target);
