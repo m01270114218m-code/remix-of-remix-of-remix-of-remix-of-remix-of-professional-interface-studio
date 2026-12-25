@@ -947,7 +947,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   };
 
   const onEmoji = (e: string) => {
-    if (room.mySeat !== null) setSeatEmoji(e);
+    if (room.mySeat !== null) { setSeatEmoji(null); window.setTimeout(() => setSeatEmoji(e), 0); }
     else addMsg("chat", e);
   };
 
