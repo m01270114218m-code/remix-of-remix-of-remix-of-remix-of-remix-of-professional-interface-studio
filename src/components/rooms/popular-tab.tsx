@@ -147,10 +147,17 @@ export function PopularTab() {
   const [chip, setChip] = useState("شائع");
   const [sort, setSort] = useState<"new" | "support" | "online">("new");
   const [playing, setPlaying] = useState(false);
+  const [bannerIndex, setBannerIndex] = useState(0);
+  const bannerTouchStart = useRef<number | null>(null);
+  const bannerImages = [banner, eventBanner];
 
-  // Decided after mount: the server cannot read the visitor's motion setting.
+  // Respect reduced-motion preferences; otherwise rotate the banner every five seconds.
   useEffect(() => {
-    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setPlaying(!reduced);
+    if (reduced) return;
+    const timer = window.setInterval(() => setBannerIndex((index) => (index + 1) % bannerImages.length), 5000);
+    return () => window.clearInterval(timer);
   }, []);
   const { user } = useAuthUser();
   const userId = user?.id ?? "";
