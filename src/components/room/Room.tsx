@@ -945,10 +945,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     flightId.current += 1;
     const id = flightId.current;
     setFlights([{ id, ...next }]);
+    const durationMs = Math.max(1200, Math.min(60000, Number(next.gift.durationMs) || 2000));
+    const sprayTailMs = next.qty > 1 ? 1050 : 120;
     window.setTimeout(() => {
       setFlights([]);
       startNextGiftFlight();
-    }, next.qty > 1 ? (next.fast ? 2200 : 2700) : 2050);
+    }, durationMs + sprayTailMs);
   };
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
     if (fx.gift) return;
