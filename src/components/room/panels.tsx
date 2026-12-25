@@ -547,6 +547,7 @@ export function GiftBanner({ gift, to, total, stripUrl }: { gift: Gift; to: Reci
   const first = to[0];
   if (!first) return null;
   const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
+  const tier = GIFT_STRIP_TIERS.filter((threshold) => total >= threshold).length;
   return (
     <div
       role="status"
