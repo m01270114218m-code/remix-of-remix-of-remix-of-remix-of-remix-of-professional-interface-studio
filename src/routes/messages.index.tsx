@@ -100,13 +100,21 @@ function Inbox({ userId }: { userId: string }) {
   const systemMessages = useQuery({
     queryKey: ["user-notifications", userId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("app_notifications")
-        .select("id,user_id,kind,title,body,coins,read_at,created_at")
-        .or("user_id.is.null,user_id.eq." + userId)
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      return data ?? [];
+      const [notificationsResult, receiptsResult] = await Promise.all([
+        supabase.from("app_notifications")
+          .select("id,user_id,kind,title,body,coins,read_at,created_at")
+          .or("user_id.is.null,user_id.eq." + userId)
+          .order("created_at", { ascending: false })
+          .limit(100),
+        supabase.from("app_notification_reads").select("notification_id,read_at").eq("user_id", userId),
+      ]);
+      if (notificationsResult.error) throw notificationsResult.error;
+      if (receiptsResult.error) throw receiptsResult.error;
+      const receipts = new Map((receiptsResult.data ?? []).map((row) => [row.notification_id, row.read_at]));
+      return (notificationsResult.data ?? []).map((item) => ({
+        ...item,
+        read_at: item.user_id === userId ? item.read_at : receipts.get(item.id) ?? null,
+      }));
     },
     refetchInterval: 30_000,
   });
@@ -149,7 +157,7 @@ function Inbox({ userId }: { userId: string }) {
             type="button"
             onClick={async () => {
               if (item.read_at) return;
-              const { error } = await supabase.rpc("mark_notification_read", { p_notification_id: item.id });
+              const { error } = await supabase.rpc("mark_app_notification_read", { p_notification_id: item.id });
               if (error) return;
               await queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
             }}
