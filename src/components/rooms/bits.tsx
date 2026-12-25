@@ -172,11 +172,12 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
-  // Slightly oversize the transparent frame canvas so its decorative rim sits around the avatar,
-  // rather than inside the photo edge. Keep the avatar's own dimensions unchanged.
-  const frameClass = "pointer-events-none absolute -inset-[28%] z-30 max-w-none overflow-visible";
-  if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio contentMode="AspectFit" />;
-  if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-fill"} />;
+  // Keep ordinary/static frames at the avatar's original bounds. Only animated SVGA
+  // frames use the larger transparent canvas so their decorative rim can sit outside the photo.
+  const staticFrameClass = "pointer-events-none absolute inset-0 z-20 size-full max-w-none overflow-visible";
+  const svgaFrameClass = "pointer-events-none absolute -inset-[28%] z-30 max-w-none overflow-visible";
+  if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={svgaFrameClass} loops={0} muteAudio contentMode="AspectFit" />;
+  if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={staticFrameClass + " object-fill"} />;
   if (asset.mimeType.startsWith("audio/")) return null;
-  return <img src={asset.url} alt="" loading="eager" decoding="async" className={frameClass + " object-contain"} />;
+  return <img src={asset.url} alt="" loading="eager" decoding="async" className={staticFrameClass + " object-contain"} />;
 }
