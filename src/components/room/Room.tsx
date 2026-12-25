@@ -117,22 +117,22 @@ function SofaIcon({ className }: { className?: string }) {
 function SeatPhoto({ src, name, vip, frame }: { src: string; name: string; vip: number; frame?: ProfileCatalogAsset | null }) {
   if (frame) {
     return (
-      <span className="relative block size-full overflow-visible rounded-full">
-        <img src={src} alt={name} className="absolute inset-[13%] z-0 size-[74%] rounded-full object-cover" />
+      <span className="absolute -inset-[8%] block overflow-visible rounded-full">
+        <img src={src} alt={name} className="absolute inset-[10%] z-0 size-[80%] rounded-full object-cover" />
         <AvatarFrame asset={frame} />
       </span>
     );
   }
   if (vip < FRAMED_VIP) {
     return (
-      <span className="gold-ring block size-full rounded-full p-[2px]">
+      <span className="gold-ring absolute -inset-[8%] block rounded-full p-[2px]">
         <img src={src} alt={name} className="size-full rounded-full object-cover" />
       </span>
     );
   }
   return (
-    <span className="pointer-events-none absolute inset-0 block size-full">
-      <img src={src} alt={name} className="absolute inset-[13%] size-[74%] rounded-full object-cover" />
+    <span className="pointer-events-none absolute -inset-[8%] block">
+      <img src={src} alt={name} className="absolute inset-[10%] size-[80%] rounded-full object-cover" />
       <img src={IMG.vipFrame} alt="" className="absolute inset-0 size-full object-contain drop-shadow-md" />
     </span>
   );
