@@ -557,7 +557,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
 }
 
 /** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
-export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barFields = ["gift_image", "sender", "gift_count"] }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barFields?: string[] }) {
+export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barStartNumber = 1, barFields = ["gift_image", "sender", "gift_count"] }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barStartNumber?: number; barFields?: string[] }) {
   const first = to[0];
   if (!first) return null;
   const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
@@ -599,7 +599,7 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
           )}
         </span>
         {barFields.includes("gift_image") ? <GiftVisual gift={gift} className="gift-glow size-12 shrink-0 text-4xl" /> : null}
-        {barFields.includes("gift_count") ? <span key={total} dir="ltr" className={cn("combo-number ms-1 shrink-0 animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-4xl" : "text-3xl", tier === 3 && "combo-number-fire")}>×{total}</span> : null}
+        {barFields.includes("gift_count") ? <span key={total} dir="ltr" className={cn("combo-number ms-1 shrink-0 animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-4xl" : "text-3xl", tier === 3 && "combo-number-fire")}>×{Math.max(0, Math.floor(barStartNumber) - 1 + total)}</span> : null}
       </div>
     </div>
   );
