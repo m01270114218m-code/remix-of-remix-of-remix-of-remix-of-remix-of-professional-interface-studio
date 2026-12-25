@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AlarmClock, ShoppingBag } from "lucide-react";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
@@ -7,7 +8,7 @@ import emptyArt from "@/assets/empty.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
 import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
-import { fetchBag, fetchStoreCatalog, keys, type StoreCatalogKind } from "@/lib/rooms-data";
+import { fetchBag, fetchStoreCatalog, keys, setCatalogItemEquipped, type StoreCatalogKind } from "@/lib/rooms-data";
 import { daysLeft } from "@/lib/store-catalog";
 
 const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
@@ -44,12 +45,23 @@ function Bag() {
   const userId = user?.id ?? "";
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
   const catalog = useQuery({ queryKey: ["store-catalog"], queryFn: fetchStoreCatalog, staleTime: 30_000 });
+  const queryClient = useQueryClient();
+  const equip = useMutation({
+    mutationFn: ({ id, equipped }: { id: string; equipped: boolean }) => setCatalogItemEquipped(id, equipped),
+    onSuccess: (_result, variables) => {
+      toast.success(variables.equipped ? "تم ارتداء العنصر" : "تم خلع العنصر");
+      void queryClient.invalidateQueries({ queryKey: keys.bag(userId) });
+      void queryClient.invalidateQueries({ queryKey: ["profile-frame"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile-bubble"] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذر تغيير العنصر"),
+  });
   const catalogById = new Map((catalog.data ?? []).map((item) => [item.id, item]));
   const now = Date.now();
   const owned = (bag.data ?? []).flatMap((row) => {
     const item = catalogById.get(row.catalog_id);
     return item && item.kind === category
-      ? [{ ...item, days: row.expires_at ? daysLeft(row.expires_at, now) : null }]
+      ? [{ ...item, userItemId: row.id, equipped: row.equipped, days: row.expires_at ? daysLeft(row.expires_at, now) : null }]
       : [];
   });
 
@@ -115,6 +127,18 @@ function Bag() {
                     )}
                   </span>
                   <span className="max-w-full truncate px-2 text-[13px]">{item.name}</span>
+                  {(["frame", "entry", "bubble"] as StoreCatalogKind[]).includes(item.kind) ? (
+                    <button
+                      type="button"
+                      disabled={equip.isPending}
+                      onClick={() => equip.mutate({ id: item.userItemId, equipped: !item.equipped })}
+                      className={item.equipped
+                        ? "mt-2 h-8 rounded-full border border-gold/70 bg-gold/15 px-4 text-xs font-bold text-gold-light disabled:opacity-50"
+                        : "btn-gold mt-2 h-8 rounded-full px-4 text-xs font-bold disabled:opacity-50"}
+                    >
+                      {item.equipped ? "خلع" : "ارتداء"}
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
