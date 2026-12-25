@@ -1737,7 +1737,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
               room_id: roomId,
               category,
               details,
-              status: "pending",
+              status: "open",
             });
             if (error) {
               toast.error(error.message);
@@ -1832,7 +1832,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           onClear={async () => {
             const { error } = await (supabase as any).rpc("clear_room_chat", { p_room_id: roomId });
             if (error) return toast.error(error.message);
-            setMsgs((messages) => messages.filter((message) => message.kind === "system"));
+            setMsgs((messages) => messages.filter((message) => message.kind !== "chat"));
             await roomSync.refresh();
             toast.success("تم مسح سجل الشات من قاعدة البيانات");
             close();
