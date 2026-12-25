@@ -245,7 +245,7 @@ function ProfilePage() {
                   <span className="frame-gold -mt-2.5 rounded-sm px-1.5 text-[10px] font-bold leading-4 text-gold-brown">فتح المقعد</span>
                 </Link>
               ) : vipLevel > 0 ? (
-{emblem ? <img src={emblem} alt={`لقب VIP${vipLevel}`} className="size-20 justify-self-start object-contain" /> : <span className="vip-plate justify-self-start rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span>}
+                <>{emblem ? <img src={emblem} alt={`لقب VIP${vipLevel}`} className="size-20 justify-self-start object-contain" /> : <span className="vip-plate justify-self-start rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span>}</>
               ) : (
                 <span />
               )}
