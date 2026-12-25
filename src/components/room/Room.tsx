@@ -253,7 +253,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripU
     return () => window.clearInterval(id);
   }, []);
   const giftTurn = !!own && luxury && (!wins || tick % 2 === 0);
-  if (giftTurn) return <WorldGiftBanner key={own.id} item={own} bannerUrl={giftStripUrl ?? undefined} onSwipe={() => setTick((value) => value + 1)} />;
+  if (giftTurn) return <WorldGiftBanner key={own.id} item={own} onSwipe={() => setTick((value) => value + 1)} />;
   if (!allowed || !wins || !winner) return null;
   return (
     <button
