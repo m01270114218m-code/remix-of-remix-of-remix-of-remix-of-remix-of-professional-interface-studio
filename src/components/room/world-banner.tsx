@@ -32,10 +32,8 @@ export function WorldGiftBanner({ item, bannerUrl, onSwipe }: { item: Broadcast;
       onTouchEnd={(event) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) onSwipe?.(); touchStartX.current = null; }}
     >
       <div className={cn("relative grid h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", !bannerUrl && "world-banner", !bannerUrl && design?.cls)}>
-        {bannerUrl ? <SvgaAssetPlayer src={bannerUrl} className="absolute inset-0 size-full" loops={1} muteAudio contentMode="AspectFit" /> : <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />}
-        <span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" />
-        <span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" />
-        <span className="world-banner-tag absolute -top-2.5 start-1/2 rounded-full px-2.5 text-[9px] font-black leading-4">{design?.label}</span>
+        {bannerUrl ? <img src={bannerUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" /> : <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />}
+        {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" /><span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" /><span className="world-banner-tag absolute -top-2.5 start-1/2 rounded-full px-2.5 text-[9px] font-black leading-4">{design?.label}</span></>}
         <img src={item.img} alt="" className="world-banner-photo relative size-11 shrink-0 rounded-full object-cover" />
         <span className="relative min-w-0 leading-tight">
           <span className="block truncate text-[11px] font-bold">
