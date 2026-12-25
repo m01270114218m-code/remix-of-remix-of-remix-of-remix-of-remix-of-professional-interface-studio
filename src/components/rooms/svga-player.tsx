@@ -93,5 +93,5 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
     };
   }, [src, loops, staticFrame, muteAudio, contentMode]);
 
-  return <div ref={host} className={`relative overflow-visible ${className}`} aria-label="رسوم متحركة SVGA" />;
+  return <div ref={host} className={`overflow-visible ${className}`} aria-label="رسوم متحركة SVGA" />;
 }
