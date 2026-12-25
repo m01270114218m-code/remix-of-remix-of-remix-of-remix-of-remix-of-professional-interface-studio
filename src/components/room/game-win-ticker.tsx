@@ -33,6 +33,8 @@ const FARM_OUTCOMES: Record<string, string> = {
   bread: "خبز",
   grapes: "عنب",
   strawberry: "فراولة",
+  salad: "سلطة",
+  pizza: "بيتزا",
   lettuce: "خس",
   octopus: "أخطبوط",
 };
