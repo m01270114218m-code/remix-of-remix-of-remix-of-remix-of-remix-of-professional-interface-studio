@@ -233,12 +233,12 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
       className="absolute inset-0 z-[80] overflow-hidden bg-transparent"
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className={game === "roulette77" ? "absolute inset-0 grid place-items-center p-[2%]" : "absolute inset-0"}>
+      <div className={game === "roulette77" ? "absolute inset-0 grid place-items-center" : "absolute inset-0"}>
         <iframe
           ref={frame}
           title={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}
           src={gameUrl}
-          className={game === "roulette77" ? "h-[96%] w-[96%] max-w-[430px] rounded-2xl border-0 bg-transparent" : "absolute inset-0 size-full border-0 bg-transparent"}
+          className={game === "roulette77" ? "h-[97%] w-[97%] max-w-[430px] rounded-2xl border-0 bg-transparent" : "absolute inset-0 size-full border-0 bg-transparent"}
           allow="autoplay; fullscreen"
           allowFullScreen
           scrolling="no"
