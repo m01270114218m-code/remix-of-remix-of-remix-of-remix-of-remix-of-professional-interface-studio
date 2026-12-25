@@ -91,6 +91,9 @@ type Panel =
   | "mode" | "pk" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music" | "roulette" | "farmWheel";
 type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift" | "system";
+type GiftBarSection = "static" | "animated" | "lucky";
+type GiftBarConfig = { url: string; mime: string; width: number; height: number; durationMs: number; offset: number; vertical: "top" | "center" | "bottom"; horizontal: "left" | "right" | "center" };
+type RoomGiftBarState = { id: number; section: GiftBarSection; giftName: string; giftUrl: string; giftMime: string; senderName: string; receiverNames: string[]; count: number };
 /** How long the repeat-send button stays after a gift. */
 const COMBO_SECONDS = 5;
 
@@ -299,6 +302,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBadges, setSeatBadges] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [gameWin, setGameWin] = useState<GameWinEvent | null>(null);
+  const [roomGiftBar, setRoomGiftBar] = useState<RoomGiftBarState | null>(null);
+  const [giftDisplayConfig, setGiftDisplayConfig] = useState<Record<GiftBarSection, GiftBarConfig>>({
+    static: { url: "", mime: "", width: 360, height: 80, durationMs: 10000, offset: 76, vertical: "bottom", horizontal: "center" },
+    animated: { url: "", mime: "", width: 360, height: 80, durationMs: 10000, offset: 76, vertical: "center", horizontal: "center" },
+    lucky: { url: "", mime: "", width: 360, height: 80, durationMs: 15000, offset: 76, vertical: "center", horizontal: "center" },
+  });
+  const giftDisplayConfigRef = useRef(giftDisplayConfig);
+  giftDisplayConfigRef.current = giftDisplayConfig;
+  const giftBarTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (giftBarTimer.current !== null) window.clearTimeout(giftBarTimer.current); }, []);
   const [gameWinConfig, setGameWinConfig] = useState<{ roulette: GameWinBarConfig; farmWheel: GameWinBarConfig; farmWheelImageUrl: string }>({
     roulette: { enabled: true, url: "", mime: "", speed: 1, width: 360, height: 48, durationMs: 7000, minCoins: 1_000_000 },
     farmWheel: { enabled: true, url: "", mime: "", speed: 1, width: 360, height: 56, durationMs: 10000, minCoins: 1_000_000 },
@@ -622,7 +635,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     let active = true;
     const loadGameWinConfig = async () => {
       const { data: settings, error } = await (supabase as any).from("app_settings")
-        .select("key,value").in("key", ["room_gift_bars", "roulette_game", "farm_wheel_game"]);
+        .select("key,value").in("key", ["room_gift_bars", "roulette_game", "farm_wheel_game", "gift_display"]);
       if (error) throw error;
       const values = new Map((settings ?? []).map((row: any) => [row.key, row.value]));
       const objectValue = (key: string): Record<string, any> => {
@@ -635,6 +648,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         bars.roulette_win_bar_asset_id,
         bars.farm_wheel_win_bar_asset_id,
         farmGame.image_asset_id,
+        objectValue("gift_display").video_bar_static_asset_id,
+        objectValue("gift_display").video_bar_animated_asset_id,
+        objectValue("gift_display").video_bar_lucky_asset_id,
       ].filter((id): id is string => typeof id === "string" && !!id))];
       if (!assetIds.length) return;
       const [assetsResult, presentationResult] = await Promise.all([
@@ -655,6 +671,25 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         return asset ? String(urlByPath.get(asset.storage_path) || "") : "";
       };
       const presentationById = new Map((presentationResult.data ?? []).map((item: any) => [item.asset_id, item]));
+      const giftDisplay = objectValue("gift_display");
+      const makeGiftBarConfig = (section: GiftBarSection): GiftBarConfig => {
+        const prefix = `video_bar_${section}`;
+        const assetId = giftDisplay[`${prefix}_asset_id`];
+        const presentation = presentationById.get(assetId) as any;
+        const vertical = String(giftDisplay[`${prefix}_vertical`] ?? (section === "static" ? "bottom" : "center"));
+        const horizontal = String(giftDisplay[`${prefix}_horizontal`] ?? "center");
+        const seconds = section === "lucky" ? 15 : 10;
+        return {
+          url: urlFor(assetId),
+          mime: String((assetById.get(assetId) as any)?.mime_type || ""),
+          width: Math.max(180, Math.min(520, Number(giftDisplay[`${prefix}_width`] ?? 360))),
+          height: Math.max(38, Math.min(120, Number(giftDisplay[`${prefix}_height`] ?? 80))),
+          durationMs: Math.max(1000, Math.min(30000, Number(giftDisplay[`${prefix}_duration_seconds`] ?? seconds) * 1000)),
+          offset: Math.max(0, Math.min(240, Number(giftDisplay[`${prefix}_offset`] ?? 76))),
+          vertical: vertical === "bottom" || vertical === "center" ? vertical : "top",
+          horizontal: horizontal === "left" || horizontal === "right" ? horizontal : "center",
+        };
+      };
       const makeConfig = (kind: "roulette" | "farmWheel"): GameWinBarConfig => {
         const key = kind === "roulette" ? "roulette" : "farm_wheel";
         const assetId = bars[`${key}_win_bar_asset_id`];
@@ -672,6 +707,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         };
       };
       if (!active) return;
+      setGiftDisplayConfig({
+        static: makeGiftBarConfig("static"),
+        animated: makeGiftBarConfig("animated"),
+        lucky: makeGiftBarConfig("lucky"),
+      });
       setGameWinConfig({
         roulette: makeConfig("roulette"),
         farmWheel: makeConfig("farmWheel"),
@@ -680,7 +720,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     };
     void loadGameWinConfig().catch((error) => console.warn("[room-win-bars] Could not load original win bar settings", error));
     const channel = supabase.channel("room-game-win-bar-settings")
-      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "key=in.(room_gift_bars,roulette_game,farm_wheel_game)" }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "key=in.(room_gift_bars,roulette_game,farm_wheel_game,gift_display)" }, () => {
         void loadGameWinConfig().catch((error) => console.warn("[room-win-bars] Live settings refresh failed", error));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => {
