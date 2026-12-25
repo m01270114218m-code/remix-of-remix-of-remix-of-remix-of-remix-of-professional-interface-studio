@@ -174,7 +174,7 @@ export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
   // Slightly oversize the transparent frame canvas so its decorative rim sits around the avatar,
   // rather than inside the photo edge. Keep the avatar's own dimensions unchanged.
-  const frameClass = "pointer-events-none absolute -inset-[7%] z-20 max-w-none overflow-visible";
+  const frameClass = "pointer-events-none absolute -inset-[18%] z-30 max-w-none overflow-visible";
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio contentMode="AspectFit" />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-fill"} />;
   if (asset.mimeType.startsWith("audio/")) return null;
