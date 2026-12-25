@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { Home } from "lucide-react";
 
-import { giftTier } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
@@ -11,17 +10,10 @@ import { GiftVisual } from "./panels";
 /** One luxury gift announced to every room; `total` is the coins spent on it. */
 export type Broadcast = { id: number; from: string; img: string; to: string; gift: Gift; qty: number; room: string; total: number };
 
-const DESIGNS = [
-  { cls: "", label: "فاخرة" },
-  { cls: "world-banner-royal", label: "ملكية" },
-  { cls: "world-banner-legend", label: "أسطورية" },
-];
-
 /** The raised golden strip that crosses the top of every room when a luxury gift is sent; its design follows the gift's value. */
 export function WorldGiftBanner({ item, bannerUrl, onSwipe }: { item: Broadcast; bannerUrl?: string; onSwipe?: () => void }) {
   const touchStartX = useRef<number | null>(null);
-  const tier = Math.max(1, giftTier(item.total, LUXURY_TIERS));
-  const design = DESIGNS[tier - 1] ?? DESIGNS[0];
+  const tier = Math.max(1, LUXURY_TIERS.filter((threshold) => item.total >= threshold).length);
   return (
     <div
       role="status"
@@ -31,9 +23,8 @@ export function WorldGiftBanner({ item, bannerUrl, onSwipe }: { item: Broadcast;
       onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
       onTouchEnd={(event) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) onSwipe?.(); touchStartX.current = null; }}
     >
-      <div className={cn("relative grid h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl py-1 pe-3 ps-1.5", !bannerUrl && "world-banner", !bannerUrl && design?.cls)}>
-        {bannerUrl ? <img src={bannerUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" /> : <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />}
-        {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" /><span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" /><span className="world-banner-tag absolute -top-2.5 start-1/2 rounded-full px-2.5 text-[9px] font-black leading-4">{design?.label}</span></>}
+      <div className="relative grid h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 overflow-hidden rounded-2xl py-1 pe-3 ps-1.5">
+        {bannerUrl ? <img src={bannerUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" /> : null}
         <img src={item.img} alt="" className="world-banner-photo relative size-11 shrink-0 rounded-full object-cover" />
         <span className="relative min-w-0 leading-tight">
           <span className="block truncate text-[11px] font-bold">
