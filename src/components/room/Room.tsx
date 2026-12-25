@@ -1,8 +1,6 @@
 import {
-  Flag,
   Flame,
   Heart,
-  History,
   Home,
   LayoutGrid,
   Lock,
@@ -29,9 +27,7 @@ import {
   leaveSeat,
   vacateSeat,
   ranking,
-  resetHearts,
   roomLevel,
-  sendGiftToMany,
   setMic,
   setSeatCount,
   takeSeat,
@@ -70,21 +66,18 @@ import { UserCard, type CardUser } from "./user-card";
 import { InviteSheet } from "./invite-sheet";
 import { WorldGiftBanner, type Broadcast } from "./world-banner";
 import { RoomGameFrame, type RoomGameId } from "./RoomGameFrame";
-import { BackgroundPage, FramesPage, MusicSheet, type Track } from "./room-pages";
+import { BackgroundPage, MusicSheet, type Track } from "./room-pages";
 import {
   ChatSettingsSheet,
-  ConfirmDialog,
-  CounterSheet,
   EffectsSheet,
   FramesSheet,
   RestrictionsSheet,
-  VideoDialog,
   type EffectFlags,
 } from "./tool-panels";
 
 type Panel =
   | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info" | "inbox"
-  | "mode" | "effects" | "frames" | "log" | "chatSettings" | "counter" | "request" | "video" | "backgrounds" | "coverFrames" | "music";
+  | "mode" | "effects" | "frames" | "log" | "chatSettings" | "backgrounds" | "music";
 type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
@@ -318,8 +311,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   });
   const [fx, setFx] = useState<EffectFlags>({ entry: false, gift: false, lucky: false });
   const [staticFrames, setStaticFrames] = useState(false);
-  const [ownersOnly, setOwnersOnly] = useState(false);
-  const [requestMode, setRequestMode] = useState(false);
   const [askPassword, setAskPassword] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const banned = roomSync.banned;
@@ -329,7 +320,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const micMuted = roomSync.seats.filter((seat) => seat.seat_status === "muted" && seat.user_id).map((seat) => seat.user_id as string);
   const [kicked, setKicked] = useState<string[]>([]);
   const [muted, setMuted] = useState(false);
-  const [showHearts, setShowHearts] = useState(true);
+  const showHearts = true;
   const [bgId, setBgId] = useState("default");
   const [ownedBgs, setOwnedBgs] = useState<string[]>(["default"]);
   const [customBg, setCustomBg] = useState<string | null>(null);
@@ -894,42 +885,37 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       toast("لا يوجد أحد على الميك لاستقبال الهدية");
       return false;
     }
-    if (gift.catalogId) {
-      const receiverIds = still.map((no) => roomSync.guests.find((guest) => guest.seat === no)?.uid).filter((id): id is string => !!id);
-      if (receiverIds.length !== still.length) {
-        toast.error("تعذر تحديد حساب أحد المستلمين داخل الغرفة");
-        return false;
-      }
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (sessionData.session?.user.id !== authUserId) {
-        toast.error("جلسة الحساب غير متطابقة، أعد تسجيل الدخول");
-        return false;
-      }
-      const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
-        p_catalog_id: gift.catalogId,
-        p_receiver_ids: receiverIds,
-        p_room_id: roomId,
-        p_quantity: qty,
-      });
-      if (error) {
-        toast.error(error.message);
-        return false;
-      }
-      // Do not hold the animation or gift sheet open while wallet/room snapshots refresh.
-      void Promise.all([
-        supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
-        roomSync.refresh(),
-      ]).then(([wallet]) => {
-        if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
-      }).catch((error) => console.warn("Gift sent; background room refresh failed", error));
-      return true;
-    }
-    const res = sendGiftToMany(room, still, gift.price, qty);
-    if (!res.ok) {
-      toast.error("رصيدك غير كافٍ");
+    if (!gift.catalogId) {
+      toast.error("هذه الهدية غير مرتبطة بأصل منشور في الخادم ولا يمكن إرسالها");
       return false;
     }
-    setRoom(res.room);
+    const receiverIds = still.map((no) => roomSync.guests.find((guest) => guest.seat === no)?.uid).filter((id): id is string => !!id);
+    if (receiverIds.length !== still.length) {
+      toast.error("تعذر تحديد حساب أحد المستلمين داخل الغرفة");
+      return false;
+    }
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData.session?.user.id !== authUserId) {
+      toast.error("جلسة الحساب غير متطابقة، أعد تسجيل الدخول");
+      return false;
+    }
+    const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
+      p_catalog_id: gift.catalogId,
+      p_receiver_ids: receiverIds,
+      p_room_id: roomId,
+      p_quantity: qty,
+    });
+    if (error) {
+      toast.error(error.message);
+      return false;
+    }
+    // The database confirms payment; wallet and room snapshots refresh in the background.
+    void Promise.all([
+      supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
+      roomSync.refresh(),
+    ]).then(([wallet]) => {
+      if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
+    }).catch((error) => console.warn("Gift sent; background room refresh failed", error));
     return true;
   };
   const giftText = (gift: Gift, n: number, targets: number[]) => {
@@ -1203,11 +1189,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       toast.error("نمط الغرفة من صلاحية صاحب الغرفة والمشرف فقط");
       return;
     }
-    if (["counter", "request", "video"].includes(a) && !isRoomOwner) {
-      toast.error("هذه الأدوات من صلاحية صاحب الغرفة فقط");
-      return;
-    }
-    if (["background", "frame", "public"].includes(a) && !isRoomOwner) {
+    if (["background", "public"].includes(a) && !isRoomOwner) {
       toast.error("إعدادات الغرفة من صلاحية صاحب الغرفة فقط");
       return;
     }
@@ -1219,9 +1201,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       case "background":
         setPanel("backgrounds");
         break;
-      case "frame":
-        setPanel("coverFrames");
-        break;
       case "music":
         setPanel("music");
         break;
@@ -1229,20 +1208,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         if (!info.isPrivate) close();
         setPrivate(!info.isPrivate);
         break;
-      case "request":
-        setPanel("request");
-        break;
-      case "counter":
-        setPanel("counter");
-        break;
       case "chat":
         setPanel("chatSettings");
         break;
       case "log":
         setPanel("log");
-        break;
-      case "video":
-        setPanel("video");
         break;
       case "frameSettings":
         setPanel("frames");
@@ -1387,8 +1357,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           </button>
         </div>
         <span className="flex-1" />
-        <button type="button" aria-label="إبلاغ المعجبين" onClick={() => toast("تم إبلاغ المعجبين")}><Flag className="size-5" strokeWidth={2.5} /></button>
-        <button type="button" aria-label="سجل الغرفة" onClick={() => toast("لا يوجد سجل بعد")} ><History className="size-5" strokeWidth={2.5} /></button>
         <button type="button" aria-label="الخروج" onClick={() => setPanel("parties")} ><Power className="size-5" strokeWidth={2.5} /></button>
       </header>
 
@@ -1660,7 +1628,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         />
       )}
       {panel === "tools" && (
-        <ToolsPanel onClose={close} onAction={onTool} isPrivate={info.isPrivate} isRoomOwner={isRoomOwner} canManageRoom={canManageRoomSeats} muted={muted} effects={!fx.entry && !fx.gift && !fx.lucky} showHearts={showHearts} requestMode={requestMode} />
+        <ToolsPanel onClose={close} onAction={onTool} isPrivate={info.isPrivate} isRoomOwner={isRoomOwner} canManageRoom={canManageRoomSeats} muted={muted} effects={!fx.entry && !fx.gift && !fx.lucky} />
       )}
       {panel === "level" && (
         <LevelPanel
@@ -1791,7 +1759,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             close();
             onExitRoom();
           }}
-          onPick={(n) => toast(`غرفة «${n}» غير متاحة بعد`)}
         />
       )}
       {panel === "effects" && <EffectsSheet onClose={close} flags={fx} onChange={setFx} />}
@@ -1800,57 +1767,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       {panel === "chatSettings" && (
         <ChatSettingsSheet
           onClose={close}
-          ownersOnly={ownersOnly}
-          onToggle={() => {
-            toast(ownersOnly ? "يمكن للجميع التحدث في الدردشة الآن" : "الدردشة الآن لصاحب الغرفة والمشرف فقط");
-            setOwnersOnly((v) => !v);
+          onClear={async () => {
+            const { error } = await supabase.rpc("clear_room_chat", { p_room_id: roomId });
+            if (error) return toast.error(error.message);
+            setMsgs((messages) => messages.filter((message) => message.kind === "system"));
+            await roomSync.refresh();
+            toast.success("تم مسح سجل الشات من قاعدة البيانات");
             close();
-          }}
-          onClear={() => {
-            setMsgs((m) => m.filter((x) => x.kind === "system"));
-            toast("تم مسح سجل الشات العام");
-            close();
-          }}
-        />
-      )}
-      {panel === "counter" && (
-        <CounterSheet
-          onClose={close}
-          running={showHearts}
-          onReset={() => {
-            setRoom(resetHearts);
-            toast("تمت إعادة تعيين العداد");
-            close();
-          }}
-          onToggle={() => {
-            setShowHearts((v) => !v);
-            close();
-          }}
-        />
-      )}
-      {panel === "request" && (
-        <ConfirmDialog
-          label="طلب الميك"
-          stacked
-          onClose={close}
-          onConfirm={() => {
-            toast(requestMode ? "تم التحويل إلى الميك الحر" : "تم التحويل إلى طلب الميك");
-            setRequestMode((v) => !v);
-            close();
-          }}
-        >
-          {requestMode
-            ? "هل تريد تحويله إلى الميك الحر؟ (أخذ الميك لا يحتاج الى الطلب)"
-            : "هل تريد تحويله إلى طلب الميك؟ (أخذ الميك يحتاج الى الطلب)"}
-        </ConfirmDialog>
-      )}
-      {panel === "video" && (
-        <VideoDialog
-          onClose={close}
-          onConfirm={(reset) => {
-            if (reset) setRoom(resetHearts);
-            close();
-            toast("البث بالفيديو غير متاح بعد");
           }}
         />
       )}
@@ -1889,9 +1812,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           onCustom={customBgPick}
           onClose={close}
         />
-      )}
-      {panel === "coverFrames" && (
-        <FramesPage coins={room.coins} onClose={close} onPick={(n) => toast(`إطار ${n} يُفتح عبر النشاطات`)} />
       )}
       {panel === "music" && (
         <MusicSheet
