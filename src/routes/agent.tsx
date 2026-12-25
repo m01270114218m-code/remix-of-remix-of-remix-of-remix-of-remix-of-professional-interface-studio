@@ -9,7 +9,7 @@ import { HallPanel, HallScreen, hallInput } from "@/components/rooms/hall-screen
 import { icon3d } from "@/components/rooms/icons3d";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { screenHead } from "@/lib/head";
-import { agentTransfer, fetchAgent, fetchAgentTransfers, findAccount, keys, timeAgo, updateAgentContact } from "@/lib/rooms-data";
+import { agentTransfer, fetchAgent, findAccount, keys, timeAgo, updateAgentContact } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/agent")({
   head: () => screenHead("وكيل الشحن", "رصيد وكيل الشحن وتحويل العملات إلى المستخدمين."),
@@ -31,16 +31,15 @@ function Agent({ userId }: { userId: string }) {
         <p className="mt-2 text-center text-[15px]">هذه الصفحة لوكلاء الشحن الذين فعّلهم المدير.</p>
       </HallPanel>
     );
-  return <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} />;
+  return <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} history={agent.data.transactions ?? []} />;
 }
 
-function Desk({ userId, balance, contact }: { userId: string; balance: number; contact: string }) {
+function Desk({ userId, balance, contact, history }: { userId: string; balance: number; contact: string; history: any[] }) {
   const queryClient = useQueryClient();
   const [id, setId] = useState("");
   const [amount, setAmount] = useState("");
   const [phone, setPhone] = useState(contact);
   const [target, setTarget] = useState<{ publicId: number; name: string; coins: number } | null>(null);
-  const history = useQuery({ queryKey: keys.agentTransfers(userId), queryFn: () => fetchAgentTransfers(userId) });
   const now = Date.now();
 
   const lookup = useMutation({
@@ -56,7 +55,7 @@ function Desk({ userId, balance, contact }: { userId: string; balance: number; c
       setAmount("");
     },
     onError: () => toast.error("تعذّر التحويل، تأكد من رصيدك"),
-    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: keys.agent(userId) }), queryClient.invalidateQueries({ queryKey: keys.agentTransfers(userId) }), queryClient.invalidateQueries({ queryKey: ["wallet"] })]),
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: keys.agent(userId) }), queryClient.invalidateQueries({ queryKey: ["wallet"] })]),
   });
   const saveContact = useMutation({
     mutationFn: () => updateAgentContact(userId, phone),
@@ -116,13 +115,11 @@ function Desk({ userId, balance, contact }: { userId: string; balance: number; c
       </HallPanel>
 
       <HallPanel title="سجل التحويلات">
-        {history.isPending ? (
-          <p className="text-sm">جارٍ التحميل…</p>
-        ) : (history.data ?? []).length === 0 ? (
+        {history.length === 0 ? (
           <p className="text-sm text-on-media/75">لا توجد تحويلات بعد.</p>
         ) : (
           <ul className="divide-y divide-gold/25">
-            {(history.data ?? []).map((t) => (
+            {history.map((t) => (
               <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-bold">{t.target_name ?? "مستخدم"}</span>
