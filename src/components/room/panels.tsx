@@ -232,12 +232,12 @@ function StaticGiftImage({ src, className }: { src: string; className?: string }
   return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="آخر إطار ثابت للهدية" />;
 }
 
-export function GiftVisual({ gift, className, staticPreview = false, playAudio = false }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean }) {
-  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={false} muted={!playAudio || staticPreview} playsInline preload="auto" onEnded={(e) => e.currentTarget.pause()} onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
+export function GiftVisual({ gift, className, staticPreview = false, playAudio = false, onFinished }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean; onFinished?: () => void }) {
+  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={false} muted={!playAudio || staticPreview} playsInline preload="auto" onEnded={(e) => { e.currentTarget.pause(); onFinished?.(); }} onError={onFinished} onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
   if (gift.imageUrl && gift.mediaType === "image/gif" && staticPreview) return <StaticGiftImage src={gift.imageUrl} className={className} />;
   if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
-  if (gift.mediaType?.startsWith("audio/")) return <><Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />{playAudio && gift.imageUrl ? <audio src={gift.imageUrl} autoPlay /> : null}</>;
-  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio={!playAudio || staticPreview} />;
+  if (gift.mediaType?.startsWith("audio/")) return <><Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />{playAudio && gift.imageUrl ? <audio src={gift.imageUrl} autoPlay onEnded={onFinished} onError={onFinished} /> : null}</>;
+  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio={!playAudio || staticPreview} onFinished={onFinished} />;
   if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
   return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
 }
@@ -266,9 +266,12 @@ export function GiftsPanel({
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<number[]>(initial);
   const tabs = GIFT_TABS.map((section) => {
-    if (section.id === "all") return { ...section, gifts: [...section.gifts, ...catalogGifts] };
-    if (section.id === "gifts") return { ...section, gifts: [...section.gifts, ...catalogGifts] };
-    return section;
+    if (section.id === "all") return { ...section, gifts: catalogGifts };
+    if (section.id === "lucky") return { ...section, gifts: catalogGifts.filter((gift) => gift.catalogType === "lucky") };
+    if (section.id === "vip") return { ...section, gifts: catalogGifts.filter((gift) => gift.bannerStyle === "luxury" && gift.catalogType !== "lucky") };
+    if (section.id === "normal") return { ...section, gifts: catalogGifts.filter((gift) => gift.catalogType === "static" && gift.bannerStyle !== "luxury") };
+    if (section.id === "gifts") return { ...section, gifts: catalogGifts.filter((gift) => gift.catalogType !== "lucky" && gift.bannerStyle !== "luxury" && gift.catalogType !== "static") };
+    return { ...section, gifts: [] };
   });
   const current = tabs[tab] ?? tabs[0];
   const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
@@ -450,52 +453,30 @@ export function GiftsPanel({
 }
 
 /**
- * The sent gift appears in the middle of the room, then flies to each recipient's picture and disappears there.
- * A repeated send (`fast`) skips the pause and shoots straight from the repeat button.
+ * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
  */
-export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targets: number[]; fast: boolean; qty?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [moves, setMoves] = useState<{ no: number; dx: number; dy: number }[] | null>(null);
-  useLayoutEffect(() => {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box) return;
-    const cx = box.left + box.width / 2;
-    const cy = box.top + box.height / 2;
-    setMoves(
-      targets.flatMap((no) => {
-        const r = document.querySelector(`[data-seat="${no}"]`)?.getBoundingClientRect();
-        return r ? [{ no, dx: r.left + r.width / 2 - cx, dy: r.top + r.height / 2 - cy }] : [];
-      }),
-    );
-  }, [targets]);
-  const first = moves?.[0];
-  const sprayCount = Math.min(Math.max(0, qty - 1), 12);
+export function GiftFlight({ gift, fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; fast: boolean; qty?: number; onFinished?: () => void }) {
+  const finished = useRef(false);
+  const finishRef = useRef(onFinished);
+  useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    finishRef.current?.();
+  };
+  useEffect(() => {
+    finished.current = false;
+    const mime = gift.mediaType?.toLowerCase() ?? "";
+    const mediaEndsItself = mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/");
+    const duration = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 4500;
+    const timer = window.setTimeout(finish, mediaEndsItself ? 120000 : duration);
+    return () => window.clearTimeout(timer);
+  }, [gift.id, gift.durationMs]);
   return (
-    <div ref={ref} data-fast={fast} className="pointer-events-none absolute inset-0 z-30">
-      {first ? (
-        <span
-          className="absolute left-1/2 top-1/2 -ml-24 -mt-24 block size-48 animate-gift-to-seat"
-          style={{ "--dx": `${first.dx}px`, "--dy": `${first.dy}px` } as CSSProperties}
-        >
-          <GiftVisual gift={gift} playAudio className="gift-glow size-full text-9xl" />
-        </span>
-      ) : null}
-      {sprayCount > 0 ? Array.from({ length: sprayCount }, (_, i) => {
-        const target = moves?.[i % Math.max(1, moves.length)] ?? first;
-        return (
-          <span
-            key={i}
-            className="absolute bottom-[70px] left-1/2 -ml-7 size-14 animate-gift-spray"
-            style={{
-              "--dx": `${target?.dx ?? 0}px`,
-              "--dy": `${target?.dy ?? 0}px`,
-              animationDelay: `${1.12 + i * 0.075}s`,
-            } as CSSProperties}
-          >
-            <GiftVisual gift={gift} className="gift-glow size-full" />
-          </span>
-        );
-      }) : null}
+    <div data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/25">
+      <div className="absolute inset-0 flex items-center justify-center">
+        <GiftVisual gift={gift} playAudio className="size-full object-contain" onFinished={finish} />
+      </div>
     </div>
   );
 }
