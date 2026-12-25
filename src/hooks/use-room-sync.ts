@@ -41,7 +41,9 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     if (roomResult.error) throw roomResult.error;
     if (giftResult.error) throw giftResult.error;
 
-    const roomData = roomResult.data as RoomRow;\n    const configuredSeatCount = Math.max(1, Math.min(20, Number(roomData.seat_count ?? 20)));\n    const seatRows = ((seatResult.data ?? []) as SeatRow[]).filter((seat) => seat.seat_number < configuredSeatCount);
+    const roomData = roomResult.data as RoomRow;
+    const configuredSeatCount = Math.max(1, Math.min(20, Number(roomData.seat_count ?? 20)));
+    const seatRows = ((seatResult.data ?? []) as SeatRow[]).filter((seat) => seat.seat_number < configuredSeatCount);
     const chatRows = (chatResult.data ?? []) as ChatRow[];
     const giftRows = (giftResult.data ?? []) as GiftEventRow[];
     const memberRows = memberResult.data ?? [];
