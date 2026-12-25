@@ -87,7 +87,7 @@ function Coins() {
       </p>
       <section className="mx-3.5 mb-3 rounded-xl border border-sun-border bg-surface p-3.5">
         <h3 className="text-sm font-bold text-ink">وكلاء الشحن المتاحون</h3>
-        {agents.isPending ? <p className="py-3 text-xs text-ink-soft">جارٍ تحميل الوكلاء…</p> : null}
+        {!user ? <p className="py-3 text-xs text-ink-soft">سجّل الدخول لعرض وكلاء الشحن.</p> : agents.isPending ? <p className="py-3 text-xs text-ink-soft">جارٍ تحميل الوكلاء…</p> : null}
         {agents.isError ? <p role="alert" className="py-3 text-xs text-destructive">تعذّر تحميل قائمة الوكلاء.</p> : null}
         {!agents.isPending && !agents.isError && (agents.data?.length ?? 0) === 0 ? <p className="py-3 text-xs text-ink-soft">لا يوجد وكيل شحن متاح حاليًا.</p> : null}
         <ul className="mt-2 space-y-2">
