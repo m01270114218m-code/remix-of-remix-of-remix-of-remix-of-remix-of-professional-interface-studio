@@ -45,7 +45,7 @@ import { fetchBubble, fetchEntries, fetchFrame, type ProfileCatalogAsset } from 
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_FEED, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, WINNERS, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
+import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
 import {
   Coin,
   EmojiPanel,
@@ -220,42 +220,54 @@ function SeatView({
   );
 }
 
-/** The strip crossing the top of the room: game winners and luxury gifts take turns; my own luxury gift shows at once. */
-function WinBanner({ wins, luxury, own, onHide, giftStripUrl }: { wins: boolean; luxury: boolean; own: Broadcast | null; onHide: () => void; giftStripUrl: string | null }) {
+type GameWinner = { id: string; name: string; amount: number; game: string; icon: number };
+
+ /** The same-size room strip, driven by live Supabase gift and game events. */
+function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripUrl, roomStripUrl }: {
+  wins: boolean;
+  luxury: boolean;
+  own: Broadcast | null;
+  winner: GameWinner | null;
+  onHide: () => void;
+  giftStripUrl: string | null;
+  gameStripUrl: string | null;
+  roomStripUrl: string | null;
+}) {
   const [tick, setTick] = useState(0);
   const [allowed, setAllowed] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const swipeProps = {
     onTouchStart: (event: TouchEvent<HTMLElement>) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; },
-    onTouchEnd: (event: React.TouchEvent<HTMLElement>) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) setTick((value) => value + 1); touchStartX.current = null; },
+    onTouchEnd: (event: React.TouchEvent<HTMLElement>) => {
+      const endX = event.changedTouches[0]?.clientX;
+      if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) setTick((value) => value + 1);
+      touchStartX.current = null;
+    },
   };
   useEffect(() => {
     setAllowed(true);
     const id = window.setInterval(() => setTick((t) => t + 1), 5000);
     return () => window.clearInterval(id);
   }, []);
-  if (own && luxury) return <WorldGiftBanner key={own.id} item={own} bannerUrl={giftStripUrl ?? undefined} onSwipe={() => setTick((value) => value + 1)} />;
-  if (!allowed) return null;
-  const turn = tick;
-  if (luxury && (!wins || turn % 2 === 0)) {
-    const item = LUXURY_FEED[Math.floor(wins ? turn / 2 : turn) % LUXURY_FEED.length];
-    return item ? <WorldGiftBanner key={tick} item={item} bannerUrl={giftStripUrl ?? undefined} onSwipe={() => setTick((value) => value + 1)} /> : null;
-  }
-  const w = WINNERS[Math.floor(turn / 2) % WINNERS.length];
-  if (!wins || !w) return null;
+  const giftTurn = !!own && luxury && (!wins || tick % 2 === 0);
+  if (giftTurn) return <WorldGiftBanner key={own.id} item={own} bannerUrl={giftStripUrl ?? undefined} onSwipe={() => setTick((value) => value + 1)} />;
+  if (!allowed || !wins || !winner) return null;
   return (
     <button
-      key={tick}
+      key={winner.id + "-" + tick}
       type="button"
       onClick={onHide}
       {...swipeProps}
-      aria-label="إخفاء شريط الفائزين"
-      className={cn("absolute inset-x-5 top-0 z-20 flex h-20 items-center justify-center gap-1.5 bg-[length:100%_100%] bg-no-repeat px-[15%] text-[11px] font-bold drop-shadow-lg", turn % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
-      style={{ backgroundImage: `url(${IMG.winBanner})` }}
+      aria-label="شريط الفائزين"
+      className={cn("absolute inset-x-5 top-0 z-20 flex h-20 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-[15%] text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
     >
-      <Sprite url={IMG.games} cols={4} rows={4} index={w.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
-      <span className="truncate">
-        <UserDisplayName name={w.name} className="inline text-[11px]" /> <span className="text-gold">كسب</span> <span className="font-bold text-coin" dir="ltr">{w.amount}</span> في {w.game}
+      {roomStripUrl ? <img src={roomStripUrl} alt="" className="absolute inset-0 size-full object-fill" /> : null}
+      {gameStripUrl ? <SvgaAssetPlayer src={gameStripUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" /> : null}
+      <span className="relative z-10 flex min-w-0 items-center justify-center gap-1.5">
+        <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
+        <span className="truncate">
+          <UserDisplayName name={winner.name} className="inline text-[11px]" /> <span className="text-gold">كسب</span> <span className="font-bold text-coin" dir="ltr">{winner.amount.toLocaleString("en-US")}</span> في {winner.game}
+        </span>
       </span>
     </button>
   );
@@ -318,6 +330,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const flightId = useRef(0);
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
+  const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
+  const [roomStripUrl, setRoomStripUrl] = useState<string | null>(null);
+  const [globalGift, setGlobalGift] = useState<Broadcast | null>(null);
+  const [globalWinner, setGlobalWinner] = useState<GameWinner | null>(null);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBubbles, setSeatBubbles] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const entryTimer = useRef<number | null>(null);
@@ -336,24 +352,115 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
 
   useEffect(() => {
     let active = true;
-    const loadGiftStrip = async () => {
-      const { data, error } = await supabase.from("app_assets")
-        .select("storage_path")
-        .eq("id", "3f38ef81-7f7f-4ab1-998b-92a2fd41cb83")
-        .eq("is_active", true)
-        .maybeSingle();
+    const db = supabase as any;
+    const signAsset = async (assetId: string) => {
+      const { data, error } = await db.from("app_assets").select("storage_path").eq("id", assetId).eq("is_active", true).maybeSingle();
       if (error) throw error;
-      if (!data?.storage_path) return;
+      if (!data?.storage_path) return null;
       const signed = await supabase.storage.from("app-assets").createSignedUrl(data.storage_path, 3600);
       if (signed.error) throw signed.error;
-      if (active) setGiftStripUrl(signed.data.signedUrl);
+      return signed.data.signedUrl as string;
     };
-    void loadGiftStrip().catch((error) => console.warn("Gift banner asset unavailable", error));
+    const loadCatalogAsset = async (kind: string, name: string) => {
+      const { data, error } = await db.from("app_catalog").select("asset_id")
+        .eq("kind", kind).eq("name", name).eq("enabled", true)
+        .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`).maybeSingle();
+      if (error) throw error;
+      return data?.asset_id ? signAsset(data.asset_id) : null;
+    };
+    void Promise.all([
+      signAsset("3f38ef81-7f7f-4ab1-998b-92a2fd41cb83"),
+      loadCatalogAsset("bubble", "شريط الالعاب"),
+      loadCatalogAsset("banner", "بنر"),
+    ]).then(([gift, game, room]) => {
+      if (!active) return;
+      setGiftStripUrl(gift);
+      setGameStripUrl(game);
+      setRoomStripUrl(room);
+    }).catch((error) => console.warn("Room banner assets unavailable", error));
     return () => { active = false; };
   }, []);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
+
+  useEffect(() => {
+    if (!catalogGifts.length) return;
+    let active = true;
+    const db = supabase as any;
+    const resolveGiftBroadcast = async (row: any) => {
+      if (!row || row.is_refunded || Number(row.total_price ?? 0) < LUXURY_GIFT_MIN) return;
+      const gift = catalogGifts.find((item) => item.catalogId === row.catalog_id);
+      if (!gift) return;
+      const ids = [row.sender_id, row.receiver_id].filter(Boolean);
+      const [peopleResult, roomResult] = await Promise.all([
+        db.from("profiles").select("id,display_name,name,avatar_url,avatar").in("id", ids),
+        db.from("rooms").select("id,name").eq("id", row.room_id).maybeSingle(),
+      ]);
+      if (peopleResult.error || roomResult.error) throw peopleResult.error ?? roomResult.error;
+      if (!active) return;
+      const people = new Map((peopleResult.data ?? []).map((person: any) => [person.id, person]));
+      const sender: any = people.get(row.sender_id);
+      const receiver: any = people.get(row.receiver_id);
+      setGlobalGift({
+        id: Date.parse(String(row.created_at ?? "")) || Date.now(),
+        from: sender?.display_name ?? sender?.name ?? "مستخدم",
+        img: sender?.avatar_url ?? sender?.avatar ?? IMG.avatar,
+        to: receiver?.display_name ?? receiver?.name ?? "مستخدم",
+        gift,
+        qty: Math.max(1, Number(row.quantity ?? 1)),
+        room: roomResult.data?.name ?? "غرفة",
+        total: Number(row.total_price ?? 0),
+      });
+    };
+    const resolveGameWinner = (row: any, game: string, icon: number) => {
+      if (!row || !active) return;
+      setGlobalWinner({
+        id: String(row.id),
+        name: String(row.user_name ?? "مستخدم"),
+        amount: Number(row.payout ?? 0),
+        game,
+        icon,
+      });
+    };
+    const loadLatest = async () => {
+      const since = new Date(Date.now() - 120_000).toISOString();
+      const [giftResult, rouletteResult, farmResult] = await Promise.all([
+        db.from("room_gift_events").select("id,room_id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,is_refunded,created_at")
+          .eq("is_refunded", false).gte("total_price", LUXURY_GIFT_MIN).gte("created_at", since).order("created_at", { ascending: false }).limit(1),
+        db.from("roulette_win_events").select("id,user_name,payout,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
+        db.from("farm_wheel_win_events").select("id,user_name,payout,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
+      ]);
+      if (giftResult.error || rouletteResult.error || farmResult.error) throw giftResult.error ?? rouletteResult.error ?? farmResult.error;
+      if (giftResult.data?.[0]) await resolveGiftBroadcast(giftResult.data[0]);
+      const latest = [
+        ...(rouletteResult.data ?? []).map((row: any) => ({ row, game: "روليت 77", icon: 0 })),
+        ...(farmResult.data ?? []).map((row: any) => ({ row, game: "عجلة المزرعة", icon: 5 })),
+      ].sort((a, b) => String(b.row.created_at).localeCompare(String(a.row.created_at)))[0];
+      if (latest) resolveGameWinner(latest.row, latest.game, latest.icon);
+    };
+    void loadLatest().catch((error) => console.warn("Global room banners unavailable", error));
+    const channel = supabase.channel(`room-global-banners-${roomId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events" }, (payload) => {
+        void resolveGiftBroadcast(payload.new).catch((error) => console.warn("Global gift banner unavailable", error));
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "roulette_win_events" }, (payload) => resolveGameWinner(payload.new, "روليت 77", 0))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "farm_wheel_win_events" }, (payload) => resolveGameWinner(payload.new, "عجلة المزرعة", 5))
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [catalogGifts, roomId]);
+
+  useEffect(() => {
+    if (!globalGift) return;
+    const timer = window.setTimeout(() => setGlobalGift(null), 15_000);
+    return () => window.clearTimeout(timer);
+  }, [globalGift]);
+
+  useEffect(() => {
+    if (!globalWinner) return;
+    const timer = window.setTimeout(() => setGlobalWinner(null), 30_000);
+    return () => window.clearTimeout(timer);
+  }, [globalWinner]);
 
   useEffect(() => {
     let active = true;
@@ -1059,7 +1166,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={cast} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} gameStripUrl={gameStripUrl} roomStripUrl={roomStripUrl} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
