@@ -11,7 +11,7 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useFrame } from "@/hooks/use-wallet";
 import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchFollowingCount, fetchIsBanned, fetchMyAgency, fetchProfile, fetchProfileStats, keys } from "@/lib/rooms-data";
-import { AvatarFrame, UserBadges } from "./bits";
+import { AvatarFrame, UserBadges, UserDisplayName } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
 
@@ -76,7 +76,7 @@ export function MeTab() {
   const avatar = (
     <span className="relative block">
       <img src={profile.data?.avatar_url ?? profile.data?.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
-      <AvatarFrame src={frame} />
+      <AvatarFrame asset={frame} />
     </span>
   );
 
