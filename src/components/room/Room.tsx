@@ -497,10 +497,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
           return signedError ? null : signed?.signedUrl ?? null;
         };
-        const [buttonImage, panelBackground] = await Promise.all([signImage(value.image_asset_id), signImage(value.background_asset_id)]);
+        const [buttonImage, panelBackground, rouletteImage, farmImage] = await Promise.all([signImage(value.image_asset_id), signImage(value.background_asset_id), signImage(value.roulette_image_asset_id), signImage(value.farm_image_asset_id)]);
         if (active) {
           setGameButtonAssetUrl(buttonImage);
           setGamePanelBackgroundUrl(panelBackground);
+          setRouletteGameImageUrl(rouletteImage);
+          setFarmGameImageUrl(farmImage);
         }
         const selectedAssetId = typeof value.game_strip_asset_id === "string" ? value.game_strip_asset_id : "";
         if (selectedAssetId) {
@@ -1699,7 +1701,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         </div>
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
-      {panel === "games" && <GamesPanel onClose={close} title={gameMenuName} backgroundUrl={gamePanelBackgroundUrl} onPick={(game) => {
+      {panel === "games" && <GamesPanel onClose={close} title={gameMenuName} backgroundUrl={gamePanelBackgroundUrl} rouletteImageUrl={rouletteGameImageUrl} farmImageUrl={farmGameImageUrl} onPick={(game) => {
         close();
         if (game === "روليت 77") setActiveGame("roulette");
         else if (game === "عجلة المزرعة") setActiveGame("farm");
