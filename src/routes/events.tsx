@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";\nimport { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { ListFilter } from "lucide-react";
-import { toast } from "sonner";
 
 import bg from "@/assets/bg.webp";
 import center from "@/assets/ev-center.webp";
@@ -25,13 +25,14 @@ const countries: { id: Country; name: string }[] = [
 ];
 
 // Accounts do not carry a country yet.
-const countrySoon = () => toast("ترتيب الدول سيتوفر قريبًا");
+const countryFlags: Record<Country, string> = { eg: "🇪🇬", dz: "🇩🇿", ae: "🇦🇪", jo: "🇯🇴" };
 
 // Centres of the three empty medallions in the banner art, as left offsets.
 const medallions = ["left-[23.9%]", "left-[10.3%]", "left-[37.5%]"];
 
 function Events() {
-  const ranking = useQuery({ queryKey: keys.charismaRanking, queryFn: fetchCharismaRanking });
+  const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
+  const ranking = useQuery({ queryKey: [...keys.charismaRanking, selectedCountry], queryFn: () => fetchCharismaRanking(selectedCountry ? countryFlags[selectedCountry] : undefined) });
   const events = useQuery({ queryKey: keys.events, queryFn: fetchEvents });
   const top = (ranking.data ?? []).slice(0, 3);
 
@@ -50,7 +51,7 @@ function Events() {
 
           <section className="mt-3" aria-labelledby="local">
             <h2 id="local" className="text-[17px] font-bold">
-              التصنيف المحلي
+              التصنيف المحلي {selectedCountry ? "· " + countries.find(c => c.id === selectedCountry)?.name : ""}
             </h2>
             <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
               <ul className="no-scrollbar flex gap-2 overflow-x-auto">
