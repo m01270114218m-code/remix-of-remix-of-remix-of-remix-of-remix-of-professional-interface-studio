@@ -196,7 +196,7 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
   // Derive the message origin from the iframe URL so AUTH messages cannot be sent to a stale host.
   const gameUrl = game === "roulette77"
     ? "https://vox-royale-roulette-77-35vrhufeq-voice-play.vercel.app/?embed=room"
-    : "https://vox-royale-farm-wheel-5bycsse6w-voice-play.vercel.app/?embed=room";
+    : "https://arabic-copy-2026-12-15.vox-royale-social-club.pages.dev/farm-wheel-embed";
   const targetOrigin = new URL(gameUrl).origin;
   const readyType = game === "roulette77" ? "VOX_ROULETTE_READY" : "VOX_FARM_WHEEL_READY";
   const authType = game === "roulette77" ? "VOX_ROULETTE_AUTH" : "VOX_FARM_WHEEL_AUTH";
