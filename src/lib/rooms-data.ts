@@ -567,13 +567,14 @@ export async function fetchRankBoard(type: RankBoardType): Promise<RankEntry[]> 
     return row ? [{
       id, name: row.display_name ?? row.name ?? "مستخدم",
       avatar: row.avatar_url ?? row.avatar ?? null, publicId: row.public_id ?? String(row.uid ?? ""),
-      score,
+      score, country: row.country ?? null,
     }] : [];
   });
 }
 
-export async function fetchCharismaRanking() {
-  return fetchRankBoard("charisma");
+export async function fetchCharismaRanking(country?: string) {
+  const rows = await fetchRankBoard("charisma");
+  return country ? rows.filter((row) => row.country === country) : rows;
 }
 
 /* ---- Manager: moderation, bans, all suggestions ---- */
