@@ -253,7 +253,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripU
       onClick={onHide}
       {...swipeProps}
       aria-label="شريط الفائزين"
-      style={{ width: `min(${gameStripWidth}px, calc(100vw - 2rem))`, height: `${gameStripHeight}px`, left: "50%", transform: "translateX(-50%)" }}\n      className={cn("absolute top-0 z-20 flex items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
+      style={{ width: `min(${gameStripWidth}px, calc(100vw - 2rem))`, height: `${gameStripHeight}px`, left: "50%", transform: "translateX(-50%)" }}
+      className={cn("absolute top-0 z-20 flex items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
     >
       {gameStripUrl
         ? <SvgaAssetPlayer src={gameStripUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
