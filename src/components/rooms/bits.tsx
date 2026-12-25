@@ -149,7 +149,7 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
   const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-10 h-[140%] w-[140%] max-w-none -translate-x-1/2 -translate-y-1/2";
-  if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass.replace("h-[140%] w-[140%]", "h-[158%] w-[158%]")} loops={0} muteAudio />;
+  if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-contain"} />;
   if (asset.mimeType.startsWith("audio/")) return null;
   return <img src={asset.url} alt="" loading="eager" decoding="async" className={frameClass + " object-contain"} />;
