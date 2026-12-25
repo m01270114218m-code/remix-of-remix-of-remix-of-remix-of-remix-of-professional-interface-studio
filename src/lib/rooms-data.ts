@@ -21,6 +21,7 @@ export const keys = {
   coinBalance: (userId: string) => ["wallet", userId] as const,
   diamondBalance: (userId: string) => ["wallet-diamonds", userId] as const,
   myRecharges: (userId: string) => ["recharges", userId] as const,
+  walletTransactions: (userId: string, currency: string) => ["wallet-transactions", userId, currency] as const,
   allRecharges: ["recharges", "all"] as const,
   bag: (userId: string) => ["bag", userId] as const,
   vip: (userId: string) => ["vip", userId] as const,
@@ -614,13 +615,27 @@ export async function requestRecharge(packageId: string, paymentMethodId: string
 export async function fetchMyRecharges(userId: string) {
   return (
     unwrap(
-      await supabase
+      await (supabase as any)
         .from("recharge_requests")
-        .select("id, coins, status, created_at")
+        .select("id,coins,status,created_at,price,price_usd,price_local,currency_code")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .order("id")
-        .limit(50),
+        .limit(100),
+    ) ?? []
+  );
+}
+
+export async function fetchWalletTransactions(userId: string, currency: "coins" | "diamonds") {
+  return (
+    unwrap(
+      await (supabase as any)
+        .from("wallet_transactions")
+        .select("id,transaction_type,amount,currency,reference_type,reference_id,metadata,created_at")
+        .eq("user_id", userId)
+        .eq("currency", currency)
+        .order("created_at", { ascending: false })
+        .limit(100),
     ) ?? []
   );
 }
