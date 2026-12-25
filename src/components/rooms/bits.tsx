@@ -137,7 +137,7 @@ export function ProfileAvatar({ userId, src, className = "size-6", imageClassNam
       }
     });
   }, [queryClient, userId]);
-  return <span className={"relative inline-block shrink-0 " + className}><img src={src} alt="" loading="lazy" className={"size-full rounded-full object-cover " + imageClassName} /><AvatarFrame asset={frame} /></span>;
+  return <span className={"relative inline-block shrink-0 overflow-visible " + className}><img src={src} alt="" loading="lazy" className={(frame ? "absolute inset-[13%] size-[74%] " : "size-full ") + "rounded-full object-cover " + imageClassName} /><AvatarFrame asset={frame} /></span>;
 }
 
 /** A family's logo, or its first letter on a tile when it has none. */
@@ -152,7 +152,7 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
-  const frameClass = "pointer-events-none absolute inset-0 z-10 size-full max-w-none object-contain";
+  const frameClass = "pointer-events-none absolute inset-0 z-20 size-full max-w-none overflow-visible object-contain";
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass} />;
   if (asset.mimeType.startsWith("audio/")) return null;
