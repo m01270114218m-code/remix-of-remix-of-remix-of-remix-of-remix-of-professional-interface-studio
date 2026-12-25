@@ -33,7 +33,7 @@ import { giftTier, toPages } from "@/lib/room";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
-import { ProfileAvatar } from "@/components/rooms/bits";
+import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 
 import { EMOJI_TABS, GAMES, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, VIP_GIFT_IDS, type Gift } from "./data";
 
@@ -382,7 +382,7 @@ export function GiftsPanel({
                 g.hot && <span className="absolute end-0 top-0 z-10 rounded-es-md rounded-se-lg bg-destructive px-1 text-[8px] font-bold leading-[13px]">حدث</span>
               )}
               <GiftVisual gift={g} staticPreview className="size-9 text-2xl" />
-              <span className="w-full truncate text-center text-[9px] leading-3 text-foreground/85">{g.name}</span>
+              <UserDisplayName name={g.name} className="w-full text-[9px] leading-3" />
               <span className="flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
                 {fmt(g.price)} <Coin className="size-3" />
               </span>
@@ -519,7 +519,7 @@ export function GiftBanner({ gift, to, total }: { gift: Gift; to: Recipient[]; t
           <img src={IMG.avatar} alt="" className="size-8 rounded-full object-cover" />
         </span>
         <span className="min-w-0 max-w-[92px]">
-          <span className="block truncate text-[11px] font-bold leading-[14px]">{ME.name}</span>
+          <UserDisplayName name={ME.name} className="text-[11px] leading-[14px]" />
           <span className="gift-banner-sub block truncate text-[10px] leading-[13px]">أرسل إلى {toLabel}</span>
         </span>
         <span className="flex shrink-0 -space-x-2.5 rtl:space-x-reverse">
@@ -969,7 +969,7 @@ export function InboxPanel({ onClose, userId }: { onClose: () => void; userId: s
         <div className="max-h-[54dvh] space-y-2 overflow-y-auto">
           {threads.length===0 ? <p className="py-8 text-center text-sm text-muted-foreground">لا توجد محادثات خاصة</p> : threads.map((t) => <button key={t.id} type="button" onClick={() => setSelected(t.id)} className="flex w-full items-center gap-3 rounded-xl border border-border/40 bg-panel-soft p-2.5 text-start">
             {t.avatar ? <ProfileAvatar userId={t.userId} src={t.avatar} className="size-10 rounded-full" /> : <span className="grid size-10 place-items-center rounded-full bg-primary"><MessageSquareText className="size-5"/></span>}
-            <span className="min-w-0 flex-1"><b className="block truncate text-sm">{t.name}</b><small className="block truncate text-muted-foreground">{t.preview}</small></span>
+            <span className="min-w-0 flex-1"><UserDisplayName name={t.name} className="text-start text-sm" /><small className="block truncate text-muted-foreground">{t.preview}</small></span>
             <ChevronLeft className="size-4 text-gold"/>
           </button>)}
         </div>}
