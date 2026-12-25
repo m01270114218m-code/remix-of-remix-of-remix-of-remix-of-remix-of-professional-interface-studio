@@ -564,6 +564,11 @@ export function GiftFlight({ gift, targets, fast, qty = 1 }: { gift: Gift; targe
           </span>
         );
       }) : null}
+      {qty > 25 ? (
+        <span className="absolute bottom-[118px] left-1/2 -translate-x-1/2 rounded-full border border-gold/60 bg-black/80 px-3 py-1 text-xs font-bold text-gold-light shadow-lg" dir="ltr">
+          +{(qty - 25).toLocaleString("en-US")}
+        </span>
+      ) : null}
     </div>
   );
 }
