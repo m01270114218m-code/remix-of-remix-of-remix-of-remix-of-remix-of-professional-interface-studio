@@ -569,10 +569,36 @@ export async function fetchCoinBalance(userId: string) {
   return row?.coins ?? 0;
 }
 
-/** Sends a recharge request for the manager to approve or reject; one may wait at a time. */
-export async function requestRecharge(userId: string, coins: number) {
-  const res = await supabase.from("recharge_requests").insert({ user_id: userId, coins });
-  if (res.error) throw new Error(res.error.code === "23505" ? "pending" : res.error.message);
+/** Packages are managed by the finance panel; never hard-code client-side coin prices. */
+export type RechargePackage = {
+  id: string;
+  name: string;
+  base_coins: number;
+  bonus_coins: number;
+  total_coins: number | null;
+  price_usd: number;
+  local_prices: Record<string, { amount?: number; currency?: string }>;
+};
+
+export async function fetchRechargePackages(): Promise<RechargePackage[]> {
+  return unwrap(
+    await supabase
+      .from("recharge_packages")
+      .select("id,name,base_coins,bonus_coins,total_coins,price_usd,local_prices")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("id")
+      .limit(50),
+  ) ?? [];
+}
+
+/** Create a pending package request through the protected database RPC (direct INSERT is not permitted by RLS). */
+export async function requestRecharge(packageId: string, paymentMethodId: string | null = null) {
+  return unwrap(await supabase.rpc("request_package_recharge", {
+    p_package_id: packageId,
+    p_payment_method_id: paymentMethodId,
+    p_note: "",
+  }));
 }
 
 export async function fetchMyRecharges(userId: string) {
@@ -618,20 +644,53 @@ export async function buyStoreItem(itemId: string) {
   unwrap(await supabase.rpc("buy_store_item", { _item_id: itemId }));
 }
 
-/** Items the account bought that have not ended yet. */
+/** Resolve the account's actual catalog purchases, including permanent items and uploaded media. */
 export async function fetchBag(userId: string) {
-  return (
-    unwrap(
-      await supabase
-        .from("user_items")
-        .select("item_id, expires_at")
-        .eq("user_id", userId)
-        .gt("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false })
-        .order("item_id")
-        .limit(200),
-    ) ?? []
-  );
+  const now = new Date().toISOString();
+  const owned = unwrap(
+    await supabase
+      .from("user_items")
+      .select("catalog_id,expires_at,created_at,quantity,equipped")
+      .eq("user_id", userId)
+      .or(`expires_at.is.null,expires_at.gt.${now}`)
+      .order("created_at", { ascending: false })
+      .order("catalog_id")
+      .limit(300),
+  ) ?? [];
+  const catalogIds = [...new Set(owned.map((item) => item.catalog_id).filter((id): id is string => !!id))];
+  if (!catalogIds.length) return [];
+
+  const catalog = unwrap(
+    await supabase.from("app_catalog").select("id,name,kind,price,asset_id,duration_days").in("id", catalogIds),
+  ) ?? [];
+  const assetIds = [...new Set(catalog.map((item) => item.asset_id).filter((id): id is string => !!id))];
+  const assets = assetIds.length
+    ? unwrap(await supabase.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? []
+    : [];
+  const signed = assets.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 604800)) ?? []
+    : [];
+  const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+  const urlByPath = new Map(signed.map((item) => [item.path, item.signedUrl]));
+  const catalogById = new Map(catalog.map((item) => [item.id, item]));
+
+  return owned.flatMap((ownedItem) => {
+    const item = catalogById.get(ownedItem.catalog_id);
+    const asset = item?.asset_id ? assetById.get(item.asset_id) : null;
+    const image = asset ? urlByPath.get(asset.storage_path) : null;
+    return item && image ? [{
+      catalog_id: item.id,
+      name: item.name,
+      kind: item.kind,
+      price: Number(item.price ?? 0),
+      image,
+      mimeType: asset?.mime_type ?? "",
+      duration_days: item.duration_days,
+      expires_at: ownedItem.expires_at,
+      quantity: ownedItem.quantity,
+      equipped: ownedItem.equipped,
+    }] : [];
+  });
 }
 
 /** The account's running VIP membership, or null when it has none or it ended. */
