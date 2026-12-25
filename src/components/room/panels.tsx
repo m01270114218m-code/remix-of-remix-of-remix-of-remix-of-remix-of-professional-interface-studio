@@ -138,18 +138,24 @@ export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+  const pageSize = 9;
+  const pages = Array.from({ length: Math.ceil(items.length / pageSize) }, (_, page) => items.slice(page * pageSize, (page + 1) * pageSize));
   return (
     <Sheet label="الإيموجي" onClose={onClose} className="px-5 pb-8 pt-8">
       <h2 className="mb-4 text-base font-bold">إيموجي الغرفة</h2>
       {loading ? (
         <p className="py-8 text-center text-sm text-foreground/60">جارٍ تحميل الإيموجي…</p>
       ) : items.length ? (
-        <div className="mt-2 grid grid-cols-4 gap-3">
-          {items.map((item) => (
-            <button key={item.id} type="button" aria-label={`إرسال ${item.name}`}
-              onClick={() => onPick(item)} className="grid aspect-square min-h-16 place-items-center rounded-xl bg-panel-soft p-1.5 transition-transform active:scale-90">
-              <img src={item.url} alt={item.name} loading="lazy" className="size-full max-h-16 max-w-16 object-contain" />
-            </button>
+        <div className="no-scrollbar mt-2 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain" dir="ltr">
+          {pages.map((page, pageIndex) => (
+            <div key={pageIndex} className="grid w-full shrink-0 snap-start grid-cols-3 gap-3 px-0.5" dir="rtl">
+              {page.map((item) => (
+                <button key={item.id} type="button" aria-label={`إرسال ${item.name}`}
+                  onClick={() => onPick(item)} className="grid aspect-square min-h-16 place-items-center rounded-xl bg-panel-soft p-1.5 transition-transform active:scale-90">
+                  <img src={item.url} alt={item.name} loading="lazy" className="size-full max-h-16 max-w-16 object-contain" />
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       ) : (
