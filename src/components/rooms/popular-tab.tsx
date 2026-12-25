@@ -207,8 +207,19 @@ export function PopularTab() {
   return (
     <>
       <section className="mx-3 mt-2.5" aria-label="فعالية مغامرة سحر عيد الميلاد">
-        <div className="relative aspect-[674/196] overflow-hidden rounded-2xl shadow-lg ring-1 ring-on-media/40" dir="ltr">
-          <img src={banner} alt="" className="size-full object-cover object-left" />
+        <div
+          className="relative aspect-[674/196] overflow-hidden rounded-2xl shadow-lg ring-1 ring-on-media/40 touch-pan-y"
+          dir="ltr"
+          onTouchStart={(event) => { bannerTouchStart.current = event.touches[0]?.clientX ?? null; }}
+          onTouchEnd={(event) => {
+            const start = bannerTouchStart.current;
+            const end = event.changedTouches[0]?.clientX;
+            bannerTouchStart.current = null;
+            if (start === null || end === undefined || Math.abs(end - start) < 35) return;
+            setBannerIndex((index) => (index + (end < start ? 1 : bannerImages.length - 1)) % bannerImages.length);
+          }}
+        >
+          <img src={bannerImages[bannerIndex]} alt="" className="size-full object-cover object-left transition-opacity duration-300" />
           <h2
             className="absolute inset-y-0 right-[6%] flex flex-col items-center justify-center font-title text-[clamp(20px,7.5vw,38px)] leading-[1.05] text-gold-shine"
             dir="rtl"
@@ -217,8 +228,8 @@ export function PopularTab() {
             <span>عيد الميلاد</span>
           </h2>
           <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => (
-              <span key={i} className={`h-1 rounded-full bg-on-media ${i === 7 ? "w-3" : "w-1 opacity-50"}`} />
+            {bannerImages.map((_, i) => (
+              <button key={i} type="button" aria-label={`عرض الإعلان ${i + 1}`} onClick={() => setBannerIndex(i)} className={`h-1.5 rounded-full bg-on-media transition-all ${i === bannerIndex ? "w-5" : "w-1.5 opacity-55"}`} />
             ))}
           </div>
         </div>
@@ -280,7 +291,7 @@ export function PopularTab() {
                 onClick={() => setChip(c)}
                 aria-pressed={active}
                 className={`flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm ${
-                  active ? "btn-gold" : "border border-white/40 bg-white/20 text-on-media text-outline-dark"
+                  active ? "btn-gold" : "border border-black/20 bg-white/65 text-black shadow-sm"
                 }`}
               >
                 {c === "شائع" ? <span aria-hidden="true">🔥</span> : <span aria-hidden="true">{countries.find((country) => country.label === c)?.flag}</span>}
@@ -298,7 +309,7 @@ export function PopularTab() {
 
       <div className="mt-2 flex items-center gap-2 px-3" role="group" aria-label="ترتيب الغرف">
         {[{ id: "new", label: "كل الغرف" }, { id: "support", label: "الأعلى دعماً" }, { id: "online", label: "المتواجدون" }].map((item) => (
-          <button key={item.id} type="button" onClick={() => setSort(item.id as "new" | "support" | "online")} aria-pressed={sort === item.id} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${sort === item.id ? "btn-gold" : "bg-white/20 text-on-media"}`}>{item.label}</button>
+          <button key={item.id} type="button" onClick={() => setSort(item.id as "new" | "support" | "online")} aria-pressed={sort === item.id} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${sort === item.id ? "btn-gold" : "border border-black/15 bg-white/65 text-black shadow-sm"}`}>{item.label}</button>
         ))}
       </div>
       <section className="mt-3 grid grid-cols-2 items-end gap-x-2.5 gap-y-3 px-3" aria-label="الغرف">
