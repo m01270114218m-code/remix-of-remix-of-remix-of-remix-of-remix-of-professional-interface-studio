@@ -1691,7 +1691,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </nav>
 
       {/* Gift effect */}
-      {banner && !fx.gift && (
+      {banner && !fx.gift && giftBarConfig.lucky_bar_enabled !== false && (
         <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} stripUrl={giftBarConfig.lucky_bar_enabled === false ? undefined : giftStripUrl ?? undefined} stripMime={giftStripMime} barWidth={Number(giftBarConfig.lucky_bar_width) || 300} barHeight={Number(giftBarConfig.lucky_bar_height) || 56} barSpeed={Number(giftBarConfig.lucky_bar_speed) || 1} barPosition={String(giftBarConfig.lucky_bar_position || "center")} barStartNumber={Number(giftBarConfig.lucky_bar_start_number) || 1} barFields={Array.isArray(giftBarConfig.lucky_bar_fields) ? giftBarConfig.lucky_bar_fields.filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]} />
       )}
       {flights.map((f) => (
