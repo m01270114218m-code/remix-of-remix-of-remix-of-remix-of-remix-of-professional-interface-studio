@@ -166,7 +166,10 @@ function SeatView({
         onClick={onClick}
         data-seat={seat.no}
         aria-label={mine ? "مقعدي" : guest ? `ملف ${guest.name}` : `المقعد ${seat.no}${seat.locked ? " مغلق" : ""}`}
-        className={cn("relative flex items-center justify-center rounded-full", compact ? "size-10" : "size-12")}
+        className={cn(
+          "relative z-0 flex items-center justify-center rounded-full",
+          compact ? "size-[52px]" : "size-[60px]",
+        )}
       >
         {mine && micOn && speaking && !staticFrame && (
           <>
@@ -186,22 +189,44 @@ function SeatView({
             )}
           </span>
         )}
-        {mine && !micOn && (
-          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
-            <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مغلق" />
+        {(mine && !micOn) || (guest && guestMuted) ? (
+          <span
+            className="absolute -right-1 -top-1 z-30 flex size-6 items-center justify-center rounded-full border-2 border-[#f5d27a] bg-[#8f2028] text-white shadow-[0_2px_7px_rgba(0,0,0,.75)]"
+            aria-label="الميك مكتوم"
+            title="الميك مكتوم"
+          >
+            <MicOff className="size-3.5" aria-hidden />
           </span>
-        )}
-        {guest && (guestAdmin || guestMuted) && (
-          <span className="absolute -bottom-1 flex items-center gap-1 whitespace-nowrap rounded-full bg-white/20 px-1.5 py-px text-[9px] shadow ring-1 ring-white/35">
-            {guestAdmin && "مشرف"} {guestMuted && <MicOff className="size-3 text-white/85 opacity-80" aria-label="الميك مكتوم" />}
-          </span>
-        )}
-        {mine && emoji && <span className="absolute inset-0 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
+        ) : null}
+        {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
       </button>
-      <p className={cn("flex max-w-full items-center gap-1 px-1 leading-[14px]", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
+      <div className={cn("flex max-w-full items-center justify-center gap-1 px-0.5 leading-[14px]", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[11px]")}>
         {mine && <Home className="size-3 shrink-0 fill-gold text-primary" aria-hidden />}
-        <span className="truncate" dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
-      </p>
+        <span className="max-w-[78%] truncate" dir={mine || guest ? "rtl" : "ltr"}>{mine ? ME.name : (guest?.name ?? `No.${seat.no}`)}</span>
+        {mine || guest ? (
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center justify-center rounded-full border px-1 py-px text-[8px] font-extrabold leading-[10px] shadow-sm",
+              (mine ? ME.vip : (guest?.vip ?? 0)) >= FRAMED_VIP
+                ? "border-amber-200 bg-gradient-to-b from-amber-200 to-amber-500 text-amber-950"
+                : "border-white/35 bg-black/45 text-white",
+            )}
+            title={`VIP ${mine ? ME.vip : (guest?.vip ?? 0)}`}
+          >
+            VIP {mine ? ME.vip : (guest?.vip ?? 0)}
+          </span>
+        ) : null}
+        {guestAdmin && (
+          <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
+            مشرف
+          </span>
+        )}
+        {(mine ? micOn : Boolean(guest && !guestMuted)) ? (
+          <span className="flex size-4 shrink-0 items-center justify-center rounded-full border border-emerald-200/70 bg-emerald-600 text-white shadow-sm" title="على الميك">
+            <Mic className="size-2.5" aria-hidden />
+          </span>
+        ) : null}
+      </div>
       {showHearts && (
         <span dir="ltr" className={cn("flex h-3 w-[43px] items-center justify-between rounded-full bg-panel/35 ps-2.5 text-[9px] leading-none", compact ? "mt-0.5" : "mt-1")}>
           <span>{seat.hearts}</span>
