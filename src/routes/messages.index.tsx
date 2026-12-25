@@ -139,7 +139,7 @@ function Inbox({ userId }: { userId: string }) {
           <Link key={c.user_id} to="/messages/$userId" params={{ userId: c.user_id }} className={rowClass}>
             <ProfileAvatar userId={c.user_id} src={c.avatar_url ?? mask} className={avatarClass} />
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold">{c.display_name}</span>
+              <UserDisplayName name={c.display_name ?? "مستخدم"} className="text-start text-[15px] text-ink" />
               <span className="block truncate text-xs text-ink-soft">
                 {c.from_me ? "أنت: " : ""}
                 {c.body}
@@ -177,7 +177,7 @@ function Friends({ userId }: { userId: string }) {
           <Link to="/messages/$userId" params={{ userId: f.user_id }} className={rowClass}>
             <ProfileAvatar userId={f.user_id} src={f.avatar_url ?? mask} className={avatarClass} />
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold">{f.display_name}</span>
+              <UserDisplayName name={f.display_name ?? "مستخدم"} className="text-start text-[15px] text-ink" />
               <span className="block text-xs text-ink-soft">UID:{f.public_id}</span>
             </span>
             <ChevronLeft className="size-5 text-ink-soft" />
