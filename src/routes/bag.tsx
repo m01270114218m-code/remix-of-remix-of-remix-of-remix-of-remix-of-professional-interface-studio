@@ -1,18 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlarmClock } from "lucide-react";
+import { AlarmClock, ShoppingBag } from "lucide-react";
 
 import emptyArt from "@/assets/empty.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
 import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
-import { fetchBag, keys } from "@/lib/rooms-data";
-import { catalog, daysLeft, findStoreItem, order, type Category } from "@/lib/store-catalog";
+import { fetchBag, fetchStoreCatalog, keys, type StoreCatalogKind } from "@/lib/rooms-data";
+import { daysLeft } from "@/lib/store-catalog";
+
+const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
+  { id: "frame", label: "إطارات الصور" },
+  { id: "entry", label: "الدخوليات" },
+  { id: "bubble", label: "فقاعات الدردشة" },
+  { id: "sid", label: "الأرقام المميزة" },
+  { id: "seat", label: "المقاعد" },
+  { id: "badge", label: "الشارات" },
+  { id: "vip", label: "VIP" },
+];
 
 export const Route = createFileRoute("/bag")({
-  validateSearch: (search: Record<string, unknown>): { cat?: Exclude<Category, "frame"> } => {
+  validateSearch: (search: Record<string, unknown>): { cat?: StoreCatalogKind } => {
     const cat = search["cat"];
-    return cat === "entry" || cat === "gate" || cat === "page" || cat === "bubble" ? { cat } : {};
+    return STORE_CATEGORIES.some((entry) => entry.id === cat) ? { cat: cat as StoreCatalogKind } : {};
   },
   head: () => screenHead("حقيبتي", "العناصر التي اشتريتها من المتجر."),
   component: Bag,
@@ -20,14 +30,18 @@ export const Route = createFileRoute("/bag")({
 
 function Bag() {
   const { cat } = Route.useSearch();
-  const category: Category = cat ?? "frame";
+  const category: StoreCatalogKind = cat ?? "frame";
   const { user, loading } = useAuthUser();
   const userId = user?.id ?? "";
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
+  const catalog = useQuery({ queryKey: ["store-catalog"], queryFn: fetchStoreCatalog, staleTime: 30_000 });
+  const catalogById = new Map((catalog.data ?? []).map((item) => [item.id, item]));
   const now = Date.now();
   const owned = (bag.data ?? []).flatMap((row) => {
-    const found = findStoreItem(row.item_id);
-    return found && found.category === category ? [{ ...found.item, days: daysLeft(row.expires_at, now) }] : [];
+    const item = catalogById.get(row.catalog_id);
+    return item && item.kind === category
+      ? [{ ...item, days: row.expires_at ? daysLeft(row.expires_at, now) : null }]
+      : [];
   });
 
   return (
@@ -37,14 +51,14 @@ function Bag() {
         <div className="relative">
           <ScreenHeader title="حقيبتي" />
           <nav className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-3 pb-3" aria-label="أقسام الحقيبة">
-            {order.map((key) => {
-              const c = catalog[key];
-              const active = key === category;
+            {STORE_CATEGORIES.map((entry) => {
+              const active = entry.id === category;
+              const firstItem = (catalog.data ?? []).find((item) => item.kind === entry.id);
               return (
                 <Link
-                  key={key}
+                  key={entry.id}
                   to="/bag"
-                  search={key === "frame" ? {} : { cat: key }}
+                  search={entry.id === "frame" ? {} : { cat: entry.id }}
                   replace
                   aria-current={active ? "page" : undefined}
                   className={`relative flex w-[5.25rem] shrink-0 flex-col items-center gap-1 rounded-2xl px-1 pb-2 pt-2 ${
@@ -52,23 +66,27 @@ function Bag() {
                   }`}
                 >
                   {active ? <span className="absolute inset-[2px] rounded-[14px] bg-teal-deep" aria-hidden="true" /> : null}
-                  <img src={c.items[0].image} alt="" className="relative h-12 w-auto object-contain" />
-                  <span className="relative w-full truncate text-center text-[13px]">{c.label}</span>
+                  <span className="relative grid size-12 place-items-center">
+                    {firstItem?.image && firstItem.mimeType.startsWith("image/") ? (
+                      <img src={firstItem.image} alt="" className="h-12 w-auto object-contain" />
+                    ) : <ShoppingBag className="size-6 text-gold" />}
+                  </span>
+                  <span className="relative w-full truncate text-center text-[11px]">{entry.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          {loading || (user && bag.isPending) ? (
+          {loading || (user && (bag.isPending || catalog.isPending)) ? (
             <p className="py-16 text-center text-sm text-on-media/70">جارٍ التحميل…</p>
-          ) : bag.isError ? (
+          ) : bag.isError || catalog.isError ? (
             <p role="alert" className="py-16 text-center text-sm text-on-media">
               تعذّر التحميل، أعد المحاولة لاحقًا.
             </p>
           ) : owned.length === 0 ? (
             <div className="flex flex-col items-center gap-4 pt-20 text-center">
               <img src={emptyArt} alt="" className="h-28 w-auto opacity-40" />
-              <p className="text-base">لا يوجد شيء في حقيبة</p>
+              <p className="text-base">لا يوجد شيء في حقيبتك بهذا القسم</p>
             </div>
           ) : (
             <ul className="grid grid-cols-2 gap-2.5 px-3">
@@ -77,11 +95,17 @@ function Bag() {
                   <span className="flex w-full">
                     <span className="flex items-center gap-1 rounded-ee-xl bg-store-line/70 px-2.5 py-1 text-xs text-gold-light">
                       <AlarmClock className="size-3.5 text-gold" />
-                      باقي {item.days} يوما
+                      {item.days === null ? "دائم" : `باقي ${item.days} يوما`}
                     </span>
                   </span>
                   <span className="grid aspect-square w-[78%] place-items-center py-1">
-                    <img src={item.image} alt="" loading="lazy" className="max-h-full max-w-full object-contain drop-shadow-lg" />
+                    {item.image && item.mimeType.startsWith("image/") ? (
+                      <img src={item.image} alt="" loading="lazy" className="max-h-full max-w-full object-contain drop-shadow-lg" />
+                    ) : (
+                      <span className="grid size-full place-items-center rounded-xl bg-store-line/40 text-center text-xs text-gold-light">
+                        {item.mimeType.includes("svga") ? "إطار متحرك" : item.mimeType.startsWith("video/") ? "دخولية متحركة" : item.name}
+                      </span>
+                    )}
                   </span>
                   <span className="max-w-full truncate px-2 text-[13px]">{item.name}</span>
                 </li>
