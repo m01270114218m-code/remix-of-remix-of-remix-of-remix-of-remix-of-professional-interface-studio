@@ -15,8 +15,8 @@ import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
-import { useFrame, useVipLevel } from "@/hooks/use-wallet";
-import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchVipTitleAsset, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { useFrame } from "@/hooks/use-wallet";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -63,8 +63,6 @@ function ProfilePage() {
     return () => { void supabase.removeChannel(channel); };
   }, [profileId, queryClient, userId]);
   const own = !!user?.id && user.id === profileId;
-  const vipLevel = useVipLevel(profileId);
-  const vipTitle = useQuery({ queryKey: ["vip-title-asset", vipLevel], queryFn: () => fetchVipTitleAsset(vipLevel), enabled: vipLevel > 0, staleTime: 60_000 });
   const frame = useFrame(profileId);
   const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
   const recentRooms = useQuery({ queryKey: ["profile-recent-rooms", profileId], queryFn: () => fetchRecentRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
@@ -175,7 +173,6 @@ function ProfilePage() {
               );
 
   const p = profile.data;
-  const emblem = vipTitle.data?.url ?? null;
   const barVars = { "--bar": p?.bio ? "4.75rem" : "3rem" } as CSSProperties;
 
   return (
@@ -187,7 +184,7 @@ function ProfilePage() {
               <Link to="/" search={{ tab: "me" }} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
                 <ChevronRight className="size-7" strokeWidth={2.6} />
               </Link>
-              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={vipLevel} className="text-[17px] text-ink" />
+              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={0} className="text-[17px] text-ink" />
               {own ? (
                 <Link to="/profile/info" aria-label="تعديل الملف الشخصي" className="grid size-9 place-items-center">
                   <SquarePen className="size-6" />
@@ -239,16 +236,7 @@ function ProfilePage() {
         ) : (
           <>
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
-              {own ? (
-                <Link to="/vip" search={{}} className="flex w-16 flex-col items-center justify-self-start">
-                  {emblem ? <img src={emblem} alt={`لقب VIP${vipLevel}`} className="size-20 object-contain" /> : <span className="vip-plate rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span> }
-                  <span className="frame-gold -mt-2.5 rounded-sm px-1.5 text-[10px] font-bold leading-4 text-gold-brown">فتح المقعد</span>
-                </Link>
-              ) : vipLevel > 0 ? (
-                <>{emblem ? <img src={emblem} alt={`لقب VIP${vipLevel}`} className="size-20 justify-self-start object-contain" /> : <span className="vip-plate justify-self-start rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span>}</>
-              ) : (
-                <span />
-              )}
+              <span />
               <span className="relative block size-[5.5rem] shrink-0">
                 <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-full rounded-full object-cover shadow-md" />
                 <AvatarFrame asset={frame} />
@@ -258,7 +246,7 @@ function ProfilePage() {
             </div>
 
             <div className="flex flex-col items-center px-4 text-center">
-              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={vipLevel} className="mt-5 text-xl text-ink" />
+              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={0} className="mt-5 text-xl text-ink" />
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
@@ -289,7 +277,7 @@ function ProfilePage() {
                 ))}
               </dl>
 
-              <UserBadges className="mt-4 w-full" vip={vipLevel} level={Number(p.level ?? 0)} />
+              <UserBadges className="mt-4 w-full" vip={0} level={Number(p.level ?? 0)} />
 
               {p.bio ? (
                 <p className="mt-3 w-full whitespace-pre-wrap break-words text-start text-[15px] leading-6 text-ink-soft">{p.bio}</p>
@@ -384,15 +372,7 @@ function ProfilePage() {
                         <Gem className="size-5" />
                       </span>
                     </Link>
-                    <div className={`${vipLevel > 0 ? "plate-vip" : "plate-silver"} grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-3`}>
-                      <div className="min-w-0">
-                        <p className={`truncate text-xs ${vipLevel > 0 ? "text-on-media" : "text-ink-soft"}`}>مستوى VIP</p>
-                        <p className={`text-lg font-bold leading-6 ${vipLevel > 0 ? "text-on-media" : "text-ink"}`} dir="ltr" style={{ textAlign: "right" }}>
-                          {vipLevel > 0 ? `Lv.${vipLevel}` : "-"}
-                        </p>
-                      </div>
-                      <img src={emblem ?? ""} alt="" loading="lazy" className={`size-12 object-contain ${vipLevel > 0 ? "" : "grayscale"}`} />
-                    </div>
+
                   </div>
                   {gallery.length > 0 ? (
                     <>
