@@ -261,8 +261,9 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripU
       aria-label="شريط الفائزين"
       className={cn("absolute inset-x-5 top-0 z-20 flex h-20 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-[15%] text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
     >
-      {roomStripUrl ? <img src={roomStripUrl} alt="" className="absolute inset-0 size-full object-fill" /> : null}
-      {gameStripUrl ? <SvgaAssetPlayer src={gameStripUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" /> : null}
+      {gameStripUrl
+        ? <SvgaAssetPlayer src={gameStripUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
+        : roomStripUrl ? <img src={roomStripUrl} alt="" className="absolute inset-0 size-full object-fill" /> : null}
       <span className="relative z-10 flex min-w-0 items-center justify-center gap-1.5">
         <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
         <span className="truncate">
@@ -329,6 +330,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
   const flightId = useRef(0);
+  const giftPaymentPending = useRef(false);
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
   const [roomStripUrl, setRoomStripUrl] = useState<string | null>(null);
@@ -800,6 +802,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         toast.error("تعذر تحديد حساب أحد المستلمين داخل الغرفة");
         return false;
       }
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session?.user.id !== authUserId) {
+        toast.error("جلسة الحساب غير متطابقة، أعد تسجيل الدخول");
+        return false;
+      }
       const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
         p_catalog_id: gift.catalogId,
         p_receiver_ids: receiverIds,
@@ -810,9 +817,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         toast.error(error.message);
         return false;
       }
-      const profile = await supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
-      if (!profile.error && profile.data) setRoom((current) => ({ ...current, coins: Number(profile.data.coins ?? 0) }));
-      await roomSync.refresh();
+      // Do not hold the animation or gift sheet open while wallet/room snapshots refresh.
+      void Promise.all([
+        supabase.from("wallets").select("coins").eq("user_id", authUserId).maybeSingle(),
+        roomSync.refresh(),
+      ]).then(([wallet]) => {
+        if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
+      }).catch((error) => console.warn("Gift sent; background room refresh failed", error));
       return true;
     }
     const res = sendGiftToMany(room, still, gift.price, qty);
@@ -846,6 +857,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     flightId.current += 1;
     const id = flightId.current;
     setFlights((current) => [...current, { id, gift, targets, fast, qty }]);
+    return id;
   };
 
   useEffect(() => {
@@ -872,28 +884,43 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
 
   const onSendGift = async (gift: Gift, qty: number, targets: number[]) => {
-    if (!(await payGift(gift, qty, targets))) return;
-    const msgId = addMsg("gift", giftText(gift, qty, targets));
-    showGift(gift, targets, false, qty);
-    setBanner({ gift, targets, total: qty });
-    announce(gift, qty, targets, 0);
-    setCombo({ gift, qty, targets, count: 1, msgId });
+    if (giftPaymentPending.current) return;
+    giftPaymentPending.current = true;
+    const flight = showGift(gift, targets, false, qty);
     close();
+    try {
+      if (!(await payGift(gift, qty, targets))) {
+        finishGiftFlight(flight);
+        return;
+      }
+      const msgId = addMsg("gift", giftText(gift, qty, targets));
+      setBanner({ gift, targets, total: qty });
+      announce(gift, qty, targets, 0);
+      setCombo({ gift, qty, targets, count: 1, msgId });
+    } finally {
+      giftPaymentPending.current = false;
+    }
   };
 
   const onComboSend = async () => {
-    if (!combo) return;
-    if (!(await payGift(combo.gift, combo.qty, combo.targets))) {
-      setCombo(null);
-      return;
+    if (!combo || giftPaymentPending.current) return;
+    giftPaymentPending.current = true;
+    const flight = showGift(combo.gift, combo.targets, true, combo.qty);
+    try {
+      if (!(await payGift(combo.gift, combo.qty, combo.targets))) {
+        finishGiftFlight(flight);
+        setCombo(null);
+        return;
+      }
+      const count = combo.count + 1;
+      const text = giftText(combo.gift, combo.qty * count, combo.targets);
+      setMsgs((m) => m.map((x) => (x.id === combo.msgId ? { ...x, text } : x)));
+      setBanner({ gift: combo.gift, targets: combo.targets, total: combo.qty * count });
+      announce(combo.gift, combo.qty * count, combo.targets, combo.qty * combo.count);
+      setCombo({ ...combo, count });
+    } finally {
+      giftPaymentPending.current = false;
     }
-    const count = combo.count + 1;
-    const text = giftText(combo.gift, combo.qty * count, combo.targets);
-    setMsgs((m) => m.map((x) => (x.id === combo.msgId ? { ...x, text } : x)));
-    showGift(combo.gift, combo.targets, true, combo.qty);
-    setBanner({ gift: combo.gift, targets: combo.targets, total: combo.qty * count });
-    announce(combo.gift, combo.qty * count, combo.targets, combo.qty * combo.count);
-    setCombo({ ...combo, count });
   };
 
   const onEmoji = (e: string) => {
