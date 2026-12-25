@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
 import { fetchBag, fetchBagCatalog, keys, setCatalogItemEquipped, type StoreCatalogKind } from "@/lib/rooms-data";
 import { daysLeft } from "@/lib/store-catalog";
+import { supabase } from "@/integrations/supabase/client";
 
 const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
   { id: "frame", label: "إطارات الصور" },
@@ -43,6 +45,16 @@ function Bag() {
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
   const catalog = useQuery({ queryKey: ["bag-catalog", userId], queryFn: () => fetchBagCatalog(userId), enabled: !!user, staleTime: 30_000 });
   const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase.channel('bag-live-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_items', filter: 'user_id=eq.' + userId }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.bag(userId) });
+        void queryClient.invalidateQueries({ queryKey: ['bag-catalog', userId] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [userId, queryClient]);
   const equip = useMutation({
     mutationFn: ({ id, equipped }: { id: string; equipped: boolean }) => setCatalogItemEquipped(id, equipped),
     onSuccess: (_result, variables) => {
