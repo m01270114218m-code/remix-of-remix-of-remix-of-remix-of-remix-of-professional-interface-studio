@@ -912,16 +912,18 @@ export function SeatMenu({
 export function PartiesDrawer({
   onClose,
   onExit,
+  onMinimize,
 }: {
   onClose: () => void;
   onExit: () => void;
+  onMinimize: () => void;
 }) {
   return (
     <div className="absolute inset-0 z-40 bg-panel/60" dir="ltr">
       <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
       <div role="dialog" aria-label="الخروج من الغرفة" className="relative flex h-full w-1/2 animate-drawer-in flex-col bg-card px-4 pb-6 pt-12 text-center" dir="rtl">
         <div className="flex justify-around">
-          <button type="button" aria-label="تصغير الغرفة" onClick={onClose} className="flex size-12 items-center justify-center rounded-full bg-primary">
+          <button type="button" aria-label="تصغير الغرفة" onClick={onMinimize} className="flex size-12 items-center justify-center rounded-full bg-primary">
             <Minimize2 className="size-6" />
           </button>
           <button type="button" aria-label="الخروج من الغرفة" onClick={onExit} className="flex size-12 items-center justify-center rounded-full bg-primary">
