@@ -659,6 +659,46 @@ export async function fetchStoreCatalog(): Promise<StoreCatalogItem[]> {
   });
 }
 
+
+
+/** Resolve the catalog entries actually owned by this user, including private/unpublished direct grants. */
+export async function fetchBagCatalog(userId: string): Promise<StoreCatalogItem[]> {
+  if (!userId) return [];
+  const owned = unwrap(await supabase.from("user_items")
+    .select("catalog_id")
+    .eq("user_id", userId)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .order("created_at", { ascending: false })
+    .limit(200)) ?? [];
+  const ids = [...new Set(owned.map((item) => item.catalog_id).filter((id): id is string => !!id))];
+  if (!ids.length) return [];
+  const rows = unwrap(await supabase.from("app_catalog")
+    .select("id,kind,name,price,duration_days,asset_id,position,rank")
+    .in("id", ids)
+    .eq("enabled", true)
+    .not("asset_id", "is", null)) ?? [];
+  const assetIds = [...new Set(rows.map((row) => row.asset_id).filter((id): id is string => !!id))];
+  const assets = assetIds.length
+    ? unwrap(await supabase.from("app_assets").select("id,storage_path,mime_type,is_active").in("id", assetIds).eq("is_active", true)) ?? []
+    : [];
+  const paths = [...new Set(assets.map((asset) => asset.storage_path).filter(Boolean))];
+  const signed = paths.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? []
+    : [];
+  const urlByPath = new Map(signed.flatMap((item) => item.path && item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
+  const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+  return rows.flatMap((row) => {
+    const asset = row.asset_id ? assetById.get(row.asset_id) : null;
+    const image = asset?.storage_path ? urlByPath.get(asset.storage_path) ?? "" : "";
+    if (!asset || !image) return [];
+    const extension = asset.storage_path.split(".").pop()?.toLowerCase() ?? "";
+    const fallbackMime: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", mp3: "audio/mpeg", wav: "audio/wav", svga: "application/x-svga" };
+    const storedMime = asset.mime_type?.toLowerCase() ?? "";
+    const mimeType = !storedMime || storedMime === "application/octet-stream" ? fallbackMime[extension] || storedMime : storedMime;
+    return [{ id: row.id, kind: row.kind as StoreCatalogKind, name: row.name, price: Number(row.price ?? 0), durationDays: Number(row.duration_days ?? 0), image, mimeType }];
+  });
+}
+
 /** Purchases a real app_catalog UUID; price, VIP discount and wallet deduction are enforced atomically in Postgres. */
 export async function buyStoreItem(catalogId: string) {
   return unwrap(await supabase.rpc("purchase_catalog_item_with_vip_discount", { p_catalog_id: catalogId }));
@@ -705,8 +745,22 @@ export async function fetchVip(userId: string) {
   return { level, expires_at: expiries[expiries.length - 1] ?? null };
 }
 
+export async function fetchVipTierConfig(level: number) {
+  const row = unwrap(await supabase.from("app_settings").select("value").eq("key", "vip_tiers").maybeSingle());
+  const root = row?.value as Record<string, unknown> | null;
+  const tiers = root?.tiers as Record<string, Record<string, unknown>> | undefined;
+  const tier = tiers?.[String(level)] ?? {};
+  const configuredPrice = Number(tier.price_coins);
+  const configuredDays = Number(tier.duration_days);
+  return {
+    price: Number.isFinite(configuredPrice) && configuredPrice > 0 ? configuredPrice : null,
+    durationDays: Number.isFinite(configuredDays) && configuredDays > 0 ? Math.min(3650, configuredDays) : 30,
+  };
+}
+
 export async function buyVip(level: number) {
-  unwrap(await supabase.rpc("buy_vip", { _level: level }));
+  if (!Number.isInteger(level) || level < 1 || level > 6) throw new Error("مستوى VIP غير متاح للشراء حاليًا");
+  return unwrap(await supabase.rpc("purchase_vip", { p_level: level }));
 }
 
 /** The picture frame an account wears: its newest running frame from the store, or null. */
@@ -728,9 +782,7 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
     .in("id", ids)
     .eq("kind", kind)
     .eq("enabled", true)
-    .eq("in_store", true)
-    .not("asset_id", "is", null)
-    .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`)) ?? [];
+    .not("asset_id", "is", null)) ?? [];
   const assetIds = [...new Set(catalog.map((item) => item.asset_id).filter((id): id is string => !!id))];
   if (!assetIds.length) return [] as ProfileCatalogAsset[];
 
