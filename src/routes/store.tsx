@@ -34,20 +34,20 @@ export const Route = createFileRoute("/store")({
 });
 
 function Art({ item, className = "", animate = false }: { item: StoreCatalogItem; className?: string; animate?: boolean }) {
+  const mime = item.mimeType.toLowerCase();
   if (!item.image) {
     return <span className={`grid place-items-center rounded-xl bg-store-line/50 px-3 text-center text-xs text-gold-light ${className}`}>{item.name}</span>;
   }
-  if (item.mimeType.toLowerCase().includes("svga")) {
-    return animate
-      ? <SvgaAssetPlayer src={item.image} className={className || "size-full"} loops={0} muteAudio />
-      : <span className={`grid place-items-center rounded-xl bg-store-line/50 px-3 text-center text-xs text-gold-light ${className}`}>إطار متحرك</span>;
+  if (mime.includes("svga") || item.image.toLowerCase().includes(".svga")) {
+    return <SvgaAssetPlayer src={item.image} className={className || "size-full"} loops={0} muteAudio />;
   }
-  if (item.mimeType.startsWith("video/")) {
-    return animate
-      ? <video src={item.image} autoPlay loop muted playsInline className={`max-h-full max-w-full object-contain ${className}`} />
-      : <span className={`grid place-items-center rounded-xl bg-store-line/50 px-3 text-center text-xs text-gold-light ${className}`}>دخولية متحركة</span>;
+  if (mime.startsWith("video/")) {
+    return <video src={item.image} autoPlay muted loop playsInline preload="metadata" className={`max-h-full max-w-full object-contain ${className}`} />;
   }
-  return <img src={item.image} alt="" loading="lazy" className={`max-h-full max-w-full object-contain drop-shadow-lg ${className}`} />;
+  if (mime.startsWith("audio/")) {
+    return <span className={`grid place-items-center rounded-xl bg-store-line/50 px-3 text-center text-xs text-gold-light ${className}`}>ملف صوتي</span>;
+  }
+  return <img src={item.image} alt="" loading="lazy" decoding="async" className={`max-h-full max-w-full object-contain drop-shadow-lg ${className}`} />;
 }
 
 function Store() {
