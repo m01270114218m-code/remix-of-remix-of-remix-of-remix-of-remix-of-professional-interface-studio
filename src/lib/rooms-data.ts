@@ -609,11 +609,31 @@ export async function fetchRechargePackages(): Promise<RechargePackage[]> {
 }
 
 /** Create a pending package request through the protected database RPC (direct INSERT is not permitted by RLS). */
-export async function requestRecharge(packageId: string, paymentMethodId: string | null = null) {
+export type RechargePaymentMethod = {
+  id: string;
+  name: string;
+  description: string | null;
+  payment_url: string | null;
+  fee_percent: number;
+  minimum_amount: number;
+  maximum_amount: number;
+  countries: string[];
+  verification_mode: string;
+  currency_code: string;
+};
+
+export async function fetchRechargePaymentMethods() {
+  return unwrap(await (supabase as any).from("payment_methods")
+    .select("id,name,description,payment_url,fee_percent,minimum_amount,maximum_amount,countries,verification_mode,currency_code")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })) as RechargePaymentMethod[];
+}
+
+export async function requestRecharge(packageId: string, paymentMethodId: string | null = null, note = "") {
   return unwrap(await (supabase as any).rpc("request_package_recharge", {
     p_package_id: packageId,
     p_payment_method_id: paymentMethodId,
-    p_note: "",
+    p_note: note,
   }));
 }
 
