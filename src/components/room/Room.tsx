@@ -26,12 +26,10 @@ import {
   giftTier,
   leaveSeat,
   vacateSeat,
-  ranking,
   roomLevel,
   setMic,
   setSeatCount,
   takeSeat,
-  totalHearts,
   type Seat,
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
@@ -1299,8 +1297,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           : null
   );
   const seatForMenu = room.seats.find((s) => s.no === seatMenu);
-  const hearts = totalHearts(room);
+  const hearts = roomSync.giftStats.total;
   const level = roomLevel(hearts, LEVELS.map((l) => l.need));
+  const roomGiftRanking = roomSync.guests
+    .map((member) => ({ ...member, hearts: roomSync.giftStats.byReceiver[member.uid] ?? 0 }))
+    .filter((member) => member.hearts > 0)
+    .sort((a, b) => b.hearts - a.hearts || a.uid.localeCompare(b.uid));
   const seatCount = room.seats.length;
   const fiveCols = seatCount % 5 === 0;
   const compact = seatCount > 8 && !fiveCols;
@@ -1420,7 +1422,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
             <Flame className="size-3.5 fill-gold text-destructive" /> <span dir="ltr">{hearts}</span>
           </button>
           <button type="button" onClick={() => setPanel("ranking")} className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 px-2 text-[10px]">
-            <Trophy className="size-3.5 fill-gold text-gold" aria-hidden /> القائمة اليومية
+            <Trophy className="size-3.5 fill-gold text-gold" aria-hidden /> ترتيب الهدايا
           </button>
         </div>
         <span className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 ps-0.5 pe-2 text-[10px]">
@@ -1688,25 +1690,24 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         />
       )}
       {panel === "ranking" && (
-        <Sheet label="القائمة اليومية" onClose={close} className="px-4 pb-8 pt-5">
+        <Sheet label="ترتيب هدايا الغرفة" onClose={close} className="px-4 pb-8 pt-5">
           <h2 className="flex items-center justify-center gap-2 text-lg font-bold text-gold">
-            <Trophy className="size-5 fill-gold" aria-hidden /> القائمة اليومية
+            <Trophy className="size-5 fill-gold" aria-hidden /> ترتيب هدايا الغرفة
           </h2>
+          <p className="mt-1 text-center text-[11px] text-muted-foreground">حسب قيمة الهدايا المسجلة في هذه الغرفة، بعد استبعاد الهدايا المستردة.</p>
           <ol className="mt-4 space-y-2">
-            {ranking(room).map((s, i) => {
-              const r = recipients.find((x) => x.no === s.no);
-              if (!r) return null;
-              return (
-                <li key={s.no} className="flex items-center gap-3 rounded-xl bg-panel-soft px-3 py-2">
-                  <span className={cn("w-5 text-center font-black", i === 0 ? "text-gold" : "text-foreground/60")} dir="ltr">{i + 1}</span>
-                  <img src={r.img} alt="" className="size-9 rounded-full object-cover" />
-                  <UserDisplayName name={r.name} className="min-w-0 flex-1 text-start text-sm" />
-                  <span className="flex items-center gap-1 text-sm" dir="ltr">
-                    {s.hearts} <Heart className="size-4 fill-heart text-heart" aria-hidden />
-                  </span>
-                </li>
-              );
-            })}
+            {roomGiftRanking.length ? roomGiftRanking.map((member, i) => (
+              <li key={member.uid} className="flex items-center gap-3 rounded-xl bg-panel-soft px-3 py-2">
+                <span className={cn("w-5 text-center font-black", i === 0 ? "text-gold" : "text-foreground/60")} dir="ltr">{i + 1}</span>
+                <img src={member.img || IMG.avatar} alt="" className="size-9 rounded-full object-cover" />
+                <UserDisplayName name={member.name} className="min-w-0 flex-1 text-start text-sm" />
+                <span className="flex items-center gap-1 text-sm" dir="ltr">
+                  {member.hearts.toLocaleString("en-US")} <Heart className="size-4 fill-heart text-heart" aria-hidden />
+                </span>
+              </li>
+            )) : (
+              <li className="rounded-xl bg-panel-soft px-3 py-6 text-center text-sm text-muted-foreground">لا توجد هدايا مسجلة لهذه الغرفة حتى الآن.</li>
+            )}
           </ol>
         </Sheet>
       )}
