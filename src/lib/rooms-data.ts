@@ -578,7 +578,8 @@ export async function fetchStoreCatalog(includeOwned = false): Promise<StoreCata
     .select("id,kind,name,price,duration_days,asset_id,position,rank");
   // The bag must still resolve purchases after an item is hidden from the public store
   // or disabled for new purchases. The store itself keeps the enabled/in_store filters.
-  if (!includeOwned) catalogQuery = catalogQuery.eq("enabled", true).eq("in_store", true);
+  catalogQuery = catalogQuery.eq("enabled", true);
+  if (!includeOwned) catalogQuery = catalogQuery.eq("in_store", true);
   const rows = unwrap(await catalogQuery
     .in("kind", ["frame", "entry", "bubble", "sid", "seat", "badge", "vip"])
     .order("position", { ascending: true })
