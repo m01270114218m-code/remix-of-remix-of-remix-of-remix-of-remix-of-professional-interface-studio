@@ -63,7 +63,7 @@ function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
 export async function fetchProfile(userId: string) {
   // Room member cards expose the public numeric UID, while internal routes use the auth UUID.
   // Resolve both forms here so every profile entry point reaches the same profile row.
-  const profileSelect = "id, display_name, name, avatar_url, avatar, uid, bio, vip, gift_value, role, account_status, setup_complete, level, coins, diamonds, country, location";
+  const profileSelect = "id, display_name, name, avatar_url, avatar, uid, bio, vip, vip_until, gift_value, role, account_status, setup_complete, level, coins, diamonds, country, location";
   const value = userId.trim();
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
     return unwrap(await supabase.from("profiles").select(profileSelect).eq("id", value).maybeSingle());
