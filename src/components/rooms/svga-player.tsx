@@ -50,6 +50,10 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       if (!SVGA?.Player || !SVGA?.Parser) throw new Error("مشغل SVGA غير متاح");
       player = new SVGA.Player(host.current);
       parser = new SVGA.Parser(host.current);
+      // Match static image frames: preserve the SVGA's original aspect ratio
+      // and allow the artwork to extend beyond the canvas bounds like PNG frames.
+      player.setContentMode?.("AspectFit");
+      player.setClipsToBounds?.(false);
       player.loops = loops;
       player.clearsAfterStop = !staticFrame;
       if (muteAudio) player.setVolume?.(0);
@@ -78,5 +82,5 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
     };
   }, [src, loops, staticFrame, muteAudio]);
 
-  return <div ref={host} className={`relative overflow-hidden ${className}`} aria-label="رسوم متحركة SVGA" />;
+  return <div ref={host} className={`relative overflow-visible ${className}`} aria-label="رسوم متحركة SVGA" />;
 }
