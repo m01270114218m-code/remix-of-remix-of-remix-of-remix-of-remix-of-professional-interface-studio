@@ -8,7 +8,7 @@ import { useGoBack } from "@/hooks/use-back";
 import bg from "@/assets/bg.webp";
 import crest from "@/assets/gift-crest.webp";
 import mask from "@/assets/mask.webp";
-import { AvatarFrame, EmptyPanel, FamilyLogo, UserBadges } from "@/components/rooms/bits";
+import { AvatarFrame, EmptyPanel, FamilyLogo, ProfileAvatar, UserBadges } from "@/components/rooms/bits";
 import { MomentFeed } from "@/components/rooms/moment-feed";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useIsAdmin } from "@/hooks/use-admin";
@@ -128,7 +128,7 @@ function ProfilePage() {
 
   const cpNode = cp.data ? (
                 <Link to="/profile/$userId" params={{ userId: cp.data.id }} aria-label={`شريك CP: ${cp.data.name}`} className={`${cpSlot} relative`}>
-                  <img src={cp.data.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-full rounded-full object-cover" />
+                  <ProfileAvatar userId={cp.data.id} src={cp.data.avatar ?? mask} className="size-full rounded-full" />
                   <span className="absolute -bottom-1 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-female text-on-media">
                     <Heart className="size-3" fill="currentColor" />
                   </span>
