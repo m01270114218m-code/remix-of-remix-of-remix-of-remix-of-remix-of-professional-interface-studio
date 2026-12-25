@@ -136,7 +136,7 @@ export function BackgroundPage({
 }
 
 /* ---------- Cover frame ---------- */
-type RoomSettingAsset = { id: string; name: string; kind: "frame" | "entry" | "gift" | "banner" | "entry_bar"; price: number; url: string; mimeType: string };
+type RoomSettingAsset = { id: string; name: string; kind: "frame" | "entry" | "badge" | "bubble" | "sid" | "vip" | "gift" | "banner" | "entry_bar"; price: number; url: string; mimeType: string };
 
 export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose: () => void; onPick: (name: string) => void }) {
   const [kind, setKind] = useState<RoomSettingAsset["kind"]>("frame");
@@ -149,7 +149,7 @@ export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose:
       const db = supabase as any;
       const { data: rows, error } = await db.from("app_catalog")
         .select("id,name,kind,price,asset_id")
-        .in("kind", ["frame", "entry", "gift", "banner", "entry_bar"])
+        .in("kind", ["frame", "entry", "badge", "bubble", "sid", "vip", "gift", "banner", "entry_bar"])
         .eq("enabled", true)
         .order("position", { ascending: true })
         .limit(250);
@@ -169,8 +169,12 @@ export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose:
       const next = (rows ?? []).flatMap((row: any) => {
         const file = byId.get(row.asset_id);
         const url = file ? urls.get(file.storage_path) : null;
-        return url && ["frame", "entry", "gift"].includes(row.kind)
-          ? [{ id: row.id, name: row.name || (row.kind === "frame" ? "إطار" : row.kind === "entry" ? "دخولية" : "هدية"), kind: row.kind, price: Number(row.price ?? 0), url, mimeType: file.mime_type ?? "" }]
+        const fallbackNames: Record<string, string> = {
+          frame: "إطار", entry: "دخولية", badge: "شارة", bubble: "فقاعة",
+          sid: "هوية", vip: "شارة VIP", gift: "هدية", banner: "بنر", entry_bar: "بنر دخول",
+        };
+        return url && ["frame", "entry", "badge", "bubble", "sid", "vip", "gift", "banner", "entry_bar"].includes(row.kind)
+          ? [{ id: row.id, name: row.name || fallbackNames[row.kind] || "أصل", kind: row.kind, price: Number(row.price ?? 0), url, mimeType: file.mime_type ?? "" }]
           : [];
       });
       if (active) setAssets(next);
@@ -179,14 +183,17 @@ export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose:
     return () => { active = false; };
   }, []);
 
-  const labels: Record<RoomSettingAsset["kind"], string> = { frame: "الإطارات", entry: "الدخوليات", gift: "الهدايا", banner: "البنرات", entry_bar: "بنرات الدخول" };
+  const labels: Record<RoomSettingAsset["kind"], string> = {
+    frame: "الإطارات", entry: "الدخوليات", badge: "الشارات", bubble: "الفقاعات",
+    sid: "الهويات", vip: "VIP", gift: "الهدايا", banner: "البنرات", entry_bar: "بنرات الدخول",
+  };
   const visible = assets.filter((asset) => asset.kind === kind);
   return (
     <Page title="أصول الغرفة" coins={coins} onClose={onClose}>
-      <div className="mb-3 grid grid-cols-3 gap-2">
-        {(["frame", "entry", "gift"] as const).map((value) => (
+      <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto pb-1">
+        {(["frame", "entry", "badge", "bubble", "sid", "vip", "gift", "banner", "entry_bar"] as const).map((value) => (
           <button key={value} type="button" onClick={() => setKind(value)} aria-pressed={kind === value}
-            className={cn("min-w-0 rounded-full border px-1.5 py-2 text-xs sm:px-2 sm:text-sm", kind === value ? "border-gold bg-black text-gold" : "border-sheet-line bg-panel text-sheet-foreground")}>
+            className={cn("shrink-0 rounded-full border px-3 py-2 text-xs sm:text-sm", kind === value ? "border-gold bg-black text-gold" : "border-sheet-line bg-panel text-sheet-foreground")}>
             {labels[value]}
           </button>
         ))}
