@@ -68,19 +68,13 @@ export function EmptyPanel({ text }: { text: string }) {
 // Account level comes from the real profiles.level field; no synthetic badge count is shown.
 
 /** The level pill shown beside a user's ID, followed by VIP and badges once the account has any. */
-export function UserBadges({ className = "", vip: VIP = 0, level = 0 }: { className?: string; vip?: number; level?: number }) {
+export function UserBadges({ className = "", level = 0 }: { className?: string; vip?: number; level?: number }) {
   return (
-    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى والشارات">
+    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى">
       <li className="flex h-5 items-center gap-1.5 rounded-full bg-ink-soft/60 pe-2 ps-0.5 text-xs font-bold text-on-media" aria-label={`المستوى ${level}`}>
         <WealthEmblem level={level} className="size-4" />
         {level}
       </li>
-      {VIP > 0 ? (
-        <li className="vip-plate flex h-5 items-center rounded-full px-2 text-[11px] font-black tracking-wide text-on-media" aria-label={`لقب VIP${VIP}`} dir="ltr">
-          VIP{VIP}
-        </li>
-      ) : null}
-
     </ul>
   );
 }
@@ -160,14 +154,7 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
 
 
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
-export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
-  if (!asset) return null;
-  // Keep ordinary/static frames at the avatar's original bounds. Only animated SVGA
-  // frames use the larger transparent canvas so their decorative rim can sit outside the photo.
-  const staticFrameClass = "pointer-events-none absolute -inset-[18%] z-20 size-[136%] max-w-none overflow-visible";
-  const svgaFrameClass = "pointer-events-none absolute -inset-[28%] z-30 max-w-none overflow-visible";
-  if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={svgaFrameClass} loops={0} muteAudio contentMode="AspectFit" />;
-  if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={staticFrameClass + " object-fill"} />;
-  if (asset.mimeType.startsWith("audio/")) return null;
-  return <img src={asset.url} alt="" loading="eager" decoding="async" className={staticFrameClass + " object-contain"} />;
+export function AvatarFrame({ asset: _asset }: { asset: ProfileCatalogAsset | null }) {
+  // Profile frames are temporarily hidden app-wide; owned items remain in the bag.
+  return null;
 }
