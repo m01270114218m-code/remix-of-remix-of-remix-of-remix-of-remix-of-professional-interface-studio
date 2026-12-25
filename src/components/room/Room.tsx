@@ -238,7 +238,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripU
     return () => window.clearInterval(id);
   }, []);
   const giftTurn = !!own && luxury && (!wins || tick % 2 === 0);
-  if (giftTurn) return <WorldGiftBanner key={own.id} item={own} onSwipe={() => setTick((value) => value + 1)} />;
+  if (giftTurn) return <WorldGiftBanner key={own.id} item={own} bannerUrl={roomStripUrl ?? giftStripUrl ?? undefined} onSwipe={() => setTick((value) => value + 1)} />;
   if (!allowed || !wins || !winner) return null;
   return (
     <button
@@ -527,7 +527,22 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }
       if (!barsResult.error && barsResult.data?.value) {
         const value = barsResult.data.value as Record<string, unknown>;
-        setLuckyCoinRain(value.lucky_coin_rain !== false);
+        const signBar = async (assetId: unknown) => {
+          if (typeof assetId !== "string" || !assetId) return null;
+          const { data: asset, error } = await (supabase as any).from("app_assets")
+            .select("storage_path,mime_type").eq("id", assetId).eq("is_active", true).maybeSingle();
+          if (error || !asset?.storage_path || !String(asset.mime_type ?? "").toLowerCase().startsWith("image/")) return null;
+          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+          return signedError ? null : signed?.signedUrl ?? null;
+        };
+        const [luckyBar, luxuryBar] = await Promise.all([
+          signBar(value.lucky_bar_asset_id),
+          signBar(value.luxury_bar_asset_id),
+        ]);
+        if (!active) return;
+        setGiftStripUrl(luckyBar);
+        setRoomStripUrl(luxuryBar);
+        setLuckyCoinRain(value.lucky_coin_rain !== false && value.lucky_enabled !== false);
       }
     };
     void loadRoomDisplaySettings().catch(error => console.warn("Room display settings unavailable", error));
