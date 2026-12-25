@@ -1,13 +1,31 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { useAuthUser } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { fetchCoinBalance, fetchDiamondBalance, fetchFrame, fetchVip, keys } from "@/lib/rooms-data";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
+
+function useWalletRealtime(userId: string, channelSuffix: string) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase
+      .channel("wallet-sync-" + userId + "-" + channelSuffix)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "wallets", filter: "user_id=eq." + userId }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.coinBalance(userId) });
+        void queryClient.invalidateQueries({ queryKey: keys.diamondBalance(userId) });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [userId, channelSuffix, queryClient]);
+}
 
 /** The signed-in account's gold coin balance; zero while signed out or loading. */
 export function useCoinBalance(): number {
   const { user } = useAuthUser();
   const userId = user?.id ?? "";
+  useWalletRealtime(userId, "coins");
   const balance = useQuery({ queryKey: keys.coinBalance(userId), queryFn: () => fetchCoinBalance(userId), enabled: !!user });
   return user ? (balance.data ?? 0) : 0;
 }
@@ -16,6 +34,7 @@ export function useCoinBalance(): number {
 export function useDiamondBalance(): number {
   const { user } = useAuthUser();
   const userId = user?.id ?? "";
+  useWalletRealtime(userId, "diamonds");
   const balance = useQuery({ queryKey: keys.diamondBalance(userId), queryFn: () => fetchDiamondBalance(userId), enabled: !!user });
   return user ? (balance.data ?? 0) : 0;
 }
