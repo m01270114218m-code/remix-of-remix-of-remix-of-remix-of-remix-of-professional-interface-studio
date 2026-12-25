@@ -469,7 +469,11 @@ export function GiftFlight({ gift, fast, qty = 1, onFinished }: { gift: Gift; ta
     const mime = gift.mediaType?.toLowerCase() ?? "";
     const mediaEndsItself = mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/");
     const duration = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 4500;
-    const timer = window.setTimeout(finish, mediaEndsItself ? 120000 : duration);
+    const timer = window.setTimeout(() => {
+      if (finished.current) return;
+      finished.current = true;
+      finishRef.current?.();
+    }, mediaEndsItself ? 120000 : duration);
     return () => window.clearTimeout(timer);
   }, [gift.id, gift.durationMs]);
   return (
