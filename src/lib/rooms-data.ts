@@ -593,7 +593,7 @@ export type StoreCatalogItem = {
 };
 
 /** Load every enabled item explicitly marked for the store and resolve its Supabase asset URL. */
-export async function fetchStoreCatalog(includeOwned = false): Promise<StoreCatalogItem[]> {
+export async function fetchStoreCatalog(): Promise<StoreCatalogItem[]> {
   let catalogQuery = supabase.from("app_catalog")
     .select("id,kind,name,price,duration_days,asset_id,position,rank");
   // Only items currently published to the public store are eligible for display
