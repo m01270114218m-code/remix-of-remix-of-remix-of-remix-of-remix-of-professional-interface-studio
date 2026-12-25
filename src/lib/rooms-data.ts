@@ -1479,30 +1479,29 @@ export async function fetchConversations() {
   return unwrap(await supabase.rpc("my_conversations")) ?? [];
 }
 
-export async function fetchUnreadCount(userId: string) {
-  return count(await supabase.from("direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", userId).is("read_at", null));
+export async function fetchUnreadCount(_userId: string) {
+  const rows = unwrap(await supabase.rpc("my_conversations")) ?? [];
+  return rows.reduce((total, row) => total + Number(row.unread ?? 0), 0);
 }
 
-export async function fetchChat(userId: string, otherId: string) {
-  const rows =
-    unwrap(
-      await supabase
-        .from("direct_messages")
-        .select("id, sender_id, body, created_at")
-        .or(`and(sender_id.eq.${userId},recipient_id.eq.${otherId}),and(sender_id.eq.${otherId},recipient_id.eq.${userId})`)
-        .order("created_at", { ascending: false })
-        .order("id")
-        .limit(100),
-    ) ?? [];
+export async function fetchChat(_userId: string, otherId: string) {
+  const rows = unwrap(await supabase.rpc("private_chat_messages", { p_other_user_id: otherId })) ?? [];
   return rows.reverse();
 }
 
 export async function sendMessage(userId: string, otherId: string, body: string) {
-  unwrap(await supabase.from("direct_messages").insert({ sender_id: userId, recipient_id: otherId, body: body.trim() }));
+  const conversationId = unwrap(await supabase.rpc("get_or_create_private_conversation", { p_other_user_id: otherId }));
+  if (!conversationId) throw new Error("تعذّر فتح المحادثة");
+  unwrap(await supabase.from("private_messages").insert({
+    conversation_id: conversationId,
+    sender_id: userId,
+    body: body.trim(),
+    message_type: "text",
+  }));
 }
 
-export async function markRead(userId: string, otherId: string) {
-  unwrap(await supabase.from("direct_messages").update({ read_at: new Date().toISOString() }).eq("recipient_id", userId).eq("sender_id", otherId).is("read_at", null));
+export async function markRead(_userId: string, otherId: string) {
+  unwrap(await supabase.rpc("mark_private_conversation_read", { p_other_user_id: otherId }));
 }
 
 export async function fetchFriends() {
