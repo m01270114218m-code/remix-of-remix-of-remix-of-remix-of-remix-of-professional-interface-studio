@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchCoinBalance, fetchProfile, fetchSentGiftWealth } from "@/lib/rooms-data";
-import { useVipLevel } from "@/hooks/use-wallet";
 import { supabase } from "@/integrations/supabase/client";
 import type { RoomIdentity } from "@/components/room/data";
 import { wealthLevel } from "@/lib/wealth-catalog";
@@ -28,7 +27,6 @@ function VoiceRoomRoute() {
   const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => fetchProfile(user!.id), enabled: !!user });
   const wallet = useQuery({ queryKey: ["wallet", user?.id], queryFn: () => fetchCoinBalance(user!.id), enabled: !!user });
   const sentWealth = useQuery({ queryKey: ["wealth-sent", user?.id], queryFn: () => fetchSentGiftWealth(user!.id), enabled: !!user, refetchInterval: 30_000 });
-  const vipLevel = useVipLevel(user?.id);
 
   if (loading || (user && (room.isPending || profile.isPending || wallet.isPending || sentWealth.isPending))) {
     return <div className="flex h-dvh items-center justify-center bg-stage text-ink">جارٍ فتح الغرفة…</div>;
@@ -41,7 +39,7 @@ function VoiceRoomRoute() {
     // public_id is the human-facing ID; auth UUID remains the internal identity.
     uid: String(profile.data.uid ?? user.id),
     avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
-    vip: vipLevel,
+    vip: 0,
     wealth: wealthLevel(Number(sentWealth.data ?? 0)),
     city: profile.data.location ?? profile.data.country ?? "",
     gifts: Number(sentWealth.data ?? 0),
