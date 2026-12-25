@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchCoinBalance, fetchProfile, fetchSentGiftWealth } from "@/lib/rooms-data";
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/room/$roomId")({ component: VoiceRoomRout
 
 function VoiceRoomRoute() {
   const { roomId } = Route.useParams();
+  const [minimized, setMinimized] = useState(false);
   const navigate = useNavigate();
   const { user, loading } = useAuthUser();
   const room = useQuery({
@@ -47,5 +49,5 @@ function VoiceRoomRoute() {
     coins: wallet.data ?? 0,
     roomName: room.data.name,
   };
-  return <div className="voice-room min-h-dvh"><Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} onExitRoom={() => void navigate({ to: "/" })} /></div>;
+  return <div className={minimized ? "fixed bottom-[calc(env(safe-area-inset-bottom)+12px)] right-3 z-[300] h-[150px] w-[184px] overflow-hidden rounded-2xl border-2 border-amber-400 shadow-2xl" : "voice-room min-h-dvh"}><Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} onMinimize={() => setMinimized(true)} onExitRoom={() => void navigate({ to: "/" })} />{minimized && <button type="button" aria-label="تكبير الغرفة" onClick={() => setMinimized(false)} className="absolute inset-0 z-[301] flex items-start justify-end p-2"><span className="rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white">تكبير الغرفة</span></button>}</div>;
 }
