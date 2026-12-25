@@ -230,6 +230,10 @@ export function PopularTab() {
 
   const rooms = useQuery({ queryKey: keys.rooms, queryFn: fetchRooms });
   const following = useQuery({ queryKey: keys.following(userId), queryFn: () => fetchFollowing(userId), enabled: !!user });
+  const charismaTop = useQuery({ queryKey: ["ranking-preview", "charisma"], queryFn: () => fetchRankBoard("charisma"), refetchInterval: 30_000, staleTime: 0 });
+  const giftsTop = useQuery({ queryKey: ["ranking-preview", "gifts"], queryFn: () => fetchRankBoard("gifts"), refetchInterval: 30_000, staleTime: 0 });
+  const luckTop = useQuery({ queryKey: ["ranking-preview", "luck"], queryFn: () => fetchRankBoard("luck"), refetchInterval: 30_000, staleTime: 0 });
+  const rankAvatars = { charisma: charismaTop.data ?? [], gifts: giftsTop.data ?? [], luck: luckTop.data ?? [] };
 
   useEffect(() => {
     const channel = supabase.channel("rooms-directory-live")
