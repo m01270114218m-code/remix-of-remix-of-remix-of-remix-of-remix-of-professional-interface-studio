@@ -393,17 +393,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
-    let active = true;
     void fetchEntries(entering.uid).then((assets) => {
-      if (!active || !assets[0]) return;
+      const asset = assets[0];
+      if (!asset) return;
       if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
-      setEntryEffect({ guest: entering, asset: assets[0] });
-      const mime = assets[0].mimeType.toLowerCase();
+      setEntryEffect({ guest: entering, asset });
+      const mime = asset.mimeType.toLowerCase();
       if (!mime.includes("svga") && !mime.startsWith("video/") && !mime.startsWith("audio/")) {
         entryTimer.current = window.setTimeout(() => setEntryEffect(null), 4500);
       }
-    }).catch((error) => console.warn("[room-entry] Could not load entrance asset", error));
-    return () => { active = false; };
+    }).catch((error) => {
+      playedEntryUsers.current.delete(entering.uid);
+      console.warn("[room-entry] Could not load entrance asset", error);
+    });
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.vip, user.wealth, user.city, user.gifts, user.fans]);
 
   const frameUsersKey = [authUserId, ...roomSync.guests.map((guest) => guest.uid)].filter(Boolean).sort().join("|");
