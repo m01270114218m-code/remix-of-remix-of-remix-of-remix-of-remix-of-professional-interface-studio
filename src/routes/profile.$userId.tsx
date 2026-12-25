@@ -114,19 +114,18 @@ function ProfilePage() {
     },
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
-  const entries = useQuery({ queryKey: keys.entries(userId), queryFn: () => fetchEntries(userId) });
+  const entries = useQuery({ queryKey: keys.entries(userId), queryFn: async () => { try { return await fetchEntries(userId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess, retry: 1 });
   const [entryEffect, setEntryEffect] = useState<ProfileCatalogAsset | null>(null);
   const entryProfileId = useRef<string | null>(null);
   useEffect(() => {
-    if (!entries.isSuccess || entryProfileId.current === userId) return;
+    if (!profile.isSuccess || !entries.isSuccess || entryProfileId.current === userId) return;
     entryProfileId.current = userId;
     setEntryEffect(entries.data?.[0] ?? null);
-  }, [entries.data, entries.isSuccess, userId]);
+  }, [entries.data, entries.isSuccess, profile.isSuccess, userId]);
   useEffect(() => {
     if (!entryEffect) return;
     const mime = entryEffect.mimeType.toLowerCase();
-    if (mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/")) return;
-    const timeout = window.setTimeout(() => setEntryEffect(null), 4500);
+    const timeout = window.setTimeout(() => setEntryEffect(null), mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/") ? 10000 : 4500);
     return () => window.clearTimeout(timeout);
   }, [entryEffect]);
 
@@ -185,7 +184,7 @@ function ProfilePage() {
         {entryEffect ? (
           <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/40">
             {entryEffect.mimeType.toLowerCase().includes("svga") ? (
-              <SvgaAssetPlayer src={entryEffect.url} className="absolute inset-0 size-full" loops={1} contentMode="AspectFit" onFinished={() => setEntryEffect(null)} />
+              <SvgaAssetPlayer key={entryEffect.id} src={entryEffect.url} className="absolute inset-0 size-full" loops={1} contentMode="AspectFit" onFinished={() => setEntryEffect(null)} />
             ) : entryEffect.mimeType.startsWith("video/") ? (
               <video src={entryEffect.url} autoPlay playsInline loop={false} onEnded={() => setEntryEffect(null)} onError={() => setEntryEffect(null)} className="absolute inset-0 size-full object-cover" />
             ) : entryEffect.mimeType.startsWith("audio/") ? (
