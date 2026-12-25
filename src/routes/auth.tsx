@@ -32,6 +32,25 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  const signInWithGoogle = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: failed } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (failed) setError("تعذّر تسجيل الدخول بحساب Google: " + failed.message);
+    } catch (cause) {
+      setError(cause instanceof Error ? "تعذّر الاتصال بخدمة Google: " + cause.message : "تعذّر الاتصال بخدمة Google.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const signInWithPassword = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -113,6 +132,20 @@ function AuthPage() {
                     {busy ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}
                   </button>
                 </form>
+                <div className="my-4 flex items-center gap-3 text-xs text-ink-soft">
+                  <span className="h-px flex-1 bg-chip-border" />
+                  <span>أو</span>
+                  <span className="h-px flex-1 bg-chip-border" />
+                </div>
+                <button
+                  type="button"
+                  onClick={signInWithGoogle}
+                  disabled={busy}
+                  className="flex h-11 w-full items-center justify-center gap-3 rounded-full border border-chip-border bg-surface text-base font-bold text-ink disabled:opacity-50"
+                >
+                  <span className="grid size-6 place-items-center rounded-full border border-chip-border font-black text-[#4285F4]" aria-hidden>G</span>
+                  {busy ? "جارٍ الاتصال…" : "المتابعة باستخدام Google"}
+                </button>
                 {error ? (
                   <p role="alert" className="mt-3 text-center text-sm text-destructive">
                     {error}
