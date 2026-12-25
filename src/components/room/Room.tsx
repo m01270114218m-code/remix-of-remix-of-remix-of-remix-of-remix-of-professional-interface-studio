@@ -1199,6 +1199,28 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (!giftFlightActive.current) startNextGiftFlight();
   };
 
+  const showGiftBar = (gift: Gift, senderName: string, receiverNames: string[], qty: number) => {
+    const section: GiftBarSection = gift.section === "lucky" ? "lucky" : gift.section === "normal" ? "static" : "animated";
+    const config = giftDisplayConfigRef.current[section];
+    if (!config?.url) return;
+    const count = Math.max(1, Number(qty) || 1) * Math.max(1, receiverNames.length);
+    setRoomGiftBar((current) => ({
+      id: current?.section === section ? current.id : Date.now(),
+      section,
+      giftName: gift.name,
+      giftUrl: gift.imageUrl,
+      giftMime: gift.mediaType ?? "",
+      senderName: senderName || "مستخدم",
+      receiverNames: receiverNames.filter(Boolean),
+      count: current?.section === section ? current.count + count : count,
+    }));
+    if (giftBarTimer.current !== null) window.clearTimeout(giftBarTimer.current);
+    giftBarTimer.current = window.setTimeout(() => {
+      setRoomGiftBar(null);
+      giftBarTimer.current = null;
+    }, config.durationMs);
+  };
+
   useEffect(() => {
     if (!roomSync.ready) return;
     const tracker = seenGiftEvents.current;
@@ -1217,6 +1239,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
       if (!gift) continue;
       showGift(gift, [receiver.seat], false, event.quantity);
+      showGiftBar(gift, event.senderName, [event.receiverName], event.quantity);
       setBanner({ gift, targets: [receiver.seat], total: event.quantity });
     }
   }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
@@ -1225,6 +1248,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (!(await payGift(gift, qty, targets))) return;
     const msgId = addMsg("gift", giftText(gift, qty, targets));
     showGift(gift, targets, false, qty);
+    showGiftBar(gift, roomSync.guests.find((guest) => guest.uid === authUserId)?.name || ME.name, recipients.filter((recipient) => targets.includes(recipient.no)).map((recipient) => recipient.name), qty);
     setBanner({ gift, targets, total: qty });
     announce(gift, qty, targets, 0);
     setCombo({ gift, qty, targets, count: 1, msgId });
@@ -1246,6 +1270,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     setGiftBag((current) => current.map((item) => item.id === gift.id ? { ...item, quantity: item.quantity - qty * receiverIds.length } : item).filter((item) => item.quantity > 0));
     addMsg("gift", giftText(gift, qty, still) + " · من الحقيبة");
     showGift(gift, still, false, qty);
+    showGiftBar(gift, roomSync.guests.find((guest) => guest.uid === authUserId)?.name || ME.name, recipients.filter((recipient) => still.includes(recipient.no)).map((recipient) => recipient.name), qty);
     setBanner({ gift, targets: still, total: qty });
     announce(gift, qty, still, 0);
     void roomSync.refresh().catch((refreshError) => console.warn("[gift-bag-sync] Refresh failed", refreshError));
@@ -1262,6 +1287,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const text = giftText(combo.gift, combo.qty * count, combo.targets);
     setMsgs((m) => m.map((x) => (x.id === combo.msgId ? { ...x, text } : x)));
     showGift(combo.gift, combo.targets, true, combo.qty);
+    showGiftBar(combo.gift, roomSync.guests.find((guest) => guest.uid === authUserId)?.name || ME.name, recipients.filter((recipient) => combo.targets.includes(recipient.no)).map((recipient) => recipient.name), combo.qty);
     setBanner({ gift: combo.gift, targets: combo.targets, total: combo.qty * count });
     announce(combo.gift, combo.qty * count, combo.targets, combo.qty * combo.count);
     setCombo({ ...combo, count });
@@ -1505,6 +1531,34 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   return (
     <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-background">
       {gameWin && <GameWinTicker event={gameWin} config={gameWinConfig[gameWin.game === "roulette77" ? "roulette" : "farmWheel"]} gameImageUrl={gameWin.game === "farmWheel" ? gameWinConfig.farmWheelImageUrl : "https://hush-and-holler-hall.lovable.app/__l5e/assets-v1/c902d63e-4c92-4647-8f30-208eff5bf187/games.jpg"} />}
+      {roomGiftBar && (() => {
+        const config = giftDisplayConfig[roomGiftBar.section];
+        const horizontal = config.horizontal === "left" ? { left: 8 } : config.horizontal === "right" ? { right: 8 } : { left: "50%" };
+        const vertical = config.vertical === "bottom"
+          ? { bottom: `calc(env(safe-area-inset-bottom) + ${config.offset}px)` }
+          : config.vertical === "center" ? { top: "50%" } : { top: `calc(env(safe-area-inset-top) + ${config.offset}px)` };
+        const transform = config.horizontal === "center"
+          ? (config.vertical === "center" ? "translate(-50%, -50%)" : "translateX(-50%)")
+          : (config.vertical === "center" ? "translateY(-50%)" : undefined);
+        return <div className="pointer-events-none fixed z-[85]" style={{ ...horizontal, ...vertical, width: `min(94vw, ${config.width}px)`, height: config.height, transform }}>
+          <div className="relative isolate flex h-full w-full items-center justify-between gap-2 overflow-hidden rounded-2xl px-3 text-white" style={{ background: config.url ? "transparent" : "linear-gradient(110deg,rgba(12,19,42,.96),rgba(65,38,94,.94),rgba(13,21,43,.96))" }}>
+            {config.url && <div className="absolute inset-0 z-0 overflow-hidden rounded-2xl">
+              {config.mime.toLowerCase().includes("svga") ? <SvgaAssetPlayer src={config.url} className="absolute inset-0 h-full w-full" loops={0} muteAudio /> :
+                config.mime.toLowerCase().startsWith("video/") ? <video src={config.url} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-fill" /> :
+                <img src={config.url} alt="" className="absolute inset-0 h-full w-full object-fill" />}
+            </div>}
+            <div className="relative z-[1] min-w-0 flex-1 text-center leading-tight">
+              <p className="truncate text-[10px] font-bold">{roomGiftBar.senderName} أرسل {roomGiftBar.giftName}</p>
+              <p className="truncate text-[9px] font-bold text-amber-100">إلى {roomGiftBar.receiverNames.join("، ") || "أعضاء الغرفة"} · ×{roomGiftBar.count}</p>
+            </div>
+            {roomGiftBar.giftUrl && <span className="relative z-[1] grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-black/15">
+              {roomGiftBar.giftMime.toLowerCase().includes("svga") ? <SvgaAssetPlayer src={roomGiftBar.giftUrl} className="size-full" loops={0} muteAudio /> :
+                roomGiftBar.giftMime.toLowerCase().startsWith("video/") ? <video src={roomGiftBar.giftUrl} autoPlay muted loop playsInline className="size-full object-contain" /> :
+                <img src={roomGiftBar.giftUrl} alt="" className="size-full object-contain" />}
+            </span>}
+          </div>
+        </div>;
+      })()}
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
           <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
