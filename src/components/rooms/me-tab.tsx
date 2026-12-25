@@ -75,6 +75,7 @@ export function MeTab() {
   const name = user ? (profile.data?.display_name ?? profile.data?.name ?? user.email?.split("@")[0] ?? "مستخدم") : "زائر";
   // The legacy public.profiles table exposes the public numeric account ID as uid.
   const uid = profile.data?.uid;
+  const vipLevel = profile.data?.vip_until && new Date(profile.data.vip_until).getTime() > Date.now() ? Number(profile.data.vip ?? 0) : 0;
 
   const avatar = (
     <span className="relative block">
@@ -145,7 +146,7 @@ export function MeTab() {
                   UID:{uid}
                 </button>
               ) : null}
-              <UserBadges vip={0} level={Number(profile.data?.level ?? 0)} />
+              <UserBadges vip={vipLevel} level={Number(profile.data?.level ?? 0)} />
             </div>
           ) : null}
         </div>
