@@ -4,6 +4,7 @@ import { ChevronRight, Clover, Crown, Gift, Sparkles, type LucideIcon } from "lu
 import { useGoBack } from "@/hooks/use-back";
 
 import mask from "@/assets/mask.webp";
+import { ProfileAvatar } from "@/components/rooms/bits";
 import { screenHead } from "@/lib/head";
 import { RANK_LIMIT, fetchCharismaRanking, keys } from "@/lib/rooms-data";
 
@@ -39,7 +40,7 @@ function Podium({ entry, place, icon: Icon }: { entry: Entry | undefined; place:
     <>
       <Crown className={`size-6 ${style.crown}`} fill="currentColor" />
       <span className={`relative ${style.frame} ${style.size} rounded-full p-[3px] shadow-lg`}>
-        <img src={entry?.avatar ?? mask} alt="" referrerPolicy="no-referrer" className={`size-full rounded-full object-cover ${entry ? "" : "opacity-40"}`} />
+        <ProfileAvatar userId={entry?.id} src={entry?.avatar ?? mask} className={`size-full rounded-full ${entry ? "" : "opacity-40"}`} />
         <span className="btn-gold absolute -bottom-2 left-1/2 grid size-6 -translate-x-1/2 place-items-center rounded-full text-xs">{place + 1}</span>
       </span>
       <span className="mt-3 w-full truncate text-center text-[13px] font-bold text-on-media">{entry?.name ?? "—"}</span>
@@ -122,7 +123,7 @@ function Rank() {
                   <li key={e.id}>
                     <Link to="/profile/$userId" params={{ userId: e.id }} className="grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-2.5">
                       <span className="text-center text-base font-bold text-gold-deep">{i + 4}</span>
-                      <img src={e.avatar ?? mask} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-11 rounded-full object-cover ring-2 ring-gold" />
+                      <ProfileAvatar userId={e.id} src={e.avatar ?? mask} className="size-11 rounded-full ring-2 ring-gold" />
                       <span className="min-w-0">
                         <span className="block truncate text-[15px] font-bold">{e.name}</span>
                         <span className="block text-xs text-ink-soft" dir="ltr" style={{ textAlign: "right" }}>
