@@ -40,7 +40,7 @@ import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCat
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
+import { ANNOUNCEMENT, BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
 import {
   Coin,
   EmojiPanel,
@@ -322,7 +322,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [muted, setMuted] = useState(false);
   const showHearts = true;
   const [bgId, setBgId] = useState("default");
-  const [ownedBgs, setOwnedBgs] = useState<string[]>(["default"]);
   const [customBg, setCustomBg] = useState<string | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -1048,20 +1047,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const soon = () => toast("هذه الميزة غير متاحة بعد");
   const pickBg = async (bg: Background) => {
     if (authUserId !== roomOwnerId) return toast.error("تغيير خلفية الغرفة من صلاحية صاحب الغرفة فقط");
-    if (!ownedBgs.includes(bg.id)) {
-      const res = buy(room, bg.price);
-      if (!res.ok) {
-        toast.error("رصيدك غير كافٍ");
-        return;
-      }
-      setRoom(res.room);
-      setOwnedBgs((o) => [...o, bg.id]);
-    }
     const { error } = await supabase.from("rooms").update({ background_url: bg.img, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId);
     if (error) return toast.error(error.message);
     setBgId(bg.id);
+    setCustomBg(null);
     await roomSync.refresh();
-    toast.success("تم حفظ خلفية الغرفة ومزامنتها");
+    toast.success("تم حفظ خلفية الغرفة ومزامنتها للجميع");
   };
   const customBgPick = async (file: File) => {
     if (authUserId !== roomOwnerId) return toast.error("تغيير خلفية الغرفة من صلاحية صاحب الغرفة فقط");
@@ -1140,6 +1131,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (removed.error) console.warn("Room music file cleanup failed", removed.error.message);
     toast.success("تم حذف المقطع من قائمة الغرفة");
   };
+  useEffect(() => {
+    const savedBackground = roomSync.room?.background_url;
+    if (!savedBackground) return;
+    const matchingBackground = BACKGROUNDS.find((background) => background.img === savedBackground);
+    if (matchingBackground) {
+      setBgId(matchingBackground.id);
+      setCustomBg(null);
+    } else {
+      setBgId("custom");
+      setCustomBg(savedBackground);
+    }
+  }, [roomSync.room?.background_url]);
   const bgSrc = roomSync.room?.background_url || (bgId === "custom" && customBg ? customBg : (BACKGROUNDS.find((b) => b.id === bgId)?.img ?? IMG.bg));
 
   const lockRoom = async (pass: string) => {
@@ -1806,7 +1809,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <BackgroundPage
           coins={room.coins}
           current={bgId}
-          owned={ownedBgs}
           customUrl={customBg}
           onPick={pickBg}
           onCustom={customBgPick}
