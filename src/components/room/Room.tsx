@@ -506,6 +506,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     const seen = new Set<string>();
     let showing = false;
     let activeKey = "";
+    let pendingKey = "";
+    let pendingEvent: GameWinEvent | null = null;
     let timer: number | undefined;
     const keyOf = (event: GameWinEvent) => `${event.game}:${event.round_id || event.id}:${event.user_id}:${event.outcome}`;
     const pump = () => {
@@ -513,14 +515,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       const next = queue.shift();
       if (!next) return;
       showing = true;
+      pendingEvent = next;
+      pendingKey = keyOf(next);
       const eventAt = next.created_at ? Date.parse(next.created_at) : Date.now();
       const waitForStop = next.game === "farmWheel" && Number.isFinite(eventAt)
         ? Math.max(0, eventAt + 5000 - Date.now())
         : 0;
       timer = window.setTimeout(() => {
         if (!active) return;
-        activeKey = keyOf(next);
-        setGameWin(next);
+        const displayEvent = pendingEvent ?? next;
+        activeKey = keyOf(displayEvent);
+        pendingEvent = null;
+        pendingKey = "";
+        setGameWin(displayEvent);
         timer = window.setTimeout(() => {
           if (!active) return;
           setGameWin(null);
@@ -551,6 +558,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         if (queuedIndex >= 0) {
           const queued = queue[queuedIndex];
           if (queued) queue[queuedIndex] = { ...queued, payout: queued.payout + payout };
+        } else if (pendingKey === key && pendingEvent) {
+          pendingEvent = { ...pendingEvent, payout: pendingEvent.payout + payout };
         } else if (activeKey === key) {
           setGameWin((current) => current && keyOf(current) === key
             ? { ...current, payout: current.payout + payout }
@@ -559,6 +568,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         return;
       }
       seen.add(key);
+      if (seen.size > 600) {
+        const oldest = seen.values().next().value;
+        if (oldest) seen.delete(oldest);
+      }
       queue.push(event);
       pump();
     };
@@ -587,6 +600,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     return () => {
       active = false;
       if (timer !== undefined) window.clearTimeout(timer);
+      pendingEvent = null;
+      pendingKey = "";
       setGameWin(null);
       void supabase.removeChannel(channel);
     };
