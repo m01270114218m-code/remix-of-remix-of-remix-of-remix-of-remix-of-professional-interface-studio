@@ -17,15 +17,15 @@ import quran1 from "@/assets/quran1.webp";
 import quran2 from "@/assets/quran2.webp";
 import { useAuthUser } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchFollowing, fetchRooms, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
+import { fetchFollowing, fetchRooms, fetchRankBoard, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
 import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName } from "./bits";
 
 const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب"];
 
 const categories = [
-  { title: "الكاريزما", art: catBlue, avatars: [mask, mask, woman], search: {} },
-  { title: "ارسال الهدايا", art: catGold, avatars: [man, null, mask], search: { type: "gifts" } },
-  { title: "الحظ", art: catTeal, avatars: [null, mask, man], search: { type: "luck" } },
+  { key: "charisma" as const, title: "الكاريزما", art: catBlue, search: {} },
+  { key: "gifts" as const, title: "ارسال الهدايا", art: catGold, search: { type: "gifts" } },
+  { key: "luck" as const, title: "الحظ", art: catTeal, search: { type: "luck" } },
 ] as const;
 
 // ornate frames for the first three rooms: art, aspect, cover inset [left, top, right, bottom] in %
