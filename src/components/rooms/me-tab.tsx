@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Copy, LogIn } from "lucide-react";
+import { ChevronLeft, Copy, Crown, LogIn } from "lucide-react";
 import { toast } from "sonner";
 
 import coin from "@/assets/coin.webp";
@@ -232,6 +232,12 @@ export function MeTab() {
           <li>
             <Link to="/wealth" className={shortcutClass}>
               <Shortcut label="مستوى الثروة" icon={icon3d.wealth} />
+            </Link>
+          </li>
+          <li>
+            <Link to="/vip" className={shortcutClass}>
+              <Crown className="size-14 text-gold drop-shadow-md" aria-hidden />
+              <span className="whitespace-nowrap text-[13px] text-on-media">VIP</span>
             </Link>
           </li>
           {user && myAgency.data ? (
