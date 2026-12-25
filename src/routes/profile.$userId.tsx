@@ -76,7 +76,7 @@ function ProfilePage() {
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
 
-  const cp = useQuery({ queryKey: keys.cp(profileId), queryFn: () => fetchCp(profileId) });
+  const cp = useQuery({ queryKey: keys.cp(profileId), queryFn: () => fetchCp(profileId), enabled: profile.isSuccess && !!profileId });
   const myCp = useQuery({ queryKey: keys.cp(viewerId), queryFn: () => fetchCp(viewerId), enabled: !!user && !own });
   const cpPending = useQuery({ queryKey: keys.cpPending(viewerId), queryFn: () => fetchCpPending(viewerId), enabled: !!user && !own });
   const action =
@@ -94,7 +94,7 @@ function ProfilePage() {
 
   const { isAdmin } = useIsAdmin();
   const bannable = canBan(isAdmin, user?.id ?? null, profileId);
-  const banned = useQuery({ queryKey: keys.isBanned(profileId), queryFn: () => fetchIsBanned(profileId), enabled: bannable });
+  const banned = useQuery({ queryKey: keys.isBanned(profileId), queryFn: () => fetchIsBanned(profileId), enabled: bannable && profile.isSuccess && !!profileId });
   const toggleBan = useMutation({
     mutationFn: (ban: boolean) => (ban ? banUser(viewerId, profileId) : unbanUser(profileId)),
     onSuccess: async (_, ban) => {
@@ -105,7 +105,7 @@ function ProfilePage() {
   });
 
   const navigate = useNavigate();
-  const following = useQuery({ queryKey: keys.userFollowing(profileId), queryFn: () => fetchUserFollowingCount(profileId) });
+  const following = useQuery({ queryKey: keys.userFollowing(profileId), queryFn: () => fetchUserFollowingCount(profileId), enabled: profile.isSuccess && !!profileId });
   const followable = canFollow(user?.id ?? null, profileId);
   const isFollowing = useQuery({ queryKey: keys.isFollowing(viewerId, profileId), queryFn: () => fetchIsFollowing(viewerId, profileId), enabled: followable });
   const toggleFollow = useMutation({
@@ -116,7 +116,7 @@ function ProfilePage() {
     },
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
-  const entries = useQuery({ queryKey: keys.entries(profileId), queryFn: async () => { try { return await fetchEntries(profileId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess, retry: 1 });
+  const entries = useQuery({ queryKey: keys.entries(profileId), queryFn: async () => { try { return await fetchEntries(profileId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess && !!profileId, retry: 1 });
   const [entryEffect, setEntryEffect] = useState<ProfileCatalogAsset | null>(null);
   const entryProfileId = useRef<string | null>(null);
   useEffect(() => {
@@ -128,7 +128,7 @@ function ProfilePage() {
     if (!entryEffect) return;
     const mime = String(entryEffect.mimeType ?? "").toLowerCase();
     // Let animated entrance media finish naturally; the previous short timeout cut longer SVGA/video entries.
-    const timeout = window.setTimeout(() => setEntryEffect(null), mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/") ? 60000 : 4500);
+    const timeout = window.setTimeout(() => setEntryEffect(null), mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/") ? 120000 : 4500);
     return () => window.clearTimeout(timeout);
   }, [entryEffect]);
 
