@@ -455,38 +455,95 @@ export function GiftsPanel({
 /**
  * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
  */
-export function GiftFlight({ gift, fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; fast: boolean; qty?: number; onFinished?: () => void }) {
+export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; fast: boolean; qty?: number; onFinished?: () => void }) {
+  const [phase, setPhase] = useState<"show" | "spray">("show");
+  const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number }[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const phaseRef = useRef<"show" | "spray">("show");
   const finished = useRef(false);
   const finishRef = useRef(onFinished);
   useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
-  const finish = () => {
-    if (finished.current) return;
-    finished.current = true;
-    finishRef.current?.();
+
+  const beginSpray = () => {
+    if (phaseRef.current !== "show" || finished.current) return;
+    phaseRef.current = "spray";
+    const bounds = containerRef.current?.getBoundingClientRect();
+    if (bounds) {
+      const centerX = bounds.left + bounds.width / 2;
+      const centerY = bounds.top + bounds.height / 2;
+      const next = targets.flatMap((seat) => {
+        const node = document.querySelector<HTMLElement>(`[data-seat="${seat}"]`);
+        if (!node) return [];
+        const rect = node.getBoundingClientRect();
+        return [{ seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY }];
+      });
+      setDestinations(next);
+    }
+    setPhase("spray");
   };
+
   useEffect(() => {
-    finished.current = false;
     const mime = gift.mediaType?.toLowerCase() ?? "";
-    const mediaEndsItself = mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/");
-    const duration = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 4500;
+    const animatedMedia = mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/");
+    const declared = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 0;
+    const fallback = animatedMedia ? 6500 : (fast ? 1050 : 1350);
+    const timer = window.setTimeout(beginSpray, declared ? Math.min(Math.max(declared, 1200), 6500) : fallback);
+    return () => window.clearTimeout(timer);
+  }, [gift.id, gift.durationMs, gift.mediaType, fast, targets]);
+
+  useEffect(() => {
+    if (phase !== "spray") return;
     const timer = window.setTimeout(() => {
       if (finished.current) return;
       finished.current = true;
       finishRef.current?.();
-    }, mediaEndsItself ? 120000 : duration);
+    }, 1050);
     return () => window.clearTimeout(timer);
-  }, [gift.id, gift.durationMs]);
+  }, [phase]);
+
+  const sprayTargets = destinations.length ? destinations : [{ seat: -1, dx: 0, dy: 150 }];
   return (
-    <div data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/25">
-      <div className="absolute inset-0 flex items-center justify-center">
-        <GiftVisual gift={gift} playAudio className="size-full object-contain" onFinished={finish} />
-      </div>
+    <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
+      {phase === "show" ? (
+        <>
+          <div className="absolute inset-0 grid place-items-center bg-black/10">
+            <div className="gift-glow h-[72%] w-[84%] max-w-[390px]">
+              <GiftVisual gift={gift} playAudio className="size-full object-contain" onFinished={beginSpray} />
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="تخطي عرض الهدية والانتقال إلى رشها على المستلمين"
+            onClick={beginSpray}
+            className="pointer-events-auto absolute end-3 top-3 z-[60] rounded-full border border-white/35 bg-black/70 px-4 py-2 text-sm font-bold text-white shadow-lg backdrop-blur"
+            style={{ paddingTop: "max(8px, env(safe-area-inset-top))" }}
+          >
+            تخطي ×
+          </button>
+        </>
+      ) : (
+        <div className="absolute inset-0">
+          {sprayTargets.map((target) => Array.from({ length: 4 }, (_, index) => (
+            <span
+              key={`${target.seat}-${index}`}
+              className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 block size-11 -ms-[22px] -mt-[22px]"
+              style={{
+                "--dx": `${target.dx + (index - 1.5) * 18}px`,
+                "--dy": `${target.dy + (index - 1.5) * 14}px`,
+                animationDelay: `${index * 65}ms`,
+              } as CSSProperties}
+            >
+              <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
+            </span>
+          )))}
+        </div>
+      )}
     </div>
   );
 }
 
 /** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
-export function GiftBanner({ gift, to, total }: { gift: Gift; to: Recipient[]; total: number }) {
+export function GiftBanner({ gift, to, total, stripUrl }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string }) {
   const first = to[0];
   if (!first) return null;
   const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
@@ -498,16 +555,17 @@ export function GiftBanner({ gift, to, total }: { gift: Gift; to: Recipient[]; t
       aria-label={`${ME.name} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
       className="pointer-events-none absolute start-2 top-[47%] z-30 flex animate-banner-in items-center"
     >
-      <div key={tier} data-tier={tier} className={cn("gift-banner flex h-11 items-center gap-1.5 rounded-full py-1 pe-12 ps-1", strip, (tier === 1 || tier === 2) && "animate-tier-up")}>
+      <div key={tier} data-tier={tier} className={cn("gift-banner relative flex h-14 min-w-[300px] items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1", strip, (tier === 1 || tier === 2) && "animate-tier-up", stripUrl && "bg-transparent shadow-none")}>
+        {stripUrl ? <SvgaAssetPlayer src={stripUrl} className="absolute inset-0 size-full" loops={1} muteAudio contentMode="AspectFit" /> : null}
         {tier === 3 && <Crown className="absolute -top-2.5 start-3 z-10 size-4 -rotate-12 fill-coin text-coin drop-shadow" aria-hidden />}
-        <span className="gold-ring shrink-0 rounded-full p-[1.5px]">
+        <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
           <img src={IMG.avatar} alt="" className="size-8 rounded-full object-cover" />
         </span>
-        <span className="min-w-0 max-w-[92px]">
+        <span className="relative z-10 min-w-0 max-w-[92px] rounded-md bg-black/35 px-1 leading-tight">
           <UserDisplayName name={ME.name} className="text-[11px] leading-[14px]" />
           <span className="gift-banner-sub block truncate text-[10px] leading-[13px]">أرسل إلى {toLabel}</span>
         </span>
-        <span className="flex shrink-0 -space-x-2.5 rtl:space-x-reverse">
+        <span className="relative z-10 flex shrink-0 -space-x-2.5 rtl:space-x-reverse">
           {to.slice(0, 3).map((r) => (
             <span key={r.no} className="gold-ring rounded-full p-[1.5px]">
               <img src={r.img} alt="" className="size-7 rounded-full object-cover" />
