@@ -1485,14 +1485,14 @@ export async function fetchUnreadCount(_userId: string) {
 }
 
 export async function fetchChat(_userId: string, otherId: string) {
-  const rows = unwrap(await supabase.rpc("private_chat_messages", { p_other_user_id: otherId })) ?? [];
+  const rows = unwrap(await (supabase as any).rpc("private_chat_messages", { p_other_user_id: otherId })) ?? [];
   return rows.reverse();
 }
 
 export async function sendMessage(userId: string, otherId: string, body: string) {
-  const conversationId = unwrap(await supabase.rpc("get_or_create_private_conversation", { p_other_user_id: otherId }));
+  const conversationId = unwrap(await (supabase as any).rpc("get_or_create_private_conversation", { p_other_user_id: otherId }));
   if (!conversationId) throw new Error("تعذّر فتح المحادثة");
-  unwrap(await supabase.from("private_messages").insert({
+  unwrap(await (supabase as any).from("private_messages").insert({
     conversation_id: conversationId,
     sender_id: userId,
     body: body.trim(),
@@ -1501,7 +1501,7 @@ export async function sendMessage(userId: string, otherId: string, body: string)
 }
 
 export async function markRead(_userId: string, otherId: string) {
-  unwrap(await supabase.rpc("mark_private_conversation_read", { p_other_user_id: otherId }));
+  unwrap(await (supabase as any).rpc("mark_private_conversation_read", { p_other_user_id: otherId }));
 }
 
 export async function fetchFriends() {
