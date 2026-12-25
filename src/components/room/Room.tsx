@@ -1363,8 +1363,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const hearts = totalHearts(room);
   const level = roomLevel(hearts, LEVELS.map((l) => l.need));
   const seatCount = room.seats.length;
-  const fiveCols = seatCount % 5 === 0;
-  const compact = seatCount > 8 && !fiveCols;
+  const gridColumns = seatCount <= 4 ? 2 : seatCount <= 8 ? 4 : 5;
+  const compact = seatCount > 8;
   const voiceAllowedIds = new Set(
     roomSync.seats
       .filter((seat) => !!seat.user_id && seat.seat_status === "occupied" && seat.mic_enabled)
@@ -1483,7 +1483,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       </div>
 
       {/* Seats */}
-      <section aria-label="المقاعد" className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[46%] shrink-0 overflow-y-auto overflow-x-hidden pb-1 pt-2.5", fiveCols ? "grid-cols-5" : "grid-cols-4", compact || seatCount > 10 ? "gap-y-2" : "gap-y-[19px]")}>
+      <section aria-label="المقاعد" style={{ gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))` }} className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[46%] shrink-0 overflow-y-auto overflow-x-hidden pb-1 pt-2.5", compact || seatCount > 10 ? "gap-y-2" : "gap-y-[19px]")}>
         {room.seats.map((s) => (
           <SeatView
             key={s.no}
