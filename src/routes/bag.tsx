@@ -76,9 +76,7 @@ function Bag() {
                 >
                   {active ? <span className="absolute inset-[2px] rounded-[14px] bg-teal-deep" aria-hidden="true" /> : null}
                   <span className="relative grid size-12 place-items-center">
-                    {firstItem?.image && firstItem.mimeType.startsWith("image/") ? (
-                      <img src={firstItem.image} alt="" className="h-12 w-auto object-contain" />
-                    ) : <ShoppingBag className="size-6 text-gold" />}
+                    {firstItem?.image ? <BagArt image={firstItem.image} mimeType={firstItem.mimeType} /> : <ShoppingBag className="size-6 text-gold" />}
                   </span>
                   <span className="relative w-full truncate text-center text-[11px]">{entry.label}</span>
                 </Link>
