@@ -332,9 +332,10 @@ export function GiftsPanel({
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<number[]>(initial);
   const tabs = [
-    { id: "all", label: "الكل", gifts: catalogGifts },
-    { id: "gifts", label: "الهدايا", gifts: catalogGifts },
-    { id: "vip", label: "مميزة", gifts: catalogGifts.filter((gift) => gift.price >= 100000) },
+    { id: "normal", label: "عادية", gifts: catalogGifts.filter((gift) => gift.section === "normal") },
+    { id: "gifts", label: "الهدايا", gifts: catalogGifts.filter((gift) => gift.section === "gifts") },
+    { id: "vip", label: "مميزة", gifts: catalogGifts.filter((gift) => gift.section === "vip") },
+    { id: "lucky", label: "هدايا الحظ", gifts: catalogGifts.filter((gift) => gift.section === "lucky") },
   ];
   const current = tabs[tab] ?? tabs[0];
   const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
@@ -345,7 +346,7 @@ export function GiftsPanel({
   const total = gift ? gift.price * qty * targets.length : 0;
   const toggle = (no: number) => setPicked((p) => (p.includes(no) ? p.filter((x) => x !== no) : [...p, no]));
   return (
-    <Sheet label="الهدايا" onClose={onClose} className="gift-surface max-h-[62%]">
+    <Sheet label="الهدايا" onClose={onClose} className="gift-surface max-h-[74%]">
       <div className="flex items-center gap-2 px-3 pb-1.5 pt-2.5">
         {recipients.length === 0 ? (
           <span className="flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
@@ -414,6 +415,7 @@ export function GiftsPanel({
           </button>
         ))}
       </div>
+      {pages.length === 0 ? <p className="px-4 py-8 text-center text-xs text-muted-foreground">لا توجد هدايا في هذا القسم حاليًا</p> : null}
       <div
         key={current?.id}
         ref={pagesRef}
