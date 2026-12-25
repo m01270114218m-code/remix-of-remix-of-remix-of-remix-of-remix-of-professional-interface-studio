@@ -132,10 +132,6 @@ export const ROOM_MODES: RoomMode[] = [
 ];
 export const DEFAULT_MODE = "chat";
 
-export const LUCKY_BAGS = ["حقيبة ذهبية", "حقيبة الهدايا", "حقيبة عشوائية الحظ"];
-export const LUCKY_PRICES = [77, 177, 777, 1777] as const;
-export const LUCKY_COUNTS = [6, 8, 12, 20] as const;
-export const LUCKY_DELAYS = [0, 5, 10, 20] as const;
 export const PK_MINUTES = [5, 10, 20] as const;
 export const PK_SIZES = ["1V1", "4V4", "6V6", "9V9"] as const;
 
