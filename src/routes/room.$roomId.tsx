@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
-import { fetchCoinBalance, fetchProfile } from "@/lib/rooms-data";
+import { fetchCoinBalance, fetchProfile, fetchSentGiftWealth } from "@/lib/rooms-data";
 import { useVipLevel } from "@/hooks/use-wallet";
 import { supabase } from "@/integrations/supabase/client";
 import type { RoomIdentity } from "@/components/room/data";
@@ -25,9 +25,10 @@ function VoiceRoomRoute() {
   });
   const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => fetchProfile(user!.id), enabled: !!user });
   const wallet = useQuery({ queryKey: ["wallet", user?.id], queryFn: () => fetchCoinBalance(user!.id), enabled: !!user });
+  const sentWealth = useQuery({ queryKey: ["wealth-sent", user?.id], queryFn: () => fetchSentGiftWealth(user!.id), enabled: !!user, refetchInterval: 30_000 });
   const vipLevel = useVipLevel(user?.id);
 
-  if (loading || (user && (room.isPending || profile.isPending || wallet.isPending))) {
+  if (loading || (user && (room.isPending || profile.isPending || wallet.isPending || sentWealth.isPending))) {
     return <div className="flex h-dvh items-center justify-center bg-stage text-ink">جارٍ فتح الغرفة…</div>;
   }
   if (!user) return <div className="flex h-dvh items-center justify-center bg-stage text-ink"><Link to="/auth" className="btn-gold rounded-full px-6 py-3">سجّل الدخول لدخول الغرفة</Link></div>;
@@ -39,9 +40,9 @@ function VoiceRoomRoute() {
     uid: String(profile.data.uid ?? user.id),
     avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
     vip: vipLevel,
-    wealth: wealthLevel(Number(profile.data.gift_value ?? 0)),
+    wealth: wealthLevel(Number(sentWealth.data ?? 0)),
     city: profile.data.location ?? profile.data.country ?? "",
-    gifts: Number(profile.data.gift_value ?? 0),
+    gifts: Number(sentWealth.data ?? 0),
     fans: 0,
     coins: wallet.data ?? 0,
     roomName: room.data.name,
