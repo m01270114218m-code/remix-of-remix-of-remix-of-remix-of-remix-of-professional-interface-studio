@@ -41,7 +41,7 @@ export function DailyDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   const checkIn = useMutation({
     mutationFn: dailyCheckIn,
     onSuccess: async (day) => {
-      toast(`تم تسجيل الدخول لليوم ${day}`);
+      toast(`تم تسجيل الدخول لليوم ${Number((day as { day?: number })?.day ?? day)}`);
       onOpenChange(false);
       await queryClient.invalidateQueries({ queryKey: keys.daily(userId) });
     },
