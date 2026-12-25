@@ -1,18 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import type { Database, Json } from '@/integrations/supabase/types';
+import type { Json } from '@/integrations/supabase/types';
 import { publishCloud, type CatalogItem } from './cloud-state';
 import { useAuth } from './session';
 import { toast } from './toast';
 import { installCatalog, installRooms, bundledAssets, type Room } from './data';
 import { stillValid } from './daily';
 
+const db: any = supabase;
 const APP_ASSET_BUCKET = import.meta.env['VITE_SUPABASE_ASSET_BUCKET'] || 'app-assets';
 const APP_DB_SCHEMA = import.meta.env['VITE_SUPABASE_DB_SCHEMA'] || 'public';
 
 export async function cloudAction(action: string, payload: Record<string, Json>) {
-  const { data, error } = await supabase.rpc('app_action', { action, payload });
+  const { data, error } = await db.rpc('app_action', { action, payload });
   if (error) throw new Error(error.message);
   return (data ?? {}) as Record<string, Json>;
 }
@@ -178,13 +179,13 @@ async function fetchAppAssets(catalog: any[], settings: any[], roomControls: any
   const ids = values.filter(value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value));
   const keys = [...new Set([...values.filter(value => value.includes('/')), 'host_center_header', 'host_agency_center_header', 'bd_center_header', 'recharge_agent_center_header'])];
   const [recent, byId, byKey] = await Promise.all([
-    supabase.from('app_assets').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(120),
-    ids.length ? supabase.from('app_assets').select('*').in('id', ids) : none,
-    keys.length ? supabase.from('app_assets').select('*').in('asset_key', keys) : none,
+    db.from('app_assets').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(120),
+    ids.length ? db.from('app_assets').select('*').in('id', ids) : none,
+    keys.length ? db.from('app_assets').select('*').in('asset_key', keys) : none,
   ]);
   const error = recent.error || byId.error || byKey.error || null;
   if (error) return { data: null, error };
-  const merged = new Map<string, Database['public']['Tables']['app_assets']['Row']>();
+  const merged = new Map<string, Record<string, any>>();
   for (const row of [...(recent.data ?? []), ...(byId.data ?? []), ...(byKey.data ?? [])]) merged.set(String(row.id), row);
   return { data: [...merged.values()], error: null };
 }
@@ -208,34 +209,34 @@ export async function fetchCloud() {
     items, equippedItems, follows, notifications, ledger, walletTransactions, roomControlsResult,
     userRooms, roomMembers, ownResult, ownRecharges, hostCenterSectionsResult,
   ] = await Promise.all([
-    supabase.from('app_catalog').select('*').order('position'),
-    id ? supabase.from('profiles').select('*').order('uid').limit(1000) : none,
-    id ? supabase.from('user_roles').select('*') : none,
-    supabase.from('app_settings').select('*'),
+    db.from('app_catalog').select('*').order('position'),
+    id ? db.from('profiles').select('*').order('uid').limit(1000) : none,
+    id ? db.from('user_roles').select('*') : none,
+    db.from('app_settings').select('*'),
     id ? (supabase as any).from('gift_reward_policies').select('*') : none,
-    id ? supabase.from('agencies').select('*') : none,
-    id ? supabase.from('agency_hosts').select('*') : none,
-    id ? supabase.rpc('agency_leaderboard') : none,
-    id ? supabase.from('user_items').select('*') : none,
+    id ? db.from('agencies').select('*') : none,
+    id ? db.from('agency_hosts').select('*') : none,
+    id ? db.rpc('agency_leaderboard') : none,
+    id ? db.from('user_items').select('*') : none,
     id ? (supabase as any).from('public_equipped_items').select('*') : none,
     id ? (supabase as any).from('follows').select('*') : none,
     id ? Promise.all([
-      supabase.from('app_notifications').select('*').in('kind', ['notification', 'system', 'broadcast']).order('created_at', { ascending: false }).limit(100),
-      supabase.from('app_notifications').select('*').in('kind', ['official', 'announcement', 'admin_announcement']).order('created_at', { ascending: false }).limit(100),
-      supabase.from('app_notifications').select('*').in('kind', ['reward', 'gift', 'daily_reward', 'daily-reward']).order('created_at', { ascending: false }).limit(100),
-      supabase.from('app_notifications').select('*').not('kind', 'in', '("notification","system","broadcast","official","announcement","admin_announcement","reward","gift","daily_reward","daily-reward")').order('created_at', { ascending: false }).limit(100),
+      db.from('app_notifications').select('*').in('kind', ['notification', 'system', 'broadcast']).order('created_at', { ascending: false }).limit(100),
+      db.from('app_notifications').select('*').in('kind', ['official', 'announcement', 'admin_announcement']).order('created_at', { ascending: false }).limit(100),
+      db.from('app_notifications').select('*').in('kind', ['reward', 'gift', 'daily_reward', 'daily-reward']).order('created_at', { ascending: false }).limit(100),
+      db.from('app_notifications').select('*').not('kind', 'in', '("notification","system","broadcast","official","announcement","admin_announcement","reward","gift","daily_reward","daily-reward")').order('created_at', { ascending: false }).limit(100),
     ]).then(([notificationRows, officialRows, rewardRows, legacyRows]) => ({
       data: [...(notificationRows.data ?? []), ...(officialRows.data ?? []), ...(rewardRows.data ?? []), ...(legacyRows.data ?? [])]
         .sort((a, b) => Date.parse(String(b.created_at ?? 0)) - Date.parse(String(a.created_at ?? 0))),
       error: notificationRows.error || officialRows.error || rewardRows.error || legacyRows.error || null,
     })) : none,
-    id ? supabase.from('coin_ledger').select('*').or(`sender_id.eq.${id},recipient_id.eq.${id}`).order('created_at', { ascending: false }).limit(100) : none,
-    id ? supabase.from('wallet_transactions').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(100) : none,
-    supabase.from('room_controls').select('*'),
-    id ? supabase.from('rooms').select('*').order('created_at', { ascending: false }).limit(60) : none,
-    id ? supabase.from('room_members').select('room_id,user_id').limit(5000) : none,
-    id ? supabase.from('profiles').select('*').eq('id', id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-    id ? supabase.from('recharge_requests').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(100) : none,
+    id ? db.from('coin_ledger').select('*').or(`sender_id.eq.${id},recipient_id.eq.${id}`).order('created_at', { ascending: false }).limit(100) : none,
+    id ? db.from('wallet_transactions').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(100) : none,
+    db.from('room_controls').select('*'),
+    id ? db.from('rooms').select('*').order('created_at', { ascending: false }).limit(60) : none,
+    id ? db.from('room_members').select('room_id,user_id').limit(5000) : none,
+    id ? db.from('profiles').select('*').eq('id', id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    id ? db.from('recharge_requests').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(100) : none,
     id ? (supabase as any).from('host_center_sections').select('config') : none,
   ]);
   const ownRoles = (roles.data ?? []).filter(r => r.user_id === id).map(r => r.role);
@@ -246,8 +247,8 @@ export async function fetchCloud() {
     fetchAppAssets(catalog.data ?? [], settings.data ?? [], roomControlsResult.data ?? [], hostCenterSectionsResult.data ?? []),
     isAdmin
       ? Promise.all([
-          supabase.from('admin_audit').select('*').order('created_at', { ascending: false }).limit(50),
-          supabase.from('recharge_requests').select('*').order('created_at', { ascending: false }).limit(100),
+          db.from('admin_audit').select('*').order('created_at', { ascending: false }).limit(50),
+          db.from('recharge_requests').select('*').order('created_at', { ascending: false }).limit(100),
         ])
       : Promise.resolve([{ data: [], error: null }, { data: [], error: null }]),
   ]);
@@ -255,7 +256,7 @@ export async function fetchCloud() {
   const assetIdsForPresentation = (assets.data ?? []).map(asset => asset.id);
   const [assetPresentationResult, assetSectionResult] = await Promise.all([
     assetIdsForPresentation.length
-      ? supabase.from('asset_presentation_controls').select('*').in('asset_id', assetIdsForPresentation)
+      ? db.from('asset_presentation_controls').select('*').in('asset_id', assetIdsForPresentation)
       : Promise.resolve({ data: [], error: null }),
     (supabase as any).from('asset_section_assignments').select('asset_id,section'),
   ]);
@@ -266,7 +267,7 @@ export async function fetchCloud() {
     .map((row: any) => row.audio_asset_id)
     .filter((id: unknown): id is string => typeof id === 'string' && !!id))];
   const presentationAudioAssetsResult = presentationAudioIds.length
-    ? await supabase.from('app_assets').select('*').in('id', presentationAudioIds)
+    ? await db.from('app_assets').select('*').in('id', presentationAudioIds)
     : { data: [], error: null };
   // Admin-only audit and recharge queries were started in parallel with asset metadata above.
   // Keep optional backend modules isolated: one missing table/policy must not
@@ -685,8 +686,8 @@ export function CloudBridge() {
       balanceRefreshTimer = setTimeout(() => {
         void (async () => {
           const [profileResult, walletResult] = await Promise.all([
-            supabase.from("profiles").select("coins,diamonds").eq("id", userId).maybeSingle(),
-            supabase.from("wallets").select("coins,diamonds").eq("user_id", userId).maybeSingle(),
+            db.from("profiles").select("coins,diamonds").eq("id", userId).maybeSingle(),
+            db.from("wallets").select("coins,diamonds").eq("user_id", userId).maybeSingle(),
           ]);
           const balance = profileResult.data ?? walletResult.data;
           if (!balance) {
@@ -868,5 +869,5 @@ export function useCloudActions() {
     }
   };
 }
-export type CatalogInsert = Database['public']['Tables']['app_catalog']['Insert'];
+export type CatalogInsert = Record<string, any>;
 export type AssetRow = CloudData['assets'][number] & { sections?: string[] };
