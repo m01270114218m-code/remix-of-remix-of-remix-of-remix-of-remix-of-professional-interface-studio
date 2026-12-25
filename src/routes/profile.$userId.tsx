@@ -17,7 +17,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
 import { vipEmblem } from "@/lib/vip-catalog";
-import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -59,6 +59,7 @@ function ProfilePage() {
   const frame = useFrame(profileId);
   const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
   const recentRooms = useQuery({ queryKey: ["profile-recent-rooms", profileId], queryFn: () => fetchRecentRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
+  const followedRooms = useQuery({ queryKey: ["profile-followed-rooms", profileId], queryFn: () => fetchFollowingRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
 
   const photos = useQuery({ queryKey: keys.photos(profileId), queryFn: () => fetchProfilePhotos(profileId), enabled: profile.isSuccess && !!profileId });
   const cover = photos.data?.find((ph) => ph.slot === 0)?.url;
@@ -206,7 +207,7 @@ function ProfilePage() {
               <Link to="/" search={{ tab: "me" }} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
                 <ChevronRight className="size-7" strokeWidth={2.6} />
               </Link>
-              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={Number(p.vip ?? vipLevel)} className="text-[17px] text-ink" />
+              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={vipLevel} className="text-[17px] text-ink" />
               {own ? (
                 <Link to="/profile/info" aria-label="تعديل الملف الشخصي" className="grid size-9 place-items-center">
                   <SquarePen className="size-6" />
@@ -277,7 +278,7 @@ function ProfilePage() {
             </div>
 
             <div className="flex flex-col items-center px-4 text-center">
-              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={Number(p.vip ?? vipLevel)} className="mt-5 text-xl text-ink" />
+              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={vipLevel} className="mt-5 text-xl text-ink" />
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
@@ -443,6 +444,28 @@ function ProfilePage() {
                     </ul>
                   ) : (
                     <EmptyPanel text="لا توجد غرف زارها هذا الحساب بعد" />
+                  )}
+                  <h2 className="pt-2 text-base">الغرف المتابَعة</h2>
+                  {followedRooms.isPending ? (
+                    <p className="py-3 text-center text-xs text-ink-soft">جارٍ تحميل الغرف المتابَعة…</p>
+                  ) : followedRooms.data?.length ? (
+                    <ul className="grid grid-cols-2 gap-2">
+                      {followedRooms.data.map((room) => (
+                        <li key={room.id}>
+                          <Link to="/room/$roomId" params={{ roomId: room.id }} className="flex min-w-0 items-center gap-2 rounded-xl bg-chip/70 p-2">
+                            <span className="size-11 shrink-0 overflow-hidden rounded-lg bg-surface">
+                              {room.cover ? <img src={room.cover} alt="" loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-lg">🎙️</span>}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold">{room.name}</span>
+                              <span className="block truncate text-[10px] text-ink-soft">{room.ownerName}</span>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <EmptyPanel text="لا توجد غرف يتابعها هذا الحساب بعد" />
                   )}
                   <h2 className="pt-2 text-base">العائلة</h2>
                   {family.data ? (
