@@ -16,7 +16,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -226,7 +226,7 @@ function WinBanner({ wins, luxury, own, onHide, giftStripUrl }: { wins: boolean;
   const [allowed, setAllowed] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const swipeProps = {
-    onTouchStart: (event: React.TouchEvent<HTMLElement>) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; },
+    onTouchStart: (event: TouchEvent<HTMLElement>) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; },
     onTouchEnd: (event: React.TouchEvent<HTMLElement>) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) setTick((value) => value + 1); touchStartX.current = null; },
   };
   useEffect(() => {
