@@ -9,8 +9,8 @@ import diamond from "@/assets/diamond.webp";
 import mask from "@/assets/mask.webp";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
-import { useCoinBalance, useFrame, useVipLevel } from "@/hooks/use-wallet";
-import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchProfile, fetchSentGiftWealth, fetchVipBadgeAsset, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
+import { useCoinBalance, useFrame } from "@/hooks/use-wallet";
+import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchProfile, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
 import { AvatarFrame, UserBadges, UserDisplayName } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
@@ -43,8 +43,6 @@ export function MeTab() {
   const { user, loading } = useAuthUser();
   const coinBalance = useCoinBalance();
   const frame = useFrame(user?.id);
-  const vipLevel = useVipLevel(user?.id);
-  const vipBadge = useQuery({ queryKey: ["me-vip-badge", vipLevel], queryFn: () => fetchVipBadgeAsset(vipLevel), enabled: !!user && vipLevel > 0, staleTime: 60_000 });
   const userId = user?.id ?? "";
   const [dailyOpen, setDailyOpen] = useState(false);
 
@@ -122,7 +120,7 @@ export function MeTab() {
         <div className="min-w-0 flex-1">
           {user ? (
             <Link to="/profile/$userId" params={{ userId }} className="block min-w-0">
-              <div className="flex items-center gap-2"><UserDisplayName name={name} vip={vipLevel} className="text-start text-xl" />{vipLevel > 0 ? (vipBadge.data?.url ? <img src={vipBadge.data.url} alt={`شارة VIP${vipLevel}`} className="size-14 shrink-0 object-contain" /> : <span className="vip-plate rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span>) : null}</div>
+              <UserDisplayName name={name} vip={0} className="text-start text-xl" />
             </Link>
           ) : (
             <>
@@ -201,11 +199,6 @@ export function MeTab() {
 
       <section className="frame-gold mt-3 rounded-2xl p-[2.5px] shadow-[var(--shadow-card)]" aria-label="الاختصارات">
         <ul className="panel-pattern grid grid-cols-4 gap-y-3 rounded-[14px] px-1 py-3.5">
-          <li>
-            <Link to="/vip" search={{}} className={shortcutClass}>
-              <Shortcut label="VIP" icon={icon3d.vip} />
-            </Link>
-          </li>
           <li>
             <Link to="/store" search={{}} className={shortcutClass}>
               <Shortcut label="متجر" icon={icon3d.store} />
