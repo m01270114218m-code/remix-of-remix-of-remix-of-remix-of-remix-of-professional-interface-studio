@@ -304,7 +304,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const mic = useMic(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
   const [emojiAssets, setEmojiAssets] = useState<{ id: string; title: string; url: string }[]>([]);
-  const [luckyAssets, setLuckyAssets] = useState<{ id: string; url: string }[]>([]);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
@@ -331,23 +330,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         return url ? [{ id: asset.id, title: asset.title || "إيموجي", url }] : [];
       });
       if (active) setEmojiAssets(next);
-      const { data: luckyRows, error: luckyError } = await (supabase as any).from("app_assets")
-        .select("id,storage_path")
-        .eq("category", "entrance")
-        .eq("section", "bar_lucky")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .limit(8);
-      if (luckyError) throw luckyError;
-      const luckyPaths = (luckyRows ?? []).map((asset: any) => asset.storage_path).filter(Boolean);
-      const luckySigned = luckyPaths.length ? await supabase.storage.from("app-assets").createSignedUrls(luckyPaths, 604800) : { data: [], error: null };
-      if (luckySigned.error) throw luckySigned.error;
-      const luckyUrls = new Map<string, string>((luckySigned.data ?? []).flatMap((item: any) => item.signedUrl ? [[item.path, item.signedUrl] as [string, string]] : []));
-      const nextLucky = (luckyRows ?? []).flatMap((asset: any) => {
-        const url = luckyUrls.get(asset.storage_path);
-        return url ? [{ id: asset.id, url }] : [];
-      });
-      if (active) setLuckyAssets(nextLucky);
     };
     void loadEmojiAssets().catch((error) => {
       if (active) toast.error(error instanceof Error ? error.message : "تعذر تحميل الإيموجي");
@@ -967,7 +949,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const onEmoji = (e: string) => {
     if (room.mySeat !== null) setSeatEmoji(e);
     else addMsg("chat", e);
-    close();
   };
 
   const emojiAssetFor = (value: string | null | undefined) => {
@@ -1352,7 +1333,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                       <p className="break-words">{m.text}</p>
                     )}
                   </div>
-                  {m.senderId && m.senderId !== authUserId && <button type="button" onClick={() => { setInboxPeerId(m.senderId); setPanel("inbox"); }} className="mt-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold text-white">رد خاص على {m.senderName ?? "المستخدم"}</button>}
                 </div>
               </div>
             ) : (
