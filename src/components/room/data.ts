@@ -142,12 +142,8 @@ export const LUCKY_DELAYS = [0, 5, 10, 20] as const;
 export const PK_MINUTES = [5, 10, 20] as const;
 export const PK_SIZES = ["1V1", "4V4", "6V6", "9V9"] as const;
 
-export const GAMES = [
-  "JackpotStar", "SantaGifts", "Blackjack", "FishQuest",
-  "DICE", "KingOfBeasts", "CrashRocket", "Roulette",
-  "Lucky77", "Greedy", "PirateChest", "SweetBonanza",
-  "Olympus", "FortuneBingo", "PearlBet", "EgyptSlot",
-];
+// Only show games that are actually deployed and connected to the signed-in account.
+export const GAMES = ["روليت 77", "عجلة المزرعة"];
 
 export type Gift = { id: string; name: string; price: number; sprite?: number; emoji?: string; hot?: boolean; catalogId?: string; imageUrl?: string; mediaType?: string; catalogType?: string; bannerStyle?: string; durationMs?: number; displayScale?: number };
 
