@@ -9,7 +9,7 @@ import { Media, Sheet } from './ui';
 import { signMany, type AssetRow, type CloudData } from './cloud';
 
 export const db: any = supabase;
-const fieldClass = 'h-10 w-full rounded-xl border border-border bg-secondary px-3 text-[12.5px] text-navy outline-none focus:border-primary';
+export const fieldClass = 'h-10 w-full rounded-xl border border-border bg-secondary px-3 text-[12.5px] text-navy outline-none focus:border-primary';
 
 /** Sections an uploaded asset can belong to; they match the store/catalog kinds. */
 export const ASSET_SECTIONS: readonly { k: string; n: string }[] = [
