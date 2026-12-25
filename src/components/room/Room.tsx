@@ -209,15 +209,17 @@ function SeatView({
 type GameWinner = { id: string; name: string; amount: number; game: string; icon: number };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
-function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripUrl, roomStripUrl, gameStripWidth, gameStripHeight, luckyCoinRain }: {
+function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, gameStripUrl, roomStripUrl, roomStripMime, gameStripWidth, gameStripHeight, luckyCoinRain }: {
   wins: boolean;
   luxury: boolean;
   own: Broadcast | null;
   winner: GameWinner | null;
   onHide: () => void;
   giftStripUrl: string | null;
+  giftStripMime: string;
   gameStripUrl: string | null;
   roomStripUrl: string | null;
+  roomStripMime: string;
 }) {
   const [tick, setTick] = useState(0);
   const [allowed, setAllowed] = useState(false);
@@ -236,7 +238,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripU
     return () => window.clearInterval(id);
   }, []);
   const giftTurn = !!own && luxury && (!wins || tick % 2 === 0);
-  if (giftTurn) return <WorldGiftBanner key={own.id} item={own} bannerUrl={roomStripUrl ?? giftStripUrl ?? undefined} onSwipe={() => setTick((value) => value + 1)} />;
+  if (giftTurn) return <WorldGiftBanner key={own.id} item={own} bannerUrl={roomStripUrl ?? giftStripUrl ?? undefined} bannerMime={roomStripUrl ? roomStripMime : giftStripMime} onSwipe={() => setTick((value) => value + 1)} />;
   if (!allowed || !wins || !winner) return null;
   return (
     <button
@@ -250,7 +252,11 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, gameStripU
     >
       {gameStripUrl
         ? <SvgaAssetPlayer src={gameStripUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
-        : roomStripUrl ? <img src={roomStripUrl} alt="" className="absolute inset-0 size-full object-fill" /> : null}
+        : roomStripUrl && roomStripMime.includes("svga")
+          ? <SvgaAssetPlayer src={roomStripUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
+          : roomStripUrl && roomStripMime.startsWith("video/")
+            ? <video src={roomStripUrl} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 size-full object-fill" />
+            : roomStripUrl ? <img src={roomStripUrl} alt="" className="absolute inset-0 size-full object-fill" /> : null}
       {luckyCoinRain && <span className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true"><style>{`@keyframes unity-coin-fall{0%{transform:translate3d(0,-24px,0) rotate(0deg);opacity:0}15%{opacity:1}100%{transform:translate3d(0,110px,0) rotate(420deg);opacity:0}}`}</style>{Array.from({ length: 12 }, (_, index) => <span key={index} className="absolute top-0 text-lg drop-shadow" style={{ left: `${(index * 37 + 7) % 96}%`, animation: `unity-coin-fall ${1.1 + (index % 5) * 0.22}s linear ${(index % 6) * 0.13}s infinite` }}>🪙</span>)}</span>}
       <span className="relative z-10 flex min-w-0 items-center justify-center gap-1.5">
         <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />
@@ -340,6 +346,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const pendingGiftFlights = useRef(new Set<number>());
   const finishedGiftFlights = useRef(new Set<number>());
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
+  const [giftStripMime, setGiftStripMime] = useState("");
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
   const [gamePanelBackgroundUrl, setGamePanelBackgroundUrl] = useState<string | null>(null);
   const [rouletteGameImageUrl, setRouletteGameImageUrl] = useState<string | null>(null);
@@ -347,6 +354,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [gameMenuName, setGameMenuName] = useState("الألعاب المصغرة");
   const [gameMenuEnabled, setGameMenuEnabled] = useState(true);
   const [roomStripUrl, setRoomStripUrl] = useState<string | null>(null);
+  const [roomStripMime, setRoomStripMime] = useState("");
   const [gameStripSize, setGameStripSize] = useState({ width: 360, height: 76 });
   const [luckyCoinRain, setLuckyCoinRain] = useState(true);
   const [globalGift, setGlobalGift] = useState<Broadcast | null>(null);
@@ -529,17 +537,21 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           if (typeof assetId !== "string" || !assetId) return null;
           const { data: asset, error } = await (supabase as any).from("app_assets")
             .select("storage_path,mime_type").eq("id", assetId).eq("is_active", true).maybeSingle();
-          if (error || !asset?.storage_path || !String(asset.mime_type ?? "").toLowerCase().startsWith("image/")) return null;
+          if (error || !asset?.storage_path) return null;
+          const mime = String(asset.mime_type ?? "").toLowerCase();
+          if (!mime.startsWith("image/") && !mime.startsWith("video/") && !mime.includes("svga")) return null;
           const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
-          return signedError ? null : signed?.signedUrl ?? null;
+          return signedError || !signed?.signedUrl ? null : { url: signed.signedUrl, mime };
         };
         const [luckyBar, luxuryBar] = await Promise.all([
           signBar(value.lucky_bar_asset_id),
           signBar(value.luxury_bar_asset_id),
         ]);
         if (!active) return;
-        setGiftStripUrl(luckyBar);
-        setRoomStripUrl(luxuryBar);
+        setGiftStripUrl(luckyBar?.url ?? null);
+        setGiftStripMime(luckyBar?.mime ?? "");
+        setRoomStripUrl(luxuryBar?.url ?? null);
+        setRoomStripMime(luxuryBar?.mime ?? "");
         setLuckyCoinRain(value.lucky_coin_rain !== false && value.lucky_enabled !== false);
       }
     };
@@ -1470,7 +1482,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} gameStripUrl={gameStripUrl} roomStripUrl={roomStripUrl} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} gameStripUrl={gameStripUrl} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
@@ -1676,7 +1688,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
       {/* Gift effect */}
       {banner && !fx.gift && (
-        <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} stripUrl={giftStripUrl ?? undefined} />
+        <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} stripUrl={giftStripUrl ?? undefined} stripMime={giftStripMime} />
       )}
       {flights.map((f) => (
         <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} onFinished={() => finishGiftFlight(f.id)} />
