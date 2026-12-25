@@ -35,7 +35,7 @@ function ensurePlayerLibrary() {
   return playerLibrary;
 }
 
-export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; onFinished?: () => void }) {
+export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, holdLastFrame = false, muteAudio = false, onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; holdLastFrame?: boolean; muteAudio?: boolean; onFinished?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const onFinishedRef = useRef(onFinished);
   useEffect(() => { onFinishedRef.current = onFinished; }, [onFinished]);
@@ -51,7 +51,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       player = new SVGA.Player(host.current);
       parser = new SVGA.Parser(host.current);
       player.loops = loops;
-      player.clearsAfterStop = !staticFrame;
+      player.clearsAfterStop = !staticFrame && !holdLastFrame;
       if (muteAudio) player.setVolume?.(0);
       parser.load(src, (videoItem: any) => {
         if (cancelled) return;
@@ -76,7 +76,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       try { player?.clear(); } catch { /* optional cleanup */ }
       parser = undefined;
     };
-  }, [src, loops, staticFrame, muteAudio]);
+  }, [src, loops, staticFrame, holdLastFrame, muteAudio]);
 
   return <div ref={host} className={`relative overflow-hidden ${className}`} aria-label="رسوم متحركة SVGA" />;
 }
