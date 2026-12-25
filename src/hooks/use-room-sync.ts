@@ -192,6 +192,42 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     await refresh();
   }, [roomId, userId, refresh]);
 
+  const moveToSeat = useCallback(async (seatNumber: number) => {
+    const current = seats.find((seat) => seat.user_id === userId);
+    if (current?.seat_number === seatNumber) return;
+    if (current) {
+      const { error } = await supabase.rpc("set_room_seat", {
+        p_room_id: roomId,
+        p_seat_number: current.seat_number,
+        p_user_id: null,
+        p_seat_status: "available",
+      });
+      if (error) throw error;
+    }
+    const { error } = await supabase.rpc("set_room_seat", {
+      p_room_id: roomId,
+      p_seat_number: seatNumber,
+      p_user_id: userId,
+      p_seat_status: "occupied",
+    });
+    if (error) {
+      if (current) {
+        await supabase.rpc("set_room_seat", {
+          p_room_id: roomId,
+          p_seat_number: current.seat_number,
+          p_user_id: userId,
+          p_seat_status: current.seat_status,
+        });
+      }
+      throw error;
+    }
+    if (current?.mic_enabled) {
+      const micResult = await supabase.rpc("set_room_seat_mic", { p_room_id: roomId, p_enabled: true });
+      if (micResult.error) throw micResult.error;
+    }
+    await refresh();
+  }, [roomId, userId, seats, refresh]);
+
   const leaveSeat = useCallback(async () => {
     const current = seats.find((s) => s.user_id === userId);
     if (!current) return;
@@ -211,5 +247,5 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, ready, syncError, passwordRequired, passwordError, take, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, ready, syncError, passwordRequired, passwordError, take, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
