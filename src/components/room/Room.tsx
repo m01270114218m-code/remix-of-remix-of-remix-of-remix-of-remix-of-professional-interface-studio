@@ -480,7 +480,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         if (selectedAssetId) {
           const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
             .select("storage_path,mime_type").eq("id", selectedAssetId).eq("is_active", true).maybeSingle();
-          if (!assetError && asset?.storage_path && /svga/i.test(String(asset.mime_type ?? ""))) {
+          if (!assetError && asset?.storage_path && String(asset.mime_type ?? "").toLowerCase().includes("svga")) {
             const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
             if (!signedError && signed?.signedUrl && active) setGameStripUrl(signed.signedUrl);
           }
