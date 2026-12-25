@@ -470,6 +470,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         .select("id,name,price,asset_id,metadata")
         .eq("kind", "gift")
         .eq("enabled", true)
+        .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`)
         .order("position", { ascending: true })
         .limit(100);
       if (error) throw error;
