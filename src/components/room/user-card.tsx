@@ -119,7 +119,7 @@ export function UserCard({
         )}
 
         <div className="pt-[84px] text-center">
-          <p className="truncate text-lg font-bold drop-shadow-md" dir="auto">{user.name}</p>
+          <p className={cn("truncate text-lg font-bold drop-shadow-md", user.vip > 0 && "vip-name")} style={user.vip > 0 ? { backgroundImage: `linear-gradient(90deg,hsl(${(user.vip * 37) % 360} 95% 82%),hsl(${(user.vip * 37 + 58) % 360} 95% 72%),hsl(${(user.vip * 37 + 118) % 360} 95% 84%))` } : undefined} dir="auto">{user.name}</p>
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
             <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
             {badge?.url && <img src={badge.url} alt={badge.name || "شارة"} title={badge.name} className="size-5 shrink-0 object-contain" />}
