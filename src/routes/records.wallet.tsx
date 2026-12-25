@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import coin from "@/assets/coin.webp";
+import diamond from "@/assets/diamond.webp";
 import { RecordsEmpty, RecordsScreen, TabMark, recordTabClass, recordTabsClass } from "@/components/rooms/records-screen";
 import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
@@ -82,7 +83,7 @@ function DiamondMovements() {
               <p className="mt-0.5 text-xs text-ink-soft">{dateTime.format(new Date(row.created_at))}</p>
             </div>
             <span className={"flex items-center gap-1 text-base font-bold " + (amount >= 0 ? "text-teal" : "text-destructive")}>
-              <img src={coin} alt="" className="size-5 object-contain" />
+              <img src={diamond} alt="" className="size-5 object-contain" />
               {amount > 0 ? "+" : ""}{amount.toLocaleString("en-US")}
             </span>
           </li>
