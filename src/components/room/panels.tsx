@@ -456,7 +456,9 @@ export function GiftsPanel({
  * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
  */
 export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; fast: boolean; qty?: number; onFinished?: () => void }) {
-  const [phase, setPhase] = useState<"show" | "spray">("show");
+  const mime = gift.mediaType?.toLowerCase() ?? "";
+  const animatedGift = mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/");
+  const [phase, setPhase] = useState<"show" | "spray">(animatedGift ? "show" : "spray");
   const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number }[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<"show" | "spray">("show");
@@ -483,13 +485,12 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
   };
 
   useEffect(() => {
-    const mime = gift.mediaType?.toLowerCase() ?? "";
-    const animatedMedia = mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/");
+    if (!animatedGift) { beginSpray(); return; }
     const declared = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 0;
-    const fallback = animatedMedia ? 6500 : (fast ? 1050 : 1350);
+    const fallback = 6500;
     const timer = window.setTimeout(beginSpray, declared ? Math.min(Math.max(declared, 1200), 6500) : fallback);
     return () => window.clearTimeout(timer);
-  }, [gift.id, gift.durationMs, gift.mediaType, fast, targets]);
+  }, [gift.id, gift.durationMs, gift.mediaType, fast, targets, animatedGift]);
 
   useEffect(() => {
     if (phase !== "spray") return;
