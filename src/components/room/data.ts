@@ -200,10 +200,7 @@ export const VIP_GIFT_IDS = new Set(GIFT_SECTIONS.find((t) => t.id === "vip")?.g
 /** Gift counts at which the gift strip changes its design and colour. */
 export const GIFT_STRIP_TIERS = [10, 50, 100];
 
-export const EMOJI_TABS = [
-  { id: "default", label: "إفتراضي", items: ["💖", "🎲", "🪙", "✌️", "🎰", "😂", "🥰", "😘", "🤭", "🤗", "👋", "🙌", "🙏", "😎", "😆"] },
-  { id: "cp", label: "CP", items: ["💑", "💞", "💍", "🌹", "💌", "💘", "🫶", "😍", "💋", "🥂"] },
-];
+
 
 export const PARTIES = [
   { img: party1, count: 20, name: "انت عسل قلبي" },
