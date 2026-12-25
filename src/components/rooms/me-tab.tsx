@@ -9,8 +9,8 @@ import diamond from "@/assets/diamond.webp";
 import mask from "@/assets/mask.webp";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
-import { useCoinBalance, useFrame } from "@/hooks/use-wallet";
-import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchFollowingCount, fetchIsBanned, fetchMyAgency, fetchProfile, fetchProfileStats, keys } from "@/lib/rooms-data";
+import { useCoinBalance, useFrame, useVipLevel } from "@/hooks/use-wallet";
+import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchProfile, fetchProfileStats, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
 import { AvatarFrame, UserBadges, UserDisplayName } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
@@ -42,6 +42,7 @@ export function MeTab() {
   const { user, loading } = useAuthUser();
   const coinBalance = useCoinBalance();
   const frame = useFrame(user?.id);
+  const vipLevel = useVipLevel(user?.id);
   const userId = user?.id ?? "";
   const [dailyOpen, setDailyOpen] = useState(false);
 
@@ -61,7 +62,10 @@ export function MeTab() {
 
   const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId), enabled: !!user });
   const stats = useQuery({ queryKey: keys.stats(userId), queryFn: () => fetchProfileStats(userId), enabled: !!user });
-  const following = useQuery({ queryKey: keys.followingCount(userId), queryFn: () => fetchFollowingCount(userId), enabled: !!user });
+  const following = useQuery({ queryKey: keys.userFollowing(userId), queryFn: () => fetchUserFollowingCount(userId), enabled: !!user, refetchInterval: 30_000 });
+  const fans = useQuery({ queryKey: ["profile-followers-count", userId], queryFn: () => fetchUserFollowersCount(userId), enabled: !!user, refetchInterval: 30_000 });
+  const wealth = useQuery({ queryKey: ["wealth-sent", userId], queryFn: () => fetchSentGiftWealth(userId), enabled: !!user, refetchInterval: 30_000 });
+  const diamonds = useQuery({ queryKey: ["wallet-diamonds", userId], queryFn: () => fetchDiamondBalance(userId), enabled: !!user, refetchInterval: 30_000 });
 
   const { isAdmin } = useIsAdmin();
   const banned = useQuery({ queryKey: keys.isBanned(userId), queryFn: () => fetchIsBanned(userId), enabled: !!user });
@@ -117,7 +121,7 @@ export function MeTab() {
         <div className="min-w-0 flex-1">
           {user ? (
             <Link to="/profile/$userId" params={{ userId }} className="block min-w-0">
-              <UserDisplayName name={name} vip={Number(profile.data?.vip ?? 0)} className="text-start text-xl" />
+              <UserDisplayName name={name} vip={vipLevel} className="text-start text-xl" />
             </Link>
           ) : (
             <>
@@ -157,8 +161,8 @@ export function MeTab() {
       <dl className="mt-5 grid grid-cols-3 text-center">
         {[
           { label: "تعلق", value: following.data ?? 0 },
-          { label: "معجب", value: stats.data?.likes ?? 0 },
-          { label: "ثروة السحر", value: 0 },
+          { label: "معجب", value: fans.data ?? 0 },
+          { label: "ثروة السحر", value: wealth.data ?? 0 },
         ].map((s) => (
           <div key={s.label} className="flex flex-col-reverse">
             <dt className="text-sm text-ink-soft">{s.label}</dt>
@@ -187,7 +191,7 @@ export function MeTab() {
             <span className="text-start">
               <span className="block text-base font-bold text-gem">ألماس</span>
               <span className="flex items-center gap-1 text-sm font-bold text-gem">
-                <img src={diamond} alt="" className="size-4 object-contain" />0
+                <img src={diamond} alt="" className="size-4 object-contain" />{diamonds.data ?? 0}
               </span>
             </span>
           </span>
