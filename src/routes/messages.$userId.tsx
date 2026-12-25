@@ -5,7 +5,6 @@ import { ChevronRight, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
-import { ProfileAvatar } from "@/components/rooms/bits";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { supabase } from "@/integrations/supabase/client";
 import { useGoBack } from "@/hooks/use-back";
@@ -31,7 +30,7 @@ function ChatPage() {
           </Link>
           <h1 className="truncate text-center text-[17px] font-bold">{other.data?.display_name ?? "…"}</h1>
           <Link to="/profile/$userId" params={{ userId: otherId }} aria-label="فتح الملف الشخصي">
-            <ProfileAvatar userId={otherId} src={other.data?.avatar_url ?? mask} className="size-9 rounded-full ring-2 ring-gold" />
+            <img src={other.data?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-9 rounded-full object-cover ring-2 ring-gold" />
           </Link>
         </header>
         <SignInGate>{(userId) => <Chat userId={userId} otherId={otherId} />}</SignInGate>
