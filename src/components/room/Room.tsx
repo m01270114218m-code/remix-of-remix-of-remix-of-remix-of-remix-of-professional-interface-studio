@@ -716,10 +716,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     flightId.current += 1;
     const id = flightId.current;
     setFlights([{ id, ...next }]);
-    window.setTimeout(() => {
-      setFlights([]);
-      startNextGiftFlight();
-    }, next.qty > 1 ? 2850 : 2200);
+  };
+  const finishGiftFlight = () => {
+    if (!giftFlightActive.current) return;
+    setFlights([]);
+    giftFlightActive.current = false;
+    startNextGiftFlight();
   };
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
     if (fx.gift) return;
@@ -1275,7 +1277,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} />
       )}
       {flights.map((f) => (
-        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} />
+        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} onFinished={finishGiftFlight} />
       ))}
 
       {combo && panel === null && (
