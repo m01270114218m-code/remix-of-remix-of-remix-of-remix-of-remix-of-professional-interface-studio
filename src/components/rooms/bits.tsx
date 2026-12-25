@@ -147,8 +147,16 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
 
 
 
-/** The bought picture frame drawn around an avatar; the parent must be `relative`. */
-export function AvatarFrame({ asset: _asset }: { asset: ProfileCatalogAsset | null }) {
-  // Profile frames are temporarily hidden app-wide; owned items remain in the bag.
-  return null;
+/** The equipped picture frame drawn around an avatar; the parent must be relative. */
+export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
+  if (!asset?.url) return null;
+  const mime = String(asset.mimeType ?? "").toLowerCase();
+  const mediaClass = "pointer-events-none absolute -inset-[18%] z-10 size-[136%]";
+  if (mime.includes("svga") || asset.url.toLowerCase().includes(".svga")) {
+    return <SvgaAssetPlayer src={asset.url} className={mediaClass} loops={0} muteAudio contentMode="AspectFit" />;
+  }
+  if (mime.startsWith("video/")) {
+    return <video src={asset.url} autoPlay muted loop playsInline preload="metadata" className={mediaClass + " object-contain"} />;
+  }
+  return <img src={asset.url} alt="" loading="lazy" decoding="async" className={mediaClass + " object-contain"} />;
 }
