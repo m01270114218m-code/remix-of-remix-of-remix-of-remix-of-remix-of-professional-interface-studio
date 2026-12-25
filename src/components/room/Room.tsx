@@ -41,7 +41,7 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchBubble, fetchEntries, fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
@@ -165,6 +165,7 @@ function SeatView({
         type="button"
         onClick={onClick}
         data-seat={seat.no}
+        data-seat-avatar={seat.no}
         aria-label={mine ? "مقعدي" : guest ? `ملف ${guest.name}` : `المقعد ${seat.no}${seat.locked ? " مغلق" : ""}`}
         className={cn(
           "relative z-0 flex items-center justify-center rounded-full",
@@ -200,7 +201,7 @@ function SeatView({
             <MicOff className="size-3" aria-hidden />
           </span>
         ) : null}
-        {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
+        {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center">{emoji.startsWith("http") ? <img src={emoji} alt="" className="size-10 object-contain drop-shadow-lg" /> : <span className="text-4xl">{emoji}</span>}</span>}
       </button>
       <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[10px]")}>
         <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={mine ? ME.vip : (guest?.vip ?? 0)} className="text-[10px]" />
@@ -353,6 +354,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
+  const [roomEmojis, setRoomEmojis] = useState<import("@/lib/rooms-data").RoomEmojiAsset[]>([]);
+  useEffect(() => {
+    let active = true;
+    void fetchRoomEmojis().then((items) => { if (active) setRoomEmojis(items); })
+      .catch((error) => console.warn("Room emoji library unavailable", error));
+    return () => { active = false; };
+  }, []);
+
 
   useEffect(() => {
     let active = true;
@@ -385,14 +394,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => {
     let active = true;
     const db = supabase as any;
-    const signAsset = async (assetId: string) => {
-      const { data, error } = await db.from("app_assets").select("storage_path").eq("id", assetId).eq("is_active", true).maybeSingle();
-      if (error) throw error;
-      if (!data?.storage_path) return null;
-      const signed = await supabase.storage.from("app-assets").createSignedUrl(data.storage_path, 3600);
-      if (signed.error) throw signed.error;
-      return signed.data.signedUrl as string;
-    };
     const loadCatalogAsset = async (kind: string, name: string) => {
       const { data, error } = await db.from("app_catalog").select("asset_id")
         .eq("kind", kind).eq("name", name).eq("enabled", true)
@@ -401,14 +402,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       return data?.asset_id ? signAsset(data.asset_id) : null;
     };
     void Promise.all([
-      signAsset("3f38ef81-7f7f-4ab1-998b-92a2fd41cb83"),
-      loadCatalogAsset("bubble", "شريط الالعاب"),
       loadCatalogAsset("banner", "بنر"),
-    ]).then(([gift, game, room]) => {
+      loadCatalogAsset("bubble", "شريط الالعاب"),
+    ]).then(([uploadedBanner, game]) => {
       if (!active) return;
-      setGiftStripUrl(gift);
+      setGiftStripUrl(uploadedBanner);
       setGameStripUrl(game);
-      setRoomStripUrl(room);
+      setRoomStripUrl(uploadedBanner);
     }).catch((error) => console.warn("Room banner assets unavailable", error));
     return () => { active = false; };
   }, []);
@@ -974,9 +974,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     }
   };
 
-  const onEmoji = (e: string) => {
-    if (room.mySeat !== null) setSeatEmoji(e);
-    else addMsg("chat", e);
+  const onEmoji = (item: import("@/lib/rooms-data").RoomEmojiAsset) => {
+    if (room.mySeat !== null) {
+      setSeatEmoji(item.url);
+    } else {
+      const payload = `[[emoji:${item.id}]]`;
+      addMsg("chat", payload);
+      void roomSync.sendMessage(payload).catch((error) => toast.error(error instanceof Error ? error.message : "تعذر إرسال الإيموجي"));
+    }
     close();
   };
 
@@ -1385,6 +1390,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                             <span className="flex items-center gap-2">
                               رقم الحظ <span className="lucky-number text-2xl font-black leading-none" dir="ltr">{m.text}</span>
                             </span>
+                          ) : /^\\[\\[emoji:[0-9a-f-]+\\]\\]$/i.test(m.text) ? (
+                            <img src={roomEmojis.find((emoji) => emoji.id === m.text.slice(8, -2))?.url ?? ""} alt="إيموجي" className="size-12 object-contain" />
                           ) : m.text}
                         </span>
                       </div>
