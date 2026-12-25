@@ -224,17 +224,22 @@ function SeatView({
 function WinBanner({ wins, luxury, own, onHide, giftStripUrl }: { wins: boolean; luxury: boolean; own: Broadcast | null; onHide: () => void; giftStripUrl: string | null }) {
   const [tick, setTick] = useState(0);
   const [allowed, setAllowed] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const swipeProps = {
+    onTouchStart: (event: React.TouchEvent<HTMLElement>) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; },
+    onTouchEnd: (event: React.TouchEvent<HTMLElement>) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) setTick((value) => value + 1); touchStartX.current = null; },
+  };
   useEffect(() => {
     setAllowed(true);
     const id = window.setInterval(() => setTick((t) => t + 1), 5000);
     return () => window.clearInterval(id);
   }, []);
-  if (own && luxury) return <WorldGiftBanner key={own.id} item={own} bannerUrl={giftStripUrl ?? undefined} />;
+  if (own && luxury) return <WorldGiftBanner key={own.id} item={own} bannerUrl={giftStripUrl ?? undefined} onSwipe={() => setTick((value) => value + 1)} />;
   if (!allowed) return null;
   const turn = tick;
   if (luxury && (!wins || turn % 2 === 0)) {
     const item = LUXURY_FEED[Math.floor(wins ? turn / 2 : turn) % LUXURY_FEED.length];
-    return item ? <WorldGiftBanner key={tick} item={item} bannerUrl={giftStripUrl ?? undefined} /> : null;
+    return item ? <WorldGiftBanner key={tick} item={item} bannerUrl={giftStripUrl ?? undefined} onSwipe={() => setTick((value) => value + 1)} /> : null;
   }
   const w = WINNERS[Math.floor(turn / 2) % WINNERS.length];
   if (!wins || !w) return null;
@@ -243,6 +248,7 @@ function WinBanner({ wins, luxury, own, onHide, giftStripUrl }: { wins: boolean;
       key={tick}
       type="button"
       onClick={onHide}
+      {...swipeProps}
       aria-label="إخفاء شريط الفائزين"
       className={cn("absolute inset-x-5 top-0 z-20 flex h-20 items-center justify-center gap-1.5 bg-[length:100%_100%] bg-no-repeat px-[15%] text-[11px] font-bold drop-shadow-lg", turn % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
       style={{ backgroundImage: `url(${IMG.winBanner})` }}
