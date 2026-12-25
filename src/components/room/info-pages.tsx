@@ -2,6 +2,7 @@ import { Ban, Check, ChevronLeft, ChevronRight, Crown, Lock, ShieldOff, Users } 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { isValidPassword } from "@/lib/room";
+import { ProfileAvatar } from "@/components/rooms/bits";
 import { cn } from "@/lib/utils";
 
 import { TAG_STYLES, type MemberTag } from "./data";
@@ -140,7 +141,7 @@ export function PasswordDialog({ onClose, onConfirm }: { onClose: () => void; on
 function MemberRow({ m, tag, admin, children }: { m: Member; tag: MemberTag; admin?: boolean; children?: ReactNode }) {
   return (
     <li className="flex items-center gap-3 px-5 py-3">
-      <img src={m.img} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+      <ProfileAvatar userId={m.id} src={m.img} className="size-12 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-base" dir="auto">{m.name}</p>
         <p className="mt-1 flex items-center gap-2">
