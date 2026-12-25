@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useAuthUser } from "@/hooks/use-auth";
-import { fetchCoinBalance, fetchFrame, fetchVip, keys } from "@/lib/rooms-data";
+import { fetchCoinBalance, fetchDiamondBalance, fetchFrame, fetchVip, keys } from "@/lib/rooms-data";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 /** The signed-in account's gold coin balance; zero while signed out or loading. */
@@ -9,6 +9,14 @@ export function useCoinBalance(): number {
   const { user } = useAuthUser();
   const userId = user?.id ?? "";
   const balance = useQuery({ queryKey: keys.coinBalance(userId), queryFn: () => fetchCoinBalance(userId), enabled: !!user });
+  return user ? (balance.data ?? 0) : 0;
+}
+
+/** The signed-in account's diamond balance; zero while signed out or loading. */
+export function useDiamondBalance(): number {
+  const { user } = useAuthUser();
+  const userId = user?.id ?? "";
+  const balance = useQuery({ queryKey: keys.diamondBalance(userId), queryFn: () => fetchDiamondBalance(userId), enabled: !!user });
   return user ? (balance.data ?? 0) : 0;
 }
 
