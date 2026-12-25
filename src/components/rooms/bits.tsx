@@ -137,13 +137,7 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
       className={`block min-w-0 max-w-full truncate text-center font-semibold leading-tight text-gold-light drop-shadow-[0_1px_2px_rgba(0,0,0,.85)] ${className}`}
       dir="auto"
       title={cleanName}
-      style={vip > 0 ? {
-        color: "transparent",
-        backgroundImage: "linear-gradient(100deg,#fff4c2 0%,#f5d06b 28%,#fff9dc 52%,#d9a83e 76%,#fff0b2 100%)",
-        backgroundClip: "text",
-        WebkitBackgroundClip: "text",
-        WebkitTextFillColor: "transparent",
-      } : { color: "#f5d27a" }}
+      style={{ color: "#f5d27a" }}
     >
       {cleanName}
     </span>
