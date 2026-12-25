@@ -5,7 +5,7 @@ type Signal = { from: string; to: string; kind: "offer" | "answer" | "candidate"
 const rtcConfig: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
 
 /** Browser WebRTC mesh audio over the app's existing Supabase Realtime channel. */
-export function useMic(roomId: string, userId: string) {
+export function useMic(roomId: string, userId: string, enabled = true) {
   const [speaking, setSpeaking] = useState(false);
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const streamRef = useRef<MediaStream | null>(null);
@@ -55,7 +55,7 @@ export function useMic(roomId: string, userId: string) {
   }, [send, userId]);
 
   useEffect(() => {
-    if (!roomId || !userId) return;
+    if (!enabled || !roomId || !userId) return;
     const channel = supabase.channel(`voice-room:${roomId}`, { config: { presence: { key: userId }, broadcast: { ack: true } } });
     channelRef.current = channel;
     channel.on("broadcast", { event: "signal" }, async ({ payload }) => {
@@ -103,7 +103,7 @@ export function useMic(roomId: string, userId: string) {
       void supabase.removeChannel(channel);
       channelRef.current = null;
     };
-  }, [roomId, userId, ensurePeer, makeOffer, send]);
+  }, [roomId, userId, enabled, ensurePeer, makeOffer, send]);
 
   const stop = useCallback(() => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -123,6 +123,7 @@ export function useMic(roomId: string, userId: string) {
   }, [makeOffer, send, userId]);
 
   const start = useCallback(async () => {
+    if (!enabled) throw new Error("لا يمكن تشغيل الميك قبل دخول الغرفة");
     if (streamRef.current) return;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     streamRef.current = stream;
@@ -159,7 +160,7 @@ export function useMic(roomId: string, userId: string) {
       if (userId.localeCompare(remoteId) < 0) await makeOffer(remoteId);
       else send({ from: userId, to: remoteId, kind: "request-offer" });
     }
-  }, [ensurePeer, makeOffer, send, userId]);
+  }, [enabled, ensurePeer, makeOffer, send, userId]);
 
   useEffect(() => stop, [stop]);
   return { start, stop, speaking, remoteStreams };
