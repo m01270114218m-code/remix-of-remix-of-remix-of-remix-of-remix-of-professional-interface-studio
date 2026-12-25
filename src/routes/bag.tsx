@@ -107,7 +107,7 @@ function Bag() {
                       {item.days === null ? "دائم" : `باقي ${item.days} يوما`}
                     </span>
                   </span>
-                  <span className="grid aspect-square w-[78%] place-items-center py-1">
+                  <span className="relative flex aspect-square w-[78%] items-center justify-center overflow-hidden py-1">
                     {item.image ? (
                       <BagArt image={item.image} mimeType={item.mimeType} />
                     ) : (
