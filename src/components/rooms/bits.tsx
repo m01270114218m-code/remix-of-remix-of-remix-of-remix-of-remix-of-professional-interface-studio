@@ -159,7 +159,7 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
         backgroundClip: "text",
         WebkitBackgroundClip: "text",
         WebkitTextFillColor: "transparent",
-      } : { color: "#fff" }}
+      } : undefined}
     >
       {cleanName}
     </span>
