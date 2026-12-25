@@ -239,18 +239,25 @@ export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWal
       className="absolute inset-0 z-[80] overflow-hidden bg-transparent"
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className={game === "roulette77" ? "absolute inset-0 grid place-items-center" : "absolute inset-0"}>
+      <div className="absolute inset-x-0 bottom-0 h-[52%] overflow-hidden border-t border-white/20 bg-transparent shadow-[0_-10px_30px_rgba(0,0,0,.22)]">
         <iframe
           ref={frame}
           title={game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}
           src={gameUrl}
-          className={game === "roulette77" ? "h-[97%] w-[97%] max-w-[430px] rounded-2xl border-0 bg-transparent" : "absolute inset-0 size-full border-0 bg-transparent"}
+          className="absolute inset-0 size-full border-0 bg-transparent"
           allow="autoplay; fullscreen"
           allowFullScreen
           scrolling="no"
           allowTransparency
           style={{ background: "transparent", backgroundColor: "transparent", colorScheme: "normal" }}
         />
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-3 py-2">
+          <span className="rounded-full bg-black/65 px-3 py-1 text-[11px] font-bold text-white shadow">{game === "roulette77" ? "Roulette 77" : "عجلة المزرعة"}</span>
+          <button type="button" aria-label="إغلاق اللعبة" onClick={onClose} className="pointer-events-auto grid size-10 place-items-center rounded-full border border-white/60 bg-black/85 text-white shadow-xl ring-2 ring-white/25 active:scale-95">
+            <X className="size-6" strokeWidth={3} />
+          </button>
+        </div>
+        <span className="sr-only" role="status">{status}</span>
       </div>
     </div>
   );
