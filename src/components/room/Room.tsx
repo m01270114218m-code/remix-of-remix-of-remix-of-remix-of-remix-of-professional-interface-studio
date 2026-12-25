@@ -42,7 +42,7 @@ import {
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchEntries, fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
-import { AvatarFrame } from "@/components/rooms/bits";
+import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { ANNOUNCEMENT, BACKGROUNDS, CUSTOM_BG_PRICE, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_FEED, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, WINNERS, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
@@ -203,9 +203,7 @@ function SeatView({
         {mine && emoji && <span className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center text-4xl">{emoji}</span>}
       </button>
       <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[10px]")}>
-        <span className={cn("max-w-full whitespace-nowrap text-center", (mine ? ME.vip : (guest?.vip ?? 0)) > 0 ? "vip-name" : "text-white")} dir="auto" title={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`}>
-          {Array.from((mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`).slice(0, 10).join("")}
-        </span>
+        <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={mine ? ME.vip : (guest?.vip ?? 0)} className="text-[10px]" />
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
             مشرف
