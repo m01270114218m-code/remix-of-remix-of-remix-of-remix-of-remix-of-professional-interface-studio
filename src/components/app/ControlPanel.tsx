@@ -1343,7 +1343,15 @@ function DirectSend({ d, assets, busy, action, uid, setUid, refresh, kind }: P &
     try {
       const { data, error } = await db.from('app_catalog').insert({ kind: pKind, name: pName.trim() || assets.find(a => a.id === asset)?.name || 'هدية خاصة', asset_id: asset, price: 0, enabled: true, in_store: false, duration_days: days }).select('id').single();
       if (error) throw new Error(error.message);
-      if (await action('grant', { uid, id: data.id, days }, `تم الإرسال إلى ${user.name} فقط`)) { setAsset(null); setPName(''); }
+      const itemName = pName.trim() || assets.find(a => a.id === asset)?.name || 'هدية خاصة';
+      const granted = await action('grant', { uid, id: data.id, days }, 'تم الإرسال إلى ' + user.name + ' فقط');
+      if (!granted) {
+        await db.from('app_catalog').delete().eq('id', data.id).eq('in_store', false);
+        return;
+      }
+      await action('notify', { uid, title: 'هدية خاصة جديدة', body: 'تم إرسال ' + itemName + ' إليك وأُضيفت إلى حقيبتك', kind: 'gift' }, '');
+      setAsset(null);
+      setPName('');
     } catch (e) { toast(e instanceof Error ? e.message : 'تعذّر الإرسال'); }
     finally { setWorking(false); }
   };
