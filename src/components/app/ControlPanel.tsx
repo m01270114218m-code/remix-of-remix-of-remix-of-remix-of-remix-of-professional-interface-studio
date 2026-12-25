@@ -96,7 +96,7 @@ export function ControlPanel() {
     if (d && !admin && !supervisor) void nav({ to: '/', replace: true });
     if (supervisor && permissionsLoaded) setSection(supervisorPermissions['send_items'] ? 'supervisor_items' : supervisorPermissions['send_notifications'] ? 'supervisor_notifications' : 'none');
   }, [d, admin, supervisor, nav, permissionsLoaded, supervisorPermissions['send_items'], supervisorPermissions['send_notifications']]);
-  if (!d || (!admin && !supervisor) || (supervisor && !permissionsLoaded)) return <div className="grid min-h-screen place-items-center">{q.isError ? <Button onClick={() => void q.refetch()}>إعادة المحاولة</Button> : <Loader2 className="h-6 w-6 animate-spin text-primary" />}</div>;
+  if (!d || (!admin && !supervisor) || (supervisor && !permissionsLoaded)) return <div className="unity-admin grid min-h-screen place-items-center bg-background text-foreground">{q.isError ? <Button onClick={() => void q.refetch()}>إعادة المحاولة</Button> : <Loader2 className="h-6 w-6 animate-spin text-primary" />}</div>;
   const refresh = async () => {
     // Wait for the admin asset catalog before returning from an upload, so the
     // newly-created row is immediately selectable instead of leaving the old one.
@@ -120,8 +120,8 @@ export function ControlPanel() {
     ...(supervisorPermissions['send_notifications'] ? [{ k: 'supervisor_notifications', n: 'إرسال الرسائل', i: Bell }] : []),
   ];
   const current = [...allSections, ...supervisorSections].find(s => s.k === section);
-  if (supervisor && !supervisorSections.some(s => s.k === section)) return <div className='p-4'><SubHeader title='المهام المسموحة' /><Block title='لا توجد صلاحية لهذا القسم'><Empty text='هذا القسم غير متاح لحساب المشرف.' /></Block></div>;
-  return <div className="pb-8">
+  if (supervisor && !supervisorSections.some(s => s.k === section)) return <div className='unity-admin min-h-screen bg-background p-4 text-foreground'><SubHeader title='المهام المسموحة' /><Block title='لا توجد صلاحية لهذا القسم'><Empty text='هذا القسم غير متاح لحساب المشرف.' /></Block></div>;
+  return <div className="unity-admin min-h-screen bg-background pb-8 text-foreground">
     <SubHeader title={current?.n ?? 'لوحة التحكم'} right={section !== 'overview' ? <Button variant="ghost" size="sm" className="text-[12px] font-bold text-primary" onClick={() => setSection(supervisor ? (supervisorSections[0]?.k ?? 'none') : 'overview')}>الرئيسية</Button> : undefined} />
     <div className="space-y-3 px-3.5">
       {section === 'overview' && admin && <Overview {...p} />}
