@@ -10,7 +10,7 @@ import { screenHead } from "@/lib/head";
 import { fetchEvents, keys } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/events")({
-  head: () => screenHead("فعالية", "اكتشف قائمة السحر ومركز النشاطات والفعاليات الرائجة."),
+  head: () => screenHead("فعالية", "اكتشف الفعاليات المنشورة من لوحة التحكم."),
   component: Events,
 });
 
@@ -20,8 +20,6 @@ const countries: { id: Country; name: string }[] = [
   { id: "jo", name: "الأردن" },
   { id: "eg", name: "مصر" },
 ];
-
-const countryFlags: Record<Country, string> = { eg: "🇪🇬", dz: "🇩🇿", ae: "🇦🇪", jo: "🇯🇴" };
 
 function Events() {
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
