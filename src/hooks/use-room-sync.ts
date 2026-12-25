@@ -138,6 +138,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       .on("postgres_changes", { event: "*", schema: "public", table: "room_bans", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "user_vip" }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "family_members" }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "families" }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); });
 
     const waitForSubscription = () => new Promise<void>((resolve, reject) => {
