@@ -338,6 +338,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const finishedGiftFlights = useRef(new Set<number>());
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
+  const [gameButtonAssetUrl, setGameButtonAssetUrl] = useState<string | null>(null);
+  const [gamePanelBackgroundUrl, setGamePanelBackgroundUrl] = useState<string | null>(null);
+  const [gameMenuName, setGameMenuName] = useState("الألعاب المصغرة");
+  const [gameMenuEnabled, setGameMenuEnabled] = useState(true);
   const [roomStripUrl, setRoomStripUrl] = useState<string | null>(null);
   const [gameStripSize, setGameStripSize] = useState({ width: 360, height: 76 });
   const [luckyCoinRain, setLuckyCoinRain] = useState(true);
@@ -1630,7 +1634,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         </button>
         <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
         <span className="flex-1" />
-        <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={IMG.gamepad} alt="" className="w-[35px]" /></button>
+        {gameMenuEnabled && <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={gameButtonAssetUrl ?? IMG.gamepad} alt="" className="h-[35px] w-[35px] object-contain" /></button>}
         <button type="button" aria-label="الهدايا" onClick={() => openGifts()}><img src={IMG.gift} alt="" className="w-8" /></button>
       </nav>
 
@@ -1678,7 +1682,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         </div>
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
-      {panel === "games" && <GamesPanel onClose={close} onPick={(game) => {
+      {panel === "games" && <GamesPanel onClose={close} title={gameMenuName} backgroundUrl={gamePanelBackgroundUrl} onPick={(game) => {
         close();
         if (game === "روليت 77") setActiveGame("roulette");
         else if (game === "عجلة المزرعة") setActiveGame("farm");
