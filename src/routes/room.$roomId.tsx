@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Room } from "@/components/room/Room";
+import { RoomLoadingScreen } from "@/components/room/room-warmup";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchCoinBalance, fetchProfile, fetchVip, fetchMyFamily, keys } from "@/lib/rooms-data";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,7 +48,7 @@ function VoiceRoomRoute() {
   }, [user?.id, family.data?.id, queryClient]);
 
   if (loading || (user && (room.isPending || profile.isPending || wallet.isPending || vip.isPending || family.isPending))) {
-    return <div className="flex h-dvh items-center justify-center bg-stage text-ink">جارٍ فتح الغرفة…</div>;
+    return <RoomLoadingScreen />;
   }
   if (!user) return <div className="flex h-dvh items-center justify-center bg-stage text-ink"><Link to="/auth" className="btn-gold rounded-full px-6 py-3">سجّل الدخول لدخول الغرفة</Link></div>;
   if (room.isError || !room.data || !profile.data) return <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-stage text-ink"><p>الغرفة غير متاحة أو لم يعد لديك إذن بدخولها.</p><Link to="/" className="btn-gold rounded-full px-6 py-3">العودة للغرف</Link></div>;
