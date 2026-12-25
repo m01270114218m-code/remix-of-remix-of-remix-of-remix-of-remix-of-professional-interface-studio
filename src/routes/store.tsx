@@ -171,7 +171,15 @@ function Store() {
                         </span>
                       </span>
                       <span className="relative flex aspect-square w-[88%] items-center justify-center overflow-visible py-1">
-                        <Art item={entry} className="size-full max-h-full max-w-full" animate={false} />
+                        {category === "frame" ? (
+                          <img
+                            src={profile.data?.avatar_url ?? mask}
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="absolute z-0 size-[38%] rounded-full object-cover"
+                          />
+                        ) : null}
+                        <Art item={entry} className="relative z-10 size-full max-h-full max-w-full" animate={false} />
                       </span>
                       <span className="max-w-full truncate px-2 text-[13px] text-on-media/80">{entry.name}</span>
                       <span className="mt-0.5 flex items-center gap-1 text-lg font-bold text-gold">
