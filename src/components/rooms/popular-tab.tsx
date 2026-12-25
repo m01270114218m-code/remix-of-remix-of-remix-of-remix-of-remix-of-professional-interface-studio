@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, ListFilter, Pause, Play } from "lucide-react";
 
 import banner from "@/assets/banner.webp";
-const eventBanner = "https://hush-and-holler-hall.lovable.app/__l5e/assets-v1/e79ea1b1-560d-47b0-9a3b-40257ae3361b/event.jpg";
 import roomFrame1 from "@/assets/room-frame1.webp";
 import roomFrame2 from "@/assets/room-frame2.webp";
 import roomFrame3 from "@/assets/room-frame3.webp";
@@ -17,6 +16,8 @@ import man from "@/assets/man.webp";
 import couple from "@/assets/couple.webp";
 import quran1 from "@/assets/quran1.webp";
 import quran2 from "@/assets/quran2.webp";
+
+const eventBanner = "https://hush-and-holler-hall.lovable.app/__l5e/assets-v1/e79ea1b1-560d-47b0-9a3b-40257ae3361b/event.jpg";
 import { useAuthUser } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
