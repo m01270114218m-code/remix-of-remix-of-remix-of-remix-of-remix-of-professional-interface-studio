@@ -90,8 +90,32 @@ function Coins() {
         <span className="text-[2.75rem] font-bold leading-none text-sun">{balance}</span>
       </p>
       <p className="mx-4 mb-3 rounded-xl border border-sun-border bg-sun-soft px-3 py-2 text-center text-xs text-ink-soft">
-        باقات الشحن تُحمّل من قاعدة البيانات. لا توجد وسيلة دفع إلكترونية مفعّلة حاليًا. يمكنك التواصل مع وكيل الشحن المتاح أو إرسال طلب للإدارة للمراجعة.
+        باقات الشحن ووسائل الدفع تُحمّل مباشرة من قاعدة البيانات. لا يُضاف الرصيد إلا بعد اعتماد طلب الشحن من الإدارة.
       </p>
+      {paymentMethods.isError ? <p role="alert" className="mx-4 mb-3 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-center text-xs text-destructive">تعذر تحميل وسائل الدفع. يمكنك إرسال طلب يدوي للإدارة.</p> : null}
+      {!paymentMethods.isPending && !paymentMethods.isError && (paymentMethods.data?.length ?? 0) === 0 ? (
+        <p className="mx-4 mb-3 rounded-xl border border-sun-border bg-sun-soft px-3 py-2 text-center text-xs text-ink-soft">
+          لا توجد وسيلة دفع إلكترونية مفعّلة الآن؛ يمكنك إرسال طلب الشحن للإدارة للمراجعة اليدوية.
+        </p>
+      ) : null}
+      {(paymentMethods.data?.length ?? 0) > 0 ? (
+        <section className="mx-3.5 mb-3 rounded-xl border border-sun-border bg-surface p-3.5">
+          <h3 className="text-sm font-bold text-ink">وسيلة الدفع</h3>
+          <div className="mt-2 space-y-2">
+            {paymentMethods.data?.map((method) => (
+              <div key={method.id} className="rounded-lg border border-chip-border bg-sun-soft p-2.5">
+                <button type="button" aria-pressed={paymentMethodId === method.id} onClick={() => setPaymentMethodId(method.id)} className={`flex w-full items-center justify-between gap-2 text-start ${paymentMethodId === method.id ? "font-bold text-teal" : "text-ink"}`}>
+                  <span>{method.name}</span>
+                  <span className="text-xs">{paymentMethodId === method.id ? "✓ محددة" : method.currency_code}</span>
+                </button>
+                {method.description ? <p className="mt-1 text-xs text-ink-soft">{method.description}</p> : null}
+                {Number(method.fee_percent) > 0 ? <p className="mt-1 text-[11px] text-ink-soft">رسوم الخدمة: {Number(method.fee_percent)}%</p> : null}
+                {method.payment_url && (method.payment_url.startsWith("https://") || method.payment_url.startsWith("http://")) ? <a href={method.payment_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-teal underline">فتح وسيلة الدفع</a> : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="mx-3.5 mb-3 rounded-xl border border-sun-border bg-surface p-3.5">
         <h3 className="text-sm font-bold text-ink">وكلاء الشحن المتاحون</h3>
         {!user ? <p className="py-3 text-xs text-ink-soft">سجّل الدخول لعرض وكلاء الشحن.</p> : agents.isPending ? <p className="py-3 text-xs text-ink-soft">جارٍ تحميل الوكلاء…</p> : null}
@@ -151,7 +175,7 @@ function Coins() {
         open={target !== null}
         onOpenChange={(open) => (open ? null : setTarget(null))}
         message={<>هل تؤكد طلب شحن {target ? Number(target.total_coins ?? (target.base_coins + target.bonus_coins)).toLocaleString("en-US") : ""} عملة بسعر {target ? packagePrice(target) : ""}؟</>}
-        note="سيُرسل الطلب إلى الإدارة، ولا تُضاف العملات إلا بعد الاعتماد."
+        note={selectedPaymentMethod ? <>سيُرسل الطلب باستخدام {selectedPaymentMethod.name}، ولا تُضاف العملات إلا بعد الاعتماد.</> : "سيُرسل الطلب إلى الإدارة للمراجعة اليدوية، ولا تُضاف العملات إلا بعد الاعتماد."}
         confirmLabel="إرسال طلب الشحن"
         onConfirm={() => (target ? send.mutate(target) : null)}
       />
