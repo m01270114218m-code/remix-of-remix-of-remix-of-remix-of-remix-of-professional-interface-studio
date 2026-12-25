@@ -1563,9 +1563,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
           <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
             {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
-              <SvgaAssetPlayer src={entryEffect.asset.url} className="size-[min(78vw,360px)]" loops={1} onFinished={() => finishEntry(entryEffect.guest.uid)} />
+              <SvgaAssetPlayer src={entryEffect.asset.url} className="size-[min(78vw,360px)]" loops={1} holdLastFrame />
             ) : entryEffect.asset.mimeType.startsWith("video/") ? (
-              <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={() => finishEntry(entryEffect.guest.uid)} className="block max-h-[62dvh] max-w-[88vw] object-contain" />
+              <video src={entryEffect.asset.url} autoPlay playsInline loop={false} className="block max-h-[62dvh] max-w-[88vw] object-contain" />
             ) : entryEffect.asset.mimeType.startsWith("audio/") ? (
               <div className="grid place-items-center gap-2 text-white">
                 <span className="text-4xl">♫</span>
