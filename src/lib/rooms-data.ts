@@ -734,7 +734,7 @@ export async function buyVip(level: number) {
 }
 
 /** The picture frame an account wears: its newest running frame from the store, or null. */
-export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" | "badge" };
+export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" | "badge"; durationMs?: number; animationSpeed?: number };
 
 async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry" | "badge", limit: number) {
   const owned = unwrap(await supabase.from("user_items")
@@ -759,17 +759,30 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
     .select("id,storage_path,mime_type")
     .in("id", assetIds)
     .eq("is_active", true)) ?? [];
+  const presentation = assetIds.length
+    ? unwrap(await (supabase as any).from("asset_presentation_controls").select("asset_id,duration_ms,animation_speed").in("asset_id", assetIds)) ?? []
+    : [];
   const signed = assets.length
-    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 3600))
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 604800))
     : [];
   const assetById = new Map(assets.map((asset) => [asset.id, asset]));
   const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
+  const presentationById = new Map(presentation.map((item: any) => [item.asset_id, item]));
   const catalogById = new Map(catalog.map((item) => [item.id, item]));
   return ids.flatMap((id) => {
     const item = catalogById.get(id);
     const asset = item?.asset_id ? assetById.get(item.asset_id) : null;
     const url = asset ? urlByPath.get(asset.storage_path) : null;
-    return item && asset && url ? [{ id: item.id, name: item.name, url, mimeType: asset.mime_type ?? "", kind }] : [];
+    const controls = item?.asset_id ? presentationById.get(item.asset_id) as any : null;
+    return item && asset && url ? [{
+      id: item.id,
+      name: item.name,
+      url,
+      mimeType: asset.mime_type ?? "",
+      kind,
+      durationMs: Number(controls?.duration_ms ?? 0),
+      animationSpeed: Number(controls?.animation_speed ?? 1),
+    }] : [];
   });
 }
 
