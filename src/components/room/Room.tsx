@@ -401,7 +401,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       try {
         const { data: catalog, error: catalogError } = await db.from("app_catalog").select("asset_id")
           .eq("kind", kind).eq("name", name).eq("enabled", true)
-          .or(\`publish_until.is.null,publish_until.gt.\${new Date().toISOString()}\`)
+          .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`)
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (catalogError) throw catalogError;
         if (!catalog?.asset_id) return null;
@@ -416,7 +416,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         if (signedError) throw signedError;
         return signed?.signedUrl ?? null;
       } catch (error) {
-        console.warn(\`Room \${kind} banner unavailable\`, error);
+        console.warn(`Room ${kind} banner unavailable`, error);
         return null;
       }
     };
