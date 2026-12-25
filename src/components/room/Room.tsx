@@ -675,7 +675,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       const makeGiftBarConfig = (section: GiftBarSection): GiftBarConfig => {
         const prefix = `video_bar_${section}`;
         const assetId = giftDisplay[`${prefix}_asset_id`];
-        const presentation = presentationById.get(assetId) as any;
         const vertical = String(giftDisplay[`${prefix}_vertical`] ?? (section === "static" ? "bottom" : "center"));
         const horizontal = String(giftDisplay[`${prefix}_horizontal`] ?? "center");
         const seconds = section === "lucky" ? 15 : 10;
