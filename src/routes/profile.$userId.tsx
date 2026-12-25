@@ -8,7 +8,7 @@ import { useGoBack } from "@/hooks/use-back";
 import bg from "@/assets/bg.webp";
 import crest from "@/assets/gift-crest.webp";
 import mask from "@/assets/mask.webp";
-import { AvatarFrame, EmptyPanel, FamilyLogo, UserBadges } from "@/components/rooms/bits";
+import { AvatarFrame, EmptyPanel, FamilyLogo, UserBadges, UserDisplayName } from "@/components/rooms/bits";
 import { MomentFeed } from "@/components/rooms/moment-feed";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useIsAdmin } from "@/hooks/use-admin";
@@ -174,7 +174,7 @@ function ProfilePage() {
               <Link to="/" search={{ tab: "me" }} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
                 <ChevronRight className="size-7" strokeWidth={2.6} />
               </Link>
-              <p className={`truncate text-center text-[17px] font-bold ${Number(p.vip ?? 0) > 0 ? "vip-name" : "text-ink"}`}>{p.display_name ?? p.name ?? "مستخدم"}</p>
+              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={Number(p.vip ?? vipLevel)} className="text-[17px] text-ink" />
               {own ? (
                 <Link to="/profile/info" aria-label="تعديل الملف الشخصي" className="grid size-9 place-items-center">
                   <SquarePen className="size-6" />
@@ -245,9 +245,7 @@ function ProfilePage() {
             </div>
 
             <div className="flex flex-col items-center px-4 text-center">
-              <h1 className={`mt-5 max-w-full truncate text-xl font-bold ${Number(p.vip ?? 0) > 0 ? "vip-name" : "text-ink"}`}>
-                {p.display_name ?? p.name ?? "مستخدم"}
-              </h1>
+              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={Number(p.vip ?? vipLevel)} className="mt-5 text-xl text-ink" />
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
