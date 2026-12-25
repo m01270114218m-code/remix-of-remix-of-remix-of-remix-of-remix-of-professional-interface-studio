@@ -6,6 +6,9 @@ import { WealthEmblem } from "@/components/rooms/wealth-emblem";
 import { useGoBack } from "@/hooks/use-back";
 
 import { screenHead } from "@/lib/head";
+import { useAuthUser } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
+import { fetchSentGiftWealth } from "@/lib/rooms-data";
 import { WEALTH_MAX_LEVEL, WEALTH_PRIVILEGES, WEALTH_ROWS, WEALTH_TIERS, wealthLevel, wealthToNext } from "@/lib/wealth-catalog";
 
 export const Route = createFileRoute("/wealth")({
@@ -13,19 +16,19 @@ export const Route = createFileRoute("/wealth")({
   component: Wealth,
 });
 
-// Wealth grows from gifts sent in rooms, which are not available yet, so every account stands at zero.
-const WEALTH = 0;
-
 const card = "frame-gold aspect-[2/3] rounded-md p-[2px] shadow-lg";
 const cardBody = "panel-pattern flex size-full flex-col items-center justify-center gap-3 rounded-[4px] px-1 text-center";
 
 function Wealth() {
   const goBack = useGoBack();
+  const { user } = useAuthUser();
+  const wealthQuery = useQuery({ queryKey: ["wealth-sent", user?.id ?? ""], queryFn: () => fetchSentGiftWealth(user!.id), enabled: !!user, refetchInterval: 30_000 });
+  const WEALTH = wealthQuery.data ?? 0;
   const level = wealthLevel(WEALTH);
   const missing = wealthToNext(WEALTH);
   const first = WEALTH_ROWS[level]?.total ?? 1;
   const base = level > 0 ? (WEALTH_ROWS[level - 1]?.total ?? 0) : 0;
-  const progress = missing === null ? 100 : Math.round(((WEALTH - base) / (first - base)) * 100);
+  const progress = missing === null ? 100 : Math.max(0, Math.min(100, Math.round(((WEALTH - base) / (first - base)) * 100)));
 
   return (
     <div className="min-h-dvh bg-stage">
@@ -55,7 +58,7 @@ function Wealth() {
             >
               <div className="frame-gold h-full min-w-2 rounded-full" style={{ width: `${progress}%` }} />
             </div>
-            <p className="mt-2 text-xs text-on-media/60">{missing === null ? "وصلت إلى أعلى مستوى" : `${missing} لا يزال بحاجة إلى الترقية`}</p>
+            <p className="mt-2 text-xs text-on-media/60">{missing === null ? "وصلت إلى أعلى مستوى" : wealthQuery.isPending ? "جارٍ تحميل بيانات الثروة…" : `${missing} لا يزال بحاجة إلى الترقية`}</p>
           </div>
           <span className="relative grid w-36 place-items-center pb-6">
             <span className="wealth-pedestal absolute inset-x-0 bottom-0 h-12" aria-hidden="true" />
