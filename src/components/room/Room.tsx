@@ -225,14 +225,13 @@ function WinBanner({ wins, luxury, own, onHide, giftStripUrl }: { wins: boolean;
   const [tick, setTick] = useState(0);
   const [allowed, setAllowed] = useState(false);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setAllowed(true);
-    const id = window.setInterval(() => setTick((t) => t + 1), 6000);
+    const id = window.setInterval(() => setTick((t) => t + 1), 5000);
     return () => window.clearInterval(id);
   }, []);
   if (own && luxury) return <WorldGiftBanner key={own.id} item={own} bannerUrl={giftStripUrl ?? undefined} />;
-  if (!allowed || tick % 2 === 0) return null;
-  const turn = Math.floor(tick / 2);
+  if (!allowed) return null;
+  const turn = tick;
   if (luxury && (!wins || turn % 2 === 0)) {
     const item = LUXURY_FEED[Math.floor(wins ? turn / 2 : turn) % LUXURY_FEED.length];
     return item ? <WorldGiftBanner key={tick} item={item} bannerUrl={giftStripUrl ?? undefined} /> : null;
