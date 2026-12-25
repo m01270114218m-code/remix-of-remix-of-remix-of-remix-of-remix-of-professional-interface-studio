@@ -334,9 +334,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   const [ownedBgs, setOwnedBgs] = useState<string[]>(["default"]);
   const [customBg, setCustomBg] = useState<string | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [playing, setPlaying] = useState<number | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const trackId = useRef(0);
   const currentTrack = tracks.find((t) => t.id === playing)?.url;
   const [unread, setUnread] = useState(1);
   const [followed, setFollowed] = useState(false);
@@ -373,6 +372,41 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       .catch((error) => console.warn("Room emoji library unavailable", error));
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    if (!roomSync.ready) return;
+    let active = true;
+    const loadTracks = async () => {
+      const { data, error } = await (supabase as any).from("room_music_tracks")
+        .select("id,uploader_id,name,public_url,storage_path")
+        .eq("room_id", roomId)
+        .order("created_at", { ascending: true });
+      if (!active) return;
+      if (error) {
+        console.warn("Room music load failed", error.message);
+        toast.error("تعذر تحميل قائمة موسيقى الغرفة");
+        return;
+      }
+      const rows: Track[] = (data ?? []).map((row: any) => ({
+        id: row.id,
+        uploaderId: row.uploader_id,
+        storagePath: row.storage_path,
+        name: row.name,
+        url: row.public_url || supabase.storage.from("sada-app-assets").getPublicUrl(row.storage_path).data.publicUrl,
+      }));
+      setTracks(rows);
+      setPlaying((current) => current && rows.some((track) => track.id === current) ? current : null);
+    };
+    void loadTracks();
+    const channel = supabase.channel("room-music-" + roomId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_music_tracks", filter: "room_id=eq." + roomId }, () => void loadTracks())
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [roomId, roomSync.ready]);
+
+
 
 
   useEffect(() => {
@@ -1064,15 +1098,61 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     await roomSync.refresh();
     toast.success("تم حفظ خلفية الغرفة ومزامنتها للجميع");
   };
-  const addTracks = (files: File[]) => {
-    const added = files
-      .filter((f) => f.type.startsWith("audio/"))
-      .map((f) => ({ id: (trackId.current += 1), name: f.name.replace(/\.[^.]+$/, ""), url: URL.createObjectURL(f) }));
-    if (added.length === 0) {
-      toast.error("اختر ملفًا صوتيًا");
-      return;
+  const addTracks = async (files: File[]) => {
+    const audioFiles = files.filter((file) => file.type.startsWith("audio/"));
+    if (audioFiles.length === 0) return toast.error("اختر ملفًا صوتيًا");
+    const storage = supabase.storage.from("sada-app-assets");
+    let savedCount = 0;
+    for (const file of audioFiles) {
+      if (file.size > 100 * 1024 * 1024) {
+        toast.error("حجم الملف يتجاوز الحد المسموح (100 ميجابايت)");
+        continue;
+      }
+      const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "audio";
+      const path = "room-music/" + roomId + "/" + authUserId + "/" + crypto.randomUUID() + "." + extension;
+      const uploaded = await storage.upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+      if (uploaded.error) {
+        toast.error(uploaded.error.message);
+        continue;
+      }
+      const publicUrl = storage.getPublicUrl(path).data.publicUrl;
+      const { data, error } = await (supabase as any).from("room_music_tracks").insert({
+        room_id: roomId,
+        uploader_id: authUserId,
+        name: file.name.replace(/\.[^.]+$/, ""),
+        storage_path: path,
+        public_url: publicUrl,
+        mime_type: file.type,
+        size_bytes: file.size,
+      }).select("id").single();
+      if (error || !data) {
+        await storage.remove([path]);
+        toast.error(error?.message || "تعذر حفظ بيانات المقطع");
+        continue;
+      }
+      setTracks((current) => [...current, {
+        id: data.id,
+        uploaderId: authUserId,
+        storagePath: path,
+        name: file.name.replace(/\.[^.]+$/, ""),
+        url: publicUrl,
+      }]);
+      savedCount += 1;
     }
-    setTracks((t) => [...t, ...added]);
+    if (savedCount > 0) toast.success("تم رفع الموسيقى وحفظها للغرفة");
+  };
+
+  const removeTrack = async (id: string) => {
+    const track = tracks.find((item) => item.id === id);
+    if (!track || track.uploaderId !== authUserId) return;
+    const { error } = await (supabase as any).from("room_music_tracks").delete()
+      .eq("id", id).eq("room_id", roomId).eq("uploader_id", authUserId);
+    if (error) return toast.error(error.message);
+    setTracks((current) => current.filter((item) => item.id !== id));
+    if (playing === id) setPlaying(null);
+    const removed = await supabase.storage.from("sada-app-assets").remove([track.storagePath]);
+    if (removed.error) console.warn("Room music file cleanup failed", removed.error.message);
+    toast.success("تم حذف المقطع من قائمة الغرفة");
   };
   const bgSrc = roomSync.room?.background_url || (bgId === "custom" && customBg ? customBg : (BACKGROUNDS.find((b) => b.id === bgId)?.img ?? IMG.bg));
 
@@ -1818,12 +1898,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
           onClose={close}
           tracks={tracks}
           playing={playing}
+          userId={authUserId}
           onAdd={addTracks}
           onToggle={(id) => setPlaying((p) => (p === id ? null : id))}
-          onRemove={(id) => {
-            setPlaying((p) => (p === id ? null : p));
-            setTracks((t) => t.filter((x) => x.id !== id));
-          }}
+          onRemove={removeTrack}
         />
       )}
 
