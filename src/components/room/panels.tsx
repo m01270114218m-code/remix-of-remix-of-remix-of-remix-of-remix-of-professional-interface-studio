@@ -170,19 +170,19 @@ export type RoomGameId = "roulette77" | "farmWheel";
 
 export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (name: RoomGameId) => void }) {
   return (
-    <Sheet label="ألعاب الغرفة" onClose={onClose} className="px-4 pb-8 pt-5">
+    <Sheet label="ألعاب الغرفة" onClose={onClose} className="border-t border-white/20 bg-black/25 px-4 pb-8 pt-5 text-white shadow-lg backdrop-blur-md">
       <h2 className="text-xl font-bold">ألعاب الغرفة</h2>
-      <p className="mt-1 text-xs text-muted-foreground">الألعاب المتصلة برصيد حسابك الحقيقي</p>
+      <p className="mt-1 text-xs text-white/85">الألعاب المتصلة برصيد حسابك الحقيقي</p>
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => onPick("roulette77")} className="flex flex-col items-center gap-2 rounded-2xl border border-gold/40 bg-panel-soft p-4">
-          <span className="grid size-16 place-items-center rounded-2xl bg-black text-gold"><Dices className="size-10"/></span>
+        <button type="button" onClick={() => onPick("roulette77")} className="flex min-w-0 flex-col items-center gap-2 overflow-hidden rounded-2xl border border-gold/60 bg-black/25 p-2 shadow-lg backdrop-blur-sm active:scale-[.98]">
+          <img src="https://hush-and-holler-hall.lovable.app/__l5e/assets-v1/c902d63e-4c92-4647-8f30-208eff5bf187/games.jpg" alt="" className="aspect-square w-full rounded-xl object-contain drop-shadow-lg" />
           <b className="text-sm">Roulette 77</b>
-          <span className="text-[11px] text-muted-foreground">بطيخ · زيتون · 77</span>
+          <span className="text-[11px] text-white/85">بطيخ · زيتون · 77</span>
         </button>
         <button type="button" onClick={() => onPick("farmWheel")} className="flex flex-col items-center gap-2 rounded-2xl border border-gold/40 bg-panel-soft p-4">
-          <span className="grid size-16 place-items-center rounded-2xl bg-black text-gold"><Sprout className="size-10"/></span>
+          <img src="https://hush-and-holler-hall.lovable.app/__l5e/assets-v1/81ee7a5a-3297-4f83-8f10-394c48aa14ec/gamepad.png" alt="" className="aspect-square w-full rounded-xl object-contain drop-shadow-lg" />
           <b className="text-sm">عجلة المزرعة</b>
-          <span className="text-[11px] text-muted-foreground">رهان ونتائج مشتركة</span>
+          <span className="text-[11px] text-white/85">رهان ونتائج مشتركة</span>
         </button>
       </div>
     </Sheet>
