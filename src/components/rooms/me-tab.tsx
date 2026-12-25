@@ -116,8 +116,8 @@ export function MeTab() {
         )}
         <div className="min-w-0 flex-1">
           {user ? (
-            <Link to="/profile/$userId" params={{ userId }} className="block truncate text-xl font-bold text-ink">
-              {name}
+            <Link to="/profile/$userId" params={{ userId }} className="block min-w-0">
+              <UserDisplayName name={name} vip={Number(profile.data?.vip ?? 0)} className="text-start text-xl" />
             </Link>
           ) : (
             <>
