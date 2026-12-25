@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuthUser } from "@/hooks/use-auth";
 import { createRoom, fetchFollowing, fetchMyRoom, keys, unfollowRoom } from "@/lib/rooms-data";
-import { EmptyPanel, Equalizer, Flag, LetterTile, SectionTitle } from "./bits";
+import { EmptyPanel, Equalizer, Flag, LetterTile, SectionTitle, UserDisplayName } from "./bits";
 
 function TealCard({ children }: { children: React.ReactNode }) {
   return (
@@ -154,7 +154,7 @@ export function MineTab() {
                 <LetterTile letter={f.name.charAt(0)} className="size-14 rounded-xl text-3xl" />
                 <div className="min-w-0">
                   <p className="truncate text-[15px] font-bold text-ink">{f.name}</p>
-                  <p className="truncate text-xs text-ink-soft">{f.owner?.display_name ?? ""}</p>
+                  <UserDisplayName name={f.owner?.display_name ?? ""} className="text-start text-xs" />
                 </div>
                 <button
                   type="button"
