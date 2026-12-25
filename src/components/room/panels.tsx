@@ -332,8 +332,8 @@ export function GiftsPanel({
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<number[]>(initial);
   const tabs = [
-    { id: "normal", label: "عادية", gifts: catalogGifts.filter((gift) => gift.section === "normal") },
-    { id: "gifts", label: "الهدايا", gifts: catalogGifts.filter((gift) => gift.section === "gifts") },
+    { id: "normal", label: "عادة", gifts: catalogGifts.filter((gift) => gift.section === "normal") },
+    { id: "gifts", label: "هدايا", gifts: catalogGifts.filter((gift) => gift.section === "gifts") },
     { id: "vip", label: "مميزة", gifts: catalogGifts.filter((gift) => gift.section === "vip") },
     { id: "lucky", label: "هدايا الحظ", gifts: catalogGifts.filter((gift) => gift.section === "lucky") },
   ];
