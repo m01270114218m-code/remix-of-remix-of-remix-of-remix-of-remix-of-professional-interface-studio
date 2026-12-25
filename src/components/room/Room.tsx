@@ -310,6 +310,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
   const [entryQueue, setEntryQueue] = useState<Guest[]>([]);
+  const finishEntry = (uid: string) => {
+    setEntryEffect((current) => current?.guest.uid === uid ? null : current);
+    setEntryQueue((queue) => queue[0]?.uid === uid ? queue.slice(1) : queue);
+  };
   const [banner, setBanner] = useState<{ gift: Gift; targets: number[]; total: number } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
@@ -555,8 +559,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     if (!entryEffect) return;
     const durationMs = Math.max(1000, Math.min(60000, Number(entryEffect.asset.durationMs) || 4500));
     const timer = window.setTimeout(() => {
-      setEntryEffect(null);
-      setEntryQueue((queue) => queue.slice(1));
+      finishEntry(entryEffect.guest.uid);
     }, durationMs);
     entryTimer.current = timer;
     return () => {
@@ -1402,9 +1405,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
           <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
             {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
-              <SvgaAssetPlayer src={entryEffect.asset.url} className="size-[min(78vw,360px)]" loops={1} onFinished={() => setEntryEffect(null)} />
+              <SvgaAssetPlayer src={entryEffect.asset.url} className="size-[min(78vw,360px)]" loops={1} onFinished={() => finishEntry(entryEffect.guest.uid)} />
             ) : entryEffect.asset.mimeType.startsWith("video/") ? (
-              <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={() => setEntryEffect(null)} className="block max-h-[62dvh] max-w-[88vw] object-contain" />
+              <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={() => finishEntry(entryEffect.guest.uid)} className="block max-h-[62dvh] max-w-[88vw] object-contain" />
             ) : entryEffect.asset.mimeType.startsWith("audio/") ? (
               <div className="grid place-items-center gap-2 text-white">
                 <span className="text-4xl">♫</span>
