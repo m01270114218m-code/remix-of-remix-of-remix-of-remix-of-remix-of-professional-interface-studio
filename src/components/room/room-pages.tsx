@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { BACKGROUNDS, CUSTOM_BG_PRICE, FRAMES, IMG, type Background } from "./data";
+import { BACKGROUNDS, FRAMES, IMG, type Background } from "./data";
 import { Coin, Sheet, Sprite } from "./panels";
 
 export type Track = { id: string; uploaderId: string; storagePath: string; name: string; url: string };
