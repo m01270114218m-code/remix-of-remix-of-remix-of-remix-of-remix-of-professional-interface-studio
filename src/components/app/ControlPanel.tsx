@@ -15,7 +15,6 @@ import { remainingLabel } from './daily';
 import { SupervisorPanel } from './SupervisorPanel';
 import { HostCommerceAdmin } from './HostCommerceAdmin';
 import { SPLASH_SECONDS } from './splash';
-import { formatCompactNumber } from '@/lib/utils';
 import { ACCEPT, ASSET_SECTIONS, AssetPicker, Block, Button, DurationPicker, Empty, Field, Input, MAX_UPLOAD_MB, Pills, UserPick, assetType, fieldClass, findProfile, isOwnable, sectionName, uploadAsset, prepareUploadFile } from './admin-kit';
 
 type Sec = { k: string; n: string; i: LucideIcon };
@@ -33,6 +32,7 @@ const groups: { n: string; items: Sec[] }[] = [
 const allSections = groups.flatMap(g => g.items);
 const catalogKinds = ['gift', 'entry', 'frame', 'sid', 'bubble', 'seat', 'badge', 'level', 'welcome', 'banner', 'vip', 'room_frame', 'event', 'music'];
 const db: any = supabase;
+const formatCompactNumber = (value: number | string) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value ?? 0));
 const roleNames: Record<string, string> = { admin: 'مسؤول التطبيق', supervisor: 'مشرف لوحة التحكم', moderator: 'مشرف غرفة', bd: 'BD', recharge_agent: 'وكيل شحن', host_agent: 'وكيل مضيفين', host: 'مضيف' };
 const giftTypes = [{ k: 'static', n: 'عادية' }, { k: 'animated', n: 'فاخرة' }, { k: 'lucky', n: 'حظ' }] as const;
 const kindNames = [{ k: 'notification', n: 'إشعار' }, { k: 'official', n: 'رسمي' }, { k: 'reward', n: 'مكافأة' }] as const;
