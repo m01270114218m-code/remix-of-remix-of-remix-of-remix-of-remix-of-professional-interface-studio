@@ -13,6 +13,7 @@ import { toast } from './toast';
 import { Sheet, Media, SpecialId, UserName } from './ui';
 import { remainingLabel } from './daily';
 import { SupervisorPanel } from './SupervisorPanel';
+import { SvgaAssetPlayer } from '@/components/rooms/svga-player';
 import { HostCommerceAdmin } from './HostCommerceAdmin';
 import { SPLASH_SECONDS } from './splash';
 import { ACCEPT, ASSET_SECTIONS, AssetPicker, Block, Button, DurationPicker, Empty, Field, Input, MAX_UPLOAD_MB, Pills, UserPick, assetType, fieldClass, findProfile, isOwnable, sectionName, uploadAsset, prepareUploadFile } from './admin-kit';
@@ -399,10 +400,16 @@ function AssetThumbnail({ src, mime, name }: { src: string; mime: string; name: 
     return () => { active = false; image.src = ""; };
   }, [src, mime]);
   const imageSrc = mime === "image/gif" ? gifFrame : src;
+  if (mime.includes("svga") && src) {
+    return <SvgaAssetPlayer src={src} className="size-full" loops={1} muteAudio staticFrame contentMode="AspectFit" />;
+  }
+  if (mime.startsWith("video/") && src) {
+    return <video src={src} muted playsInline preload="metadata" className="size-full object-contain" />;
+  }
   if (mime.startsWith("image/") && imageSrc) {
     return <img src={imageSrc} alt={name} loading="lazy" className="size-full object-contain" />;
   }
-  const label = mime === "image/gif" ? "GIF" : /svga/i.test(mime) ? "SVGA" : mime.startsWith("video/") ? "فيديو" : mime.startsWith("audio/") ? "صوت" : "معاينة";
+  const label = mime.startsWith("audio/") ? "صوت" : "معاينة";
   return <span className="text-[11px] font-black text-muted-foreground">{label}</span>;
 }
 
