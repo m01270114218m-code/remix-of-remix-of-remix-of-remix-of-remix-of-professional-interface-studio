@@ -432,21 +432,26 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         const urlByPath = new Map((signed ?? []).map((item: any) => [item.path, item.signedUrl]));
         const assetById = new Map((assets ?? []).map((asset: any) => [asset.id, asset]));
         const controlById = new Map((controls ?? []).map((control: any) => [control.asset_id, control]));
-        const ownedById = new Map((owned ?? []).map((row: any) => [row.catalog_id, row]));
+        const ownedQuantityById = new Map<string, number>();
+        for (const row of owned ?? []) {
+          const catalogId = String((row as any).catalog_id ?? "");
+          if (!catalogId) continue;
+          ownedQuantityById.set(catalogId, (ownedQuantityById.get(catalogId) ?? 0) + Math.max(0, Number((row as any).quantity ?? 0)));
+        }
         const next = (catalog ?? []).flatMap((item: any) => {
           const asset: any = assetById.get(item.asset_id);
           const imageUrl = asset ? urlByPath.get(asset.storage_path) : null;
-          const row: any = ownedById.get(item.id);
+          const quantity = ownedQuantityById.get(item.id) ?? 0;
           const control: any = controlById.get(item.asset_id);
-          if (!asset || !imageUrl || !row) return [];
+          if (!asset || !imageUrl || quantity <= 0) return [];
           return [{
             id: item.id, catalogId: item.id, name: item.name, price: Number(item.price ?? 0),
             imageUrl, mediaType: asset.mime_type ?? "", section: "gifts" as const,
             durationMs: Number(control?.duration_ms ?? item.metadata?.duration_ms ?? 0),
             animationSpeed: Number(control?.animation_speed ?? item.metadata?.animation_speed ?? 1),
-            quantity: Math.max(0, Number(row.quantity ?? 0)),
+            quantity,
           }];
-        }).filter((item: GiftBagItem) => item.quantity > 0);
+        });
         if (active) setGiftBag(next);
       } catch (error) {
         console.warn("[gift-bag] Could not load owned gifts", error);
@@ -454,7 +459,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       }
     };
     void loadGiftBag();
-    return () => { active = false; };
+    const channel = supabase.channel(`gift-bag-sync:${authUserId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_items", filter: `user_id=eq.${authUserId}` }, () => { void loadGiftBag(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, () => { void loadGiftBag(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => { void loadGiftBag(); })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, [panel, authUserId]);
 
   useEffect(() => {
@@ -593,6 +606,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         (supabase as any).from("asset_presentation_controls").select("asset_id,duration_ms,animation_speed").in("asset_id", assetIds),
       ]);
       if (assetsResult.error) throw assetsResult.error;
+      if (presentationResult.error) throw presentationResult.error;
       const assets = assetsResult.data ?? [];
       const paths = assets.map((asset: any) => asset.storage_path).filter(Boolean);
       const signed = paths.length ? await supabase.storage.from("app-assets").createSignedUrls(paths, 604800) : { data: [], error: null };
@@ -629,7 +643,21 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
       });
     };
     void loadGameWinConfig().catch((error) => console.warn("[room-win-bars] Could not load original win bar settings", error));
-    return () => { active = false; };
+    const channel = supabase.channel("room-game-win-bar-settings")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "key=in.(room_gift_bars,roulette_game,farm_wheel_game)" }, () => {
+        void loadGameWinConfig().catch((error) => console.warn("[room-win-bars] Live settings refresh failed", error));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => {
+        void loadGameWinConfig().catch((error) => console.warn("[room-win-bars] Live asset refresh failed", error));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "asset_presentation_controls" }, () => {
+        void loadGameWinConfig().catch((error) => console.warn("[room-win-bars] Live presentation refresh failed", error));
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, []);
 
   useEffect(() => {
