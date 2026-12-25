@@ -476,13 +476,27 @@ export const RANK_LIMIT = 100;
 export type RankBoardType = "charisma" | "gifts" | "luck";
 export type RankEntry = { id: string; name: string; avatar: string | null; publicId: string | null; score: number };
 
-async function fetchGiftEventTotals(column: "sender_id" | "receiver_id", luckyOnly = false): Promise<Map<string, number>> {
+/** Weekly boards use the device's local Monday 00:00 boundary and naturally roll over every week. */
+function currentRankingWeekStart(now = new Date()): string {
+  const start = new Date(now);
+  const daysSinceMonday = (start.getDay() + 6) % 7;
+  start.setDate(start.getDate() - daysSinceMonday);
+  start.setHours(0, 0, 0, 0);
+  return start.toISOString();
+}
+
+async function fetchGiftEventTotals(
+  column: "sender_id" | "receiver_id",
+  weekStart: string,
+  luckyOnly = false,
+): Promise<Map<string, number>> {
   const totals = new Map<string, number>();
   const pageSize = 1000;
   for (let from = 0; ; from += pageSize) {
     let query = (supabase as any).from("room_gift_events")
-      .select("sender_id,receiver_id,total_price,lucky_win,is_refunded")
+      .select("sender_id,receiver_id,total_price,lucky_win,is_refunded,created_at")
       .eq("is_refunded", false)
+      .gte("created_at", weekStart)
       .order("created_at", { ascending: true })
       .range(from, from + pageSize - 1);
     if (luckyOnly) query = query.gt("lucky_win", 0);
@@ -498,29 +512,20 @@ async function fetchGiftEventTotals(column: "sender_id" | "receiver_id", luckyOn
 }
 
 export async function fetchRankBoard(type: RankBoardType): Promise<RankEntry[]> {
-  if (type === "charisma") {
-    const rows = unwrap(await supabase.from("profiles")
-      .select("id,display_name,name,avatar_url,avatar,public_id,uid,gift_received_points")
-      .gt("gift_received_points", 0)
-      .order("gift_received_points", { ascending: false })
-      .order("uid")
-      .limit(RANK_LIMIT)) ?? [];
-    return rows.flatMap((row) => row.id ? [{
-      id: row.id, name: row.display_name ?? row.name ?? "مستخدم",
-      avatar: row.avatar_url ?? row.avatar ?? null, publicId: row.public_id ?? String(row.uid ?? ""),
-      score: Number(row.gift_received_points ?? 0),
-    }] : []);
-  }
+  const weekStart = currentRankingWeekStart();
+  const totals = type === "charisma"
+    ? await fetchGiftEventTotals("receiver_id", weekStart)
+    : type === "gifts"
+      ? await fetchGiftEventTotals("sender_id", weekStart)
+      : await fetchGiftEventTotals("sender_id", weekStart, true);
 
-  const totals = type === "gifts"
-    ? await fetchGiftEventTotals("sender_id")
-    : await fetchGiftEventTotals("sender_id", true);
   if (type === "luck") {
     for (const table of ["roulette_win_events", "farm_wheel_win_events"] as const) {
       for (let from = 0; ; from += 1000) {
         const rows = unwrap(await (supabase as any).from(table)
           .select("user_id,payout,created_at")
           .gt("payout", 0)
+          .gte("created_at", weekStart)
           .order("created_at", { ascending: true })
           .range(from, from + 999)) ?? [];
         for (const row of rows) {
@@ -530,6 +535,7 @@ export async function fetchRankBoard(type: RankBoardType): Promise<RankEntry[]> 
       }
     }
   }
+
   const top = [...totals.entries()].filter(([, score]) => score > 0)
     .sort((x, y) => y[1] - x[1]).slice(0, RANK_LIMIT);
   if (!top.length) return [];
@@ -829,6 +835,21 @@ export async function setCatalogItemEquipped(userItemId: string, equipped: boole
     p_user_item_id: userItemId,
     p_equipped: equipped,
   }));
+}
+
+/** Original VIP title artwork from the original VIP package, not the generic emblem. */
+export async function fetchVipTitleAsset(level: number) {
+  if (!Number.isInteger(level) || level < 1 || level > 10) return null;
+  const key = `vip-package/vip${level}/title.webp`;
+  const asset = unwrap(await (supabase as any).from("app_assets")
+    .select("id,storage_path,mime_type")
+    .eq("asset_key", key)
+    .eq("is_active", true)
+    .maybeSingle());
+  if (!asset?.storage_path) return null;
+  const signed = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+  if (signed.error || !signed.data?.signedUrl) return null;
+  return { id: asset.id, url: signed.data.signedUrl, mimeType: asset.mime_type ?? "image/webp" };
 }
 
 export async function fetchVip(userId: string) {
