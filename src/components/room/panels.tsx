@@ -192,7 +192,7 @@ export function GamesPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 export function GameEmbedPanel({ game, user, onClose, onWalletUpdated, onOpenWallet }: { game: RoomGameId; user: RoomIdentity; onClose: () => void; onWalletUpdated: () => void; onOpenWallet: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [status, setStatus] = useState("جارٍ توصيل حسابك بالمحفظة…");
-  const gameUrl = game === "roulette77" ? "https://vox-royale-roulette-77.vercel.app/?embed=room" : "https://vox-royale-farm-wheel.vercel.app/?embed=room";
+  const gameUrl = game === "roulette77" ? "https://vox-royale-roulette-77-35vrhufeq-voice-play.vercel.app/?embed=room" : "https://vox-royale-farm-wheel-5bycsse6w-voice-play.vercel.app/?embed=room";
   const targetOrigin = game === "roulette77" ? "https://vox-royale-roulette-77-extc8d635-voice-play.vercel.app" : "https://vox-royale-farm-wheel-2xh4xpbeh-voice-play.vercel.app";
   const readyType = game === "roulette77" ? "VOX_ROULETTE_READY" : "VOX_FARM_WHEEL_READY";
   const authType = game === "roulette77" ? "VOX_ROULETTE_AUTH" : "VOX_FARM_WHEEL_AUTH";
