@@ -290,6 +290,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const count = Number(roomSync.room?.seat_count ?? mode.seats);
     setRoom((current) => setSeatCount(current, count));
   }, [roomSync.room?.mode_id, roomSync.room?.seat_count]);
+  useEffect(() => {
+    if (!roomSync.room) return;
+    setInfo((current) => ({ ...current, name: roomSync.room?.name || roomSync.room?.title || current.name, isPrivate: roomSync.room?.room_type === "private" }));
+  }, [roomSync.room?.room_type, roomSync.room?.name, roomSync.room?.title]);
   const [giftTo, setGiftTo] = useState<number[] | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [activeGame, setActiveGame] = useState<RoomGameId | null>(null);
