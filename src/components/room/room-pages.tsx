@@ -136,7 +136,7 @@ export function BackgroundPage({
 }
 
 /* ---------- Cover frame ---------- */
-type RoomSettingAsset = { id: string; name: string; kind: "frame" | "entry" | "gift"; price: number; url: string; mimeType: string };
+type RoomSettingAsset = { id: string; name: string; kind: "frame" | "entry" | "gift" | "banner" | "entry_bar"; price: number; url: string; mimeType: string };
 
 export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose: () => void; onPick: (name: string) => void }) {
   const [kind, setKind] = useState<RoomSettingAsset["kind"]>("frame");
@@ -149,7 +149,7 @@ export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose:
       const db = supabase as any;
       const { data: rows, error } = await db.from("app_catalog")
         .select("id,name,kind,price,asset_id")
-        .in("kind", ["frame", "entry", "gift"])
+        .in("kind", ["frame", "entry", "gift", "banner", "entry_bar"])
         .eq("enabled", true)
         .order("position", { ascending: true })
         .limit(250);
@@ -179,14 +179,14 @@ export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose:
     return () => { active = false; };
   }, []);
 
-  const labels: Record<RoomSettingAsset["kind"], string> = { frame: "الإطارات", entry: "الدخوليات", gift: "الهدايا" };
+  const labels: Record<RoomSettingAsset["kind"], string> = { frame: "الإطارات", entry: "الدخوليات", gift: "الهدايا", banner: "البنرات", entry_bar: "بنرات الدخول" };
   const visible = assets.filter((asset) => asset.kind === kind);
   return (
     <Page title="أصول الغرفة" coins={coins} onClose={onClose}>
       <div className="mb-3 grid grid-cols-3 gap-2">
         {(["frame", "entry", "gift"] as const).map((value) => (
           <button key={value} type="button" onClick={() => setKind(value)} aria-pressed={kind === value}
-            className={cn("rounded-full border px-2 py-2 text-sm", kind === value ? "border-gold bg-black text-gold" : "border-sheet-line bg-panel text-sheet-foreground")}>
+            className={cn("min-w-0 rounded-full border px-1.5 py-2 text-xs sm:px-2 sm:text-sm", kind === value ? "border-gold bg-black text-gold" : "border-sheet-line bg-panel text-sheet-foreground")}>
             {labels[value]}
           </button>
         ))}
@@ -196,11 +196,11 @@ export function FramesPage({ coins, onClose, onPick }: { coins: number; onClose:
       <div className="grid grid-cols-2 gap-2.5">
         {visible.map((asset) => (
           <button key={asset.id} type="button" onClick={() => { if (asset.kind === "frame") onPick(asset.name); }}
-            className="relative flex min-h-36 flex-col items-center justify-between gap-2 overflow-hidden rounded-2xl border border-sheet-line bg-panel p-3 text-center">
-            <span className="grid h-24 w-full place-items-center overflow-hidden">
+            className="relative flex min-h-36 flex-col items-center justify-between gap-2 overflow-hidden rounded-2xl border border-sheet-line bg-panel p-2.5 text-center sm:min-h-40 sm:p-3">
+            <span className="grid h-24 w-full place-items-center overflow-hidden sm:h-28">
               {asset.mimeType === "application/x-svga" ? <SvgaAssetPlayer src={asset.url} className="h-24 w-full" loops={0} muteAudio />
-                : asset.mimeType.startsWith("video/") ? <video src={asset.url} className="h-24 w-full object-contain" muted autoPlay loop playsInline />
-                : <img src={asset.url} alt={asset.name} loading="lazy" className="h-24 max-w-full object-contain" />}
+                : asset.mimeType.startsWith("video/") ? <video src={asset.url} className="h-full max-h-28 w-full object-contain" muted autoPlay loop playsInline />
+                : <img src={asset.url} alt={asset.name} loading="lazy" className="h-full max-h-28 max-w-full object-contain" />}
             </span>
             <span className="w-full truncate text-sm text-sheet-foreground">{asset.name}</span>
             <span className="text-xs text-gold">{asset.price.toLocaleString("en-US")}</span>
