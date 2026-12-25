@@ -911,11 +911,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     window.setTimeout(() => {
       setFlights([]);
       startNextGiftFlight();
-    }, next.qty > 1 ? 3300 : 2200);
+    }, next.qty > 1 ? (next.fast ? 2800 : 3300) : 2200);
   };
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
     if (fx.gift) return;
-    giftQueue.current.push({ gift, targets, fast, qty });
+    const chunkSize = qty > 100 ? 100 : qty > 50 ? 50 : Math.max(1, qty);
+    let remaining = Math.max(1, qty);
+    while (remaining > 0) {
+      const chunk = Math.min(chunkSize, remaining);
+      giftQueue.current.push({ gift, targets, fast, qty: chunk });
+      remaining -= chunk;
+    }
     if (!giftFlightActive.current) startNextGiftFlight();
   };
 
