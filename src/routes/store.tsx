@@ -160,7 +160,7 @@ function Store() {
                       aria-pressed={active}
                       aria-label={`${entry.name} ${entry.price}`}
                       onClick={() => setSelectedId(entry.id)}
-                      className={`flex w-full flex-col items-center overflow-hidden rounded-2xl border-2 bg-store-card pb-3 transition-colors ${
+                      className={`flex w-full flex-col items-center rounded-2xl border-2 bg-store-card pb-3 transition-colors ${
                         active ? "border-gold shadow-[0_0_14px_-4px_var(--gold)]" : "border-store-line/60"
                       }`}
                     >
@@ -170,8 +170,8 @@ function Store() {
                           {entry.durationDays > 0 ? `${entry.durationDays} أيام` : "دائم"}
                         </span>
                       </span>
-                      <span className="relative flex aspect-square w-[88%] items-center justify-center overflow-hidden py-1">
-                        <Art item={entry} className="size-full" animate={active} />
+                      <span className="relative flex aspect-square w-[88%] items-center justify-center overflow-visible py-1">
+                        <Art item={entry} className="size-full max-h-full max-w-full" animate={false} />
                       </span>
                       <span className="max-w-full truncate px-2 text-[13px] text-on-media/80">{entry.name}</span>
                       <span className="mt-0.5 flex items-center gap-1 text-lg font-bold text-gold">
