@@ -152,5 +152,5 @@ export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio />;
   if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-contain"} />;
   if (asset.mimeType.startsWith("audio/")) return null;
-  return <img src={asset.url} alt="" loading="eager" decoding="async" className={frameClass} />;
+  return <img src={asset.url} alt="" loading="eager" decoding="async" className={frameClass + " object-contain"} />;
 }
