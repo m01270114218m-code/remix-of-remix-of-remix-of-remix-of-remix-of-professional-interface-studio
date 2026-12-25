@@ -51,22 +51,24 @@ function ProfilePage() {
   const { view } = Route.useSearch();
   const { user } = useAuthUser();
   const queryClient = useQueryClient();
-  const own = user?.id === userId;
-  const vipLevel = useVipLevel(userId);
-  const frame = useFrame(userId);
-  const family = useQuery({ queryKey: keys.myFamily(userId), queryFn: () => fetchMyFamily(userId) });
+  // The profile route is opened from room cards with numeric UID and from the account tab with auth UUID.
   const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId) });
-  const stats = useQuery({ queryKey: keys.stats(userId), queryFn: () => fetchProfileStats(userId) });
+  const profileId = profile.data?.id ?? (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) ? userId : "");
+  const own = !!user?.id && user.id === profileId;
+  const vipLevel = useVipLevel(profileId);
+  const frame = useFrame(profileId);
+  const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
+  const stats = useQuery({ queryKey: keys.stats(profileId), queryFn: () => fetchProfileStats(profileId), enabled: profile.isSuccess && !!profileId });
 
-  const photos = useQuery({ queryKey: keys.photos(userId), queryFn: () => fetchProfilePhotos(userId) });
+  const photos = useQuery({ queryKey: keys.photos(profileId), queryFn: () => fetchProfilePhotos(profileId), enabled: profile.isSuccess && !!profileId });
   const cover = photos.data?.find((ph) => ph.slot === 0)?.url;
   const gallery = photos.data?.filter((ph) => ph.slot !== 0) ?? [];
 
   const viewerId = user?.id ?? "";
-  const blockable = canBlock(user?.id ?? null, userId);
-  const blocked = useQuery({ queryKey: keys.isBlocked(viewerId, userId), queryFn: () => isBlocked(viewerId, userId), enabled: blockable });
+  const blockable = canBlock(user?.id ?? null, profileId);
+  const blocked = useQuery({ queryKey: keys.isBlocked(viewerId, profileId), queryFn: () => isBlocked(viewerId, profileId), enabled: blockable });
   const toggleBlock = useMutation({
-    mutationFn: (block: boolean) => (block ? blockUser(viewerId, userId) : unblockUser(viewerId, userId)),
+    mutationFn: (block: boolean) => (block ? blockUser(viewerId, profileId) : unblockUser(viewerId, profileId)),
     onSuccess: async (_, block) => {
       toast(block ? "تمت الإضافة إلى القائمة السوداء" : "تم إلغاء الحظر");
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["blocks"] }), queryClient.invalidateQueries({ queryKey: ["moments"] })]);
@@ -74,15 +76,15 @@ function ProfilePage() {
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
 
-  const cp = useQuery({ queryKey: keys.cp(userId), queryFn: () => fetchCp(userId) });
+  const cp = useQuery({ queryKey: keys.cp(profileId), queryFn: () => fetchCp(profileId) });
   const myCp = useQuery({ queryKey: keys.cp(viewerId), queryFn: () => fetchCp(viewerId), enabled: !!user && !own });
   const cpPending = useQuery({ queryKey: keys.cpPending(viewerId), queryFn: () => fetchCpPending(viewerId), enabled: !!user && !own });
   const action =
     myCp.isPending || cpPending.isPending
       ? "none"
-      : cpAction(user?.id ?? null, userId, !!myCp.data, !!cp.data, cpPending.data?.find((l) => l.id === userId)?.direction ?? null);
+      : cpAction(user?.id ?? null, profileId, !!myCp.data, !!cp.data, cpPending.data?.find((l) => l.id === profileId)?.direction ?? null);
   const confess = useMutation({
-    mutationFn: () => sendCp(viewerId, userId),
+    mutationFn: () => sendCp(viewerId, profileId),
     onSuccess: async () => {
       toast("تم إرسال الاعتراف");
       await queryClient.invalidateQueries({ queryKey: ["cp"] });
@@ -91,10 +93,10 @@ function ProfilePage() {
   });
 
   const { isAdmin } = useIsAdmin();
-  const bannable = canBan(isAdmin, user?.id ?? null, userId);
-  const banned = useQuery({ queryKey: keys.isBanned(userId), queryFn: () => fetchIsBanned(userId), enabled: bannable });
+  const bannable = canBan(isAdmin, user?.id ?? null, profileId);
+  const banned = useQuery({ queryKey: keys.isBanned(profileId), queryFn: () => fetchIsBanned(profileId), enabled: bannable });
   const toggleBan = useMutation({
-    mutationFn: (ban: boolean) => (ban ? banUser(viewerId, userId) : unbanUser(userId)),
+    mutationFn: (ban: boolean) => (ban ? banUser(viewerId, profileId) : unbanUser(profileId)),
     onSuccess: async (_, ban) => {
       toast(ban ? "تم حظر الحساب من التطبيق" : "تم رفع الحظر عن الحساب");
       await queryClient.invalidateQueries({ queryKey: ["bans"] });
@@ -103,25 +105,25 @@ function ProfilePage() {
   });
 
   const navigate = useNavigate();
-  const following = useQuery({ queryKey: keys.userFollowing(userId), queryFn: () => fetchUserFollowingCount(userId) });
-  const followable = canFollow(user?.id ?? null, userId);
-  const isFollowing = useQuery({ queryKey: keys.isFollowing(viewerId, userId), queryFn: () => fetchIsFollowing(viewerId, userId), enabled: followable });
+  const following = useQuery({ queryKey: keys.userFollowing(profileId), queryFn: () => fetchUserFollowingCount(profileId) });
+  const followable = canFollow(user?.id ?? null, profileId);
+  const isFollowing = useQuery({ queryKey: keys.isFollowing(viewerId, profileId), queryFn: () => fetchIsFollowing(viewerId, profileId), enabled: followable });
   const toggleFollow = useMutation({
-    mutationFn: (follow: boolean) => (follow ? followUser(viewerId, userId) : unfollowUser(viewerId, userId)),
+    mutationFn: (follow: boolean) => (follow ? followUser(viewerId, profileId) : unfollowUser(viewerId, profileId)),
     onSuccess: async (_, follow) => {
       toast(follow ? "تمت المتابعة" : "تم إلغاء المتابعة");
       await queryClient.invalidateQueries({ queryKey: ["user-follows"] });
     },
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
-  const entries = useQuery({ queryKey: keys.entries(userId), queryFn: async () => { try { return await fetchEntries(userId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess, retry: 1 });
+  const entries = useQuery({ queryKey: keys.entries(profileId), queryFn: async () => { try { return await fetchEntries(profileId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess, retry: 1 });
   const [entryEffect, setEntryEffect] = useState<ProfileCatalogAsset | null>(null);
   const entryProfileId = useRef<string | null>(null);
   useEffect(() => {
-    if (!profile.isSuccess || !entries.isSuccess || entryProfileId.current === userId) return;
-    entryProfileId.current = userId;
+    if (!profile.isSuccess || !entries.isSuccess || entryProfileId.current === profileId) return;
+    entryProfileId.current = profileId;
     setEntryEffect(entries.data?.[0] ?? null);
-  }, [entries.data, entries.isSuccess, profile.isSuccess, userId]);
+  }, [entries.data, entries.isSuccess, profile.isSuccess, profileId]);
   useEffect(() => {
     if (!entryEffect) return;
     const mime = String(entryEffect.mimeType ?? "").toLowerCase();
@@ -338,7 +340,7 @@ function ProfilePage() {
                   <Link
                     key={v.label}
                     to="/profile/$userId"
-                    params={{ userId }}
+                    params={{ userId: profileId }}
                     search={v.view ? { view: v.view } : {}}
                     replace
                     aria-current={active ? "page" : undefined}
@@ -353,7 +355,7 @@ function ProfilePage() {
 
             <div className="min-h-[calc(100dvh-7.5rem)] space-y-3 px-3 pt-3">
               {view === "moments" ? (
-                <MomentFeed authorId={userId} emptyText="لا توجد لحظات منشورة بعد" />
+                <MomentFeed authorId={profileId} emptyText="لا توجد لحظات منشورة بعد" />
               ) : view === "medals" ? (
                 <EmptyPanel text="لا توجد ميداليات بعد" />
               ) : view === "relations" ? (
@@ -481,7 +483,7 @@ function ProfilePage() {
                 </button>
                 <Link
                   to="/messages/$userId"
-                  params={{ userId }}
+                  params={{ userId: profileId }}
                   className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-linear-to-b from-leaf to-teal text-[15px] font-bold text-on-media shadow-md"
                 >
                   <MessageCircle className="size-5" fill="currentColor" />
