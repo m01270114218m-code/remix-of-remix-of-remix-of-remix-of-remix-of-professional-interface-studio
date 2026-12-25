@@ -1560,22 +1560,22 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
         </div>;
       })()}
       {entryEffect ? (
-        <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
-          <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
+        <div className="pointer-events-none absolute inset-0 z-[90] flex items-center justify-center overflow-hidden">
+          <div className="relative flex h-full w-full items-center justify-center">
             {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
-              <SvgaAssetPlayer src={entryEffect.asset.url} className="size-[min(78vw,360px)]" loops={1} holdLastFrame />
+              <SvgaAssetPlayer src={entryEffect.asset.url} className="h-full w-full max-h-full max-w-full object-contain" loops={1} holdLastFrame />
             ) : entryEffect.asset.mimeType.startsWith("video/") ? (
-              <video src={entryEffect.asset.url} autoPlay playsInline loop={false} className="block max-h-[62dvh] max-w-[88vw] object-contain" />
+              <video src={entryEffect.asset.url} autoPlay playsInline loop={false} className="block h-full w-full max-h-full max-w-full object-contain" />
             ) : entryEffect.asset.mimeType.startsWith("audio/") ? (
               <div className="grid place-items-center gap-2 text-white">
                 <span className="text-4xl">♫</span>
                 <audio src={entryEffect.asset.url} autoPlay onEnded={() => setEntryEffect(null)} />
               </div>
             ) : (
-              <img src={entryEffect.asset.url} alt="" className="block max-h-[62dvh] max-w-[88vw] object-contain" />
+              <img src={entryEffect.asset.url} alt="" className="block h-full w-full max-h-full max-w-full object-contain" />
             )}
           </div>
-          <span className="absolute top-full mt-2 rounded-full border border-white/15 bg-black/85 px-4 py-1 text-sm font-bold text-white shadow-lg">{entryEffect.guest.name}</span>
+          <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+76px)] rounded-full border border-white/15 bg-black/85 px-4 py-1 text-sm font-bold text-white shadow-lg">{entryEffect.guest.name}</span>
         </div>
       ) : null}
       {Object.entries(mic.remoteStreams).filter(([id]) => voiceAllowedIds.has(id) && !banned.includes(id)).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
