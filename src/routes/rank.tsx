@@ -6,7 +6,7 @@ import { useGoBack } from "@/hooks/use-back";
 import mask from "@/assets/mask.webp";
 import { screenHead } from "@/lib/head";
 import { UserDisplayName } from "@/components/rooms/bits";
-import { RANK_LIMIT, fetchCharismaRanking, keys } from "@/lib/rooms-data";
+import { RANK_LIMIT, fetchRankBoard, type RankEntry } from "@/lib/rooms-data";
 
 type RankType = "charisma" | "gifts" | "luck";
 
@@ -21,12 +21,12 @@ export const Route = createFileRoute("/rank")({
 
 const boards: Record<RankType, { label: string; icon: LucideIcon; empty: string }> = {
   charisma: { label: "الكاريزما", icon: Sparkles, empty: "لا يوجد ترتيب بعد" },
-  gifts: { label: "ارسال الهدايا", icon: Gift, empty: "يبدأ ترتيب الهدايا عند توفر إرسال الهدايا في الغرف" },
-  luck: { label: "الحظ", icon: Clover, empty: "يبدأ ترتيب الحظ عند توفر ألعاب الحظ" },
+  gifts: { label: "ارسال الهدايا", icon: Gift, empty: "لا توجد هدايا مرسلة مسجلة بعد" },
+  luck: { label: "الحظ", icon: Clover, empty: "لا توجد أرباح حظ مسجلة بعد" },
 };
 const order: RankType[] = ["charisma", "gifts", "luck"];
 
-type Entry = Awaited<ReturnType<typeof fetchCharismaRanking>>[number];
+type Entry = RankEntry;
 
 const podiumStyle = [
   { frame: "frame-gold", size: "size-[5.25rem]", lift: "", crown: "text-gold" },
@@ -65,8 +65,8 @@ function Rank() {
   const { type } = Route.useSearch();
   const current: RankType = type ?? "charisma";
   const board = boards[current];
-  const ranking = useQuery({ queryKey: keys.charismaRanking, queryFn: fetchCharismaRanking, enabled: current === "charisma" });
-  const list = current === "charisma" ? (ranking.data ?? []) : [];
+  const ranking = useQuery({ queryKey: ["ranking", current], queryFn: () => fetchRankBoard(current), enabled: true, refetchInterval: 30_000 });
+  const list = ranking.data ?? [];
   const rest = list.slice(3);
 
   return (
@@ -107,7 +107,7 @@ function Rank() {
         </div>
 
         <div className="px-3 pt-3">
-          {current === "charisma" && ranking.isPending ? (
+          {ranking.isPending ? (
             <p className="py-8 text-center text-sm text-ink-soft">جارٍ التحميل…</p>
           ) : ranking.isError ? (
             <p role="alert" className="py-8 text-center text-sm text-destructive">
@@ -117,7 +117,7 @@ function Rank() {
             <p className="rounded-2xl bg-chip/60 px-4 py-8 text-center text-[15px] text-ink-soft ring-1 ring-chip-border/50">{board.empty}</p>
           ) : (
             <>
-              {current === "charisma" ? <p className="pb-2 text-center text-[13px] text-ink-soft">الكاريزما = عدد الإعجابات على لحظاتك</p> : null}
+              {<p className="pb-2 text-center text-[13px] text-ink-soft">{current === "charisma" ? "الكاريزما = قيمة الهدايا المستلمة" : current === "gifts" ? "ترتيب حسب قيمة الهدايا التي أرسلتها" : "ترتيب حسب أرباح الحظ من الهدايا والألعاب"}</p>}
               <ol start={4} className="divide-y divide-chip-border/40 rounded-2xl bg-surface shadow-sm">
                 {rest.map((e, i) => (
                   <li key={e.id}>
