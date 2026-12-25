@@ -10,6 +10,7 @@ import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 import { supabase } from "@/integrations/supabase/client";
 import { useGoBack } from "@/hooks/use-back";
 import { screenHead } from "@/lib/head";
+import { useVipLevel } from "@/hooks/use-wallet";
 import { MAX_MESSAGE, fetchChat, fetchProfile, keys, markRead, sendMessage } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/messages/$userId")({
@@ -21,6 +22,7 @@ function ChatPage() {
   const { userId: otherId } = Route.useParams();
   const goBack = useGoBack();
   const other = useQuery({ queryKey: keys.profile(otherId), queryFn: () => fetchProfile(otherId) });
+  const otherVip = useVipLevel(other.data?.id);
 
   return (
     <div className="min-h-dvh bg-stage">
@@ -29,7 +31,7 @@ function ChatPage() {
           <Link to="/messages" search={{}} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
             <ChevronRight className="size-7" strokeWidth={2.6} />
           </Link>
-          <UserDisplayName name={other.data?.display_name ?? "…"} vip={Number(other.data?.vip ?? 0)} className="text-[17px] text-ink" />
+          <UserDisplayName name={other.data?.display_name ?? "…"} vip={otherVip} className="text-[17px] text-ink" />
           <Link to="/profile/$userId" params={{ userId: otherId }} aria-label="فتح الملف الشخصي">
             <ProfileAvatar userId={otherId} src={other.data?.avatar_url ?? mask} className="size-9 rounded-full ring-2 ring-gold" />
           </Link>
