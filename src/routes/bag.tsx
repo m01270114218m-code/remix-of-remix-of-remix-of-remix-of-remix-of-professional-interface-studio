@@ -8,7 +8,7 @@ import emptyArt from "@/assets/empty.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
 import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
-import { fetchBag, fetchStoreCatalog, keys, setCatalogItemEquipped, type StoreCatalogKind } from "@/lib/rooms-data";
+import { fetchBag, fetchBagCatalog, keys, setCatalogItemEquipped, type StoreCatalogKind } from "@/lib/rooms-data";
 import { daysLeft } from "@/lib/store-catalog";
 
 const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
@@ -41,7 +41,7 @@ function Bag() {
   const { user, loading } = useAuthUser();
   const userId = user?.id ?? "";
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
-  const catalog = useQuery({ queryKey: ["bag-catalog"], queryFn: fetchStoreCatalog, staleTime: 30_000 });
+  const catalog = useQuery({ queryKey: ["bag-catalog", userId], queryFn: () => fetchBagCatalog(userId), enabled: !!user, staleTime: 30_000 });
   const queryClient = useQueryClient();
   const equip = useMutation({
     mutationFn: ({ id, equipped }: { id: string; equipped: boolean }) => setCatalogItemEquipped(id, equipped),
