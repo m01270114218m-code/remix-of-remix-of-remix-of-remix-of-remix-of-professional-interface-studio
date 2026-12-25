@@ -1017,12 +1017,13 @@ export function dailyAvailable(lastAt: string | null, now: number): boolean {
 
 /** The account's last daily sign-in and its day in the 7-day run, or null before the first one. */
 export async function fetchDaily(userId: string) {
-  return unwrap(await supabase.from("daily_checkins").select("last_at, day").eq("user_id", userId).maybeSingle());
+  const profile = unwrap(await supabase.from("profiles").select("daily_at,daily_day").eq("id", userId).maybeSingle());
+  return profile ? { last_at: profile.daily_at as string | null, day: Number(profile.daily_day ?? 0) } : null;
 }
 
-/** Records today's sign-in; the database refuses a second one within 24 hours. Returns the day reached. */
+/** Claims the server-configured daily reward; the RPC updates the account and ledger atomically. */
 export async function dailyCheckIn() {
-  return unwrap(await supabase.rpc("daily_check_in"));
+  return unwrap(await supabase.rpc("claim_daily_reward"));
 }
 
 /* ---- Following other accounts ---- */
