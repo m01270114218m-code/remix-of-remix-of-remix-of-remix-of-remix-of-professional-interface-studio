@@ -1295,7 +1295,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
     cardSeat === null
       ? null
       : cardSeat === room.mySeat
-        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, publicId: user.uid, vip: ME.vip, level: user.level, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
+        ? { no: cardSeat, name: ME.name, img: IMG.avatar, uid: authUserId, publicId: user.uid, vip: ME.vip, level: user.level, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans, family: user.family ?? null }
         : cardGuest
           ? { no: cardSeat, ...cardGuest }
           : null
@@ -1469,7 +1469,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                   if (!senderId) return;
                   if (senderId === authUserId) {
                     setCardSeat(null);
-                    setSelectedCardUser({ no: 0, name: user.name, img: user.avatarUrl || IMG.avatar, uid: authUserId, publicId: user.uid, vip: user.vip, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans });
+                    setSelectedCardUser({ no: 0, name: user.name, img: user.avatarUrl || IMG.avatar, uid: authUserId, publicId: user.uid, vip: user.vip, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans, family: user.family ?? null });
                     return;
                   }
                   const sender = roomSync.guests.find((guest) => guest.uid === senderId);
