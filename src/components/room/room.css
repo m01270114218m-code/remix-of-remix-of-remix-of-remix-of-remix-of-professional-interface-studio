@@ -1,19 +1,5 @@
 /* ---- Voice room theme ---- */
-@theme inline {
-  --font-sans: "Tajawal", ui-sans-serif, system-ui, sans-serif;
-  --color-gold: var(--gold);
-  --color-coin: var(--coin);
-  --color-coin-foreground: var(--coin-foreground);
-  --color-panel: var(--panel);
-  --color-panel-soft: var(--panel-soft);
-  --color-sheet: var(--sheet);
-  --color-sheet-foreground: var(--sheet-foreground);
-  --color-sheet-muted: var(--sheet-muted);
-  --color-sheet-line: var(--sheet-line);
-  --color-heart: var(--heart);
-  --color-cover: var(--cover);
-  --color-mint: var(--mint);
-}
+
 
 .voice-room {
   color-scheme: dark;
@@ -85,13 +71,7 @@
   100% { transform: translateY(-60%) scale(0.6); opacity: 0; }
 }
 
-@utility animate-sheet-up { animation: sheet-up 0.25s ease-out; }
-@utility animate-drawer-in { animation: drawer-in 0.25s ease-out; }
-@utility animate-pop-in { animation: pop-in 0.18s ease-out; }
-@utility animate-mic-ripple { animation: mic-ripple 1.1s ease-out infinite; }
-@utility animate-banner-pass { animation: banner-pass 5s ease-in-out both; }
-@utility animate-banner-pass-reverse { animation: banner-pass-reverse 5s ease-in-out both; }
-@utility animate-gift-fly { animation: gift-fly 1.8s ease-out both; }
+
 @keyframes gift-to-seat {
   0% { transform: scale(0.3); opacity: 0; }
   18% { transform: scale(1.12); opacity: 1; }
@@ -105,152 +85,14 @@
   85% { transform: translate(var(--dx), var(--dy)) scale(0.55); opacity: 1; }
   100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
 }
-@utility animate-gift-spray { animation: gift-spray 0.55s cubic-bezier(0.3, 0.6, 0.4, 1) both; }
-@utility animate-gift-to-seat { animation: gift-to-seat 2s cubic-bezier(0.5, 0, 0.3, 1) both; }
-@utility gift-glow {
-  filter: drop-shadow(0 6px 14px oklch(0 0 0 / 55%)) drop-shadow(0 0 18px oklch(0.85 0.15 90 / 45%));
-}
-@utility coin-3d {
-  filter: drop-shadow(0 1px 1px oklch(0 0 0 / 45%));
-}
 
-@utility gold-frame {
-  border: 2px solid var(--gold);
-  background: linear-gradient(180deg, oklch(0.5 0.13 150), oklch(0.3 0.09 155));
-  box-shadow:
-    0 0 0 2px oklch(0.55 0.1 80),
-    0 0 18px oklch(0.82 0.13 88 / 55%),
-    inset 0 0 12px oklch(0.9 0.12 150 / 45%);
-}
-@utility gold-button {
-  background: linear-gradient(180deg, oklch(0.88 0.14 90), oklch(0.62 0.13 70));
-  box-shadow: inset 0 0 0 2px oklch(0.92 0.1 95), 0 4px 12px oklch(0 0 0 / 40%);
-  color: oklch(0.99 0.02 95);
-  text-shadow: 0 1px 2px oklch(0.3 0.08 60);
-}
-@utility level-surface {
-  background: radial-gradient(ellipse at 50% 22%, oklch(0.52 0.09 85) 0%, oklch(0.27 0.035 80) 42%, oklch(0.17 0.015 80) 100%);
-}
-@utility level-card {
-  background: linear-gradient(160deg, oklch(0.32 0.03 80), oklch(0.2 0.02 80));
-  border: 1px solid oklch(0.75 0.06 85 / 55%);
-}
-@utility lv-badge {
-  clip-path: polygon(12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%, 0 50%);
-  background: linear-gradient(180deg, oklch(0.9 0.12 92), oklch(0.6 0.12 75));
-}
-@utility lv-badge-inner {
-  clip-path: polygon(12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%, 0 50%);
-}
-@utility no-scrollbar {
-  scrollbar-width: none;
-}
-@utility seat-glass {
-  border: 1.5px solid transparent;
-  background:
-    radial-gradient(circle at 50% 115%, oklch(0.72 0.1 170 / 45%), oklch(0.3 0.05 170 / 30%) 55%, oklch(1 0 0 / 14%)) padding-box,
-    linear-gradient(160deg, oklch(0.97 0.08 95 / 95%), oklch(0.68 0.12 78 / 70%) 40%, oklch(0.95 0.1 95 / 90%) 65%, oklch(0.55 0.1 70 / 80%)) border-box;
-  box-shadow:
-    inset 0 2px 3px oklch(1 0 0 / 40%),
-    inset 0 -7px 10px oklch(0 0 0 / 30%),
-    0 4px 8px oklch(0 0 0 / 40%),
-    0 0 8px oklch(0.82 0.13 88 / 25%);
-  backdrop-filter: blur(3px);
-}
-@utility seat-shine {
-  background: linear-gradient(180deg, oklch(1 0 0 / 50%), oklch(1 0 0 / 0%));
-}
-@utility seat-icon {
-  filter: drop-shadow(0 1px 0 oklch(1 0 0 / 55%)) drop-shadow(0 2px 2px oklch(0 0 0 / 45%));
-}
-@utility gold-ring {
-  background: linear-gradient(160deg, oklch(0.97 0.1 96), oklch(0.66 0.13 75) 35%, oklch(0.95 0.12 95) 60%, oklch(0.58 0.12 70));
-  box-shadow: 0 0 8px oklch(0.82 0.13 88 / 55%), 0 3px 6px oklch(0 0 0 / 40%);
-}
-@utility gift-surface {
-  border-top: 2px solid var(--gold);
-  background:
-    radial-gradient(ellipse at 50% 0%, oklch(0.4 0.09 165 / 70%), transparent 60%),
-    linear-gradient(180deg, oklch(0.22 0.05 165), oklch(0.12 0.02 165));
-  box-shadow: 0 -6px 24px oklch(0 0 0 / 55%), inset 0 1px 0 oklch(1 0 0 / 25%);
-}
-@utility gift-tile {
-  background: linear-gradient(180deg, oklch(1 0 0 / 9%), oklch(1 0 0 / 3%));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 14%), inset 0 0 0 1px oklch(1 0 0 / 6%);
-}
-@utility lucky-surface {
-  background: linear-gradient(160deg, oklch(0.78 0.15 45), oklch(0.7 0.2 15) 45%, oklch(0.66 0.25 340));
-  color: oklch(1 0 0);
-}
-@utility lucky-chip {
-  background: oklch(1 0 0 / 28%);
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 30%);
-}
-@utility lucky-chip-active {
-  background: oklch(0.98 0.02 60);
-  color: oklch(0.6 0.22 15);
-  box-shadow: 0 2px 6px oklch(0.4 0.15 15 / 35%);
-}
-@utility lucky-card {
-  background: linear-gradient(180deg, oklch(0.97 0.04 80), oklch(0.92 0.07 70));
-  color: oklch(0.6 0.16 60);
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 70%);
-}
-@utility lucky-card-active {
-  background: radial-gradient(circle at 50% 40%, oklch(0.8 0.14 300), oklch(0.55 0.22 295));
-  color: oklch(1 0 0);
-  box-shadow: inset 0 0 0 2px oklch(1 0 0 / 85%), 0 3px 10px oklch(0.4 0.2 295 / 50%);
-}
-@utility lucky-send {
-  background: linear-gradient(180deg, oklch(0.9 0.16 90), oklch(0.75 0.18 60));
-  color: oklch(0.55 0.22 30);
-  box-shadow: inset 0 2px 0 oklch(1 0 0 / 60%), 0 4px 10px oklch(0.4 0.15 30 / 45%);
-}
-@utility pk-surface {
-  border-top: 2px solid var(--gold);
-  background: linear-gradient(110deg, oklch(0.38 0.17 25), oklch(0.24 0.1 350) 50%, oklch(0.24 0.12 285));
-  box-shadow: 0 -6px 24px oklch(0 0 0 / 55%), inset 0 1px 0 oklch(1 0 0 / 25%);
-}
-@utility pk-chip {
-  background: oklch(0.3 0.08 320 / 75%);
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 22%);
-  color: oklch(0.9 0.02 320);
-}
-@utility gift-banner {
-  --gb-a: oklch(0.5 0.2 330 / 95%);
-  --gb-b: oklch(0.55 0.19 20 / 85%);
-  --gb-sub: var(--coin);
-  position: relative;
-  background: linear-gradient(to left, var(--gb-a), var(--gb-b) 55%, transparent);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 35%), 0 4px 12px oklch(0 0 0 / 40%);
-  &:where([dir="ltr"], [dir="ltr"] *) {
-    background: linear-gradient(to right, var(--gb-a), var(--gb-b) 55%, transparent);
-  }
-}
-@utility gift-banner-sub { color: var(--gb-sub); }
+
 /* ×10: violet-blue */
-@utility gift-banner-2 {
-  --gb-a: oklch(0.45 0.24 290 / 97%);
-  --gb-b: oklch(0.6 0.19 240 / 88%);
-  --gb-sub: oklch(0.9 0.1 200);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 45%), inset 0 0 0 1px oklch(0.8 0.14 250 / 70%), 0 0 14px oklch(0.6 0.22 270 / 70%);
-}
+
 /* ×50: gold */
-@utility gift-banner-3 {
-  --gb-a: oklch(0.72 0.16 70 / 98%);
-  --gb-b: oklch(0.86 0.15 92 / 92%);
-  --gb-sub: oklch(0.36 0.1 40);
-  color: oklch(0.22 0.05 50);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 70%), inset 0 0 0 1.5px oklch(0.95 0.12 95), 0 0 18px oklch(0.85 0.17 85 / 80%);
-}
+
 /* ×100: fire */
-@utility gift-banner-4 {
-  --gb-a: oklch(0.5 0.24 25 / 99%);
-  --gb-b: oklch(0.72 0.2 50 / 95%);
-  --gb-sub: oklch(0.95 0.13 95);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 55%), inset 0 0 0 1.5px oklch(0.9 0.16 85), 0 0 22px oklch(0.65 0.25 30 / 90%);
-  animation: tier-up 0.45s ease-out both, fire-pulse 0.9s ease-in-out 0.45s infinite;
-}
+
 @keyframes tier-up {
   0% { transform: scale(0.85); filter: brightness(2.2); }
   60% { transform: scale(1.08); filter: brightness(1.4); }
@@ -259,45 +101,14 @@
 @keyframes fire-pulse {
   50% { filter: brightness(1.25); }
 }
-@utility animate-tier-up { animation: tier-up 0.45s ease-out both; }
-@utility combo-number-fire {
-  background: linear-gradient(180deg, oklch(0.98 0.12 100), oklch(0.75 0.22 45));
-  background-clip: text;
-  filter: drop-shadow(0 2px 0 oklch(0.35 0.15 25)) drop-shadow(0 0 10px oklch(0.75 0.22 45 / 90%));
-}
+
+
 @keyframes banner-in {
   from { transform: translateX(110%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
-@utility animate-banner-in { animation: banner-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-@utility gift-tile-vip {
-  background: linear-gradient(180deg, oklch(0.82 0.13 88 / 22%), oklch(0.6 0.12 70 / 8%));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 20%), inset 0 0 0 1px oklch(0.82 0.13 88 / 40%);
-}
-@utility gift-tile-active {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(180deg, oklch(0.42 0.09 165), oklch(0.22 0.05 165)) padding-box,
-    linear-gradient(160deg, oklch(0.97 0.1 96), oklch(0.66 0.13 75) 35%, oklch(0.95 0.12 95) 60%, oklch(0.58 0.12 70)) border-box;
-  box-shadow: 0 0 12px oklch(0.82 0.13 88 / 50%), inset 0 1px 0 oklch(1 0 0 / 30%);
-}
-@utility combo-button {
-  background: radial-gradient(circle at 35% 25%, oklch(0.95 0.14 95), oklch(0.75 0.16 75) 55%, oklch(0.55 0.14 55));
-  box-shadow:
-    inset 0 2px 3px oklch(1 0 0 / 60%),
-    inset 0 -6px 10px oklch(0.4 0.1 50 / 55%),
-    0 6px 14px oklch(0 0 0 / 50%),
-    0 0 18px oklch(0.85 0.15 90 / 60%);
-  color: oklch(0.25 0.06 60);
-  text-shadow: 0 1px 0 oklch(1 0 0 / 50%);
-  transition: transform 0.1s;
-}
-@utility combo-number {
-  background: linear-gradient(180deg, oklch(0.98 0.1 100), oklch(0.78 0.17 75));
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 0 oklch(0.42 0.12 45)) drop-shadow(0 0 6px oklch(0.85 0.15 90 / 60%));
-}
+
+
 @keyframes combo-pop {
   0% { transform: scale(0.4); opacity: 0; }
   55% { transform: scale(1.3); opacity: 1; }
@@ -311,87 +122,16 @@
   0%, 100% { transform: translateY(0) scale(1); }
   50% { transform: translateY(-3px) scale(1.08); }
 }
-@utility animate-combo-pop { animation: combo-pop 0.3s ease-out both; }
-@utility animate-combo-ring { animation: combo-ring 5s linear both; }
-@utility animate-gift-bob { animation: gift-bob 1s ease-in-out infinite; }
 
-@utility tab-pill {
-  background: linear-gradient(90deg, oklch(0.42 0.08 178), oklch(0.56 0.095 178) 45%, oklch(0.44 0.08 178));
-  box-shadow: inset 0 1px 1px oklch(1 0 0 / 30%), inset 0 -2px 3px oklch(0 0 0 / 25%), 0 2px 5px oklch(0 0 0 / 30%);
-}
-@utility tab-active {
-  border: 2.5px solid transparent;
-  background:
-    linear-gradient(90deg, oklch(0.42 0.08 178), oklch(0.6 0.1 178) 45%, oklch(0.44 0.08 178)) padding-box,
-    linear-gradient(160deg, oklch(0.95 0.11 95), oklch(0.66 0.13 75) 35%, oklch(0.93 0.12 95) 60%, oklch(0.6 0.12 70)) border-box;
-  box-shadow: 0 0 8px oklch(0.82 0.13 88 / 55%), inset 0 1px 2px oklch(1 0 0 / 40%), 0 2px 5px oklch(0 0 0 / 35%);
-}
-@utility heart-3d {
-  filter: drop-shadow(0 1px 0 oklch(0.5 0.2 0)) drop-shadow(0 0 1px oklch(1 0 0 / 60%));
-}
-@utility cover-3d {
-  background: linear-gradient(160deg, oklch(0.72 0.16 135), oklch(0.52 0.14 138));
-  box-shadow: inset 0 1px 1px oklch(1 0 0 / 55%), inset 0 -2px 3px oklch(0 0 0 / 25%), 0 0 0 1px oklch(1 0 0 / 45%);
-}
-@utility member-badge {
-  background: linear-gradient(90deg, oklch(0.5 0.2 268), oklch(0.75 0.1 250), oklch(0.92 0.03 250));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 45%);
-}
-@utility lucky-number {
-  background: linear-gradient(180deg, oklch(0.95 0.12 98), oklch(0.72 0.15 75));
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 1px 0 oklch(0.4 0.09 60));
-}
 
 /* ---- VIP profile card ---- */
-@utility vip-card {
-  background-color: oklch(0.2 0.05 60);
-  border-top: 2px solid var(--gold);
-  box-shadow: 0 -6px 24px oklch(0.75 0.15 70 / 35%);
-}
-@utility vip-strip {
-  border: 2px solid transparent;
-  background:
-    linear-gradient(180deg, oklch(0.45 0.17 15), oklch(0.3 0.12 15)) padding-box,
-    linear-gradient(160deg, oklch(0.95 0.11 95), oklch(0.66 0.13 75) 35%, oklch(0.93 0.12 95) 60%, oklch(0.6 0.12 70)) border-box;
-  box-shadow: 0 3px 10px oklch(0 0 0 / 45%), inset 0 1px 0 oklch(1 0 0 / 25%);
-}
-@utility vip-plate {
-  background: linear-gradient(180deg, oklch(0.9 0.14 92), oklch(0.6 0.13 70));
-  color: oklch(0.28 0.07 60);
-  box-shadow: inset 0 0 0 1.5px oklch(0.95 0.1 95), 0 2px 6px oklch(0 0 0 / 40%);
-}
+
 
 /* ---- Member tag colours ---- */
-@utility member-badge-gold {
-  background: linear-gradient(90deg, oklch(0.55 0.13 65), oklch(0.72 0.14 80), oklch(0.88 0.1 92));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 45%);
-}
-@utility member-badge-rose {
-  background: linear-gradient(90deg, oklch(0.5 0.2 5), oklch(0.68 0.2 355), oklch(0.88 0.07 350));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 45%);
-}
-@utility member-badge-mint {
-  background: linear-gradient(90deg, oklch(0.45 0.1 178), oklch(0.65 0.11 175), oklch(0.9 0.06 175));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 45%);
-}
+
 
 /* ---- On-screen notices ---- */
-@utility room-toast {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(180deg, oklch(0.24 0.05 165 / 96%), oklch(0.13 0.025 165 / 96%)) padding-box,
-    linear-gradient(160deg, oklch(0.95 0.11 95), oklch(0.66 0.13 75) 35%, oklch(0.93 0.12 95) 60%, oklch(0.6 0.12 70)) border-box;
-  box-shadow: 0 6px 18px oklch(0 0 0 / 55%), 0 0 12px oklch(0.82 0.13 88 / 30%);
-  width: fit-content !important;
-  max-width: 100%;
-  inset-inline: 0 !important;
-  margin-inline: auto;
-}
-@utility room-toast-error {
-  color: oklch(0.82 0.14 25);
-}
+
 
 /* ---- Luxury gift strip shown in every room: a raised 3D plate, one design per value ---- */
 @keyframes world-shine {
@@ -402,88 +142,12 @@
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.22); }
 }
-@utility world-banner {
-  /* emerald and gold */
-  --wb-top: oklch(0.5 0.12 160);
-  --wb-mid: oklch(0.3 0.08 165);
-  --wb-low: oklch(0.17 0.05 165);
-  --wb-edge: oklch(0.5 0.11 72);
-  --wb-edge-dark: oklch(0.3 0.07 65);
-  --wb-glow: oklch(0.82 0.13 88 / 55%);
-  --wb-name: oklch(0.9 0.13 92);
-  border: 2px solid transparent;
-  background:
-    linear-gradient(180deg, oklch(1 0 0 / 34%), oklch(1 0 0 / 6%) 46%, transparent 47%) padding-box,
-    linear-gradient(180deg, var(--wb-top), var(--wb-mid) 52%, var(--wb-low)) padding-box,
-    linear-gradient(180deg, oklch(0.97 0.09 98), oklch(0.72 0.14 80) 45%, oklch(0.95 0.12 95) 62%, oklch(0.55 0.12 68)) border-box;
-  box-shadow:
-    inset 0 2px 1px oklch(1 0 0 / 45%),
-    inset 0 -4px 6px oklch(0 0 0 / 45%),
-    0 3px 0 var(--wb-edge),
-    0 6px 0 var(--wb-edge-dark),
-    0 12px 16px oklch(0 0 0 / 60%),
-    0 0 20px var(--wb-glow);
-  transform: perspective(520px) rotateX(9deg);
-  text-shadow: 0 1px 1px oklch(0 0 0 / 70%);
-}
+
 /* royal: violet and gold */
-@utility world-banner-royal {
-  --wb-top: oklch(0.56 0.2 300);
-  --wb-mid: oklch(0.36 0.17 295);
-  --wb-low: oklch(0.2 0.1 290);
-  --wb-edge: oklch(0.42 0.16 300);
-  --wb-edge-dark: oklch(0.24 0.1 295);
-  --wb-glow: oklch(0.65 0.22 300 / 70%);
-  --wb-name: oklch(0.92 0.12 92);
-}
+
 /* legendary: crimson fire with a pulsing glow */
-@utility world-banner-legend {
-  --wb-top: oklch(0.68 0.21 45);
-  --wb-mid: oklch(0.5 0.22 27);
-  --wb-low: oklch(0.27 0.13 20);
-  --wb-edge: oklch(0.62 0.16 75);
-  --wb-edge-dark: oklch(0.33 0.12 30);
-  --wb-glow: oklch(0.72 0.22 45 / 90%);
-  --wb-name: oklch(0.96 0.13 97);
-  animation: world-pulse 1s ease-in-out infinite;
-}
-@utility world-banner-name { color: var(--wb-name); }
-@utility world-banner-shine {
-  &::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    left: 0;
-    width: 28%;
-    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 42%), transparent);
-    animation: world-shine 2.4s ease-in-out infinite;
-  }
-}
-@utility world-banner-gem {
-  transform: translateY(-50%) rotate(45deg);
-  border-radius: 2px;
-  background: linear-gradient(135deg, oklch(1 0 0), var(--wb-name) 40%, var(--wb-edge) 75%, var(--wb-edge-dark));
-  box-shadow: 0 0 0 1px oklch(0.97 0.08 98), 0 0 8px var(--wb-glow), 2px 2px 3px oklch(0 0 0 / 55%);
-}
-@utility world-banner-tag {
-  translate: 50% 0;
-  &:where([dir="ltr"], [dir="ltr"] *) { translate: -50% 0; }
-  color: oklch(0.26 0.07 60);
-  text-shadow: 0 1px 0 oklch(1 0 0 / 55%);
-  background: linear-gradient(180deg, oklch(0.97 0.09 98), oklch(0.82 0.15 88) 50%, oklch(0.62 0.13 72));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 80%), 0 2px 0 oklch(0.42 0.1 65), 0 4px 6px oklch(0 0 0 / 50%);
-}
-@utility world-banner-photo {
-  box-shadow: 0 0 0 1.5px oklch(0.92 0.12 92), 0 2px 5px oklch(0 0 0 / 60%), 0 0 8px var(--wb-glow, oklch(0.82 0.13 88 / 60%));
-}
+
 
 /* ---- Invite onto the mic ---- */
-@utility invite-surface {
-  border-top: 1.5px solid oklch(0.82 0.13 88 / 70%);
-  background: linear-gradient(180deg, oklch(0.24 0.05 165), oklch(0.13 0.025 165));
-  box-shadow: 0 -6px 22px oklch(0 0 0 / 55%);
-}
-@utility invite-row {
-  background: oklch(1 0 0 / 6%);
-  box-shadow: inset 0 0 0 1px oklch(0.82 0.13 88 / 28%);
-}
+
+
