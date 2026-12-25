@@ -561,9 +561,53 @@ export async function decideRecharge(requestId: string, approve: boolean) {
 
 /* ---- Store purchases and VIP, paid from the coin balance inside the database ---- */
 
-/** Buys a store item for its listed price; the database refuses when the balance is short. */
-export async function buyStoreItem(itemId: string) {
-  unwrap(await supabase.rpc("buy_store_item", { _item_id: itemId }));
+export type StoreCatalogKind = "frame" | "entry" | "bubble" | "sid" | "seat" | "badge" | "vip";
+export type StoreCatalogItem = {
+  id: string;
+  kind: StoreCatalogKind;
+  name: string;
+  price: number;
+  durationDays: number;
+  image: string;
+  mimeType: string;
+};
+
+/** The shop uses the same enabled catalog and uploaded assets managed by the in-app admin. */
+export async function fetchStoreCatalog(): Promise<StoreCatalogItem[]> {
+  const rows = unwrap(await supabase.from("app_catalog")
+    .select("id,kind,name,price,duration_days,asset_id,position,rank")
+    .eq("enabled", true)
+    .eq("in_store", true)
+    .in("kind", ["frame", "entry", "bubble", "sid", "seat", "badge", "vip"])
+    .order("position", { ascending: true })
+    .order("rank", { ascending: true })
+    .limit(250)) ?? [];
+  const assetIds = [...new Set(rows.map((row) => row.asset_id).filter((id): id is string => !!id))];
+  const assets = assetIds.length
+    ? (unwrap(await supabase.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? [])
+    : [];
+  const signed = assets.length
+    ? (unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 3600)) ?? [])
+    : [];
+  const urlByPath = new Map(signed.map((item) => [item.path, item.signedUrl]));
+  const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+  return rows.map((row) => {
+    const asset = row.asset_id ? assetById.get(row.asset_id) : null;
+    return {
+      id: row.id,
+      kind: row.kind as StoreCatalogKind,
+      name: row.name,
+      price: Number(row.price),
+      durationDays: row.duration_days,
+      image: asset ? (urlByPath.get(asset.storage_path) ?? "") : "",
+      mimeType: asset?.mime_type ?? "",
+    };
+  });
+}
+
+/** Purchases a real app_catalog UUID; price, VIP discount and wallet deduction are enforced atomically in Postgres. */
+export async function buyStoreItem(catalogId: string) {
+  return unwrap(await supabase.rpc("purchase_catalog_item_with_vip_discount", { p_catalog_id: catalogId }));
 }
 
 /** Items the account bought that have not ended yet. */
@@ -572,11 +616,11 @@ export async function fetchBag(userId: string) {
     unwrap(
       await supabase
         .from("user_items")
-        .select("item_id, expires_at")
+        .select("catalog_id, expires_at")
         .eq("user_id", userId)
-        .gt("expires_at", new Date().toISOString())
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
         .order("created_at", { ascending: false })
-        .order("item_id")
+        .order("catalog_id")
         .limit(200),
     ) ?? []
   );
