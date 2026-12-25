@@ -1,4 +1,5 @@
 import { MicOff, UserPlus } from "lucide-react";
+import { ProfileAvatar } from "@/components/rooms/bits";
 
 import type { Guest } from "./data";
 import { Sheet } from "./panels";
@@ -37,7 +38,7 @@ export function InviteSheet({
         <ul className="space-y-2">
           {people.map((g) => (
             <li key={g.uid} className="invite-row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-2xl p-2">
-              <img src={g.img} alt="" className="world-banner-photo size-11 shrink-0 rounded-full object-cover" />
+              <ProfileAvatar userId={g.uid} src={g.img} className="world-banner-photo size-11 shrink-0 rounded-full" />
               <div className="min-w-0">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate text-sm font-bold">{g.name}</span>
