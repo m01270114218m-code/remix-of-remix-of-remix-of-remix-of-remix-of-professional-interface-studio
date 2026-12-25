@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, ListFilter, Pause, Play } from "lucide-react";
+import { Heart, ListFilter, Lock, Pause, Play } from "lucide-react";
 
 import roomFrame1 from "@/assets/room-frame1.webp";
 import roomFrame2 from "@/assets/room-frame2.webp";
@@ -46,6 +46,7 @@ type Card = {
   publicId?: number;
   roomId?: string;
   ownerId?: string;
+  privateRoom?: boolean;
 };
 
 const sampleRooms: Card[] = [
@@ -96,6 +97,7 @@ function RoomCard({
           >
             {card.title}
           </span>
+          {card.privateRoom ? <Lock className="absolute right-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
           {card.level !== undefined ? (
             <span className="absolute right-2 top-8 rounded-full bg-scrim px-2 py-px text-xs font-semibold text-on-media backdrop-blur-sm" dir="ltr">
               LV.{card.level}
@@ -262,6 +264,7 @@ export function PopularTab() {
       cover: r.cover_url ?? r.cover ?? null,
       roomId: r.id,
       ownerId: r.owner_id,
+      privateRoom: r.room_type === "private",
     })),
   ];
 
