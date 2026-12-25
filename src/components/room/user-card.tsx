@@ -131,7 +131,7 @@ export function UserCard({
         </div>
 
         <div className="mt-3 flex items-center justify-center gap-3 border-t border-gold/25 pt-3">
-          <span className="vip-plate rounded-md px-2.5 py-1 text-xs font-black" dir="ltr">VIP{user.vip}</span>
+          {user.vip > 0 ? <span className="vip-plate rounded-md px-2.5 py-1 text-xs font-black" dir="ltr">VIP{user.vip}</span> : null}
           <span className="flex items-center gap-2 rounded-lg bg-primary px-2.5 py-1">
             <span className="text-end text-[9px] leading-tight text-foreground/80">
               مستوى الثروة<br /><span className="text-xs text-foreground" dir="ltr">Lv.{user.wealth}</span>
