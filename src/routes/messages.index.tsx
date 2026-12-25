@@ -101,12 +101,12 @@ function Inbox({ userId }: { userId: string }) {
     queryKey: ["user-notifications", userId],
     queryFn: async () => {
       const [notificationsResult, receiptsResult] = await Promise.all([
-        supabase.from("app_notifications")
+        (supabase as any).from("app_notifications")
           .select("id,user_id,kind,title,body,coins,read_at,created_at")
           .or("user_id.is.null,user_id.eq." + userId)
           .order("created_at", { ascending: false })
           .limit(100),
-        supabase.from("app_notification_reads").select("notification_id,read_at").eq("user_id", userId),
+        (supabase as any).from("app_notification_reads").select("notification_id,read_at").eq("user_id", userId),
       ]);
       if (notificationsResult.error) throw notificationsResult.error;
       if (receiptsResult.error) throw receiptsResult.error;
@@ -157,7 +157,7 @@ function Inbox({ userId }: { userId: string }) {
             type="button"
             onClick={async () => {
               if (item.read_at) return;
-              const { error } = await supabase.rpc("mark_app_notification_read", { p_notification_id: item.id });
+              const { error } = await (supabase as any).rpc("mark_app_notification_read", { p_notification_id: item.id });
               if (error) return;
               await queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
             }}
