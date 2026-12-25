@@ -945,7 +945,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   }
 
   return (
-    <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-white">
+    <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black">
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
           <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
