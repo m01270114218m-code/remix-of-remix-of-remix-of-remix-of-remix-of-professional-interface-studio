@@ -61,15 +61,17 @@ function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
 }
 
 export async function fetchProfile(userId: string) {
-  // The legacy public.profiles schema has no gender or birthday columns.
-  // Selecting either makes PostgREST reject the entire profile row.
-  return unwrap(
-    await supabase
-      .from("profiles")
-      .select("id, display_name, name, avatar_url, avatar, uid, bio, vip, gift_value, role, account_status, setup_complete, level, coins, diamonds, country, location")
-      .eq("id", userId)
-      .maybeSingle(),
-  );
+  // Room member cards expose the public numeric UID, while internal routes use the auth UUID.
+  // Resolve both forms here so every profile entry point reaches the same profile row.
+  const profileSelect = "id, display_name, name, avatar_url, avatar, uid, bio, vip, gift_value, role, account_status, setup_complete, level, coins, diamonds, country, location";
+  const value = userId.trim();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+    return unwrap(await supabase.from("profiles").select(profileSelect).eq("id", value).maybeSingle());
+  }
+  if (/^\d+$/.test(value) && Number.isSafeInteger(Number(value))) {
+    return unwrap(await supabase.from("profiles").select(profileSelect).eq("uid", Number(value)).maybeSingle());
+  }
+  return null;
 }
 
 export async function fetchMyRoom(userId: string) {
@@ -578,7 +580,10 @@ export async function fetchStoreCatalog(includeOwned = false): Promise<StoreCata
     .select("id,kind,name,price,duration_days,asset_id,position,rank");
   // The bag must still resolve purchases after an item is hidden from the public store
   // or disabled for new purchases. The store itself keeps the enabled/in_store filters.
-  catalogQuery = catalogQuery.eq("enabled", true);
+  catalogQuery = catalogQuery
+    .eq("enabled", true)
+    .not("asset_id", "is", null)
+    .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`);
   if (!includeOwned) catalogQuery = catalogQuery.eq("in_store", true);
   const rows = unwrap(await catalogQuery
     .in("kind", ["frame", "entry", "bubble", "sid", "seat", "badge", "vip"])
@@ -599,22 +604,25 @@ export async function fetchStoreCatalog(includeOwned = false): Promise<StoreCata
     : [];
   const urlByPath = new Map(signed.flatMap((item) => item.path && item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
   const assetById = new Map(assets.map((asset) => [asset.id, asset]));
-  return rows.map((row) => {
+  return rows.flatMap((row) => {
     const asset = row.asset_id ? assetById.get(row.asset_id) : null;
     const path = asset?.storage_path ?? "";
+    const image = path ? (urlByPath.get(path) ?? "") : "";
+    // A catalog row without a published, active asset is not a displayable store/bag item.
+    if (!asset || !image) return [];
     const extension = path.split(".").pop()?.toLowerCase() ?? "";
     const fallbackMime: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", mp3: "audio/mpeg", wav: "audio/wav", svga: "application/x-svga" };
-    const storedMime = asset?.mime_type?.toLowerCase() ?? "";
+    const storedMime = asset.mime_type?.toLowerCase() ?? "";
     const mimeType = !storedMime || storedMime === "application/octet-stream" ? (fallbackMime[extension] || storedMime) : storedMime;
-    return {
+    return [{
       id: row.id,
       kind: row.kind as StoreCatalogKind,
       name: row.name,
       price: Number(row.price ?? 0),
       durationDays: Number(row.duration_days ?? 0),
-      image: path ? (urlByPath.get(path) ?? "") : "",
+      image,
       mimeType,
-    };
+    }];
   });
 }
 
@@ -676,7 +684,9 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
     .select("id,name,kind,asset_id")
     .in("id", ids)
     .eq("kind", kind)
-    .eq("enabled", true)) ?? [];
+    .eq("enabled", true)
+    .not("asset_id", "is", null)
+    .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`)) ?? [];
   const assetIds = [...new Set(catalog.map((item) => item.asset_id).filter((id): id is string => !!id))];
   if (!assetIds.length) return [] as ProfileCatalogAsset[];
 
