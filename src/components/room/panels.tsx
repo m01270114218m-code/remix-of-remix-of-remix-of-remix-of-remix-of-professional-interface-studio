@@ -33,6 +33,7 @@ import { giftTier, toPages } from "@/lib/room";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
+import { ProfileAvatar } from "@/components/rooms/bits";
 
 import { EMOJI_TABS, GAMES, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, PARTIES, VIP_GIFT_IDS, type Gift } from "./data";
 
@@ -967,7 +968,7 @@ export function InboxPanel({ onClose, userId }: { onClose: () => void; userId: s
         </div> :
         <div className="max-h-[54dvh] space-y-2 overflow-y-auto">
           {threads.length===0 ? <p className="py-8 text-center text-sm text-muted-foreground">لا توجد محادثات خاصة</p> : threads.map((t) => <button key={t.id} type="button" onClick={() => setSelected(t.id)} className="flex w-full items-center gap-3 rounded-xl border border-border/40 bg-panel-soft p-2.5 text-start">
-            {t.avatar ? <img src={t.avatar} alt="" className="size-10 rounded-full object-cover"/> : <span className="grid size-10 place-items-center rounded-full bg-primary"><MessageSquareText className="size-5"/></span>}
+            {t.avatar ? <ProfileAvatar userId={t.userId} src={t.avatar} className="size-10 rounded-full" /> : <span className="grid size-10 place-items-center rounded-full bg-primary"><MessageSquareText className="size-5"/></span>}
             <span className="min-w-0 flex-1"><b className="block truncate text-sm">{t.name}</b><small className="block truncate text-muted-foreground">{t.preview}</small></span>
             <ChevronLeft className="size-4 text-gold"/>
           </button>)}
