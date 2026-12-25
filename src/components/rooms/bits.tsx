@@ -169,9 +169,9 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
 /** The bought picture frame drawn around an avatar; the parent must be `relative`. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset) return null;
-  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-20 h-[140%] w-[140%] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-visible";
+  const frameClass = "pointer-events-none absolute left-1/2 top-1/2 z-20 h-[112%] w-[112%] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-visible";
   if (asset.mimeType.includes("svga")) return <SvgaAssetPlayer src={asset.url} className={frameClass} loops={0} muteAudio />;
-  if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-contain"} />;
+  if (asset.mimeType.startsWith("video/")) return <video src={asset.url} autoPlay loop muted playsInline className={frameClass + " object-fill"} />;
   if (asset.mimeType.startsWith("audio/")) return null;
   return <img src={asset.url} alt="" loading="eager" decoding="async" className={frameClass + " object-contain"} />;
 }
