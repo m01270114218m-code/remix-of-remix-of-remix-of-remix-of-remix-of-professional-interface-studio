@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Guest } from "@/components/room/data";
 
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
+type FamilyRow = { id: string; name: string; badge: string | null; logo_url: string | null };
 type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; room_type: "public" | "private"; mode_id: string; seat_count: number; status: "active" | "closed"; updated_at: string };
 type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string };
 type GiftEventRow = { id: string; sender_id: string; receiver_id: string; catalog_id: string; gift_name: string; quantity: number; total_price: number; created_at: string };
@@ -62,11 +63,27 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       ...chatRows.map((message) => message.sender_id),
       ...giftRows.flatMap((event) => [event.sender_id, event.receiver_id]),
     ])];
-    const profileRows = profileIds.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,level,gift_value,uid").in("id", profileIds)
-      : { data: [], error: null };
+    const [profileRows, vipRows, familyRows] = profileIds.length
+      ? await Promise.all([
+          supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,level,gift_value,uid").in("id", profileIds),
+          supabase.from("user_vip").select("user_id,level,expires_at").in("user_id", profileIds).gt("expires_at", new Date().toISOString()).order("expires_at", { ascending: false }),
+          (supabase as any).from("family_members").select("user_id,family:families!family_members_family_id_fkey(id,name,badge,logo_url)").in("user_id", profileIds),
+        ])
+      : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
     if (profileRows.error) throw profileRows.error;
+    if (vipRows.error) throw vipRows.error;
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
+    const activeVipByUser = new Map<string, number>();
+    for (const row of vipRows.data ?? []) {
+      const level = Math.max(0, Math.min(10, Number(row.level) || 0));
+      activeVipByUser.set(row.user_id, Math.max(activeVipByUser.get(row.user_id) ?? 0, level));
+    }
+    const familyByUser = new Map<string, FamilyRow>();
+    if (!familyRows.error) {
+      for (const row of familyRows.data ?? []) {
+        if (row.family) familyByUser.set(row.user_id, row.family as FamilyRow);
+      }
+    }
 
     const rows = memberRows.flatMap((m) => {
       const p = profiles.get(m.user_id);
@@ -78,12 +95,13 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         publicId: String(p.uid ?? ""),
         name: p.display_name || p.name || "مستخدم",
         img: p.avatar_url || p.avatar || "",
-        vip: p.vip || 0,
+        vip: activeVipByUser.get(m.user_id) ?? 0,
         level: Math.max(1, Math.min(100, Number(p.level ?? 1) || 1)),
         wealth: p.gift_value || 0,
         city: "",
         gifts: p.gift_value || 0,
         fans: 0,
+        family: familyByUser.get(m.user_id) ?? null,
       }];
     });
     setSeats(seatRows);
@@ -118,6 +136,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_moderators", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_bans", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_vip" }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "family_members" }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); });
 
     const waitForSubscription = () => new Promise<void>((resolve, reject) => {
