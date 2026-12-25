@@ -52,6 +52,8 @@ function ProfilePage() {
   const queryClient = useQueryClient();
   const own = user?.id === userId;
   const vipLevel = useVipLevel(userId);
+  const vipHue = (vipLevel * 37) % 360;
+  const vipNameStyle = vipLevel > 0 ? { backgroundImage: `linear-gradient(90deg,hsl(${vipHue} 95% 82%),hsl(${(vipHue + 58) % 360} 95% 72%),hsl(${(vipHue + 118) % 360} 95% 84%))` } : undefined;
   const frame = useFrame(userId);
   const family = useQuery({ queryKey: keys.myFamily(userId), queryFn: () => fetchMyFamily(userId) });
   const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId) });
@@ -174,7 +176,7 @@ function ProfilePage() {
               <Link to="/" search={{ tab: "me" }} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
                 <ChevronRight className="size-7" strokeWidth={2.6} />
               </Link>
-              <p className="truncate text-center text-[17px] font-bold">{p.display_name ?? p.name ?? "مستخدم"}</p>
+              <p className={`truncate text-center text-[17px] font-bold ${vipLevel > 0 ? "vip-name" : ""}`} style={vipNameStyle}>{p.display_name ?? p.name ?? "مستخدم"}</p>
               {own ? (
                 <Link to="/profile/info" aria-label="تعديل الملف الشخصي" className="grid size-9 place-items-center">
                   <SquarePen className="size-6" />
@@ -245,7 +247,7 @@ function ProfilePage() {
             </div>
 
             <div className="flex flex-col items-center px-4 text-center">
-              <h1 className="mt-5 max-w-full truncate text-xl font-bold">
+              <h1 className={`mt-5 max-w-full truncate text-xl font-bold ${vipLevel > 0 ? "vip-name" : ""}`} style={vipNameStyle}>
                 {p.display_name ?? p.name ?? "مستخدم"}
               </h1>
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
@@ -337,7 +339,7 @@ function ProfilePage() {
                   <div className="plate-cp grid h-28 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-2xl px-5">
                     <div className="flex w-16 min-w-0 flex-col items-center gap-1 justify-self-start">
                       <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-14 rounded-full object-cover ring-2 ring-female" />
-                      <p className="w-full truncate text-center text-xs font-bold text-on-media">{p.display_name ?? p.name ?? "مستخدم"}</p>
+                      <p className={`w-full truncate text-center text-xs font-bold text-on-media ${vipLevel > 0 ? "vip-name" : ""}`} style={vipNameStyle}>{p.display_name ?? p.name ?? "مستخدم"}</p>
                     </div>
                     <span className="frame-gold grid size-16 place-items-center rounded-full shadow-md" aria-hidden="true">
                       <Heart className="size-9 text-female" fill="currentColor" />
