@@ -984,7 +984,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
               <img src={entryEffect.asset.url} alt="" className="block max-h-[62dvh] max-w-[88vw] object-contain" />
             )}
           </div>
-          <span className="absolute top-full mt-2 rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">{entryEffect.guest.name}</span>
+          <span className="absolute top-full mt-2 rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow"><span className="text-[#8b6500]">{entryEffect.guest.name}</span></span>
         </div>
       ) : null}
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
@@ -1321,7 +1321,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
                 <li key={s.no} className="flex items-center gap-3 rounded-xl bg-panel-soft px-3 py-2">
                   <span className={cn("w-5 text-center font-black", i === 0 ? "text-gold" : "text-foreground/60")} dir="ltr">{i + 1}</span>
                   <img src={r.img} alt="" className="size-9 rounded-full object-cover" />
-                  <span className="min-w-0 flex-1 truncate text-sm" dir="auto">{r.name}</span>
+                  <UserDisplayName name={r.name} className="min-w-0 flex-1 text-start text-sm" />
                   <span className="flex items-center gap-1 text-sm" dir="ltr">
                     {s.hearts} <Heart className="size-4 fill-heart text-heart" aria-hidden />
                   </span>
