@@ -969,22 +969,36 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom }: { ro
   return (
     <main className="voice-room relative mx-auto flex h-dvh min-h-[100dvh] w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black">
       {entryEffect ? (
-        <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
-          <div className="relative flex max-h-[62dvh] max-w-full items-center justify-center">
-            {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
-              <SvgaAssetPlayer src={entryEffect.asset.url} className="size-[min(78vw,360px)]" loops={1} onFinished={() => setEntryEffect(null)} />
-            ) : entryEffect.asset.mimeType.startsWith("video/") ? (
-              <video src={entryEffect.asset.url} autoPlay playsInline loop={false} onEnded={() => setEntryEffect(null)} className="block max-h-[62dvh] max-w-[88vw] object-contain" />
-            ) : entryEffect.asset.mimeType.startsWith("audio/") ? (
-              <div className="grid place-items-center gap-2 text-white">
-                <span className="text-4xl">♫</span>
-                <audio src={entryEffect.asset.url} autoPlay onEnded={() => setEntryEffect(null)} />
-              </div>
-            ) : (
-              <img src={entryEffect.asset.url} alt="" className="block max-h-[62dvh] max-w-[88vw] object-contain" />
-            )}
-          </div>
-          <span className="absolute top-full mt-2 rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow"><span className="text-[#8b6500]">{entryEffect.guest.name}</span></span>
+        <div className="pointer-events-none absolute inset-0 z-40 flex h-full w-full items-center justify-center overflow-hidden bg-black/80">
+          {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
+            <SvgaAssetPlayer
+              src={entryEffect.asset.url}
+              className="absolute inset-0 size-full"
+              loops={1}
+              contentMode="AspectFit"
+              onFinished={() => setEntryEffect(null)}
+            />
+          ) : entryEffect.asset.mimeType.startsWith("video/") ? (
+            <video
+              src={entryEffect.asset.url}
+              autoPlay
+              playsInline
+              loop={false}
+              onEnded={() => setEntryEffect(null)}
+              onError={() => setEntryEffect(null)}
+              className="absolute inset-0 size-full object-cover"
+            />
+          ) : entryEffect.asset.mimeType.startsWith("audio/") ? (
+            <div className="grid place-items-center gap-2 text-white">
+              <span className="text-4xl">♫</span>
+              <audio src={entryEffect.asset.url} autoPlay onEnded={() => setEntryEffect(null)} onError={() => setEntryEffect(null)} />
+            </div>
+          ) : (
+            <img src={entryEffect.asset.url} alt="" className="absolute inset-0 size-full object-contain" />
+          )}
+          <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+5rem)] rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">
+            <span className="text-[#8b6500]">{entryEffect.guest.name}</span>
+          </span>
         </div>
       ) : null}
       {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
