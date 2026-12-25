@@ -122,7 +122,7 @@ export function MeTab() {
         <div className="min-w-0 flex-1">
           {user ? (
             <Link to="/profile/$userId" params={{ userId }} className="block min-w-0">
-              <div className="flex items-center gap-2"><UserDisplayName name={name} vip={0} className="text-start text-xl" />{vipLevel > 0 ? (vipBadge.data?.url ? <img src={vipBadge.data.url} alt={`شارة VIP${vipLevel}`} className="size-14 shrink-0 object-contain" /> : <span className="vip-plate rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span>) : null}</div>
+              <div className="flex items-center gap-2"><UserDisplayName name={name} vip={vipLevel} className="text-start text-xl" />{vipLevel > 0 ? (vipBadge.data?.url ? <img src={vipBadge.data.url} alt={`شارة VIP${vipLevel}`} className="size-14 shrink-0 object-contain" /> : <span className="vip-plate rounded-full px-2 py-1 text-xs font-black" dir="ltr">VIP{vipLevel}</span>) : null}</div>
             </Link>
           ) : (
             <>
