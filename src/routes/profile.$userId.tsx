@@ -14,6 +14,7 @@ import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { useFrame, useVipLevel } from "@/hooks/use-wallet";
 import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
@@ -58,6 +59,33 @@ function ProfilePage() {
   const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
   const recentRooms = useQuery({ queryKey: ["profile-recent-rooms", profileId], queryFn: () => fetchRecentRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
   const followedRooms = useQuery({ queryKey: ["profile-followed-rooms", profileId], queryFn: () => fetchFollowingRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
+
+  // Keep account statistics and entitlements current when gifts, follows, visits, or VIP change.
+  useEffect(() => {
+    if (!profileId) return;
+    const channel = supabase.channel(\`profile-live:\${profileId}\`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: \`id=eq.\${profileId}\` }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.profile(userId) });
+        void queryClient.invalidateQueries({ queryKey: keys.vip(profileId) });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_vip", filter: \`user_id=eq.\${profileId}\` }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.vip(profileId) });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: \`followed_id=eq.\${profileId}\` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["profile-followers-count", profileId] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: \`follower_id=eq.\${profileId}\` }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.userFollowing(profileId) });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_follows", filter: \`user_id=eq.\${profileId}\` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["profile-followed-rooms", profileId] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_visit_history", filter: \`user_id=eq.\${profileId}\` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["profile-recent-rooms", profileId] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [profileId, queryClient, userId]);
 
   const photos = useQuery({ queryKey: keys.photos(profileId), queryFn: () => fetchProfilePhotos(profileId), enabled: profile.isSuccess && !!profileId });
   const cover = photos.data?.find((ph) => ph.slot === 0)?.url;
