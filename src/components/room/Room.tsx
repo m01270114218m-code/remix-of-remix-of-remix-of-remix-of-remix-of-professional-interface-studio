@@ -38,7 +38,7 @@ import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCat
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, FRAMED_VIP, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
+import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
 import {
   Coin,
   EmojiPanel,
@@ -96,8 +96,8 @@ function SofaIcon({ className }: { className?: string }) {
   );
 }
 
-/** A seated person's photo: the winged VIP frame for top VIPs, a gold ring for everyone else. */
-function SeatPhoto({ src, name, vip, frame }: { src: string; name: string; vip: number; frame?: ProfileCatalogAsset | null }) {
+/** A seated person's photo with only their actually equipped frame. */
+function SeatPhoto({ src, name, frame }: { src: string; name: string; frame?: ProfileCatalogAsset | null }) {
   if (frame) {
     return (
       <span className="relative block size-full rounded-full">
@@ -106,17 +106,9 @@ function SeatPhoto({ src, name, vip, frame }: { src: string; name: string; vip: 
       </span>
     );
   }
-  if (vip < FRAMED_VIP) {
-    return (
-      <span className="gold-ring block size-full rounded-full p-[2px]">
-        <img src={src} alt={name} className="size-full rounded-full object-cover" />
-      </span>
-    );
-  }
   return (
-    <span className="pointer-events-none absolute inset-0 block size-full">
-      <img src={src} alt={name} className="absolute inset-[13%] size-[74%] rounded-full object-cover" />
-      <img src={IMG.vipFrame} alt="" className="absolute inset-0 size-full object-contain drop-shadow-md" />
+    <span className="gold-ring block size-full rounded-full p-[2px]">
+      <img src={src} alt={name} className="size-full rounded-full object-cover" />
     </span>
   );
 }
@@ -173,7 +165,7 @@ function SeatView({
         )}
         {mine || guest ? (
           <span className="block size-full scale-[1.08]">
-            <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} vip={0} frame={frame} />
+            <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} frame={frame} />
           </span>
         ) : (
           <span className="seat-glass relative flex size-full items-center justify-center overflow-hidden rounded-full">
@@ -197,7 +189,7 @@ function SeatView({
         {mine && emoji && <span key={emojiKey} className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center">{emoji.startsWith("http") ? <img src={emoji} alt="" className="size-10 object-contain drop-shadow-lg" /> : <span className="text-4xl">{emoji}</span>}</span>}
       </button>
       <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[10px]")}>
-        <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={mine ? ME.vip : (guest?.vip ?? 0)} className="text-[10px]" />
+        <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={0} className="text-[10px]" />
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
             مشرف
@@ -362,6 +354,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
+  useEffect(() => {
+    if (!roomSync.removedFromRoom) return;
+    toast.error("تم إخراجك من الغرفة بواسطة الإدارة");
+    mic.stop();
+    onExitRoom();
+  }, [roomSync.removedFromRoom, mic, onExitRoom]);
   const [catalogGifts, setCatalogGifts] = useState<Gift[]>([]);
   const [roomEmojis, setRoomEmojis] = useState<import("@/lib/rooms-data").RoomEmojiAsset[]>([]);
   useEffect(() => {
@@ -1460,10 +1458,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             {coverUrl ? <img src={coverUrl} alt="" decoding="async" fetchPriority="high" className="size-full object-cover object-center" /> : "م"}
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-bold leading-tight">{user.name}</p>
+            <p className="truncate text-[11px] font-bold leading-tight">{roomSync.room?.name?.trim() || info.name || user.roomName || "غرفة صوتية"}</p>
             <p className="flex items-center gap-1 truncate text-[10px] leading-tight text-foreground/85">
               {info.isPrivate && <Lock className="size-2.5 shrink-0 text-gold" aria-label="غرفة خاصة" />}
-              <span className="truncate">{roomSync.room?.name?.trim() || info.name || user.roomName}</span>
+              <span className="truncate">{info.isPrivate ? "غرفة خاصة" : "غرفة عامة"}</span>
             </p>
           </div>
           <button
