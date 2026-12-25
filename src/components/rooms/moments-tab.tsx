@@ -6,7 +6,7 @@ import mask from "@/assets/mask.webp";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchProfile, fetchTopics, keys } from "@/lib/rooms-data";
 import { icon3d } from "./icons3d";
-import { SectionTitle } from "./bits";
+import { ProfileAvatar, SectionTitle } from "./bits";
 import { MomentComposer } from "./moment-composer";
 import { MomentFeed } from "./moment-feed";
 
@@ -46,7 +46,7 @@ export function MomentsTab({ topic }: { topic?: string | undefined }) {
 
       <div className="frame-gold rounded-2xl p-[1.5px] shadow-[var(--shadow-card)]">
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[15px] bg-surface p-2.5">
-          <img src={avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover ring-2 ring-gold" />
+          <ProfileAvatar userId={userId} src={avatar ?? mask} className="size-10 rounded-full ring-2 ring-gold" />
           {user ? (
             <>
               <button type="button" onClick={() => setOpen(true)} className="h-10 rounded-full bg-chip px-4 text-start text-sm text-ink-soft">
