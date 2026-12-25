@@ -170,7 +170,7 @@ function Store() {
                           {entry.durationDays > 0 ? `${entry.durationDays} أيام` : "دائم"}
                         </span>
                       </span>
-                      <span className="grid aspect-square w-[88%] place-items-center overflow-hidden py-1">
+                      <span className="relative flex aspect-square w-[88%] items-center justify-center overflow-hidden py-1">
                         <Art item={entry} className="size-full" animate={active} />
                       </span>
                       <span className="max-w-full truncate px-2 text-[13px] text-on-media/80">{entry.name}</span>
