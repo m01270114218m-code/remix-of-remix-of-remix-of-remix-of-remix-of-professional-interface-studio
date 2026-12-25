@@ -537,7 +537,8 @@ export async function deleteRoom(roomId: string) {
 /* ---- Wallet: coin balance and recharge requests decided by a manager ---- */
 
 export async function fetchCoinBalance(userId: string) {
-  const row = unwrap(await supabase.from("wallets").select("coins").eq("user_id", userId).maybeSingle());
+  // Gift and game RPCs debit profiles.coins; read the same account balance everywhere.
+  const row = unwrap(await supabase.from("profiles").select("coins").eq("id", userId).maybeSingle());
   return row?.coins ?? 0;
 }
 
