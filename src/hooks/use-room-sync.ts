@@ -136,9 +136,6 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_moderators", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_bans", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "user_vip" }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "family_members" }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "families" }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); });
 
     const waitForSubscription = () => new Promise<void>((resolve, reject) => {
@@ -201,6 +198,28 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
     };
   }, [roomId, userId, password, refresh]);
+
+  const memberAccountIds = useMemo(
+    () => [...new Set(members.map((member) => member.uid).filter(Boolean))].sort().join(","),
+    [members],
+  );
+  const memberFamilyIds = useMemo(
+    () => [...new Set(members.map((member) => member.family?.id).filter((id): id is string => !!id))].sort().join(","),
+    [members],
+  );
+
+  useEffect(() => {
+    if (!roomId || !memberAccountIds) return;
+    const accountFilter = `user_id=in.(${memberAccountIds})`;
+    let channel = supabase.channel(`room-account-state:${roomId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_vip", filter: accountFilter }, () => { void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "family_members", filter: accountFilter }, () => { void refresh().catch((e) => setSyncError(e.message)); });
+    if (memberFamilyIds) {
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "families", filter: `id=in.(${memberFamilyIds})` }, () => { void refresh().catch((e) => setSyncError(e.message)); });
+    }
+    channel.subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [roomId, memberAccountIds, memberFamilyIds, refresh]);
 
   const sendMessage = useCallback(async (text: string) => {
     const clean = text.trim().slice(0, 200);
