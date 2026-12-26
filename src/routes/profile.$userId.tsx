@@ -131,6 +131,13 @@ function ProfilePage() {
   });
   const entries = useQuery({ queryKey: keys.entries(profileId), queryFn: async () => { try { return await fetchEntries(profileId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess && !!profileId, retry: 1 });
   const entryItems = entries.data ?? [];
+  const [entryPlayback, setEntryPlayback] = useState<(typeof entryItems)[number] | null>(null);
+  const playedEntryFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!profileId || !entries.isSuccess || playedEntryFor.current === profileId) return;
+    playedEntryFor.current = profileId;
+    setEntryPlayback(entries.data?.[0] ?? null);
+  }, [entries.data, entries.isSuccess, profileId]);
   // Once the name and signature scroll under the top edge, a compact bar with the name and signature takes over.
   const dividerRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
@@ -182,6 +189,21 @@ function ProfilePage() {
   return (
     <div className="min-h-dvh bg-stage">
       <main style={barVars} className="relative mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip bg-surface pb-[calc(env(safe-area-inset-bottom)+5.5rem)] font-sans text-ink">
+        {entryPlayback ? (
+          <div className="fixed inset-0 z-[500] flex h-dvh w-screen items-center justify-center overflow-hidden bg-black/90">
+            {entryPlayback.mimeType.toLowerCase().includes("svga") ? (
+              <SvgaAssetPlayer key={entryPlayback.id} src={entryPlayback.url} className="absolute inset-0 size-full" loops={1} contentMode="AspectFit" onFinished={() => setEntryPlayback(null)} />
+            ) : entryPlayback.mimeType.startsWith("video/") ? (
+              <video key={entryPlayback.id} src={entryPlayback.url} autoPlay playsInline loop={false} onEnded={() => setEntryPlayback(null)} onError={() => setEntryPlayback(null)} className="absolute inset-0 size-full object-contain" />
+            ) : entryPlayback.mimeType.startsWith("audio/") ? (
+              <div className="grid place-items-center gap-2 text-white"><span className="text-4xl">♫</span><audio src={entryPlayback.url} autoPlay onEnded={() => setEntryPlayback(null)} onError={() => setEntryPlayback(null)} /></div>
+            ) : (
+              <img src={entryPlayback.url || defaultAvatar.url} alt="" className="absolute inset-0 size-full object-contain" />
+            )}
+            <button type="button" aria-label="تخطي الدخولية وإغلاقها" onClick={() => setEntryPlayback(null)} className="absolute end-4 top-[calc(env(safe-area-inset-top)+12px)] z-10 rounded-full border border-white/30 bg-black/65 px-5 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-sm">تخطي ×</button>
+            <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+2rem)] rounded-full bg-white/90 px-4 py-1 text-sm font-bold text-slate-900 shadow">{entryPlayback.name}</span>
+          </div>
+        ) : null}
         {compact && p ? (
           <div className="fixed inset-x-0 top-0 z-20 mx-auto w-full max-w-[480px] bg-surface pt-[env(safe-area-inset-top)]">
             <div className="grid h-12 grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 px-2.5">
@@ -424,21 +446,7 @@ function ProfilePage() {
                       <ChevronLeft className="size-4" />
                     </Link>
                   </div>
-                  {entryItems.length > 0 ? (
-                    <div className="relative mt-2 flex min-h-44 w-full items-center justify-center overflow-hidden rounded-2xl border border-gold/35 bg-black shadow-sm">
-                      {entryItems[0].mimeType.toLowerCase().includes("svga") ? (
-                        <SvgaAssetPlayer key={entryItems[0].id} src={entryItems[0].url} className="absolute inset-0 size-full" loops={1} />
-                      ) : entryItems[0].mimeType.startsWith("video/") ? (
-                        <video key={entryItems[0].id} src={entryItems[0].url} autoPlay muted playsInline preload="auto" className="absolute inset-0 size-full object-contain" />
-                      ) : entryItems[0].mimeType.startsWith("audio/") ? (
-                        <span className="text-4xl text-gold">♫</span>
-                      ) : (
-                        <img src={entryItems[0].url || defaultAvatar.url} alt={entryItems[0].name} loading="eager" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="absolute inset-0 size-full object-contain" />
-                      )}
-                    </div>
-                  ) : (
-                    <EmptyPanel text="لا توجد دخولة حاليا" />
-                  )}
+                  {entryItems.length === 0 ? <EmptyPanel text="لا توجد دخولة حاليا" /> : null}
                   <div className="flex items-center justify-between pt-2">
                     <h2 className="text-base">جدار الهدايا</h2>
                     <button type="button" onClick={() => toast("لا توجد هدايا بعد")} className="flex items-center gap-0.5 text-[13px] text-ink-soft">
