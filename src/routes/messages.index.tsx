@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, ChevronDown, ChevronLeft, Gift } from "lucide-react";
+import { ChevronDown, ChevronLeft, Gift } from "lucide-react";
 
 import bg from "@/assets/bg.webp";
 import mask from "@/assets/mask.webp";
@@ -78,7 +78,6 @@ const circleClass = "flex flex-col items-center gap-1";
 function Inbox({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const [showFans, setShowFans] = useState(false);
-  const [showSystem, setShowSystem] = useState(true);
   useEffect(() => {
     const channel = supabase.channel(`inbox-${userId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${userId}` }, () => {
@@ -88,36 +87,10 @@ function Inbox({ userId }: { userId: string }) {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages" }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
         void queryClient.invalidateQueries({ queryKey: ["messages", userId, "unread"] });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "app_notifications" }, (payload) => {
-        const row = (payload.new ?? payload.old) as { user_id?: string | null };
-        if (!row.user_id || row.user_id === userId) void queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
-      })
-      .subscribe();
+      })      .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [queryClient, userId]);
   const fans = useQuery({ queryKey: keys.fans(userId), queryFn: () => fetchFans(userId) });
-  const systemMessages = useQuery({
-    queryKey: ["user-notifications", userId],
-    queryFn: async () => {
-      const [notificationsResult, receiptsResult] = await Promise.all([
-        (supabase as any).from("app_notifications")
-          .select("id,user_id,kind,title,body,coins,read_at,created_at")
-          .or("user_id.is.null,user_id.eq." + userId)
-          .order("created_at", { ascending: false })
-          .limit(100),
-        (supabase as any).from("app_notification_reads").select("notification_id,read_at").eq("user_id", userId),
-      ]);
-      if (notificationsResult.error) throw notificationsResult.error;
-      if (receiptsResult.error) throw receiptsResult.error;
-      const receipts = new Map((receiptsResult.data ?? []).map((row) => [row.notification_id, row.read_at]));
-      return (notificationsResult.data ?? []).map((item) => ({
-        ...item,
-        read_at: item.user_id === userId ? item.read_at : receipts.get(item.id) ?? null,
-      }));
-    },
-    refetchInterval: 30_000,
-  });
   const family = useQuery({ queryKey: keys.myFamily(userId), queryFn: () => fetchMyFamily(userId) });
   const chats = useQuery({ queryKey: keys.conversations(userId), queryFn: fetchConversations, refetchInterval: 15_000 });
   const now = Date.now();
@@ -141,39 +114,6 @@ function Inbox({ userId }: { userId: string }) {
       </div>
 
       <div className="divide-y divide-chip-border/40 bg-surface">
-        <button type="button" onClick={() => setShowSystem(!showSystem)} aria-expanded={showSystem} className={rowClass}>
-          <span className="grid size-12 place-items-center rounded-xl bg-primary/10 text-primary"><Bell className="size-6" /></span>
-          <span className="min-w-0">
-            <span className="block text-[15px] font-bold">رسائل النظام</span>
-            <span className="block truncate text-xs text-ink-soft">
-              {systemMessages.data?.filter((item) => !item.read_at).length ?? 0} رسائل غير مقروءة
-            </span>
-          </span>
-          <ChevronDown className={`size-5 text-ink-soft ${showSystem ? "rotate-180" : ""}`} />
-        </button>
-        {showSystem ? (systemMessages.data ?? []).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={async () => {
-              if (item.read_at) return;
-              const { error } = await (supabase as any).rpc("mark_app_notification_read", { p_notification_id: item.id });
-              if (error) return;
-              await queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
-            }}
-            className={`${rowClass} ps-8 ${item.read_at ? "opacity-70" : "bg-primary/5"}`}
-          >
-            <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">{item.kind === "reward" || item.kind === "gift" ? <Gift className="size-5" /> : <Bell className="size-5" />}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-bold">{item.title}</span>
-              <span className="block line-clamp-2 text-xs text-ink-soft">{item.body}</span>
-              <span className="block text-[10px] text-ink-soft">{item.kind === "gift" ? "هدية مستلمة" : item.kind === "reward" ? "مكافأة" : item.kind === "official" ? "رسالة رسمية" : "إشعار نظام"} · {timeAgo(item.created_at, now)}</span>
-              {Number(item.coins ?? 0) > 0 ? <span className="block text-[10px] font-bold text-gold-brown">{Number(item.coins).toLocaleString("en-US")} عملة</span> : null}
-            </span>
-            {!item.read_at ? <span className="size-2 rounded-full bg-badge-red" /> : <span />}
-          </button>
-        )) : null}
-        {systemMessages.isError ? <p className="px-4 py-3 text-xs text-destructive">تعذّر تحميل رسائل النظام</p> : null}
         <button type="button" onClick={() => setShowFans(!showFans)} aria-expanded={showFans} className={rowClass}>
           <img src={icon3d.fans} alt="" className="size-12 object-contain" />
           <span className="min-w-0">
