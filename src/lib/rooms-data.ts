@@ -1239,11 +1239,9 @@ export async function fetchRoomEmojis(): Promise<RoomEmojiAsset[]> {
 }
 
 export async function fetchEntries(userId: string) {
-  const [entries, entryBars] = await Promise.all([
-    fetchEquippedCatalogAssets(userId, "entry", 20),
-    fetchEquippedCatalogAssets(userId, "entry_bar", 20),
-  ]);
-  return [...entries, ...entryBars]
+  // A profile shows the equipped entrance card only. Entrance strips are room
+  // effects and must never be rendered as profile-owned entrance cards.
+  return (await fetchEquippedCatalogAssets(userId, "entry", 20))
     .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
     .slice(0, 20);
 }
