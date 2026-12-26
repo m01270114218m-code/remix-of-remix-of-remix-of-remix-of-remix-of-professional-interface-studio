@@ -171,7 +171,7 @@ export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 function GameTileImage({ src, name, index }: { src?: string | null; name: string; index: number }) {
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
-    return <img src={src} alt={name} loading="lazy" onError={() => setFailed(true)} className="size-16 rounded-xl object-cover ring-2 ring-gold" />;
+    return <img src={src} alt={name} loading="eager" fetchPriority="high" onError={() => setFailed(true)} className="size-16 rounded-xl object-cover ring-2 ring-gold" />;
   }
   return <Sprite url={IMG.games} cols={4} rows={4} index={index} className="size-16 rounded-xl ring-2 ring-gold" />;
 }
@@ -289,8 +289,8 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
 
   useEffect(() => {
     const declared = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 0;
-    const fallback = fast ? 900 : 3200;
-    const duration = fast ? fallback : declared ? Math.min(Math.max(declared, 900), 4200) : fallback;
+    const fallback = fast ? 650 : 1650;
+    const duration = fast ? fallback : declared ? Math.min(Math.max(declared, 650), 2200) : fallback;
     const timer = window.setTimeout(beginSpray, duration);
     return () => window.clearTimeout(timer);
   }, [gift.id, gift.durationMs, fast, targets]);
@@ -301,7 +301,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
       if (finished.current) return;
       finished.current = true;
       finishRef.current?.();
-    }, 1050);
+    }, 700);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
