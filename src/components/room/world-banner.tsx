@@ -7,7 +7,7 @@ import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { LUXURY_TIERS, type Gift } from "./data";
 import { Coin, GiftVisual } from "./panels";
 
-/** One luxury gift announced to every room; `total` is the coins spent on it. */
+/** One luxury gift strip rendered only in the room where the gift was sent. */
 export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number; sourceRoomId?: string };
 
 const DESIGNS = [
@@ -42,7 +42,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
     <>
       <div
       role="status"
-      aria-label="شريط الهدايا الفاخرة"
+      aria-label={item.lucky ? "شريط الحظ" : "شريط الهدية الفاخرة"}
       data-tier={tier}
       className={cn("pointer-events-auto absolute z-20 touch-pan-y", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
       style={{
