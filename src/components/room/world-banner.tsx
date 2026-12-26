@@ -51,6 +51,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
         bottom: position === "bottom" ? "0" : "auto",
         left: "50%",
         transform: position === "center" ? "translate(-50%, -50%)" : "translateX(-50%)",
+        willChange: "translate, opacity",
         animationDuration: `${Math.max(0.25, 8 / Math.max(0.25, speed))}s`,
       }}
       onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
