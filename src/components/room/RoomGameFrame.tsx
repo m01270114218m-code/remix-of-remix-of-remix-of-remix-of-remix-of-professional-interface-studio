@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type RoomGameId = "roulette" | "farm";
 
-const GAME_CONFIG: Record<RoomGameId, { url: string; origin: string; ready: string; auth: string; authOk: string; walletUpdated: string }> = {
+const GAME_CONFIG: Record<RoomGameId, { url: string; origin: string; fallbackOrigin: string; ready: string; auth: string; authOk: string; walletUpdated: string }> = {
   roulette: {
     url: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room",
     origin: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app",
