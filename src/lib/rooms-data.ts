@@ -1155,7 +1155,7 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
     .in("id", assetIds)
     .eq("is_active", true)) ?? [];
   const validAssets = assets.filter((asset) => asset.storage_path ?? asset.path);
-  const paths = validAssets.map((asset) => asset.storage_path ?? asset.path);
+  const paths = validAssets.map((asset) => asset.storage_path ?? asset.path).filter((path): path is string => !!path);
   const signed = paths.length
     ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600))
     : [];
