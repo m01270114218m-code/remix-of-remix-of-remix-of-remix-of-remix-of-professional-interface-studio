@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
@@ -20,6 +20,7 @@ function VoiceRoomRoute() {
   }, [minimized]);
   const navigate = useNavigate();
   const { user, loading } = useAuthUser();
+  const queryClient = useQueryClient();
   const room = useQuery({
     queryKey: ["voice-room-record", roomId],
     queryFn: async () => {
@@ -30,6 +31,15 @@ function VoiceRoomRoute() {
     enabled: !!user,
   });
   const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => fetchProfile(user!.id), enabled: !!user });
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase.channel("room-game-profile:" + user.id)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: "id=eq." + user.id }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient, user?.id]);
   const wallet = useQuery({ queryKey: ["wallet", user?.id], queryFn: () => fetchCoinBalance(user!.id), enabled: !!user });
   const sentWealth = useQuery({ queryKey: ["wealth-sent", user?.id], queryFn: () => fetchSentGiftWealth(user!.id), enabled: !!user, refetchInterval: 30_000 });
 
