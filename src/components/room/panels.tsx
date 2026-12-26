@@ -416,7 +416,7 @@ export function ComboButton({
         type="button"
         aria-label={`ارسال مجددا ×${count + 1}`}
         onClick={onSend}
-        className="combo-button pointer-events-auto relative flex size-[72px] items-center justify-center rounded-full active:scale-95"
+        className="combo-button pointer-events-auto relative flex size-[72px] items-center justify-center rounded-full !bg-transparent !shadow-none active:scale-95"
       >
         <svg viewBox="0 0 72 72" aria-hidden className="absolute inset-0 -rotate-90">
           <circle cx="36" cy="36" r="33" fill="none" strokeWidth="4" className="stroke-panel/50" />
