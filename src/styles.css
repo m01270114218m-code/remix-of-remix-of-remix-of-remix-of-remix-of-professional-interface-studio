@@ -1061,3 +1061,25 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .animate-sound-bar, .animate-room-pulse { animation: none !important; }
 }
+
+
+/* Original messenger demo palette and motion tokens. */
+:root {
+  --messenger-gradient-primary: linear-gradient(145deg, oklch(0.84 0.13 178), oklch(0.70 0.13 190));
+  --messenger-gradient-sky: linear-gradient(145deg, oklch(0.82 0.13 220), oklch(0.68 0.17 240));
+  --messenger-primary-strong: oklch(0.58 0.11 186);
+  --messenger-online: oklch(0.74 0.20 148);
+  --messenger-notify: oklch(0.65 0.24 15);
+}
+.dark { --messenger-primary-strong: oklch(0.80 0.13 182); }
+.bg-gradient-primary { background-image: var(--messenger-gradient-primary); }
+.bg-gradient-sky { background-image: var(--messenger-gradient-sky); }
+.text-primary-strong { color: var(--messenger-primary-strong); }
+.bg-online { background-color: var(--messenger-online); }
+.bg-notify { background-color: var(--messenger-notify); }
+.shadow-soft { box-shadow: 0 6px 24px -12px oklch(0.4 0.05 240 / 25%); }
+@keyframes messenger-demo-sound-bar { 0%,100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+@keyframes messenger-demo-room-pulse { 0% { transform: scale(1); opacity: .45; } 100% { transform: scale(1.6); opacity: 0; } }
+.animate-sound-bar { animation: messenger-demo-sound-bar .9s ease-in-out infinite; }
+.animate-room-pulse { animation: messenger-demo-room-pulse 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-sound-bar,.animate-room-pulse { animation:none !important; } }
