@@ -246,6 +246,22 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     let joinedRoom = false;
     let heartbeat: number | undefined;
     let rosterRefreshTimer: number | undefined;
+    // Refresh this user's room presence immediately after joining and whenever
+    // the app returns to the foreground. Waiting for the first 25s interval
+    // left a newly joined member with an old heartbeat during gift selection.
+    const pulseRoom = async () => {
+      if (!active || !joinedRoom) return;
+      const beat = await supabase.rpc("heartbeat_room", { p_room_id: roomId });
+      if (beat.error) {
+        if (active) setSyncError(beat.error.message);
+        return;
+      }
+      if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void pulseRoom();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     const channel = supabase.channel(`room-state:${roomId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } if (active) void refresh().catch((e) => setSyncError(e.message)); })
@@ -314,14 +330,14 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       joinedRoom = true;
       const visit = await (supabase as any).rpc("record_room_visit", { p_room_id: roomId });
       if (visit.error) console.warn("Room visit history could not be recorded", visit.error);
+      // Write the first heartbeat before loading recipients so the server-side
+      // 3-minute eligibility rule sees the member as live immediately.
+      await pulseRoom();
       await refresh();
       await refreshGiftStats().catch((error) => console.warn("Room gift totals could not be loaded", error));
       if (!active) return;
       setReady(true);
-      heartbeat = window.setInterval(async () => {
-        const beat = await supabase.rpc("heartbeat_room", { p_room_id: roomId });
-        if (beat.error && active) setSyncError(beat.error.message);
-      }, 25000);
+      heartbeat = window.setInterval(() => { void pulseRoom(); }, 20000);
       rosterRefreshTimer = window.setInterval(() => {
         if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
       }, 8000);
@@ -346,6 +362,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       active = false;
       if (heartbeat !== undefined) window.clearInterval(heartbeat);
       if (rosterRefreshTimer !== undefined) window.clearInterval(rosterRefreshTimer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       void supabase.removeChannel(channel);
       if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
     };
