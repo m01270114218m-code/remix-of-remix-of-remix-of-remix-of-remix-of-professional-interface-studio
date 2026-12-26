@@ -7,6 +7,7 @@ const GAME_CONFIG: Record<RoomGameId, { url: string; origin: string; ready: stri
   roulette: {
     url: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room",
     origin: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app",
+    fallbackOrigin: "https://vox-royale-roulette-77-ey2w335wx-voice-play.vercel.app",
     ready: "VOX_ROULETTE_READY",
     auth: "VOX_ROULETTE_AUTH",
     authOk: "VOX_ROULETTE_AUTH_OK",
@@ -15,6 +16,7 @@ const GAME_CONFIG: Record<RoomGameId, { url: string; origin: string; ready: stri
   farm: {
     url: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room",
     origin: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app",
+    fallbackOrigin: "https://vox-royale-farm-wheel-cx0f9ftem-voice-play.vercel.app",
     ready: "VOX_FARM_WHEEL_READY",
     auth: "VOX_FARM_WHEEL_AUTH",
     authOk: "VOX_FARM_WHEEL_AUTH_OK",
@@ -42,6 +44,7 @@ export function RoomGameFrame({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const sendingRef = useRef(false);
   const authenticatedRef = useRef(false);
+  const frameOriginRef = useRef<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const config = GAME_CONFIG[game];
 
@@ -73,7 +76,7 @@ export function RoomGameFrame({
         publishableKey,
         user: { id: session.user.id, name: userName, avatar: userAvatar },
         rouletteSevenImageUrl: game === "roulette" ? sevenWinImageUrl ?? null : null,
-      }, config.origin);
+      }, frameOriginRef.current || config.origin);
     };
 
     const requestAuth = () => {
@@ -91,9 +94,11 @@ export function RoomGameFrame({
     };
 
     const receive = (event: MessageEvent) => {
-      if (event.origin !== config.origin || event.source !== frameRef.current?.contentWindow) return;
+      const trustedOrigins = [config.origin, config.fallbackOrigin];
+      if (!trustedOrigins.includes(event.origin) || event.source !== frameRef.current?.contentWindow) return;
       const type = event.data?.type;
       if (type === config.ready) {
+        frameOriginRef.current = event.origin;
         requestAuth();
       } else if (type === config.authOk) {
         if (event.data?.userId !== userId) {
