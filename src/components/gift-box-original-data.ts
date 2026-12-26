@@ -16,7 +16,7 @@ import trophy from '@/assets/gift-box-original/trophy.webp';
 import yacht from '@/assets/gift-box-original/yacht.webp';
 
 /** Demo content only: nothing here is a real catalogue, price or inventory. */
-export type DemoGift = { id: string; name: string; image: string; price: number; lucky?: boolean; owned?: number; category?: "luck" | "famous"; mediaType?: string };
+export type DemoGift = { id: string; name: string; image: string; price: number; lucky?: boolean; owned?: number; category?: "all" | "luck" | "famous"; mediaType?: string };
 
 export const categories = [
   { id: 'all', name: 'الهدايا' },
