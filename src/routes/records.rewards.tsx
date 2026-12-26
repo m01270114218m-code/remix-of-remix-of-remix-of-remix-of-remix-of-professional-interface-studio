@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { Gift, Sparkles } from "lucide-react";
 
 import { RecordsEmpty, RecordsScreen, TabMark, recordTabClass, recordTabsClass } from "@/components/rooms/records-screen";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchMyRewardRecords, fetchMyTools } from "@/lib/rooms-data";
 import { screenHead } from "@/lib/head";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 export const Route = createFileRoute("/records/rewards")({
   validateSearch: (search: Record<string, unknown>): { tab?: "rewards" } => (search["tab"] === "rewards" ? { tab: "rewards" } : {}),
@@ -37,6 +39,39 @@ const dateTime = new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeSty
 const numberText = (value: unknown) => Number(value ?? 0).toLocaleString("en-US");
 const claimStatus: Record<string, string> = { pending: "قيد المراجعة", approved: "تمت الموافقة", paid: "تم الصرف", rejected: "مرفوض" };
 
+function AssetPreview({ url, mimeType = "", fallback = "tool" }: { url: string | null | undefined; mimeType?: string; fallback?: "tool" | "gift" }) {
+  const mime = mimeType.toLowerCase();
+  if (!url) {
+    return (
+      <span className="grid size-full place-items-center text-gold">
+        {fallback === "gift" ? <Gift className="size-7" /> : <Sparkles className="size-7" />}
+      </span>
+    );
+  }
+  if (mime.includes("svga") || url.toLowerCase().includes(".svga")) {
+    return <SvgaAssetPlayer src={url} className="size-full" loops={0} staticFrame muteAudio />;
+  }
+  if (mime.startsWith("video/")) {
+    return <video src={url} muted playsInline autoPlay loop preload="metadata" className="size-full object-contain" />;
+  }
+  if (mime.startsWith("audio/")) {
+    return <audio src={url} controls preload="metadata" className="w-full" />;
+  }
+  return (
+    <span className="relative grid size-full place-items-center text-gold">
+      {fallback === "gift" ? <Gift className="size-7" /> : <Sparkles className="size-7" />}
+      <img
+        src={url}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={(event) => { event.currentTarget.style.display = "none"; }}
+        className="absolute inset-0 size-full object-contain"
+      />
+    </span>
+  );
+}
+
 function ToolsHistory() {
   const { user, loading } = useAuthUser();
   const userId = user?.id ?? "";
@@ -59,7 +94,7 @@ function ToolsHistory() {
       {rows.map((item) => (
         <li key={item.id} className="flex min-w-0 flex-col items-center rounded-xl border border-chip-border bg-surface px-2.5 py-3 text-center">
           <span className="grid size-20 place-items-center">
-            {item.url ? <img src={item.url} alt="" loading="lazy" className="size-full object-contain" /> : <span className="text-2xl text-gold">✦</span>}
+            <AssetPreview url={item.url} mimeType={item.mimeType} />
           </span>
           <p className="mt-1 w-full truncate text-sm font-bold text-ink">{item.name}</p>
           <p className="mt-0.5 text-[11px] text-ink-soft">{item.kind} · الكمية {numberText(item.quantity)}</p>
@@ -114,7 +149,7 @@ function RewardHistory() {
   return (
     <ul className="space-y-2 px-3.5 pt-4">
       {entries.map((entry) => (
-        <li key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-chip-border bg-surface px-3.5 py-3">
+        <li key={entry.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-chip-border bg-surface px-3.5 py-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-ink">{entry.title}</p>
             <p className="mt-0.5 truncate text-xs text-ink-soft">{entry.detail}</p>
