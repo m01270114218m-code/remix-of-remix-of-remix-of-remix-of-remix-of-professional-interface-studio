@@ -116,11 +116,12 @@ function formatTime(value: string) {
 }
 
 async function fetchAccountState(userId: string) {
+  const db = supabase as any;
   const [outgoing, incoming, blocks, conversations] = await Promise.all([
-    supabase.from("follows").select("following_id").eq("follower_id", userId),
-    supabase.from("follows").select("follower_id").eq("following_id", userId),
-    supabase.from("blocked_users").select("blocked_user_id").eq("user_id", userId),
-    supabase.rpc("my_conversations"),
+    db.from("follows").select("following_id").eq("follower_id", userId),
+    db.from("follows").select("follower_id").eq("following_id", userId),
+    db.from("blocked_users").select("blocked_user_id").eq("user_id", userId),
+    db.rpc("my_conversations"),
   ]);
   for (const result of [outgoing, incoming, blocks, conversations]) {
     if (result.error) throw result.error;
@@ -134,7 +135,7 @@ async function fetchAccountState(userId: string) {
   const profileIds = [...new Set([...mutualIds, ...requestIds, ...conversationIds])];
 
   const profilesResult = profileIds.length
-    ? await supabase.from("profiles").select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,updated_at").in("id", profileIds)
+    ? await db.from("profiles").select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,updated_at").in("id", profileIds)
     : { data: [], error: null };
   if (profilesResult.error) throw profilesResult.error;
   const profiles = new Map((profilesResult.data ?? []).map((row: any) => [row.id, row]));
@@ -218,7 +219,7 @@ export function resetChatStore() {
 
 export async function acceptRequest(personId: string, _time: string) {
   if (!activeUserId) throw new Error("سجل الدخول أولاً");
-  const { error } = await supabase.from("follows").insert({ follower_id: activeUserId, following_id: personId });
+  const { error } = await (supabase as any).from("follows").insert({ follower_id: activeUserId, following_id: personId });
   if (error && error.code !== "23505") notifyError(error);
   await refreshAccount();
 }
@@ -242,7 +243,7 @@ export async function sendMessage(personId: string, text: string, _time: string)
 
 export async function blockUser(personId: string) {
   if (!activeUserId) throw new Error("سجل الدخول أولاً");
-  const { error } = await supabase.from("blocked_users").upsert(
+  const { error } = await (supabase as any).from("blocked_users").upsert(
     { user_id: activeUserId, blocked_user_id: personId },
     { onConflict: "user_id,blocked_user_id", ignoreDuplicates: true },
   );
@@ -252,7 +253,7 @@ export async function blockUser(personId: string) {
 
 export async function unblockUser(personId: string) {
   if (!activeUserId) throw new Error("سجل الدخول أولاً");
-  const { error } = await supabase.from("blocked_users").delete().eq("user_id", activeUserId).eq("blocked_user_id", personId);
+  const { error } = await (supabase as any).from("blocked_users").delete().eq("user_id", activeUserId).eq("blocked_user_id", personId);
   if (error) notifyError(error);
   await refreshAccount();
 }
