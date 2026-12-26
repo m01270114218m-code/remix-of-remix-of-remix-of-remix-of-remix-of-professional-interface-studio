@@ -78,6 +78,7 @@ begin
     join private.id_login_credentials c on c.user_id = p.id
    where p.uid::text = p_uid
      and p.banned is not true
+     and p.banned is not true
      and coalesce(p.account_status, 'active') not in ('banned', 'disabled')
    limit 1;
 
