@@ -1,8 +1,9 @@
-import { Armchair, AtSign, Ban, ChevronLeft, Gem, LogOut, MapPin, MicOff, Mic, Settings, ShieldAlert, ShieldCheck, UserCheck, UserPlus } from "lucide-react";
+import { Armchair, AtSign, Ban, ChevronLeft, LogOut, MapPin, MicOff, Mic, Settings, ShieldAlert, ShieldCheck, UserCheck, UserPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
+import { WealthEmblem } from "@/components/rooms/wealth-emblem";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 import { IMG, type MemberTag } from "./data";
@@ -124,7 +125,7 @@ export function UserCard({
             <span className="text-end text-[9px] leading-tight text-foreground/80">
               مستوى الثروة<br /><span className="text-xs text-foreground" dir="ltr">Lv.{user.wealth}</span>
             </span>
-            <Gem className="size-5 text-mint" aria-hidden />
+            <WealthEmblem level={user.wealth} className="size-5" />
           </span>
         </div>
 
