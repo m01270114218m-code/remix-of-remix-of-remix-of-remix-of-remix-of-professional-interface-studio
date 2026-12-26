@@ -417,7 +417,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const entryTimer = useRef<number | null>(null);
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
-  const [banner, setBanner] = useState<{ gift: Gift; recipients: Recipient[]; total: number; senderAvatar: string } | null>(null);
+  const [banner, setBanner] = useState<{ gift: Gift; recipients: Recipient[]; total: number; senderAvatar: string; senderName: string } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; count: number; msgId: number } | null>(null);
@@ -615,7 +615,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
-  const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; quantity: number; expected: number; timer: number | null }>());
+  const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; senderName: string; quantity: number; expected: number; timer: number | null }>());
   useEffect(() => () => { for (const batch of pendingIncomingGiftBatches.current.values()) if (batch.timer !== null) window.clearTimeout(batch.timer); pendingIncomingGiftBatches.current.clear(); }, []);
 
   useEffect(() => {
@@ -1207,7 +1207,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       if (batchId && event.batchTotal > 1) {
         let batch = pendingIncomingGiftBatches.current.get(batchId);
         if (!batch) {
-          batch = { gift, targets: new Set<number>(), recipients: new Map<number, Recipient>(), senderAvatar: roomSync.guests.find((member) => member.uid === event.senderId)?.img || IMG.avatar, quantity: event.quantity, expected: event.batchTotal, timer: null };
+          batch = { gift, targets: new Set<number>(), recipients: new Map<number, Recipient>(), senderAvatar: roomSync.guests.find((member) => member.uid === event.senderId)?.img || IMG.avatar, senderName: event.senderName, quantity: event.quantity, expected: event.batchTotal, timer: null };
           pendingIncomingGiftBatches.current.set(batchId, batch);
         }
         batch.targets.add(receiverSeat);
@@ -1218,7 +1218,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           if (!pending) return;
           pendingIncomingGiftBatches.current.delete(batchId);
           showGift(pending.gift, [...pending.targets], false, pending.quantity);
-          setBanner({ gift: pending.gift, recipients: [...pending.recipients.values()], total: pending.quantity * pending.recipients.size, senderAvatar: pending.senderAvatar });
+          setBanner({ gift: pending.gift, recipients: [...pending.recipients.values()], total: pending.quantity * pending.recipients.size, senderAvatar: pending.senderAvatar, senderName: pending.senderName });
         };
         if (batch.targets.size >= batch.expected) {
           if (batch.timer !== null) window.clearTimeout(batch.timer);
@@ -1228,7 +1228,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         }
       } else {
         showGift(gift, [receiverSeat], false, event.quantity);
-        setBanner({ gift, recipients: [{ no: receiverSeat, name: receiver.name, img: receiver.img || IMG.avatar }], total: event.quantity, senderAvatar: roomSync.guests.find((member) => member.uid === event.senderId)?.img || IMG.avatar });
+        setBanner({ gift, recipients: [{ no: receiverSeat, name: receiver.name, img: receiver.img || IMG.avatar }], total: event.quantity, senderAvatar: roomSync.guests.find((member) => member.uid === event.senderId)?.img || IMG.avatar, senderName: event.senderName });
       }
       addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
     }
@@ -1277,7 +1277,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       else if (wallet.error) console.warn("Gift sent; wallet refresh failed", wallet.error.message);
       const names = selected.map((member) => member.name);
       const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
-      if (targets.length) setBanner({ gift, recipients: selected.map((member, index) => ({ no: targets[index], name: member.name, img: member.img || IMG.avatar })), total: qty * selected.length, senderAvatar: user.avatarUrl || IMG.avatar });
+      if (targets.length) setBanner({ gift, recipients: selected.map((member, index) => ({ no: targets[index], name: member.name, img: member.img || IMG.avatar })), total: qty * selected.length, senderAvatar: user.avatarUrl || IMG.avatar, senderName: user.name });
       const seatedTargets = targets.filter((seat) => seat > 0);
       if (seatedTargets.length) {
         announce(gift, qty, seatedTargets, 0);
@@ -1854,6 +1854,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           barStartNumber={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_start_number" : "luxury_bar_start_number"]) || 1}
           barFields={Array.isArray(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_fields" : "luxury_bar_fields"]) ? (giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_fields" : "luxury_bar_fields"] as unknown[]).filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]}
           senderAvatar={banner.senderAvatar}
+          senderName={banner.senderName}
           luckyPercent={banner.gift.catalogType === "lucky" ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
           coinRain={banner.gift.catalogType === "lucky" && giftBarConfig.lucky_coin_rain !== false}
         />
