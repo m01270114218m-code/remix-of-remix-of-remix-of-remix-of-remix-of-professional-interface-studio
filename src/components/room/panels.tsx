@@ -563,7 +563,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
 }
 
 /** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
-export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barStartNumber = 1, barFields = ["gift_image", "sender", "gift_count"] }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barStartNumber?: number; barFields?: string[] }) {
+export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barStartNumber = 1, barFields = ["gift_image", "sender", "gift_count"], senderAvatar = IMG.avatar }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barStartNumber?: number; barFields?: string[]; senderAvatar?: string }) {
   const first = to[0];
   if (!first) return null;
   const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
@@ -585,8 +585,10 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
           : stripMime.toLowerCase().startsWith("video/")
             ? <video src={stripUrl} autoPlay muted loop playsInline preload="metadata" className="pointer-events-none absolute inset-0 size-full object-fill" />
             : <img src={stripUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" />) : null}
+        {gift.catalogType === "lucky" ? <span className="lucky-strip-coins pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <span key={index} style={{ left: `${(index * 31 + 5) % 98}%`, animationDelay: `${(index % 7) * 0.16}s`, animationDuration: `${1.1 + (index % 4) * 0.24}s` }}>🪙</span>)}</span> : null}
+        {gift.catalogType === "lucky" && Number.isFinite(gift.luckyPercent) && gift.luckyPercent! > 0 ? <span className="lucky-strip-percent absolute end-2 top-1 z-20 rounded-full px-2 py-0.5 text-[10px] font-black" dir="ltr">{gift.luckyPercent}% حظ</span> : null}
         {barFields.includes("sender") ? <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
-          <img src={IMG.avatar} alt="" className="size-8 rounded-full object-cover" />
+          <img src={senderAvatar} alt="" className="size-8 rounded-full object-cover" />
         </span> : null}
         {barFields.includes("sender") ? <span className="relative z-10 min-w-0 max-w-[92px] rounded-md bg-black/35 px-1 leading-tight">
           <UserDisplayName name={ME.name} className="text-[11px] leading-[14px]" />
