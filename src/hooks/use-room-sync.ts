@@ -257,6 +257,16 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         if (active) setSyncError(beat.error.message);
         return;
       }
+      // A false heartbeat means this client no longer has a room_members row.
+      // Rejoin through the normal guarded RPC (which still enforces bans/passwords)
+      // instead of silently remaining in a room UI with no gift-eligible identity.
+      if (beat.data === false) {
+        const joined = await supabase.rpc("join_room", { p_room_id: roomId, p_password: password });
+        if (joined.error) {
+          if (active) setSyncError(joined.error.message);
+          return;
+        }
+      }
       if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
     };
     const onVisibilityChange = () => {
@@ -471,5 +481,5 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId, userId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, giftRecipientIds, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, inviteToSeat, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, giftRecipientIds, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, inviteToSeat, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh, refreshRoster };
 }
