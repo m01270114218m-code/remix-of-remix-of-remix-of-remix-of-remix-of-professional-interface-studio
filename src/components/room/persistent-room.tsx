@@ -11,16 +11,24 @@ import { wealthLevel } from "@/lib/wealth-catalog";
 type PersistentRoomState = {
   activeRoomId: string | null;
   minimized: boolean;
+  entryOverlay: boolean;
   setActiveRoomId: (id: string | null) => void;
   setMinimized: (value: boolean) => void;
+  openRoomEntry: (id: string) => void;
+  cancelRoomEntry: () => void;
+  acceptRoomEntry: () => void;
 };
 const PersistentRoomContext = createContext<PersistentRoomState | null>(null);
 
 export function PersistentRoomProvider({ children }: { children: ReactNode }) {
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [minimized, setMinimized] = useState(false);
+  const [entryOverlay, setEntryOverlay] = useState(false);
+  const openRoomEntry = (id: string) => { setActiveRoomId(id); setMinimized(false); setEntryOverlay(true); };
+  const cancelRoomEntry = () => { setEntryOverlay(false); setActiveRoomId(null); setMinimized(false); };
+  const acceptRoomEntry = () => setEntryOverlay(false);
   return (
-    <PersistentRoomContext.Provider value={{ activeRoomId, minimized, setActiveRoomId, setMinimized }}>
+    <PersistentRoomContext.Provider value={{ activeRoomId, minimized, entryOverlay, setActiveRoomId, setMinimized, openRoomEntry, cancelRoomEntry, acceptRoomEntry }}>
       {children}
     </PersistentRoomContext.Provider>
   );
@@ -34,7 +42,7 @@ export function usePersistentRoom() {
 
 /** Lives above the route outlet so the same Room instance (and its voice connection) survives navigation. */
 export function PersistentRoomHost() {
-  const { activeRoomId, minimized, setActiveRoomId, setMinimized } = usePersistentRoom();
+  const { activeRoomId, minimized, entryOverlay, setActiveRoomId, setMinimized, cancelRoomEntry, acceptRoomEntry } = usePersistentRoom();
   const { user, loading } = useAuthUser();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -49,9 +57,9 @@ export function PersistentRoomHost() {
 
   // Navigating to any app section while a room is open docks the room instead of unmounting it.
   useEffect(() => {
-    if (!activeRoomId || minimized) return;
+    if (!activeRoomId || minimized || entryOverlay) return;
     if (pathname !== "/room/" + activeRoomId) setMinimized(true);
-  }, [activeRoomId, minimized, pathname, setMinimized]);
+  }, [activeRoomId, minimized, entryOverlay, pathname, setMinimized]);
 
   const room = useQuery({
     queryKey: ["voice-room-record", activeRoomId],
@@ -114,10 +122,11 @@ export function PersistentRoomHost() {
     <div
       className={minimized
         ? "fixed z-[300] size-[84px] overflow-visible rounded-full bg-transparent"
+        : entryOverlay ? "pointer-events-none fixed inset-0 z-[460] bg-transparent"
         : "voice-room min-h-dvh"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
     >
-      <Room roomId={activeRoomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} onMinimize={minimizeRoom} onExitRoom={closeRoom} />
+      <Room roomId={activeRoomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} isEntryOverlay={entryOverlay} onEntryAccepted={acceptRoomEntry} onCancelRoomEntry={cancelRoomEntry} onMinimize={minimizeRoom} onExitRoom={closeRoom} />
       {minimized && (
         <>
           <button
