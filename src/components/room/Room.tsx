@@ -302,7 +302,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
       <span className="relative z-10 flex min-w-0 items-center justify-center gap-1.5">
         {!farm && winner.outcome === "seven" && rouletteSevenImageUrl ? (rouletteSevenImageMime.includes("svga") ? <SvgaAssetPlayer src={rouletteSevenImageUrl} className="size-6 shrink-0" loops={1} muteAudio staticFrame /> : rouletteSevenImageMime.startsWith("video/") ? <video src={rouletteSevenImageUrl} muted playsInline preload="metadata" className="size-6 shrink-0 rounded-md object-contain" /> : <img src={rouletteSevenImageUrl} alt="77" className="size-6 shrink-0 rounded-md object-contain" />) : <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />}
         <span className="truncate">
-          <UserDisplayName name={winner.name} className="inline text-[11px]" /> <span className="text-gold">كسب</span> <span className="font-bold text-coin" dir="ltr">{winner.amount.toLocaleString("en-US")}</span> في {winner.game}
+          <UserDisplayName name={winner.name} className="inline text-[11px]" /> <span className="text-gold">كسب</span> <span className="inline-flex items-center gap-0.5 font-bold text-coin" dir="ltr"><Coin className="size-3.5" />{winner.amount.toLocaleString("en-US")}</span> في {winner.game}
         </span>
       </span>
     </button>
