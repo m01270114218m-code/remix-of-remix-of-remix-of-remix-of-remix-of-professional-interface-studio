@@ -99,7 +99,7 @@ export function RoomEntryPasswordDialog({ roomName, coverUrl, error, onSubmit, o
           maxLength={4}
           dir="ltr"
           value={value}
-          onChange={(e) => setValue(e.target.value.replace(/\\D/g, "").slice(0, 4))}
+          onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 4))}
           aria-label="كلمة مرور الغرفة"
           placeholder="••••"
           className="w-full border-0 border-b border-white/35 bg-transparent px-2 py-3 text-center text-3xl font-bold tracking-[0.7em] text-white outline-none placeholder:text-white/35 focus:border-amber-200"
