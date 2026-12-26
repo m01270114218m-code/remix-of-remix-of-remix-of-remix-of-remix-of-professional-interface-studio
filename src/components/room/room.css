@@ -49,6 +49,13 @@
 
 .voice-room {
   font-family: var(--font-sans);
+  box-sizing: border-box;
+  width: min(100vw, 430px);
+  height: 100dvh;
+  min-height: 100svh;
+  max-height: 100dvh;
+  margin-inline: auto;
+  overflow-x: clip;
   background-color: oklch(0.08 0.01 160);
 }
 
