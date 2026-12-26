@@ -12,6 +12,7 @@ type Props = {
   gifts: DemoGift[];
   recipients: GiftBoxRecipient[];
   onSendGift: (gift: DemoGift, quantity: number, recipientIds: string[]) => Promise<boolean>;
+  onFilterChange: (category: string) => void;
 };
 
 /** Lets a mouse drag a horizontal scroller the way a finger does; a drag never counts as a click. */
@@ -50,7 +51,7 @@ function GiftArtwork({ gift }: { gift: DemoGift }) {
 }
 
 /** Original gift-box layout, populated only from the live published gift catalog. */
-export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGift }: Props) {
+export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGift, onFilterChange }: Props) {
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -140,11 +141,11 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
         </button>
       </div>
 
-      <Tabs dir="rtl" value={bagOpen ? 'bag' : category} onValueChange={() => undefined}>
+      <Tabs dir="rtl" value={bagOpen ? 'bag' : category} onValueChange={(value) => { setBagOpen(false); onFilterChange(value); }}>
         <TabsList className="reference-tabs" aria-label="فئات الهدايا" {...tabsDrag}>
-          <TabsTrigger value="all" className="reference-tab" onClick={() => setBagOpen(false)}><ChevronUp size={13} /> الهدايا</TabsTrigger>
-          <TabsTrigger value="luck" className="reference-tab" onClick={() => setBagOpen(false)}>هدايا الحظ</TabsTrigger>
-          <TabsTrigger value="famous" className="reference-tab" onClick={() => setBagOpen(false)}>المشاهير</TabsTrigger>
+          <TabsTrigger value="all" className="reference-tab"><ChevronUp size={13} /> الهدايا</TabsTrigger>
+          <TabsTrigger value="luck" className="reference-tab">هدايا الحظ</TabsTrigger>
+          <TabsTrigger value="famous" className="reference-tab">المشاهير</TabsTrigger>
           <button type="button" className="reference-bag" aria-label="الحقيبة" aria-pressed={bagOpen} onClick={() => setBagOpen(!bagOpen)}><Gift size={23} /></button>
         </TabsList>
       </Tabs>
