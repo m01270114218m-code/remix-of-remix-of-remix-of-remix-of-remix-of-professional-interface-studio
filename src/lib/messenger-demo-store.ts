@@ -130,7 +130,8 @@ async function fetchAccountState(userId: string) {
   const followerIds = [...new Set((incoming.data ?? []).map((row: any) => row.follower_id).filter(Boolean))];
   const mutualIds = followingIds.filter((id) => followerIds.includes(id));
   const requestIds = followerIds.filter((id) => !followingIds.includes(id));
-  const profileIds = [...new Set([...mutualIds, ...requestIds])];
+  const conversationIds = [...new Set((conversations.data ?? []).map((row: any) => String(row.user_id)).filter(Boolean))];
+  const profileIds = [...new Set([...mutualIds, ...requestIds, ...conversationIds])];
 
   const profilesResult = profileIds.length
     ? await supabase.from("profiles").select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,updated_at").in("id", profileIds)
@@ -138,7 +139,9 @@ async function fetchAccountState(userId: string) {
   if (profilesResult.error) throw profilesResult.error;
   const profiles = new Map((profilesResult.data ?? []).map((row: any) => [row.id, row]));
 
-  const friends = mutualIds.map((id) => profiles.get(id)).filter(Boolean).map(toPerson);
+  // Keep existing chat partners visible even if they are not mutual follows.
+  const contactIds = [...new Set([...mutualIds, ...conversationIds])].filter((id) => !requestIds.includes(id));
+  const friends = contactIds.map((id) => profiles.get(id)).filter(Boolean).map(toPerson);
   const requests = requestIds.map((id) => profiles.get(id)).filter(Boolean).map(toPerson);
   const chats: Record<string, ChatMessage[]> = {};
   for (const row of conversations.data ?? []) {
