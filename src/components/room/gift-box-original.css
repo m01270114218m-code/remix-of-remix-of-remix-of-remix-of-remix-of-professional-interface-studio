@@ -1,4 +1,4 @@
-.gift-box-original-host .gift-box-original-host {
+.gift-box-original-host {
  --background: oklch(0.115 0.022 295);
  --foreground: oklch(0.97 0.008 295);
  --card: oklch(0.18 0.042 295);
@@ -23,10 +23,7 @@
  --font-sans: 'IBM Plex Sans Arabic', sans-serif;
  --gift-shadow: oklch(0.05 0.015 295 / 0.65);
 }
-body {margin:0;font-family:var(--font-sans);}
-button {cursor:pointer;font-family:inherit;}
-button:focus-visible {outline:2px solid var(--ring);outline-offset:2px;}
-.gift-box-original-host .gift-box-original-host {--reference-top:oklch(0.2 0.095 295);--reference-bottom:oklch(0.075 0.03 295);--reference-footer:oklch(0.19 0.095 295);--reference-muted:oklch(0.67 0.04 295);}
+.gift-box-original-host {--reference-top:oklch(0.2 0.095 295);--reference-bottom:oklch(0.075 0.03 295);--reference-footer:oklch(0.19 0.095 295);--reference-muted:oklch(0.67 0.04 295);}
 .gift-box-original-host.gift-stage {height:100svh;display:flex;align-items:flex-end;justify-content:center;background:var(--background);overflow:hidden;}
 .gift-box-original-host .reference-box {position:relative;display:flex;flex-direction:column;flex-shrink:0;width:100%;max-width:480px;height:min(430px,100svh);border-radius:15px 15px 0 0;background:linear-gradient(150deg,var(--reference-top),var(--reference-bottom) 64%);color:var(--foreground);overflow:hidden;box-shadow:0 -8px 45px var(--gift-shadow);}
 .gift-box-original-host .reference-recipients {display:flex;align-items:center;padding:16px 12px 13px;gap:9px;color:var(--reference-muted);font-size:15px;min-height:62px;}
