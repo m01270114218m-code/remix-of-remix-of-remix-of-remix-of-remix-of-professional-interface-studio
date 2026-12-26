@@ -1798,7 +1798,7 @@ function RoleToggle({ d, action, uid, setUid, role, title }: P & { role: string;
         if (enabled) {
           const values = {
             user_id: user.id,
-            agent_number: existing.data?.agent_number || `AG${user.uid}`,
+            agent_number: existing.data?.agent_number || `AG${user.uid}-${user.id.slice(0, 6).toUpperCase()}`,
             display_name: existing.data?.display_name || user.name || 'وكيل شحن',
             available_coins: Number(existing.data?.available_coins ?? 0),
             commission_percent: Number(existing.data?.commission_percent ?? 0),
