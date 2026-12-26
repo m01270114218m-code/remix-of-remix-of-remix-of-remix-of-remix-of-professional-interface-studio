@@ -56,7 +56,7 @@ function VoiceRoomRoute() {
     uid: String(profile.data.uid ?? user.id),
     avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
     vip: 0,
-    wealth: wealthLevel(Number(sentWealth.data ?? 0)),
+    wealth: wealthLevel(Number(profile.data.gift_value ?? 0)),
     city: profile.data.location ?? profile.data.country ?? "",
     gifts: Number(sentWealth.data ?? 0),
     fans: 0,
