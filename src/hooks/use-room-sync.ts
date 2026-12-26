@@ -138,18 +138,22 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
     const sentGiftTotals = new Map<string, number>();
     if (profileIds.length) {
-      for (let offset = 0; ; offset += 1000) {
-        const { data, error } = await (supabase as any).from("room_gift_events")
-          .select("sender_id,total_price")
-          .in("sender_id", profileIds)
-          .eq("is_refunded", false)
-          .order("created_at", { ascending: true })
-          .range(offset, offset + 999);
-        if (error) throw error;
-        for (const event of data ?? []) {
-          sentGiftTotals.set(event.sender_id, (sentGiftTotals.get(event.sender_id) ?? 0) + Math.max(0, Number(event.total_price ?? 0)));
+      try {
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await (supabase as any).from("room_gift_events")
+            .select("sender_id,total_price")
+            .in("sender_id", profileIds)
+            .eq("is_refunded", false)
+            .order("created_at", { ascending: true })
+            .range(offset, offset + 999);
+          if (error) throw error;
+          for (const event of data ?? []) {
+            sentGiftTotals.set(event.sender_id, (sentGiftTotals.get(event.sender_id) ?? 0) + Math.max(0, Number(event.total_price ?? 0)));
+          }
+          if ((data ?? []).length < 1000) break;
         }
-        if ((data ?? []).length < 1000) break;
+      } catch (error) {
+        console.warn("Room gift totals unavailable; recipient roster remains usable", error);
       }
     }
 
@@ -216,7 +220,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // authenticated room_members view: the gift transaction validates membership,
     // and mobile browsers can pause timers long enough to miss the short RPC window.
     const ids = [...new Set([...liveRecipientIds, ...activeMemberIds])]
-      .filter((id) => id && id !== userId);
+      .filter((id) => !!id);
     const profileResult = ids.length
       ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid").in("id", ids)
       : { data: [], error: null };
