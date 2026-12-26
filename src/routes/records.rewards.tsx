@@ -91,8 +91,7 @@ function RewardHistory() {
       id: row.id,
       title: row.gift_name || "مكافأة هدية",
       detail: `هدية ×${numberText(row.quantity)} · ${row.category}`,
-      amount: row.points,
-      unit: "نقطة",
+      rewardText: `${numberText(row.points)} نقطة`,
       status: "مكتسبة",
       createdAt: row.created_at,
     })),
@@ -100,8 +99,11 @@ function RewardHistory() {
       id: row.id,
       title: row.claim_type === "task" ? "مكافأة مهمة" : "مكافأة نشاط",
       detail: row.admin_note || row.claim_type,
-      amount: Number(row.reward_points ?? 0) + Number(row.reward_coins ?? 0),
-      unit: Number(row.reward_coins ?? 0) > 0 ? "عملة / نقطة" : "نقطة",
+      rewardText: [
+        Number(row.reward_points ?? 0) > 0 ? `${numberText(row.reward_points)} نقطة` : "",
+        Number(row.reward_coins ?? 0) > 0 ? `${numberText(row.reward_coins)} عملة` : "",
+        Number(row.reward_cash ?? 0) > 0 ? `${numberText(row.reward_cash)} ${row.currency_code ?? "USD"}` : "",
+      ].filter(Boolean).join(" + ") || "لا توجد قيمة مسجلة",
       status: claimStatus[row.status] ?? row.status,
       createdAt: row.created_at,
     })),
@@ -119,8 +121,8 @@ function RewardHistory() {
             <p className="mt-1 text-[11px] text-ink-soft">{dateTime.format(new Date(entry.createdAt))}</p>
           </div>
           <div className="text-end">
-            <p className="font-bold text-teal" dir="ltr">+{numberText(entry.amount)}</p>
-            <p className="text-[10px] text-ink-soft">{entry.unit} · {entry.status}</p>
+            <p className="max-w-40 text-sm font-bold text-teal">{entry.rewardText}</p>
+            <p className="text-[10px] text-ink-soft">{entry.status}</p>
           </div>
         </li>
       ))}
