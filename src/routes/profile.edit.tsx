@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, X } from "lucide-react";
+import { Check, ChevronLeft, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
@@ -10,7 +10,7 @@ import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { screenHead } from "@/lib/head";
-import { GENDER_LABEL, asGender, fetchProfile, isValidBirthday, keys, setAvatar, updateProfile, type Gender } from "@/lib/rooms-data";
+import { GENDER_LABEL, PROFILE_PHOTO_SLOTS, asGender, fetchProfile, fetchProfilePhotos, isValidBirthday, keys, removeProfilePhoto, setAvatar, setProfilePhoto, updateProfile, type Gender } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/profile/edit")({
   head: () => screenHead("تحرير الملف الشخصي", "غيّر صورتك واسمك المستعار وعيد ميلادك وتوقيعك."),
@@ -102,6 +102,7 @@ function Row({ label, value, onClick }: { label: string; value: ReactNode; onCli
 function Edit({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId) });
+  const photos = useQuery({ queryKey: keys.photos(userId), queryFn: () => fetchProfilePhotos(userId) });
   const [field, setField] = useState<Field | null>(null);
   const [draft, setDraft] = useState("");
 
@@ -130,6 +131,22 @@ function Edit({ userId }: { userId: string }) {
     },
     onError: failed,
   });
+  const photoUpload = useMutation({
+    mutationFn: ({ slot, file, previous }: { slot: number; file: File; previous: string | null }) =>
+      setProfilePhoto(userId, slot, file, previous),
+    onSuccess: async () => {
+      toast("تم حفظ الصورة");
+      await queryClient.invalidateQueries({ queryKey: keys.photos(userId) });
+      await queryClient.invalidateQueries({ queryKey: keys.profile(userId) });
+    },
+    onError: () => toast.error("تعذّر حفظ الصورة، حاول مرة أخرى"),
+  });
+  const photoRemove = useMutation({
+    mutationFn: ({ slot, path }: { slot: number; path: string }) => removeProfilePhoto(userId, slot, path),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.photos(userId) }),
+    onError: () => toast.error("تعذّر حذف الصورة، حاول مرة أخرى"),
+  });
+  const photosBusy = photoUpload.isPending || photoRemove.isPending;
 
   const p = profile.data;
   if (profile.isPending) return <p className="py-10 text-center text-sm text-ink-soft">جارٍ التحميل…</p>;
@@ -190,6 +207,42 @@ function Edit({ userId }: { userId: string }) {
           }}
         />
       </label>
+      <section className="rounded-xl bg-surface p-3" aria-label="صور الملف الشخصي">
+        <h2 className="mb-3 text-sm font-semibold text-ink-soft">صور الملف الشخصي</h2>
+        <ul className="grid grid-cols-3 gap-1.5">
+          {PROFILE_PHOTO_SLOTS.map((slot) => {
+            const photo = photos.data?.find((item) => item.slot === slot);
+            const label = slot === 0 ? "صورة الغلاف" : slot === 1 ? "صور الحياة اليومية" : slot === 2 ? "صور السفر" : `صورة إضافية ${slot - 2}`;
+            return (
+              <li key={slot} className={`relative aspect-square overflow-hidden rounded-xl bg-page ${slot === 0 ? "col-span-2 row-span-2" : ""}`}>
+                <label className={`grid size-full place-items-center ${photosBusy ? "opacity-60" : "cursor-pointer"}`}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    aria-label={photo ? `تغيير ${label}` : `إضافة ${label}`}
+                    disabled={photosBusy}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) photoUpload.mutate({ slot, file, previous: photo?.path ?? null });
+                    }}
+                  />
+                  {photo ? <img src={photo.url} alt={label} className="size-full object-cover" /> : <Plus className={`${slot === 0 ? "size-14" : "size-9"} text-teal`} strokeWidth={3} />}
+                </label>
+                <span className="pointer-events-none absolute bottom-0 start-0 rounded-tr-lg bg-teal px-2 py-0.5 text-[10px] text-on-media">{label}</span>
+                {photo ? (
+                  <button type="button" aria-label={`حذف ${label}`} disabled={photosBusy}
+                    onClick={() => photoRemove.mutate({ slot, path: photo.path })}
+                    className="absolute end-1 top-1 grid size-7 place-items-center rounded-full bg-scrim text-on-media">
+                    <X className="size-4" />
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <Row label="الاسم المستعار" value={p.display_name} onClick={() => open("name", p.display_name)} />
       {/* Gender is chosen once and then stays fixed, as in the reference app. */}
       {gender ? <Row label="جنس" value={GENDER_LABEL[gender]} /> : <Row label="جنس" value="غير محدد" onClick={() => open("gender", "")} />}
