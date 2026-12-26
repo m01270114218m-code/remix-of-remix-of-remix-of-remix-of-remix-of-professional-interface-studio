@@ -536,12 +536,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         const signImage = async (assetId: unknown) => {
           if (typeof assetId !== "string" || !assetId) return null;
           const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
-            .select("storage_path,mime_type").eq("id", assetId).eq("is_active", true).maybeSingle();
-          if (assetError || !asset?.storage_path || !String(asset.mime_type ?? "").toLowerCase().startsWith("image/")) return null;
-          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+            .select("storage_path,path,mime_type,mime").eq("id", assetId).eq("is_active", true).maybeSingle();
+          const storagePath = asset?.storage_path || asset?.path;
+          const mime = String(asset?.mime_type || asset?.mime || "").toLowerCase();
+          if (assetError || !storagePath || !mime.startsWith("image/")) return null;
+          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(storagePath, 3600);
           return signedError ? null : signed?.signedUrl ?? null;
         };
-        const [panelBackground, rouletteImage, farmImage] = await Promise.all([signImage(value.background_asset_id), signImage(value.roulette_image_asset_id ?? value.image_asset_id), signImage(farmSettings.image_asset_id ?? value.farm_image_asset_id)]);
+        // Prefer each game's own admin setting; only use the shared room-games
+        // compatibility fields when that game's dedicated image is not configured.
+        const rouletteImageId = rouletteSettings.image_asset_id ?? value.roulette_image_asset_id ?? value.image_asset_id;
+        const farmImageId = farmSettings.image_asset_id ?? value.farm_image_asset_id;
+        const [panelBackground, rouletteImage, farmImage] = await Promise.all([signImage(value.background_asset_id), signImage(rouletteImageId), signImage(farmImageId)]);
         if (active) {
           setGamePanelBackgroundUrl(panelBackground);
           setRouletteGameImageUrl(rouletteImage);
