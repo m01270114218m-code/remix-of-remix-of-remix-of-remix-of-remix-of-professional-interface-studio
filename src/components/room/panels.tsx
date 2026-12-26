@@ -363,7 +363,7 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
         animationDuration: `${Math.max(0.25, 0.7 / Math.max(0.25, barSpeed))}s`,
       }}
     >
-      <div key={tier} data-tier={tier} style={{ height: `${Math.max(36, Math.min(260, barHeight))}px` }} className="relative flex w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-3 ps-1">
+      <div key={tier} data-tier={tier} style={{ height: `${Math.max(36, Math.min(260, barHeight))}px`, boxSizing: "border-box" }} className="relative flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-2xl py-1 pe-2 ps-1">
         {stripUrl ? (stripMime.toLowerCase().includes("svga")
           ? <SvgaAssetPlayer src={stripUrl} className="pointer-events-none absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
           : stripMime.toLowerCase().startsWith("video/")
@@ -372,26 +372,26 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
         {gift.catalogType === "lucky" && coinRain ? <span className="lucky-strip-coins pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <span key={index} style={{ left: `${(index * 31 + 5) % 98}%`, animationDelay: `${(index % 7) * 0.16}s`, animationDuration: `${1.1 + (index % 4) * 0.24}s` }}>🪙</span>)}</span> : null}
         {gift.catalogType === "lucky" && Number.isFinite(luckyPercent) && luckyPercent > 0 ? <span className="lucky-strip-percent absolute end-2 top-1 z-20 rounded-full px-2 py-0.5 text-[10px] font-black" dir="ltr">{luckyPercent}% حظ</span> : null}
         {barFields.includes("sender") ? <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
-          <img src={senderAvatar} alt="" className="size-8 rounded-full object-cover" />
+          <img src={senderAvatar} alt="" className="size-6 rounded-full object-cover" />
         </span> : null}
-        {barFields.includes("sender") ? <span className="relative z-10 min-w-0 max-w-[92px] rounded-md bg-black/35 px-1 leading-tight">
-          <UserDisplayName name={ME.name} className="text-[11px] leading-[14px]" />
+        {barFields.includes("sender") ? <span className="relative z-10 min-w-0 max-w-[min(28vw,92px)] flex-1 overflow-hidden rounded-md bg-black/35 px-1 leading-tight">
+          <UserDisplayName name={ME.name} className="block max-w-full truncate text-[10px] leading-[13px]" />
           <span className="gift-banner-sub block truncate text-[10px] leading-[13px]">أرسل إلى {toLabel}</span>
         </span> : null}
-        {barFields.includes("sender") ? <span className="relative z-10 flex shrink-0 -space-x-2.5 rtl:space-x-reverse">
+        {barFields.includes("sender") ? <span className="relative z-10 flex max-w-[66px] shrink-0 overflow-hidden -space-x-2.5 rtl:space-x-reverse">
           {to.slice(0, 3).map((r) => (
             <span key={r.no} className="gold-ring rounded-full p-[1.5px]">
               <img src={r.img} alt="" className="size-7 rounded-full object-cover" />
             </span>
           ))}
           {to.length > 3 && (
-            <span className="flex size-[31px] items-center justify-center rounded-full bg-panel text-[10px] font-bold ring-1 ring-gold" dir="ltr">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-panel text-[9px] font-bold ring-1 ring-gold" dir="ltr">
               +{to.length - 3}
             </span>
           )}
         </span> : null}
-        {barFields.includes("gift_image") ? <GiftVisual gift={gift} className="gift-glow size-12 shrink-0 text-4xl" /> : null}
-        {barFields.includes("gift_count") ? <span key={total} dir="ltr" className={cn("combo-number ms-1 shrink-0 animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-4xl" : "text-3xl", tier === 3 && "combo-number-fire")}>×{Math.max(0, Math.floor(barStartNumber) - 1 + total)}</span> : null}
+        {barFields.includes("gift_image") ? <GiftVisual gift={gift} className="gift-glow size-9 max-h-9 max-w-9 shrink-0 text-3xl" /> : null}
+        {barFields.includes("gift_count") ? <span key={total} dir="ltr" className={cn("combo-number max-w-8 shrink-0 animate-combo-pop truncate font-black italic leading-none", tier >= 2 ? "text-2xl" : "text-xl", tier === 3 && "combo-number-fire")}>×{Math.max(0, Math.floor(barStartNumber) - 1 + total)}</span> : null}
       </div>
     </div>
   );
