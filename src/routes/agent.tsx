@@ -6,10 +6,11 @@ import { toast } from "sonner";
 import coin from "@/assets/coin.webp";
 import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { HallPanel, HallScreen, hallInput } from "@/components/rooms/hall-screen";
+import { AgencyPublishedContent } from "@/components/rooms/agency-published-content";
 import { icon3d } from "@/components/rooms/icons3d";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { screenHead } from "@/lib/head";
-import { agentTransfer, fetchAgent, fetchAgentTransfers, fetchMyRechargeAgency, fetchRechargeAgencyAgents, findAccount, keys, timeAgo, updateAgentContact } from "@/lib/rooms-data";
+import { agentTransfer, fetchAgent, fetchAgentTransfers, fetchMyRechargeAgency, fetchPublishedAgencyEvents, fetchRechargeAgencyAgents, fetchRechargeAgencyBanners, findAccount, keys, timeAgo, updateAgentContact } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/agent")({
   head: () => screenHead("وكيل الشحن", "رصيد وكيل الشحن وتحويل العملات إلى المستخدمين."),
@@ -24,6 +25,8 @@ function Agent({ userId }: { userId: string }) {
   const navigate = useNavigate();
   const agent = useQuery({ queryKey: keys.agent(userId), queryFn: () => fetchAgent(userId) });
   const agency = useQuery({ queryKey: keys.myRechargeAgency(userId), queryFn: () => fetchMyRechargeAgency(userId) });
+  const publishedEvents = useQuery({ queryKey: ["published-agency-events"], queryFn: fetchPublishedAgencyEvents, staleTime: 30_000, refetchInterval: 30_000 });
+  const publishedBanners = useQuery({ queryKey: ["recharge-agency-banners", agency.data?.id], queryFn: () => fetchRechargeAgencyBanners(agency.data!.id), enabled: !!agency.data, staleTime: 30_000, refetchInterval: 30_000 });
   const authorized = !!agent.data?.active || !!agency.data;
   useEffect(() => {
     if (!agent.isPending && !agency.isPending && !agent.isError && !agency.isError && !authorized) {
@@ -36,6 +39,7 @@ function Agent({ userId }: { userId: string }) {
   if (agency.data) return (
     <>
       <RechargeAgencyOwner agency={agency.data} />
+      <AgencyPublishedContent events={publishedEvents.data ?? []} eventsLoading={publishedEvents.isPending} banners={publishedBanners.data ?? []} bannersLoading={publishedBanners.isPending} />
       {agent.data?.active && <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} agencyId={agency.data.id} />}
     </>
   );
