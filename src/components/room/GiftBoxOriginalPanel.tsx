@@ -27,8 +27,9 @@ export function GiftBoxOriginalPanel({
 }) {
   const [category, setCategory] = useState("all");
   const [sending, setSending] = useState(false);
+  // Keep the actual Supabase user id as recipient identity; the seat number is only the room display position.
   const recipientItems = useMemo<GiftBoxRecipient[]>(
-    () => recipients.map((recipient) => ({ id: String(recipient.seat), seat: recipient.seat, name: recipient.name, avatar: recipient.img })),
+    () => recipients.map((recipient) => ({ id: recipient.id, seat: recipient.seat, name: recipient.name, avatar: recipient.img })),
     [recipients],
   );
   const giftItems = useMemo<DemoGift[]>(
@@ -51,7 +52,9 @@ export function GiftBoxOriginalPanel({
 
   const send = async (item: DemoGift, quantity: number, recipientIds: string[]) => {
     const gift = gifts.find((candidate) => candidate.catalogId === item.id);
-    const seats = recipientIds.map((id) => Number(id)).filter((seat) => recipients.some((recipient) => recipient.seat === seat));
+    const seats = recipientIds
+      .map((id) => recipients.find((recipient) => recipient.id === id)?.seat)
+      .filter((seat): seat is number => typeof seat === "number");
     if (!gift || !seats.length || sending) return false;
     setSending(true);
     try {
