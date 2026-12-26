@@ -101,8 +101,14 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     if (bannedProfiles.error) throw bannedProfiles.error;
     setBannedMembers((bannedProfiles.data ?? []).map((profile) => ({ id: profile.id, name: profile.display_name || profile.name || "مستخدم", img: profile.avatar_url || profile.avatar || "" })));
     setRoom(roomResult.data as RoomRow);
-    const profileIds = [...new Set([
+    // The seats table is authoritative for currently seated users. Do not depend on
+    // room_members alone: older/partial membership rows can omit active seat holders.
+    const roomUserIds = [...new Set([
       ...memberRows.map((member) => member.user_id),
+      ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
+    ])];
+    const profileIds = [...new Set([
+      ...roomUserIds,
       ...chatRows.map((message) => message.sender_id),
       ...giftRows.flatMap((event) => [event.sender_id, event.receiver_id]),
     ])];
@@ -128,20 +134,20 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       }
     }
 
-    const rows = memberRows.flatMap((m) => {
-      const p = profiles.get(m.user_id);
+    const rows = roomUserIds.flatMap((memberId) => {
+      const p = profiles.get(memberId);
       if (!p) return [];
-      const occupiedSeat = seatRows.find((seat) => seat.user_id === m.user_id);
+      const occupiedSeat = seatRows.find((seat) => seat.user_id === memberId);
       return [{
         seat: occupiedSeat ? occupiedSeat.seat_number + 1 : 0,
-        uid: m.user_id,
+        uid: memberId,
         publicId: String(p.uid ?? ""),
         name: p.display_name || p.name || "مستخدم",
         img: p.avatar_url || p.avatar || "",
         vip: p.vip_until && new Date(p.vip_until).getTime() > Date.now() ? Number(p.vip || 0) : 0,
-        wealth: wealthLevel(sentGiftTotals.get(m.user_id) ?? 0),
+        wealth: wealthLevel(sentGiftTotals.get(memberId) ?? 0),
         city: "",
-        gifts: sentGiftTotals.get(m.user_id) ?? 0,
+        gifts: sentGiftTotals.get(memberId) ?? 0,
         fans: 0,
       }];
     });
