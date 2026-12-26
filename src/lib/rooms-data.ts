@@ -345,7 +345,7 @@ export async function fetchProfilePhotos(userId: string) {
   if (rows.length === 0) return [];
   const signed = await supabase.storage.from(PROFILE_BUCKET).createSignedUrls(
     rows.map((r) => r.path),
-    3600,
+    60 * 60 * 24,
   );
   if (signed.error) throw new Error(signed.error.message);
   const urls = new Map(signed.data.flatMap((item) => (item.path && item.signedUrl ? [[item.path, item.signedUrl] as const] : [])));
