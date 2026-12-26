@@ -8,7 +8,7 @@ import { LUXURY_TIERS, type Gift } from "./data";
 import { Coin, GiftVisual } from "./panels";
 
 /** One luxury gift strip rendered only in the room where the gift was sent. */
-export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number; sourceRoomId?: string };
+export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; category?: "all" | "luck" | "famous"; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number; sourceRoomId?: string };
 
 const DESIGNS = [
   { cls: "", label: "فاخرة" },
