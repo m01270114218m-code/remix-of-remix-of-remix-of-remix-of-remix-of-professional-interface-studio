@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Search, Users, X } from "lucide-react";
+import { Bell, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { screenHead } from "@/lib/head";
@@ -37,7 +37,7 @@ function MessagesContent({ userId }: { userId: string }) {
         <header className="flex items-center justify-between px-4 pb-2 pt-4">
           <h1 className="text-[28px] font-extrabold leading-tight text-foreground">الرسائل</h1>
           <div className="flex items-center gap-1">
-            <Link to="/friends" aria-label="الأصدقاء" className="flex size-10 items-center justify-center rounded-full active:bg-muted"><Users className="size-6" strokeWidth={2.2} /></Link>
+            
             <button type="button" aria-label={searching ? "إغلاق البحث" : "فتح البحث"} onClick={() => { setSearching(!searching); setQuery(""); }} className="flex size-10 items-center justify-center rounded-full active:bg-muted">
               {searching ? <X className="size-6" strokeWidth={2.4} /> : <Search className="size-6" strokeWidth={2.4} />}
             </button>
@@ -62,7 +62,7 @@ function MessagesContent({ userId }: { userId: string }) {
           })}
           {friendsQuery.isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">جارٍ تحميل المحادثات…</p> : null}
           {!friendsQuery.isLoading && shown.length === 0 ? <p className="px-4 py-10 text-center text-sm text-muted-foreground">{query ? "لا توجد نتائج" : "لا توجد محادثات بعد"}</p> : null}
-          <Link to="/system" className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3.5 active:bg-muted"><span className="flex size-[52px] items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-soft"><Bell className="size-6" /></span><span className="min-w-0"><span className="block text-[17px] font-bold text-foreground">معلومات النظام</span><span className="block truncate text-[14.5px] text-muted-foreground">إشعارات ومعلومات التطبيق</span></span></Link>
+          <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3.5"><span className="flex size-[52px] items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-soft"><Bell className="size-6" /></span><span className="min-w-0"><span className="block text-[17px] font-bold text-foreground">معلومات النظام</span><span className="block truncate text-[14.5px] text-muted-foreground">إشعارات ومعلومات التطبيق</span></span></div>
         </main>
       </div>
     </div>
