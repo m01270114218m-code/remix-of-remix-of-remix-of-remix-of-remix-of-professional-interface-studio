@@ -208,12 +208,14 @@ function SeatView({
 type GameWinner = { id: string; name: string; avatar?: string; amount: number; game: string; icon: number; outcome?: string };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
-function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarSoundUrl, currentRoomId, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, famousStripUrl, famousStripMime, rouletteWinStripUrl, rouletteWinStripMime, rouletteSevenImageUrl, rouletteSevenImageMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
+function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone, giftStripUrl, giftStripMime, giftBarSoundUrl, currentRoomId, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, famousStripUrl, famousStripMime, rouletteWinStripUrl, rouletteWinStripMime, rouletteSevenImageUrl, rouletteSevenImageMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
   wins: boolean;
   luxury: boolean;
   own: Broadcast | null;
   winner: GameWinner | null;
   onHide: () => void;
+  onGiftDone: () => void;
+  onWinnerDone: () => void;
   giftStripUrl: string | null;
   giftStripMime: string;
   giftBarSoundUrl: string | null;
@@ -238,7 +240,19 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
 }) {
   const [tick, setTick] = useState(0);
   const [allowed, setAllowed] = useState(false);
+  const lastTurn = useRef<"gift" | "winner" | null>(null);
+  const onGiftDoneRef = useRef(onGiftDone);
+  const onWinnerDoneRef = useRef(onWinnerDone);
+  onGiftDoneRef.current = onGiftDone;
+  onWinnerDoneRef.current = onWinnerDone;
   const touchStartX = useRef<number | null>(null);
+  useEffect(() => {
+    if (tick === 0) return;
+    const previous = lastTurn.current;
+    lastTurn.current = null;
+    if (previous === "gift") onGiftDoneRef.current();
+    if (previous === "winner") onWinnerDoneRef.current();
+  }, [tick]);
   const swipeProps = {
     onTouchStart: (event: TouchEvent<HTMLElement>) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; },
     onTouchEnd: (event: React.TouchEvent<HTMLElement>) => {
@@ -262,11 +276,11 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   const giftTurn = !!own && luxury && giftTurnEnabled && (!wins || tick % 2 === 0);
   if (giftTurn) {
     const selectedStripUrl = luckyGiftTurn ? giftStripUrl : famousGiftTurn ? famousStripUrl : roomStripUrl;
-    if (!selectedStripUrl) return null;
+    lastTurn.current = "gift";
     return <WorldGiftBanner
       key={own.id}
       item={own}
-      bannerUrl={selectedStripUrl}
+      bannerUrl={selectedStripUrl ?? undefined}
       bannerMime={luckyGiftTurn ? giftStripMime : famousGiftTurn ? famousStripMime : roomStripMime}
       soundUrl={luckyGiftTurn && own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
       width={Number(giftBarConfig[barPrefix + "_width"]) || 340}
@@ -280,6 +294,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     />;
   }
   if (!allowed || !wins || !winner) return null;
+  lastTurn.current = "winner";
   const farm = winner.game === "عجلة المزرعة";
   const enabled = farm ? giftBarConfig.farm_wheel_win_bar_enabled !== false : giftBarConfig.roulette_win_bar_enabled !== false;
   if (!enabled) return null;
@@ -300,7 +315,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     <button
       key={winner.id + "-" + tick}
       type="button"
-      onClick={onHide}
+      onClick={() => { lastTurn.current = null; onHide(); }}
       {...swipeProps}
       aria-label={farm ? "شريط مكاسب عجلة المزرعة" : "شريط مكاسب روليت 77"}
       style={{ width: `min(${width}px, calc(100vw - 2rem))`, height: `${height}px`, left: "50%", transform: "translateX(-50%)", animationDuration: `${Math.max(.25, 8 / speed)}s` }}
