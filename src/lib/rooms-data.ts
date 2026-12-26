@@ -698,16 +698,20 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
     .limit(250)) ?? [];
   const ids = [...new Set(owned.map((row: any) => row.catalog_id).filter(Boolean))];
   if (!ids.length) return [];
-  const catalog = unwrap(await db.from("app_catalog")
-    .select("id,kind,name,asset_id,metadata")
+  const catalogQuery = db.from("app_catalog")
+    .select("id,kind,name,asset_id,metadata,in_store")
     .in("id", ids)
     .in("kind", kinds);
   if (kinds.length === 1 && kinds[0] === "badge") catalogQuery.eq("in_store", false);
   const catalog = unwrap(await catalogQuery) ?? [];
   const assetIds = [...new Set(catalog.map((row: any) => row.asset_id).filter(Boolean))];
-  const assets = assetIds.length
-    ? (unwrap(await db.from("app_assets").select("id,storage_path,mime_type,section").in("id", assetIds).eq("is_active", true).then((result: any) => kinds.length === 1 && kinds[0] === "badge" ? { ...result, data: (result.data ?? []).filter((asset: any) => asset.section === "badge") } : result)) ?? [])
-    : [];
+  const assetsResult = assetIds.length
+    ? await db.from("app_assets").select("id,storage_path,mime_type,section").in("id", assetIds).eq("is_active", true)
+    : { data: [], error: null };
+  const allAssets = unwrap(assetsResult) ?? [];
+  const assets = kinds.length === 1 && kinds[0] === "badge"
+    ? allAssets.filter((asset: any) => asset.section === "badge")
+    : allAssets;
   const paths = [...new Set(assets.map((row: any) => row.storage_path).filter(Boolean))];
   const signed = paths.length
     ? (unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? [])
