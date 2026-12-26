@@ -1333,7 +1333,8 @@ export function canRequestAfterExit(leftAt: string | null, now: Date): boolean {
   return !leftAt || cairoDay(now) > cairoDay(new Date(leftAt));
 }
 
-const AGENCY_FIELDS = "id, owner_id, name, announcement, status, public_id, logo_url, agency_members(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id)";
+// Map live agency columns and numeric profile uid to the stable UI shape.
+const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, public_id:agency_code, logo_url:image_path, agency_members(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
 
 function toAgency<T extends { agency_members: { count: number }[] }>(row: T) {
   return { ...row, hosts: row.agency_members[0]?.count ?? 0 };
@@ -1435,47 +1436,57 @@ export async function deleteAgency(agencyId: string) {
 /* ---- Recharge agents ---- */
 
 export async function fetchAgent(userId: string) {
-  const row = unwrap(await supabase.from("recharge_agents").select("contact, active, agent_balances(balance)").eq("user_id", userId).maybeSingle());
-  return row ? { contact: row.contact, active: row.active, balance: row.agent_balances?.balance ?? 0 } : null;
+  const row = unwrap(await supabase.from("recharge_agents")
+    .select("contact_phone,status,available_coins,visible_in_wallet,can_recharge")
+    .eq("user_id", userId).maybeSingle());
+  return row ? {
+    contact: row.contact_phone,
+    active: row.status === "active" && row.can_recharge,
+    balance: row.available_coins ?? 0,
+    visible_in_wallet: row.visible_in_wallet,
+  } : null;
 }
 
 export async function fetchAllAgents() {
-  const rows =
-    unwrap(
-      await supabase
-        .from("recharge_agents")
-        .select("user_id, contact, active, agent_balances(balance), profile:profiles!recharge_agents_user_id_fkey(display_name, avatar_url, public_id)")
-        .order("created_at")
-        .order("user_id")
-        .limit(100),
-    ) ?? [];
-  return rows.map((r) => ({ ...r, balance: r.agent_balances?.balance ?? 0 }));
+  const rows = unwrap(await supabase.from("recharge_agents")
+    .select("id,user_id,agent_number,display_name,contact_phone,status,available_coins,commission_balance_coins,visible_in_wallet,can_recharge,profile:profiles!recharge_agents_user_id_fkey(display_name,avatar_url,uid)")
+    .order("created_at").order("user_id").limit(100)) ?? [];
+  return rows.map((r: any) => ({
+    ...r,
+    contact: r.contact_phone,
+    active: r.status === "active" && r.can_recharge,
+    balance: r.available_coins ?? 0,
+    profile: r.profile ? { ...r.profile, public_id: r.profile.uid } : null,
+  }));
 }
 
 export async function fetchAgentTransfers(userId: string) {
-  return (
-    unwrap(
-      await supabase
-        .from("agent_transfers")
-        .select("id, coins, created_at, recipient:profiles!agent_transfers_recipient_id_fkey(display_name, public_id)")
-        .eq("agent_id", userId)
-        .order("created_at", { ascending: false })
-        .order("id")
-        .limit(50),
-    ) ?? []
-  );
+  const agent = unwrap(await supabase.from("recharge_agents").select("id").eq("user_id", userId).maybeSingle());
+  if (!agent) return [];
+  const rows = unwrap(await supabase.from("recharge_agent_transactions")
+    .select("id,coins,created_at,reference_code,target_user_id,recipient:profiles!recharge_agent_transactions_target_user_id_fkey(display_name,uid)")
+    .eq("agent_id", agent.id).order("created_at", { ascending: false }).limit(50)) ?? [];
+  return rows.map((row: any) => ({
+    ...row,
+    recipient: row.recipient ? { ...row.recipient, public_id: row.recipient.uid } : null,
+  }));
 }
 
 export async function findAccount(publicId: number) {
-  return unwrap(await supabase.from("profiles").select("id, display_name, avatar_url, public_id").eq("public_id", publicId).maybeSingle());
+  // profiles.uid is the populated numeric ID; public_id is empty in this schema.
+  return unwrap(await supabase.from("profiles").select("id, display_name, avatar_url, public_id:uid").eq("uid", publicId).maybeSingle());
 }
 
 export async function agentTransfer(publicId: number, coins: number) {
-  unwrap(await supabase.rpc("agent_transfer", { _public_id: publicId, _coins: coins }));
+  if (!Number.isSafeInteger(publicId) || publicId <= 0) throw new Error("رقم ID غير صحيح");
+  if (!Number.isSafeInteger(coins) || coins <= 0) throw new Error("كمية الشحن غير صحيحة");
+  unwrap(await supabase.rpc("agent_recharge_user", { p_target_uid: String(publicId), p_coins: coins }));
 }
 
 export async function updateAgentContact(userId: string, contact: string) {
-  unwrap(await supabase.from("recharge_agents").update({ contact: contact.trim() }).eq("user_id", userId));
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user || auth.user.id !== userId) throw new Error("الجلسة لا تطابق حساب وكيل الشحن");
+  unwrap(await supabase.rpc("update_my_recharge_agent_contact", { p_contact_phone: contact.trim() }));
 }
 
 export async function setAgent(publicId: number, active: boolean) {
