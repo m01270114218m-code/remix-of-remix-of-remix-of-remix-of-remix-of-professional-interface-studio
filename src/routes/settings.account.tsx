@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, Fingerprint, KeyRound, ShieldCheck } from "lucide-react";
+import { Check, ChevronLeft, Copy, Fingerprint, KeyRound, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
@@ -35,6 +35,7 @@ function Account({ userId }: { userId: string }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
   const used = [...new Set((user?.identities ?? []).map((i) => i.provider))];
   const main = user?.app_metadata.provider;
   const providers = used.length > 0 ? used : main ? [main] : [];
@@ -118,17 +119,38 @@ function Account({ userId }: { userId: string }) {
           <ShieldCheck className="size-5 text-gold" />
         </div>
         <form onSubmit={saveIdPassword} className="space-y-3 p-4">
-          <div className="rounded-xl bg-page/70 px-3 py-3">
-            <p className="text-xs text-ink-soft">رقم ID الخاص بك</p>
-            <p className="mt-1 font-bold tracking-wide text-teal" dir="ltr">{profile.data?.uid ?? "جارٍ تحميل الرقم…"}</p>
+          <div className="flex items-center gap-3 rounded-xl border border-teal/15 bg-page/70 px-3 py-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal/10 text-teal"><Fingerprint className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-ink-soft">رقم ID المرتبط بحسابك</span>
+              <span className="mt-1 block truncate text-lg font-black tracking-wider text-teal" dir="ltr">{profile.data?.uid ?? "جارٍ تحميل الرقم…"}</span>
+            </span>
+            <button
+              type="button"
+              disabled={!profile.data?.uid}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(String(profile.data?.uid ?? ""));
+                  setCopiedId(true);
+                  window.setTimeout(() => setCopiedId(false), 1800);
+                  toast.success("تم نسخ رقم ID");
+                } catch {
+                  toast.error("تعذّر نسخ الرقم على هذا الجهاز");
+                }
+              }}
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-teal/25 px-3 text-xs font-bold text-teal disabled:opacity-40"
+            >
+              {copiedId ? <Check className="size-4" /> : <Copy className="size-4" />}
+              {copiedId ? "تم النسخ" : "نسخ"}
+            </button>
           </div>
           <label className="block space-y-1.5">
             <span className="text-sm font-bold text-ink">كلمة مرور الدخول بالـ ID</span>
-            <Input type="password" dir="ltr" autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="8 أحرف على الأقل" className="h-12 rounded-xl bg-page px-4 text-base placeholder:text-end" />
+            <Input type="password" dir="ltr" autoComplete="new-password" minLength={8} maxLength={72} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="8 أحرف على الأقل" className="h-12 rounded-xl bg-page px-4 text-base placeholder:text-end" />
           </label>
           <label className="block space-y-1.5">
             <span className="text-sm font-bold text-ink">تأكيد كلمة المرور</span>
-            <Input type="password" dir="ltr" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="أعد كتابة كلمة المرور" className="h-12 rounded-xl bg-page px-4 text-base placeholder:text-end" />
+            <Input type="password" dir="ltr" autoComplete="new-password" minLength={8} maxLength={72} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="أعد كتابة كلمة المرور" className="h-12 rounded-xl bg-page px-4 text-base placeholder:text-end" />
           </label>
           {passwordError ? <p role="alert" className="text-sm text-destructive">{passwordError}</p> : null}
           <button type="submit" disabled={saving || !profile.data?.uid} className="btn-gold flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-extrabold disabled:opacity-50">
