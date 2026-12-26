@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { giftTier } from "@/lib/room";
 import { cn } from "@/lib/utils";
@@ -54,7 +54,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
         "--banner-y": position === "center" ? "-50%" : "0%",
         willChange: "transform, opacity",
         animationDuration: `${Math.max(0.25, 8 / Math.max(0.25, speed))}s`,
-      }}
+      } as CSSProperties}
       onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
       onTouchEnd={(event) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) onSwipe?.(); touchStartX.current = null; }}
     >
