@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 
-import { EMOJI_TABS, GAMES, GIFT_STRIP_TIERS, IMG, LEVELS, ME, type Gift } from "./data";
+import { EMOJI_TABS, GIFT_STRIP_TIERS, IMG, LEVELS, ME, type Gift } from "./data";
 
 const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
 
