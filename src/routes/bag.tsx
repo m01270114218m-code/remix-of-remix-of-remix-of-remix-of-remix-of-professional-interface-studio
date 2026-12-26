@@ -130,12 +130,12 @@ function Bag() {
                       disabled={equip.isPending}
                       onClick={() => equip.mutate({ id: item.userItemId, equipped: !item.equipped })}
                       className={item.equipped
-                        ? "mt-2 h-8 rounded-full border border-gold/70 bg-gold/15 px-4 text-xs font-bold text-gold-light disabled:opacity-50"
-                        : "btn-gold mt-2 h-8 rounded-full px-4 text-xs font-bold disabled:opacity-50"}
+                        ? "mt-2 h-8 min-h-8 shrink-0 rounded-full border border-gold/70 bg-gold/15 px-4 text-xs font-bold text-gold-light disabled:opacity-50"
+                        : "btn-gold mt-2 h-8 min-h-8 shrink-0 rounded-full px-4 text-xs font-bold disabled:opacity-50"}
                     >
                       {item.equipped ? "خلع" : "ارتداء"}
                     </button>
-                  ) : null}
+                  ) : <span aria-hidden="true" className="mt-2 h-8 shrink-0" />}
                 </li>
               ))}
             </ul>
