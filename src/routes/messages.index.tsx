@@ -4,6 +4,7 @@ import { Bell, Search, Users, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { screenHead } from "@/lib/head";
+import { BottomNav } from "@/components/rooms/bottom-nav";
 import { fetchFriends, fetchConversations } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/messages/")({
@@ -33,7 +34,7 @@ function MessagesContent({ userId }: { userId: string }) {
 
   return (
     <div className="min-h-dvh bg-surface">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background shadow-soft">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background pb-[calc(env(safe-area-inset-bottom)+6.5rem)] shadow-soft">
         <header className="flex items-center justify-between px-4 pb-2 pt-4">
           <h1 className="text-[28px] font-extrabold leading-tight text-foreground">الرسائل</h1>
           <div className="flex items-center gap-1">
@@ -65,6 +66,7 @@ function MessagesContent({ userId }: { userId: string }) {
           <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3.5"><span className="flex size-[52px] items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-soft"><Bell className="size-6" /></span><span className="min-w-0"><span className="block text-[17px] font-bold text-foreground">معلومات النظام</span><span className="block truncate text-[14.5px] text-muted-foreground">إشعارات ومعلومات التطبيق</span></span></div>
         </main>
       </div>
+      <BottomNav active="رسالة" />
     </div>
   );
 }
