@@ -1043,3 +1043,21 @@ html, body {
 }
 @media (prefers-reduced-motion: reduce) { .vip-name { animation: none; background-position: 50% 50%; } }
 
+
+
+/* Messenger reference micro-interactions: animated room presence and voice bars. */
+@keyframes messenger-sound-bar {
+  0%, 100% { transform: scaleY(.25); }
+  50% { transform: scaleY(1); }
+}
+@keyframes messenger-room-pulse {
+  0% { transform: scale(1); opacity: .45; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@layer utilities {
+  .animate-sound-bar { animation: messenger-sound-bar .9s ease-in-out infinite; }
+  .animate-room-pulse { animation: messenger-room-pulse 1.8s ease-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-sound-bar, .animate-room-pulse { animation: none !important; }
+}
