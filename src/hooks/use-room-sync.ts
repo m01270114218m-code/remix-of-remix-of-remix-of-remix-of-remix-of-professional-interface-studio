@@ -4,7 +4,7 @@ import type { Guest } from "@/components/room/data";
 import { wealthLevel } from "@/lib/wealth-catalog";
 
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
-type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; room_type: "public" | "private"; status: "active" | "closed"; mode_id: string | null; seat_count: number | null; updated_at: string };
+type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; room_type: "public" | "private"; status: "active" | "closed"; mode_id: string | null; seat_count: number | null; member_tag_text: string | null; member_tag_style: string | null; updated_at: string };
 type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string };
 type GiftEventRow = { id: string; sender_id: string; receiver_id: string; catalog_id: string; gift_name: string; quantity: number; total_price: number; created_at: string; metadata: Record<string, unknown> | null };
 type GiftStatRow = { id: string; receiver_id: string; total_price: number; is_refunded: boolean };
@@ -80,7 +80,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
       supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
       supabase.from("room_bans").select("user_id").eq("room_id", roomId),
-      supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,room_type,status,mode_id,seat_count,updated_at").eq("id", roomId).single(),
+      supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,room_type,status,mode_id,seat_count,member_tag_text,member_tag_style,updated_at").eq("id", roomId).single(),
       supabase.from("room_gift_events").select("id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,created_at,metadata").eq("room_id", roomId).order("created_at", { ascending: false }).limit(100),
       (supabase as any).rpc("get_room_gift_recipient_ids", { p_room_id: roomId }),
     ]);
