@@ -186,7 +186,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       batchId: String(row.metadata?.batch_id ?? ""),
       batchTotal: Math.max(1, Number(row.metadata?.batch_total ?? 1) || 1),
     })));
-  }, [roomId]);
+  }, [roomId, userId]);
 
   // Refresh the lightweight room roster periodically so missed Realtime events
   // cannot leave the gift recipient picker empty or stale.
@@ -264,7 +264,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     document.addEventListener("visibilitychange", onVisibilityChange);
     const channel = supabase.channel(`room-state:${roomId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } if (active) void refreshRoster().catch((e) => console.warn("Room presence roster update failed", e)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, (payload) => {
         const event = payload.new as GiftStatRow;
@@ -337,10 +337,10 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       await refreshGiftStats().catch((error) => console.warn("Room gift totals could not be loaded", error));
       if (!active) return;
       setReady(true);
-      heartbeat = window.setInterval(() => { void pulseRoom(); }, 20000);
+      heartbeat = window.setInterval(() => { void pulseRoom(); }, 15000);
       rosterRefreshTimer = window.setInterval(() => {
         if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
-      }, 8000);
+      }, 5000);
     })().catch((error) => {
       if (active) {
         const message = error instanceof Error ? error.message : "";
