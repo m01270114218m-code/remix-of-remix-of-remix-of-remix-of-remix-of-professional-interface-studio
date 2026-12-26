@@ -1047,6 +1047,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     })
     .sort((a, b) => Number(a.no === room.mySeat) - Number(b.no === room.mySeat));
 
+  const giftBoxRecipients = recipients.flatMap((recipient) => {
+    if (recipient.no === room.mySeat) return [];
+    const member = roomSync.guests.find((guest) => guest.seat === recipient.no);
+    return member ? [{ id: member.uid, seat: recipient.no, name: recipient.name, img: recipient.img }] : [];
+  });
+
   const onSeat = (seat: Seat) => {
     setSelectedCardUser(null);
     if (seat.no === room.mySeat || guestAt(seat.no)) setCardSeat(seat.no);
@@ -1155,23 +1161,25 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
   }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
 
-  const onSendGift = async (gift: Gift, qty: number, targets: number[]) => {
-    if (giftPaymentPending.current) return;
+  const onSendGift = async (gift: Gift, qty: number, targets: number[]): Promise<boolean> => {
+    if (giftPaymentPending.current) return false;
     giftPaymentPending.current = true;
     const flight = showGift(gift, targets, false, qty);
     pendingGiftFlights.current.add(flight);
-    close();
     try {
       const paid = await payGift(gift, qty, targets);
       settleGiftFlight(flight, paid);
-      if (!paid) return;
+      if (!paid) return false;
       const msgId = addMsg("gift", giftText(gift, qty, targets));
       setBanner({ gift, targets, total: qty });
       announce(gift, qty, targets, 0);
       setCombo({ gift, qty, targets, count: 1, msgId });
+      close();
+      return true;
     } catch (error) {
       settleGiftFlight(flight, false);
       toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
+      return false;
     } finally {
       giftPaymentPending.current = false;
     }
@@ -1686,7 +1694,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       <nav aria-label="أدوات الغرفة" className="relative z-10 flex items-center gap-[15px] pb-5 ps-[18px] pe-[11px] pt-2">
         <button type="button" aria-label="اكتب رسالة" onClick={() => setPanel("input")}><MessageCircleMore className="size-[26px] drop-shadow-md" /></button>
         <button type="button" aria-label="الإيموجي" onClick={() => setPanel("emoji")}><Smile className="size-[26px] drop-shadow-md" /></button>
-        <button type="button" aria-label="صندوق الهدايا" onClick={() => setPanel("giftbox")}><Gift className="size-[26px] drop-shadow-md" /></button>
+        <button type="button" aria-label="صندوق الهدايا" onClick={() => { void refreshGameWallet(); setPanel("giftbox"); }}><img src={IMG.gift} alt="" className="size-[30px] object-contain drop-shadow-md" /></button>
         <button
           type="button"
           aria-label={room.micOn ? "إغلاق الميكروفون" : "فتح الميكروفون"}
@@ -1746,7 +1754,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         </div>
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
-      {panel === "giftbox" && <GiftBoxOriginalPanel onClose={close} balance={room.coins} />}
+      {panel === "giftbox" && <GiftBoxOriginalPanel onClose={close} balance={room.coins} gifts={catalogGifts} recipients={giftBoxRecipients} onSendGift={onSendGift} />}
       {panel === "games" && <GamesPanel onClose={close} title={gameMenuName} backgroundUrl={gamePanelBackgroundUrl} rouletteImageUrl={rouletteGameImageUrl} farmImageUrl={farmGameImageUrl} onPick={(game) => {
         close();
         if (game === "روليت 77") setActiveGame("roulette");
