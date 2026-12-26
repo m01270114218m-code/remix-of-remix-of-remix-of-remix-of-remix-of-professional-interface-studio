@@ -1685,7 +1685,7 @@ export async function fetchPublishedAgencyEvents(): Promise<PublishedAgencyEvent
   const rows = unwrap(await (supabase as any).from("host_events")
     .select("id,title,description,starts_at,ends_at,cover_asset_id")
     .eq("is_active", true)
-    .or(\`ends_at.is.null,ends_at.gt.\${now}\`)
+    .or("ends_at.is.null,ends_at.gt." + now)
     .order("starts_at", { ascending: true })
     .limit(30)) ?? [];
   const assetIds = [...new Set(rows.map((row: any) => row.cover_asset_id).filter((id: unknown): id is string => typeof id === "string" && !!id))];
@@ -1717,12 +1717,15 @@ export async function fetchRechargeAgencyBanners(agencyId: string): Promise<Publ
   let query = (supabase as any).from("recharge_banners")
     .select("id,agent_id,image_asset_id,click_url,starts_at,ends_at")
     .eq("is_active", true)
-    .or(\`starts_at.is.null,starts_at.lte.\${new Date().toISOString()}\`)
-    .or(\`ends_at.is.null,ends_at.gt.\${new Date().toISOString()}\`);
+    
+    ;
   query = agentIds.length
-    ? query.or(\`agent_id.is.null,agent_id.in.(\${agentIds.join(",")})\`)
+    ? query.or("agent_id.is.null,agent_id.in.(" + agentIds.join(",") + ")")
     : query.is("agent_id", null);
-  const rows = unwrap(await query.order("created_at", { ascending: false }).limit(50)) ?? [];
+  const now = Date.now();
+  const rows = (unwrap(await query.order("created_at", { ascending: false }).limit(100)) ?? []).filter((row: any) =>
+    (!row.starts_at || Date.parse(row.starts_at) <= now) && (!row.ends_at || Date.parse(row.ends_at) > now)
+  ).slice(0, 50);
   const assetIds = [...new Set(rows.map((row: any) => row.image_asset_id).filter((id: unknown): id is string => typeof id === "string" && !!id))];
   const assets = assetIds.length
     ? unwrap(await (supabase as any).from("app_assets").select("id,storage_path").in("id", assetIds).eq("is_active", true)) ?? []
