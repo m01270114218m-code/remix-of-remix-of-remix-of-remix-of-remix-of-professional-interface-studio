@@ -31,6 +31,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const giftStatsReady = useRef(false);
   const processedGiftStatEvents = useRef(new Set<string>());
   const pendingGiftStatEvents = useRef(new Map<string, GiftStatRow>());
+  // Prevent an older full refresh from overwriting a newer live roster fetch.
+  const rosterRequestSequence = useRef(0);
 
   const refreshGiftStats = useCallback(async () => {
     giftStatsReady.current = false;
@@ -71,6 +73,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId]);
 
   const refresh = useCallback(async () => {
+    const rosterRequest = ++rosterRequestSequence.current;
     const [seatResult, memberResult, chatResult, moderatorResult, banResult, roomResult, giftResult, recipientResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
       supabase.from("room_members").select("user_id,role,last_seen_at").eq("room_id", roomId),
@@ -123,7 +126,6 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // room_members membership before charging the sender.
     const roomUserIds = [...new Set([...liveRecipientIds, ...activeMemberIds])]
       .filter((id) => id && id !== userId);
-    setGiftRecipientIds(roomUserIds);
     const profileIds = [...new Set([
       ...roomUserIds,
       ...chatRows.map((message) => message.sender_id),
@@ -151,6 +153,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       }
     }
 
+    if (rosterRequest !== rosterRequestSequence.current) return;
+    setGiftRecipientIds(roomUserIds);
     const rows = roomUserIds.map((memberId) => {
       const p = profiles.get(memberId);
       const occupiedSeat = seatRows.find((seat) => seat.user_id === memberId);
@@ -192,6 +196,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   // Refresh the lightweight room roster periodically so missed Realtime events
   // cannot leave the gift recipient picker empty or stale.
   const refreshRoster = useCallback(async () => {
+    const rosterRequest = ++rosterRequestSequence.current;
     const [seatResult, memberResult, recipientResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
       supabase.from("room_members").select("user_id,role,last_seen_at").eq("room_id", roomId),
@@ -216,6 +221,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid").in("id", ids)
       : { data: [], error: null };
     if (profileResult.error) throw profileResult.error;
+    if (rosterRequest !== rosterRequestSequence.current) return;
     const profiles = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile]));
     setGiftRecipientIds(ids);
     setSeats(seatRows);
