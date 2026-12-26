@@ -111,7 +111,7 @@ export function UserCard({
         <div className="pt-[84px] text-center">
           <UserDisplayName name={user.name} vip={0} className="text-lg" />
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
-            <span dir="ltr">UID:{user.publicId ?? user.uid}</span>
+            <span dir="ltr">UID:{user.publicId ?? "—"}</span>
             <span className="flex items-center gap-1 text-gold">
               <MapPin className="size-3.5" aria-hidden /> {user.city}
             </span>
