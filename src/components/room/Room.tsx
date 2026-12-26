@@ -209,7 +209,7 @@ function SeatView({
 type GameWinner = { id: string; name: string; amount: number; game: string; icon: number };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
-function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarConfig, gameStripUrl, roomStripUrl, roomStripMime, rouletteWinStripUrl, rouletteWinStripMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
+function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, rouletteWinStripUrl, rouletteWinStripMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
   wins: boolean;
   luxury: boolean;
   own: Broadcast | null;
@@ -247,12 +247,12 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     const id = window.setInterval(() => setTick((t) => t + 1), 5000);
     return () => window.clearInterval(id);
   }, []);
-  const giftTurn = !!own && luxury && giftBarConfig.luxury_bar_enabled !== false && (!wins || tick % 2 === 0);
+  const giftTurn = !!own && luxury && (own.lucky ? giftBarConfig.lucky_enabled !== false : giftBarConfig.luxury_bar_enabled !== false) && (!wins || tick % 2 === 0);
   if (giftTurn) return <WorldGiftBanner
     key={own.id}
     item={own}
-    bannerUrl={giftBarConfig.luxury_bar_enabled === false ? undefined : roomStripUrl ?? giftStripUrl ?? undefined}
-    bannerMime={roomStripUrl ? roomStripMime : giftStripMime}
+    bannerUrl={(own.lucky ? giftStripUrl : roomStripUrl ?? giftStripUrl) ?? undefined}
+    bannerMime={own.lucky ? giftStripMime : roomStripUrl ? roomStripMime : giftStripMime}
     width={Number(giftBarConfig.luxury_bar_width) || 340}
     height={Number(giftBarConfig.luxury_bar_height) || 80}
     speed={Number(giftBarConfig.luxury_bar_speed) || 1}
@@ -596,7 +596,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     let active = true;
     const db = supabase as any;
     const resolveGiftBroadcast = async (row: any) => {
-      if (!row || row.is_refunded || Number(row.total_price ?? 0) < LUXURY_GIFT_MIN) return;
+      if (!row || row.is_refunded || (Number(row.total_price ?? 0) < LUXURY_GIFT_MIN && Number(row.lucky_win ?? 0) <= 0)) return;
       const gift = catalogGifts.find((item) => item.catalogId === row.catalog_id);
       if (!gift) return;
       const ids = [row.sender_id, row.receiver_id].filter(Boolean);
@@ -619,6 +619,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         qty: Math.max(1, Number(row.quantity ?? 1)),
         room: roomResult.data?.name ?? "غرفة",
         total: Number(row.total_price ?? 0),
+        lucky: Number(row.lucky_win ?? 0) > 0,
+        luckyMultiplier: Number(row.lucky_multiplier ?? 0),
+        luckyWin: Number(row.lucky_win ?? 0),
       });
     };
     const resolveGameWinner = (row: any, game: string, icon: number) => {
@@ -634,8 +637,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const loadLatest = async () => {
       const since = new Date(Date.now() - 120_000).toISOString();
       const [giftResult, rouletteResult, farmResult] = await Promise.all([
-        db.from("room_gift_events").select("id,room_id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,is_refunded,created_at")
-          .eq("is_refunded", false).gte("total_price", LUXURY_GIFT_MIN).gte("created_at", since).order("created_at", { ascending: false }).limit(1),
+        db.from("room_gift_events").select("id,room_id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,is_refunded,lucky_multiplier,lucky_win,created_at")
+          .eq("is_refunded", false) .or(`total_price.gte.${LUXURY_GIFT_MIN},lucky_win.gt.0`).gte("created_at", since).order("created_at", { ascending: false }).limit(1),
         db.from("roulette_win_events").select("id,user_name,payout,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
         db.from("farm_wheel_win_events").select("id,user_name,payout,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
       ]);
