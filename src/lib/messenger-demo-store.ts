@@ -262,7 +262,7 @@ export function useChatStore() {
       if (realtimeChannel) void supabase.removeChannel(realtimeChannel);
       realtimeChannel = null;
       channelUserId = null;
-      setState(demoState);
+      setState(emptyState);
       return;
     }
 
