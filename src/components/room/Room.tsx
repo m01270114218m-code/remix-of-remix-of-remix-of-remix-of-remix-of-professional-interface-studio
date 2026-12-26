@@ -1316,7 +1316,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         return;
       }
       const count = combo.count + 1;
-      const text = `${user.name} أرسل ${combo.gift.name} ×${combo.qty * count} إلى ${combo.recipientNames.length > 1 ? "الجميع" : combo.recipientNames[0]}`;
+      const text = `${user.name} أرسل ${combo.gift.name} ×${combo.qty * count} إلى ${combo.recipientIds.length === giftBoxRecipients.length && combo.recipientNames.length > 1 ? "الجميع" : combo.recipientNames.join("، ")}`;
       setMsgs((m) => m.map((x) => (x.id === combo.msgId ? { ...x, text } : x)));
       const activeRecipients = combo.recipientIds.map((id, index) => {
         const member = giftBoxRecipients.find((candidate) => candidate.id === id);
