@@ -1251,7 +1251,8 @@ export function canRenameFamily(changedAt: string | null, now: number): boolean 
 export function canCreateFamily(name: string, badge: string): boolean {
   const n = name.trim().length;
   const b = badge.trim().length;
-  return n >= 1 && n <= FAMILY_NAME_MAX && b >= 1 && b <= FAMILY_BADGE_MAX;
+  // Keep client validation aligned with create_family_with_owner in PostgreSQL.
+  return n >= 2 && n <= FAMILY_NAME_MAX && b >= 1 && b <= FAMILY_BADGE_MAX;
 }
 
 export type FamilyJoin = "member" | "elsewhere" | "full" | "join" | "request" | "requested";
