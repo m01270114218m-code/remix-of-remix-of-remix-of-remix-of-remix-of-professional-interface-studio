@@ -285,7 +285,8 @@ export function GiftsPanel({
     return { ...section, gifts: [] };
   });
   const current = tabs[tab] ?? tabs[0];
-  const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
+  // Match the reference box: two rows of four gifts per swipe page.
+  const pages = toPages(current?.gifts ?? [], 8);
   const gift = current?.gifts.find((item) => item.id === selected) ?? current?.gifts[0] ?? null;
   const targets = recipients.filter((recipient) => picked.includes(recipient.no)).map((recipient) => recipient.no);
   const all = recipients.length > 0 && targets.length === recipients.length;
