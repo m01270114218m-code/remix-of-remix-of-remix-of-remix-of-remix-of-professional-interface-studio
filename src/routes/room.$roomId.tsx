@@ -25,12 +25,24 @@ function VoiceRoomRoute() {
   const room = useQuery({
     queryKey: ["voice-room-record", roomId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("rooms").select("id,name,title,owner_id,cover_url,cover,room_type").eq("id", roomId).single();
+      const { data, error } = await supabase.from("rooms").select("id,name,title,owner_id,cover_url,cover,background_url,room_type,updated_at").eq("id", roomId).single();
       if (error) throw error;
       return data;
     },
     enabled: !!user,
+    refetchInterval: user?.id ? 30_000 : false,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase.channel("room-cover-sync:" + roomId)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: "id=eq." + roomId }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["voice-room-record", roomId] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient, roomId, user?.id]);
   const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => fetchProfile(user!.id), enabled: !!user });
   useEffect(() => {
     if (!user?.id) return;
