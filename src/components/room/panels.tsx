@@ -176,20 +176,22 @@ function GameTileImage({ src, name, index }: { src?: string | null; name: string
   return <Sprite url={IMG.games} cols={4} rows={4} index={index} className="size-16 rounded-xl ring-2 ring-gold" />;
 }
 
-export function GamesPanel({ onClose, onPick, title = "الألعاب المصغرة", backgroundUrl, rouletteImageUrl, farmImageUrl }: { onClose: () => void; onPick: (name: string) => void; title?: string; backgroundUrl?: string | null; rouletteImageUrl?: string | null; farmImageUrl?: string | null }) {
+export function GamesPanel({ onClose, onPick, title = "الألعاب المصغرة", backgroundUrl, rouletteImageUrl, farmImageUrl, rouletteEnabled = true, farmEnabled = true, rouletteTitle = "روليت 77", farmTitle = "عجلة المزرعة" }: { onClose: () => void; onPick: (game: "roulette" | "farm") => void; title?: string; backgroundUrl?: string | null; rouletteImageUrl?: string | null; farmImageUrl?: string | null; rouletteEnabled?: boolean; farmEnabled?: boolean; rouletteTitle?: string; farmTitle?: string }) {
+  const games = [
+    ...(rouletteEnabled ? [{ id: "roulette" as const, name: rouletteTitle, image: rouletteImageUrl, index: 0 }] : []),
+    ...(farmEnabled ? [{ id: "farm" as const, name: farmTitle, image: farmImageUrl, index: 1 }] : []),
+  ];
   return (
     <Sheet label={title} onClose={onClose} className="relative overflow-hidden px-4 pb-8 pt-5">
       {backgroundUrl && <img src={backgroundUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-35" />}<div className="relative z-10"><h2 className="text-xl font-bold">{title}</h2>
       <div className="mt-5 grid grid-cols-4 gap-x-2 gap-y-5" dir="ltr">
-        {GAMES.map((g, i) => {
-          const imageUrl = i === 0 ? rouletteImageUrl : farmImageUrl;
-          return (
-            <button key={g} type="button" onClick={() => onPick(g)} className="flex flex-col items-center gap-2">
-              <GameTileImage src={imageUrl} name={g} index={i} />
-              <span className="max-w-full truncate text-sm text-foreground/90">{g}</span>
-            </button>
-          );
-        })}
+        {games.map((game) => (
+          <button key={game.id} type="button" onClick={() => onPick(game.id)} className="flex flex-col items-center gap-2">
+            <GameTileImage src={game.image} name={game.name} index={game.index} />
+            <span className="max-w-full truncate text-sm text-foreground/90">{game.name}</span>
+          </button>
+        ))}
+        {!games.length && <p className="col-span-4 py-6 text-center text-sm text-foreground/60">لا توجد ألعاب مفعّلة حالياً</p>}
       </div>
       </div>
     </Sheet>
