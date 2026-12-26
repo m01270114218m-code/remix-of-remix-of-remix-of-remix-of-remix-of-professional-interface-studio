@@ -47,16 +47,6 @@ function NavItem({ label, active, children }: { label: string; active: boolean; 
 
 /** The app's main navigation, fixed to the bottom of the home screens. */
 export function BottomNav({ active }: { active: NavLabel }) {
-  const hideForMessages = useRouterState({
-    select: (state) => {
-      const pathname = state.location.pathname.replace(/\\/+$/, "") || "/";
-      const matchedMessagesRoute = state.matches.some((match) =>
-        String(match.routeId ?? "").replace(/\\/+$/, "").startsWith("/messages"),
-      );
-      return pathname === "/messages" || pathname.startsWith("/messages/") || matchedMessagesRoute;
-    },
-  });
-  if (hideForMessages) return null;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[480px]" aria-label="التنقل الرئيسي">
       <img
