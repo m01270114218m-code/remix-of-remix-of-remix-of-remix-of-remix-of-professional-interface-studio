@@ -4,6 +4,7 @@ import {
   Home,
   LayoutGrid,
   Lock,
+  Minimize2,
   MessageCircleMore,
   Mic,
   MicOff,
@@ -1767,7 +1768,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           </button>
         </div>
         <span className="flex-1" />
-        <button type="button" aria-label="الخروج" onClick={() => setPanel("parties")} ><Power className="size-5" strokeWidth={2.5} /></button>
+        <button type="button" aria-label="تصغير الغرفة" title="تصغير الغرفة" onClick={onMinimize} className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground/10">
+          <Minimize2 className="size-4" strokeWidth={2.5} />
+        </button>
+        <button type="button" aria-label="الخروج" onClick={() => setPanel("parties")} className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground/10">
+          <Power className="size-5" strokeWidth={2.5} />
+        </button>
       </header>
 
       <div className="relative z-10 mt-2.5 flex items-center justify-between px-3">
