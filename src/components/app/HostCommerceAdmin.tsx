@@ -35,7 +35,7 @@ export function HostCommerceAdmin() {
   const [violationForm,setViolationForm] = useState<any>({uid:'',category:'غياب عن النشاط',details:'',severity:'warning'});
   const [withdrawalMethodForm,setWithdrawalMethodForm] = useState<any>({code:'',name:'',currency_code:'USD',countries:'',required_fields:'[]',instructions:'',is_active:true,sort_order:'0'});
   const [assignmentForm,setAssignmentForm] = useState<any>({uid:'',agent_id:''});
-  const [rechargeAgencyForm,setRechargeAgencyForm] = useState<any>({name:'',agency_code:'',owner_uid:'',commission_percent:'0',monthly_target_coins:'0',max_agents:'20',contact_phone:'',contact_url:'',logo_asset_id:'',status:'active'});
+  const [rechargeAgencyForm,setRechargeAgencyForm] = useState<any>({name:'',agency_code:'',owner_uid:'',commission_percent:'0',monthly_target_coins:'0',max_agents:'20',contact_phone:'',contact_url:'',logo_asset_id:'',status:'pending'});
   const [policyForm,setPolicyForm] = useState<any>(null);
   const [newGiftCategory,setNewGiftCategory] = useState<any>({category:'',title:'',reward_percent:'100'});
   const query = useQuery({
