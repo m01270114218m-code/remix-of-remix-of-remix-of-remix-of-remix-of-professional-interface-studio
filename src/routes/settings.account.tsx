@@ -57,8 +57,12 @@ function Account({ userId }: { userId: string }) {
     }
     setSaving(true);
     try {
+      // Supabase Auth rejects setting the current password again. That is not a
+      // failed ID-link operation: keep the existing Auth password and still save
+      // the dedicated ID verifier below. Only continue on this exact condition.
       const { error: authError } = await supabase.auth.updateUser({ password });
-      if (authError) throw authError;
+      const samePassword = authError?.message.toLowerCase().includes("new password should be different from the old password");
+      if (authError && !samePassword) throw authError;
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (sessionData.session?.user.id !== userId) throw new Error("انتهت جلسة الحساب قبل حفظ ربط ID. سجّل الدخول مجدداً.");
