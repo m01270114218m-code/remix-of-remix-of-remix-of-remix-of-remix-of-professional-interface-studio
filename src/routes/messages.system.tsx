@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Bell, ChevronLeft } from "lucide-react";
 
 import { Screen, TopBar } from "@/components/messenger-demo-ui";
-import { noticeGroups } from "@/lib/system-notices";
+import { noticeGroups, useSystemNotices } from "@/lib/system-notices";
 
 export const Route = createFileRoute("/messages/system")({
   head: () => ({
@@ -23,7 +23,7 @@ function SystemPage() {
     <Screen>
       <TopBar title="معلومات النظام" />
       <main className="flex-1 px-3 pb-8">
-        {noticeGroups.map((group) => (
+        {groups.map((group) => (
           <section key={group.label}>
             <p className="py-4 text-center text-[12.5px] tabular-nums text-muted-foreground">
               {group.label}
