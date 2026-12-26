@@ -2320,7 +2320,7 @@ function FarmWheelSettings(p: P) {
   const field = (key: keyof typeof form, label: string) => <Field label={label}><Input type='number' min={1} max={1000} className={fieldClass} value={String(form[key])} onChange={e => setForm(v => ({...v,[key]:e.target.value}))} /></Field>;
   return <><Block title='اسم وصورة عجلة المزرعة داخل الغرف'>
     <p className='mb-2 text-[11px] text-muted-foreground'>الصورة والاسم يظهران داخل بطاقة اللعبة في شريط ألعاب الغرفة، ويمكن تغييرهما من هنا دون تحديث التطبيق.</p>
-    <p className='mb-2 text-[11px] text-muted-foreground'>احتمالات النتائج العادية: ×5 بنسبة 90%، ×10 بنسبة 7%، ×15 بنسبة 2.5%، ×25 بنسبة 0.5%. ×45 جائزة عشوائية واحدة كحد أقصى كل ساعة من الخادم، ولا تتكرر نفس النتيجة في جولتين متتاليتين للاعب.</p>
+    <p className='mb-2 text-[11px] text-muted-foreground'>تُقرأ احتمالات النتائج من إعدادات chance_* المحفوظة، وتُقرأ المضاعفات من mult_*؛ أما ×45 فهي جائزة خادمية بموعد عشوائي واحد كحد أقصى كل ساعة.</p>
     <Field label='اسم اللعبة'><Input value={gameName} onChange={e => setGameName(e.target.value)} placeholder='عجلة المزرعة' /></Field>
     <Field label='صورة اللعبة من مكتبة الأصول'><select className={fieldClass} value={imageId} onChange={e => setImageId(e.target.value)}><option value=''>الصورة الأصلية للعبة</option>{imageAssets.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
     <div className='mx-auto flex w-40 flex-col items-center gap-2 rounded-2xl border border-amber-300/40 bg-slate-950 p-3'>
@@ -2329,7 +2329,7 @@ function FarmWheelSettings(p: P) {
     </div>
   </Block><Block title='إعدادات عجلة المزرعة — مستقلة عن روليت 77'>
     <div className='flex items-center justify-between text-[12.5px] font-bold text-navy'><span>تفعيل اللعبة والرهان</span><Switch checked={form.enabled} onCheckedChange={enabled => setForm(v => ({...v,enabled}))}/></div>
-    <p className='text-[11px] text-muted-foreground'>تُحفظ هذه القيم في farm_wheel_game فقط ولا تغيّر إعدادات روليت 77. الاحتمالات العادية: ×5 بنسبة 80%، ×10 بنسبة 12%، ×15 بنسبة 6%، ×25 بنسبة 2%، أما ×45 فيظهر مرة عشوائية كل ساعة كحد أقصى.</p>
+    <p className='text-[11px] text-muted-foreground'>تُحفظ هذه القيم في farm_wheel_game فقط ولا تغيّر إعدادات روليت 77. تُقرأ احتمالات النتائج من إعدادات chance_* المحفوظة، وتُقرأ المضاعفات من mult_*؛ أما ×45 فهي جائزة خادمية بموعد عشوائي واحد كحد أقصى كل ساعة.</p>
     <div className='grid grid-cols-2 gap-2'><Field label='مدة الرهان بالثواني'><Input type='number' min={5} max={60} className={fieldClass} value={form.bet_seconds} onChange={e=>setForm(v=>({...v,bet_seconds:e.target.value}))}/></Field><Field label='مدة دوران العجلة'><Input type='number' min={3} max={30} className={fieldClass} value={form.spin_seconds} onChange={e=>setForm(v=>({...v,spin_seconds:e.target.value}))}/></Field></div>
   </Block><Block title='مضاعفات عناصر العجلة'><div className='grid grid-cols-2 gap-2'>
     {field('mult_chicken','الدجاج')}{field('mult_octopus','الأخطبوط')}{field('mult_fish','السمك')}{field('mult_meat','اللحم')}{field('mult_grapes','العنب')}{field('mult_lettuce','الخس')}{field('mult_corn','الذرة')}{field('mult_strawberry','الفراولة')}
