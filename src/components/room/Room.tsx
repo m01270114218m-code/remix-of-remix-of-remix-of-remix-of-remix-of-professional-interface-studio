@@ -583,6 +583,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
+  const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; quantity: number; expected: number; timer: number | null }>());
+  useEffect(() => () => { for (const batch of pendingIncomingGiftBatches.current.values()) if (batch.timer !== null) window.clearTimeout(batch.timer); pendingIncomingGiftBatches.current.clear(); }, []);
 
   useEffect(() => {
     if (!catalogGifts.length) return;
@@ -1159,12 +1161,36 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       tracker.ids.add(event.id);
       if (event.senderId === authUserId) continue;
       const receiver = roomSync.guests.find((guest) => guest.uid === event.receiverId);
-      if (!receiver?.seat) continue;
+      if (!receiver) continue;
       const gift = catalogGifts.find((item) => item.catalogId === event.catalogId);
       if (!gift) continue;
-      showGift(gift, [receiver.seat], false, event.quantity);
+      const receiverSeat = Number(receiver.seat) > 0 ? Number(receiver.seat) : -(roomSync.guests.findIndex((member) => member.uid === event.receiverId) + 1);
+      const batchId = event.batchId;
+      if (batchId && event.batchTotal > 1) {
+        let batch = pendingIncomingGiftBatches.current.get(batchId);
+        if (!batch) {
+          batch = { gift, targets: new Set<number>(), quantity: event.quantity, expected: event.batchTotal, timer: null };
+          pendingIncomingGiftBatches.current.set(batchId, batch);
+        }
+        batch.targets.add(receiverSeat);
+        batch.quantity = Math.max(batch.quantity, event.quantity);
+        const finishBatch = () => {
+          const pending = pendingIncomingGiftBatches.current.get(batchId);
+          if (!pending) return;
+          pendingIncomingGiftBatches.current.delete(batchId);
+          showGift(pending.gift, [...pending.targets], false, pending.quantity);
+        };
+        if (batch.targets.size >= batch.expected) {
+          if (batch.timer !== null) window.clearTimeout(batch.timer);
+          finishBatch();
+        } else if (batch.timer === null) {
+          batch.timer = window.setTimeout(finishBatch, 700);
+        }
+      } else {
+        showGift(gift, [receiverSeat], false, event.quantity);
+      }
       addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
-      setBanner({ gift, targets: [receiver.seat], total: event.quantity });
+      setBanner({ gift, targets: [receiverSeat], total: event.quantity });
     }
   }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
 
@@ -1178,7 +1204,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error("اختر مستخدماً من قائمة المستلمين");
       return false;
     }
-    const targets = [...new Set(selected.map((member) => member.seat).filter((seat) => seat > 0))];
+    const targets = selected.map((member, index) => Number(member.seat) > 0 ? Number(member.seat) : -(index + 1));
     if (giftPaymentPending.current) return false;
     giftPaymentPending.current = true;
     const flight = targets.length ? showGift(gift, targets, false, qty) : null;
@@ -1195,6 +1221,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         p_receiver_ids: receiverIds,
         p_room_id: roomId,
         p_quantity: qty,
+        p_batch_id: crypto.randomUUID(),
       });
       if (error) {
         if (flight !== null) settleGiftFlight(flight, false);
@@ -1210,10 +1237,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       else if (wallet.error) console.warn("Gift sent; wallet refresh failed", wallet.error.message);
       const names = selected.map((member) => member.name);
       const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
-      if (targets.length) {
-        setBanner({ gift, targets, total: qty });
-        announce(gift, qty, targets, 0);
-        setCombo({ gift, qty, targets, count: 1, msgId });
+      if (targets.length) setBanner({ gift, targets, total: qty });
+      const seatedTargets = targets.filter((seat) => seat > 0);
+      if (seatedTargets.length) {
+        announce(gift, qty, seatedTargets, 0);
+        setCombo({ gift, qty, targets: seatedTargets, count: 1, msgId });
       }
       close();
       return true;
