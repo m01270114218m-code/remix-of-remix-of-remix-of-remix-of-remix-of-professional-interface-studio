@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { formatEgp, priceForCoins } from "@/lib/wallet-catalog";
 
 export const keys = {
   myRoom: (userId: string) => ["my-room", userId] as const,
@@ -923,8 +924,21 @@ export async function fetchMyDiamondTransactions(userId: string) {
 
 /** Sends a recharge request for the manager to approve or reject; one may wait at a time. */
 export async function requestRecharge(userId: string, coins: number) {
-  const res = await supabase.from("recharge_requests").insert({ user_id: userId, coins });
-  if (res.error) throw new Error(res.error.code === "23505" ? "pending" : res.error.message);
+  const priceEgp = priceForCoins(coins);
+  if (!userId) throw new Error("سجّل الدخول أولًا لإرسال طلب الشحن");
+  if (!priceEgp) throw new Error("باقة الشحن غير صالحة، اختر إحدى الباقات المعروضة");
+  const res = await supabase.from("recharge_requests").insert({
+    user_id: userId,
+    coins,
+    price: formatEgp(priceEgp),
+    currency_code: "EGP",
+    price_local: priceEgp,
+  });
+  if (res.error) {
+    if (res.error.code === "23505") throw new Error("pending");
+    if (res.error.code === "42501") throw new Error("لا توجد صلاحية لإرسال طلب الشحن لهذا الحساب");
+    throw new Error(res.error.message || "تعذّر حفظ طلب الشحن");
+  }
 }
 
 export async function fetchMyRecharges(userId: string) {
