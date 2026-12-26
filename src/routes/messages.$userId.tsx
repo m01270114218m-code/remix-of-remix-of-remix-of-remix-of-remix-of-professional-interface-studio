@@ -114,7 +114,13 @@ function ChatPage() {
           <p className="text-[14.5px] text-muted-foreground">لقد حظرت هذا المستخدم.</p>
           <button
             type="button"
-            onClick={() => unblockUser(person.id)}
+            onClick={async () => {
+              try {
+                await unblockUser(person.id);
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "تعذّر إلغاء الحظر");
+              }
+            }}
             className="h-10 shrink-0 rounded-full bg-card px-5 text-[14.5px] font-bold text-primary-strong shadow-soft"
           >
             إلغاء الحظر
