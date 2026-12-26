@@ -61,7 +61,6 @@ export function UserCard({
   followed,
   onClose,
   onOpenProfile,
-  onGift,
   onFollow,
   onMention,
   onReport,
@@ -75,7 +74,6 @@ export function UserCard({
   followed: boolean;
   onClose: () => void;
   onOpenProfile: () => void;
-  onGift: () => void;
   onFollow: () => void;
   onMention: () => void;
   onReport: (category: string, details: string) => Promise<boolean>;
@@ -130,17 +128,6 @@ export function UserCard({
           </span>
         </div>
 
-        <button type="button" onClick={onGift} className="vip-strip mt-3 flex w-full items-center gap-2 rounded-xl px-3 py-1.5">
-          <img src={IMG.gift} alt="" className="size-5" />
-          <span className="text-xs text-foreground/85">امثلة الهدية</span>
-          <span className="text-sm font-bold" dir="ltr">×{user.gifts}</span>
-          <span className="flex-1" />
-          {[0, 1, 5].map((i) => (
-            <Sprite key={i} url={IMG.gifts} cols={4} rows={4} index={i} className="size-6 rounded-sm bg-foreground/15 ring-1 ring-gold/60" />
-          ))}
-          <ChevronLeft className="size-4 text-foreground/70" aria-hidden />
-        </button>
-
         <div className="mt-3 flex items-center border-t border-gold/25 pt-3">
           {mine ? (
             <button type="button" onClick={onLeave} className={action}>
@@ -163,10 +150,6 @@ export function UserCard({
               </button>
             </>
           )}
-          <button type="button" onClick={onGift} aria-label="ارسال الهدايا" className={action}>
-            <img src={IMG.gift} alt="" className="size-6" />
-            {mine && "ارسال الهدايا"}
-          </button>
         </div>
       </div>
       {manage && managing && (
