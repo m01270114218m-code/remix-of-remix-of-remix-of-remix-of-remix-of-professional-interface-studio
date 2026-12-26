@@ -18,6 +18,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
 import { RoomWarmupGate } from "@/components/room/room-warmup";
+import { PersistentRoomHost, PersistentRoomProvider } from "@/components/room/persistent-room";
 
 function NotFoundComponent() {
   return (
@@ -176,7 +177,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthenticatedRoutes />
+      <PersistentRoomProvider>
+        <AuthenticatedRoutes />
+        <PersistentRoomHost />
+      </PersistentRoomProvider>
       <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
     </QueryClientProvider>
   );
