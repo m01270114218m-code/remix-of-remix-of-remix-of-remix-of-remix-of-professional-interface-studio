@@ -1126,41 +1126,56 @@ export async function buyVip(level: number) {
 export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" | "entry_bar" | "bubble"; createdAt?: string };
 
 async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry" | "entry_bar" | "bubble", limit: number) {
+  if (!userId) return [] as ProfileCatalogAsset[];
+  const catalog = unwrap(await supabase.from("app_catalog")
+    .select("id,name,kind,asset_id")
+    .eq("kind", kind)
+    .eq("enabled", true)
+    .not("asset_id", "is", null)) ?? [];
+  const catalogIds = catalog.map((item) => item.id);
+  if (!catalogIds.length) return [] as ProfileCatalogAsset[];
+
   const owned = unwrap(await supabase.from("user_items")
     .select("catalog_id,expires_at,created_at")
     .eq("user_id", userId)
     .eq("equipped", true)
+    .in("catalog_id", catalogIds)
     .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
     .order("created_at", { ascending: false })
     .limit(limit)) ?? [];
   const ids = [...new Set(owned.map((item) => item.catalog_id).filter((id): id is string => !!id))];
   if (!ids.length) return [] as ProfileCatalogAsset[];
 
-  const catalog = unwrap(await supabase.from("app_catalog")
-    .select("id,name,kind,asset_id")
-    .in("id", ids)
-    .eq("kind", kind)
-    .eq("enabled", true)
-    .not("asset_id", "is", null)) ?? [];
-  const assetIds = [...new Set(catalog.map((item) => item.asset_id).filter((id): id is string => !!id))];
+  const equippedCatalog = catalog.filter((item) => ids.includes(item.id));
+  const assetIds = [...new Set(equippedCatalog.map((item) => item.asset_id).filter((id): id is string => !!id))];
   if (!assetIds.length) return [] as ProfileCatalogAsset[];
 
   const assets = unwrap(await supabase.from("app_assets")
     .select("id,storage_path,path,mime_type,mime")
     .in("id", assetIds)
     .eq("is_active", true)) ?? [];
-  const signed = assets.length
-    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path ?? asset.path), 3600))
+  const validAssets = assets.filter((asset) => asset.storage_path ?? asset.path);
+  const paths = validAssets.map((asset) => asset.storage_path ?? asset.path);
+  const signed = paths.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600))
     : [];
-  const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+  const assetById = new Map(validAssets.map((asset) => [asset.id, asset]));
   const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
-  const catalogById = new Map(catalog.map((item) => [item.id, item]));
+  const catalogById = new Map(equippedCatalog.map((item) => [item.id, item]));
   return ids.flatMap((id) => {
     const item = catalogById.get(id);
     const asset = item?.asset_id ? assetById.get(item.asset_id) : null;
     const assetPath = asset?.storage_path ?? asset?.path ?? null;
     const url = assetPath ? urlByPath.get(assetPath) : null;
-    return item && asset && url ? [{ id: item.id, name: item.name, url, mimeType: asset.mime_type ?? asset.mime ?? "", kind, createdAt: owned.find((row) => row.catalog_id === id)?.created_at }] : [];
+    const ownedItem = owned.find((row) => row.catalog_id === id);
+    return item && asset && url ? [{
+      id: item.id,
+      name: item.name,
+      url,
+      mimeType: asset.mime_type ?? asset.mime ?? "",
+      kind,
+      createdAt: ownedItem?.created_at,
+    }] : [];
   });
 }
 
