@@ -473,7 +473,7 @@ function ProfilePage() {
                       {entryItems.slice(0, 4).map((item) => (
                         <li key={item.id} className="min-w-0 text-center">
                           <span className="frame-gold block aspect-square rounded-md p-1 shadow-sm">
-                            {item.mimeType.includes("svga") ? <SvgaAssetPlayer src={item.url} className="size-full" loops={0} staticFrame /> : item.mimeType.startsWith("video/") ? <video src={item.url} muted playsInline preload="metadata" className="size-full object-contain" /> : item.mimeType.startsWith("audio/") ? <audio src={item.url} controls className="w-full" /> : <img src={item.url} alt="" loading="lazy" className="size-full rounded-sm bg-gold-brown object-cover" />}
+                            {item.mimeType.includes("svga") ? <SvgaAssetPlayer src={item.url} className="size-full" loops={0} staticFrame /> : item.mimeType.startsWith("video/") ? <video src={item.url} muted playsInline preload="metadata" className="size-full object-contain" /> : item.mimeType.startsWith("audio/") ? <audio src={item.url} controls className="w-full" /> : <img src={item.url || defaultAvatar.url} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-sm bg-gold-brown object-cover" />}
                           </span>
                           <p className="mt-1 truncate text-xs text-ink-soft">{item.name}</p>
                         </li>
