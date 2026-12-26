@@ -534,7 +534,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
           return signedError ? null : signed?.signedUrl ?? null;
         };
-        const [panelBackground, rouletteImage, farmImage] = await Promise.all([signImage(value.background_asset_id), signImage(rouletteSettings.image_asset_id ?? value.roulette_image_asset_id ?? value.image_asset_id), signImage(farmSettings.image_asset_id ?? value.farm_image_asset_id)]);
+        const [panelBackground, rouletteImage, farmImage] = await Promise.all([signImage(value.background_asset_id), signImage(value.roulette_image_asset_id ?? value.image_asset_id), signImage(farmSettings.image_asset_id ?? value.farm_image_asset_id)]);
         if (active) {
           setGamePanelBackgroundUrl(panelBackground);
           setRouletteGameImageUrl(rouletteImage);
@@ -580,8 +580,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         const [luckyBar, luxuryBar, rouletteWinBar, farmWinBar] = await Promise.all([
           signBar(value.lucky_bar_asset_id),
           signBar(value.luxury_bar_asset_id),
-          signBar(rouletteSettings.win_bar_asset_id ?? value.roulette_win_bar_asset_id),
-          signBar(farmSettings.win_bar_asset_id ?? value.farm_wheel_win_bar_asset_id),
+          signBar(value.roulette_win_bar_asset_id),
+          signBar(value.farm_wheel_win_bar_asset_id),
         ]);
         if (!active) return;
         setGiftStripUrl(luckyBar?.url ?? null);
