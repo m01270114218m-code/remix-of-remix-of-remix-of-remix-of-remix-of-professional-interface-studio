@@ -446,18 +446,18 @@ function ProfilePage() {
                   )}
                   <h2 className="pt-2 text-base">العائلة</h2>
                   {family.data ? (
-                    <Link to="/family/$familyId" params={{ familyId: family.data.id }} className="plate-steel grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4">
-                      <FamilyLogo url={family.data.logo_url} name={family.data.name} className="size-12 rounded-md text-2xl ring-2 ring-on-media/70" />
+                    <Link to="/family/$familyId" params={{ familyId: family.data.id }} className="grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-amber-300/70 bg-[linear-gradient(110deg,#174e66_0%,#246b68_34%,#744b85_68%,#a76b32_100%)] px-3 shadow-lg shadow-purple-950/20">
+                      <FamilyLogo url={family.data.logo_url} name={family.data.name} className="size-12 rounded-md text-2xl ring-2 ring-amber-200 shadow-md" />
                       <div className="min-w-0 text-center">
-                        <p className="truncate text-[15px] font-bold text-on-media">{family.data.name}</p>
-                        {family.data.badge ? <span className="mt-1 inline-flex max-w-full truncate rounded-full border border-gold/70 bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold">{family.data.badge}</span> : null}
+                        <p className="truncate text-[15px] font-bold text-white drop-shadow">{family.data.name}</p>
+                        {family.data.badge ? <span className="mt-1 inline-flex max-w-full truncate rounded-full border border-white/60 bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">{family.data.badge}</span> : null}
                       </div>
-                      <img src={crest} alt="" loading="lazy" className="size-12 object-contain grayscale" />
+                      <img src={crest} alt="" loading="lazy" className="size-12 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,.45)]" />
                     </Link>
                   ) : (
-                    <div className="plate-steel grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4">
+                    <div className="grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-sky-300/60 bg-[linear-gradient(110deg,#164e63_0%,#315b86_45%,#664b86_100%)] px-3 shadow-lg">
                       <img src={crest} alt="" loading="lazy" className="size-12 object-contain grayscale" />
-                      <p className="truncate text-center text-[15px] font-bold text-on-media">لم ينضم إلى العائلة بعد</p>
+                      <p className="truncate text-center text-[15px] font-bold text-white">لم ينضم إلى العائلة بعد</p>
                       <img src={crest} alt="" loading="lazy" className="size-12 object-contain grayscale" />
                     </div>
                   )}
