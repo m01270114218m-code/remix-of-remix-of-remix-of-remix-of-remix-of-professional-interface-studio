@@ -812,6 +812,8 @@ export async function fetchTaskProgress(userId: string) {
     db.from("wallet_transactions").select("amount").eq("user_id", userId).eq("currency", "coins").lt("amount", 0).gte("created_at", dayIso).limit(1000),
     db.from("recharge_requests").select("coins").eq("user_id", userId).eq("status", "approved").gte("created_at", dayIso).limit(100),
   ]);
+  if (follows.error) throw follows.error;
+  if (gifts.error) throw gifts.error;
   const profileRow = unwrap(profile);
   const followCount = Number(follows.count ?? 0);
   const giftCount = Number(gifts.count ?? 0);
