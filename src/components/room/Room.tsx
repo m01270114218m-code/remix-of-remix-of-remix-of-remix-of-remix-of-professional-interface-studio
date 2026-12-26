@@ -1708,8 +1708,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         </button>
         <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
         <span className="flex-1" />
-        <button type="button" aria-label="صندوق الهدايا" onClick={() => { void refreshGameWallet(); setPanel("giftbox"); }}><img src={IMG.gift} alt="" className="size-[30px] object-contain drop-shadow-md" /></button>
         {gameMenuEnabled && <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={IMG.gamepad} alt="" className="h-[35px] w-[35px] object-contain" /></button>}
+        <button type="button" aria-label="صندوق الهدايا" onClick={() => { void refreshGameWallet(); setPanel("giftbox"); }}><img src={IMG.gift} alt="" className="size-[30px] object-contain drop-shadow-md" /></button>
       </nav>
 
       {/* Gift effect */}
