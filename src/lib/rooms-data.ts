@@ -1167,15 +1167,18 @@ export async function createFamily(userId: string, values: { name: string; badge
       if (signed.error) throw new Error(signed.error.message);
       logo_url = signed.data.signedUrl;
     }
-    const row = unwrap(
-      await supabase
-        .from("families")
-        .insert({ owner_id: userId, name, badge, approval_required: values.approvalRequired, logo_url })
-        .select("id")
-        .single(),
-    );
-    if (!row?.id) throw new Error("لم يتم إرجاع معرّف العائلة بعد الإنشاء");
-    return row.id;
+
+    const { data: auth } = await supabase.auth.getUser();
+    if (auth.user?.id !== userId) throw new Error("جلسة الحساب غير متطابقة، سجّل الدخول مجددًا");
+
+    const row = unwrap(await supabase.rpc("create_family_with_owner", {
+      p_name: name,
+      p_badge: badge,
+      p_approval_required: values.approvalRequired,
+      p_logo_url: logo_url,
+    }));
+    if (!row) throw new Error("لم يتم إرجاع معرّف العائلة بعد الإنشاء");
+    return row as string;
   } catch (error) {
     if (uploadedPath) {
       const cleanup = await supabase.storage.from(PROFILE_BUCKET).remove([uploadedPath]);
