@@ -283,7 +283,9 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   const width = Number(giftBarConfig[farm ? "farm_wheel_win_bar_width" : "roulette_win_bar_width"]) || gameStripWidth;
   const height = Number(giftBarConfig[farm ? "farm_wheel_win_bar_height" : "roulette_win_bar_height"]) || gameStripHeight;
   const speed = Number(giftBarConfig[farm ? "farm_wheel_win_bar_speed" : "roulette_win_bar_speed"]) || 1;
-  const winChancePercent = Number(giftBarConfig[farm ? "farm_wheel_win_chance_percent" : "roulette_win_chance_percent"] ?? giftBarConfig[farm ? "farm_wheel_chance_percent" : "roulette_chance_percent"] ?? 0);
+  const chanceSettings = (giftBarConfig[farm ? "farm_wheel_game_chances" : "roulette_game_chances"] ?? {}) as Record<string, unknown>;
+  const outcomeKey = String(winner.outcome ?? "").trim().toLowerCase();
+  const winChancePercent = Number(chanceSettings["chance_" + outcomeKey] ?? giftBarConfig[farm ? "farm_wheel_win_chance_percent" : "roulette_win_chance_percent"] ?? giftBarConfig[farm ? "farm_wheel_chance_percent" : "roulette_chance_percent"] ?? 0);
   return (
     <button
       key={winner.id + "-" + tick}
@@ -577,7 +579,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }
       if (!barsResult.error && barsResult.data?.value) {
         const value = barsResult.data.value as Record<string, unknown>;
-        setGiftBarConfig(value);
+        setGiftBarConfig({ ...value, roulette_game_chances: rouletteSettings, farm_wheel_game_chances: farmSettings });
         const soundKey = typeof value.lucky_bar_sound_asset_key === "string" ? value.lucky_bar_sound_asset_key : "";
         if (soundKey) {
           const { data: soundAsset, error: soundError } = await (supabase as any).from("app_assets")
