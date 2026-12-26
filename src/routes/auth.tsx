@@ -136,7 +136,7 @@ function AuthPage() {
                   {mode === "email" ? (
                     <Input type="email" dir="ltr" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="البريد الإلكتروني المسجل" aria-label="البريد الإلكتروني" className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end" />
                   ) : (
-                    <Input type="text" inputMode="numeric" dir="ltr" autoComplete="username" required value={publicId} onChange={(event) => setPublicId(event.target.value.replace(/[^0-9]/g, ""))} placeholder="رقم ID الخاص بك" aria-label="رقم ID" className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end" />
+                    <Input type="text" inputMode="numeric" dir="ltr" autoComplete="username" required value={publicId} onChange={(event) => setPublicId(normalizeAccountId(event.target.value))} placeholder="رقم ID الخاص بك" aria-label="رقم ID" className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end" />
                   )}
                   <Input type="password" dir="ltr" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="كلمة المرور" aria-label="كلمة المرور" className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end" />
                   <button type="submit" disabled={busy} className="btn-gold h-11 w-full rounded-full text-base disabled:opacity-50">
