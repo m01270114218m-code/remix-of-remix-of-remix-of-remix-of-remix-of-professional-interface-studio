@@ -258,8 +258,6 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
  * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
  */
 export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; fast: boolean; qty?: number; onFinished?: () => void }) {
-  const mime = gift.mediaType?.toLowerCase() ?? "";
-  const animatedGift = mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/");
   const [phase, setPhase] = useState<"show" | "spray">("show");
   const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number }[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
