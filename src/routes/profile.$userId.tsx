@@ -63,6 +63,15 @@ function ProfilePage() {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [profileId, queryClient, userId]);
+  useEffect(() => {
+    if (!profileId) return;
+    const channel = supabase.channel("profile-photos-live:" + profileId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "profile_photos", filter: "user_id=eq." + profileId }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.photos(userId) });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [profileId, queryClient, userId]);
   const own = !!user?.id && user.id === profileId;
   const liveRoom = useQuery({
     queryKey: ["profile-live-room", profileId],
