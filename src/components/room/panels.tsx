@@ -35,6 +35,7 @@ import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 
 import { EMOJI_TABS, GIFT_STRIP_TIERS, IMG, LEVELS, ME, type Gift } from "./data";
+import coinSmall from "@/assets/gift-box-original/coin-small.webp";
 
 const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
 
@@ -66,34 +67,9 @@ export function Sprite({
   );
 }
 
-/** The app's coin, drawn once so it looks the same on every screen. */
+/** Shared currency mark: use the exact coin artwork used by the wallet, recharge and gift box. */
 export function Coin({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className={cn("coin-3d inline-block size-4 shrink-0 align-middle", className)}>
-      <defs>
-        <linearGradient id="coin-rim" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff3b0" />
-          <stop offset="0.45" stopColor="#f5b921" />
-          <stop offset="1" stopColor="#b86e08" />
-        </linearGradient>
-        <radialGradient id="coin-face" cx="0.35" cy="0.3" r="0.9">
-          <stop offset="0" stopColor="#ffe98a" />
-          <stop offset="0.6" stopColor="#f7b500" />
-          <stop offset="1" stopColor="#d98a00" />
-        </radialGradient>
-      </defs>
-      <circle cx="12" cy="12" r="11.5" fill="url(#coin-rim)" />
-      <circle cx="12" cy="12" r="8.6" fill="url(#coin-face)" stroke="#a85f00" strokeWidth="0.8" />
-      <path
-        d="M12 6.4l1.65 3.5 3.8.5-2.8 2.65.72 3.8L12 15l-3.37 1.85.72-3.8-2.8-2.65 3.8-.5z"
-        fill="#fff6c7"
-        stroke="#b06a00"
-        strokeWidth="0.6"
-        strokeLinejoin="round"
-      />
-      <path d="M5 8.2a8 8 0 0 1 6-4.6" fill="none" stroke="#ffffff" strokeOpacity="0.75" strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
-  );
+  return <img src={coinSmall} width={24} height={24} alt="" aria-hidden className={cn("inline-block size-4 shrink-0 align-middle object-contain", className)} draggable={false} />;
 }
 
 export function Sheet({
@@ -397,7 +373,7 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
   );
 }
 
-/** Shown after a gift is sent: each tap sends the same gift again while the ring counts down. */
+/** Original gift-box combo control, reusing its native stage, ring, core and animation classes. */
 export function ComboButton({
   gift,
   count,
@@ -410,38 +386,35 @@ export function ComboButton({
   onSend: () => void;
 }) {
   return (
-    <div className="pointer-events-none absolute left-1/2 top-1/2 z-[120] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1">
-      <span key={count} dir="ltr" aria-label={`${gift.name} ×${count}`} className="combo-number animate-combo-pop text-4xl font-black italic leading-none">
-        ×{count}
-      </span>
-      <button
-        type="button"
-        aria-label={`ارسال مجددا ×${count + 1}`}
-        onClick={onSend}
-        className="combo-button pointer-events-auto relative flex size-[72px] items-center justify-center rounded-full border-0 !bg-transparent !shadow-none active:scale-95"
-        style={{ background: "transparent", backgroundColor: "transparent", border: 0, boxShadow: "none", outline: "none" }}
+    <div className="gift-box-original-host pointer-events-none absolute inset-0 z-[120]" dir="rtl">
+      <div
+        className="combo-stage absolute inset-0 pointer-events-none"
+        style={{ width: "100%", maxWidth: "none", height: "100%", paddingBottom: 0, placeItems: "center" }}
       >
-        <svg viewBox="0 0 72 72" aria-hidden className="absolute inset-0 -rotate-90">
-          <circle cx="36" cy="36" r="33" fill="none" strokeWidth="4" className="stroke-panel/50" />
-          <circle
-            key={count}
-            cx="36"
-            cy="36"
-            r="33"
-            fill="none"
-            strokeWidth="4"
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray="100"
-            className="animate-combo-ring stroke-foreground"
-            style={{ animationDuration: `${seconds}s` }}
-          />
-        </svg>
-        <span className="relative flex flex-col items-center leading-none">
-          <span className="text-[15px] font-black">ارسال</span>
-          <span className="mt-0.5 text-xs font-bold" dir="ltr">×{count + 1}</span>
-        </span>
-      </button>
+        <button
+          type="button"
+          aria-label={`إرسال ${gift.name} مجدداً ×${count + 1}`}
+          onClick={onSend}
+          className="combo-button pointer-events-auto"
+        >
+          <svg viewBox="0 0 88 88" aria-hidden className="combo-ring">
+            <circle cx="44" cy="44" r="33" stroke="currentColor" opacity=".28" />
+            <circle
+              key={count}
+              cx="44"
+              cy="44"
+              r="33"
+              className="combo-progress"
+              style={{ animationDuration: `${seconds}s` }}
+            />
+          </svg>
+          <span className="combo-core">
+            <span key={count} className="combo-count" dir="ltr">×{count}</span>
+            <span className="combo-label">إرسال</span>
+          </span>
+          <span key={count + "-burst"} className="combo-burst" aria-hidden />
+        </button>
+      </div>
     </div>
   );
 }
