@@ -363,7 +363,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const navigate = useNavigate();
   // Initialize the room subscription before reading any of its state below.
   const [entryPassword, setEntryPassword] = useState<string | null>(null);
-  const roomSync = useRoomSync(roomId, authUserId, entryPassword);
+  const [entryPasswordAttempt, setEntryPasswordAttempt] = useState(0);
+  const roomSync = useRoomSync(roomId, authUserId, entryPassword, entryPasswordAttempt);
+  const submitEntryPassword = (password: string) => {
+    setEntryPassword(password);
+    setEntryPasswordAttempt((attempt) => attempt + 1);
+  };
   useEffect(() => {
     if (isEntryOverlay && roomSync.ready && !roomSync.passwordRequired) onEntryAccepted?.();
   }, [isEntryOverlay, roomSync.ready, roomSync.passwordRequired, onEntryAccepted]);
@@ -1693,7 +1698,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           roomName={roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || "غرفة خاصة"}
           coverUrl={currentCoverUrl}
           error={roomSync.passwordError}
-          onSubmit={setEntryPassword}
+          onSubmit={submitEntryPassword}
           onCancel={isEntryOverlay ? (onCancelRoomEntry ?? onExitRoom) : onExitRoom}
         />
       </main>
