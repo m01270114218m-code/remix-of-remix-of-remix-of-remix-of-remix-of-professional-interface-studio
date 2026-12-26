@@ -18,6 +18,7 @@ import {
   fetchAgencyHosts,
   fetchAgencyRequests,
   fetchMyAgency,
+  fetchPublishedAgencyBanners,
   fetchPublishedAgencyEvents,
   keys,
   removeAgencyHost,
@@ -41,29 +42,22 @@ const date = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Afri
 
 function Center({ userId }: { userId: string }) {
   const mine = useQuery({ queryKey: keys.myAgency(userId), queryFn: () => fetchMyAgency(userId) });
-  const publishedEvents = useQuery({ queryKey: ["published-agency-events"], queryFn: fetchPublishedAgencyEvents, staleTime: 30_000, refetchInterval: 30_000 });
+  const publishedEvents = useQuery({ queryKey: ["published-agency-events", mine.data?.agency.id], queryFn: () => fetchPublishedAgencyEvents(mine.data?.agency.id), enabled: !!mine.data, staleTime: 30_000, refetchInterval: 30_000 });
+  const publishedBanners = useQuery({ queryKey: ["published-agency-banners"], queryFn: fetchPublishedAgencyBanners, enabled: !!mine.data, staleTime: 30_000, refetchInterval: 30_000 });
   if (mine.isPending) return loadingText;
   if (mine.isError) return <p role="alert" className="py-10 text-center text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>;
-  if (!mine.data)
-    return (
-      <HallPanel>
-        <img src={icon3d.agency} alt="" className="mx-auto size-24 object-contain" />
-        <p className="mt-2 text-center text-[15px]">لم تُفعَّل لك وكالة، ولست مضيفًا في وكالة بعد.</p>
-        <Link to="/agency/join" className="btn-gold mx-auto mt-4 grid h-11 w-52 place-items-center rounded-full text-base">
-          الانضمام إلى وكالة
-        </Link>
-      </HallPanel>
-    );
+  if (!mine.data) return null;
   return mine.data.role === "owner" ? (
-    <Owner userId={userId} agency={mine.data.agency} events={publishedEvents.data ?? []} eventsLoading={publishedEvents.isPending} />
+    <Owner userId={userId} agency={mine.data.agency} events={publishedEvents.data ?? []} eventsLoading={publishedEvents.isPending} banners={publishedBanners.data ?? []} bannersLoading={publishedBanners.isPending} />
   ) : (
-    <Host userId={userId} agency={mine.data.agency} joinedAt={mine.data.joinedAt} events={publishedEvents.data ?? []} eventsLoading={publishedEvents.isPending} />
+    <Host userId={userId} agency={mine.data.agency} joinedAt={mine.data.joinedAt} events={publishedEvents.data ?? []} eventsLoading={publishedEvents.isPending} banners={publishedBanners.data ?? []} bannersLoading={publishedBanners.isPending} />
   );
 }
 
 function AgencyCard({ agency }: { agency: Agency }) {
   return (
     <HallPanel>
+      {agency.cover_url ? <img src={agency.cover_url} alt="" loading="lazy" className="mb-3 block aspect-[16/5] w-full rounded-xl object-cover" /> : null}
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
         <FamilyLogo url={agency.logo_url} name={agency.name} className="size-20 rounded-2xl text-3xl ring-2 ring-gold" />
         <div className="min-w-0">
@@ -92,7 +86,11 @@ function AgencyCard({ agency }: { agency: Agency }) {
         <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">الحد الأقصى للمضيفين</p><p className="mt-1 font-bold text-gold">{Number(agency.max_hosts ?? 0).toLocaleString("en-US")}</p></div>
         <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">حالة الوكالة</p><p className="mt-1 font-bold text-gold">{agency.status}</p></div>
       </div>
-      {agency.contact_phone ? <p className="mt-2 rounded-xl bg-hall-box px-3 py-2 text-sm" dir="ltr">{agency.contact_phone}</p> : null}
+      {agency.description ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">{agency.description}</p> : null}
+      {agency.contact_phone ? <p className="mt-2 rounded-xl bg-hall-box px-3 py-2 text-sm" dir="ltr">التواصل: {agency.contact_phone}</p> : null}
+      {agency.contact_url ? <a href={agency.contact_url} target="_blank" rel="noreferrer" className="mt-2 block break-all rounded-xl bg-hall-box px-3 py-2 text-sm text-gold" dir="ltr">{agency.contact_url}</a> : null}
+      {agency.join_requirements ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">شروط الانضمام: {agency.join_requirements}</p> : null}
+      {agency.announcement ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">{agency.announcement}</p> : null}
       {agency.announcement ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">{agency.announcement}</p> : null}
     </HallPanel>
   );
@@ -130,7 +128,7 @@ function Stats({ items }: { items: { label: string; value: string | number; icon
   );
 }
 
-function Owner({ userId, agency, events, eventsLoading }: { userId: string; agency: Agency; events: Awaited<ReturnType<typeof fetchPublishedAgencyEvents>>; eventsLoading: boolean }) {
+function Owner({ userId, agency, events, eventsLoading, banners, bannersLoading }: { userId: string; agency: Agency; events: Awaited<ReturnType<typeof fetchPublishedAgencyEvents>>; eventsLoading: boolean; banners: Awaited<ReturnType<typeof fetchPublishedAgencyBanners>>; bannersLoading: boolean }) {
   const queryClient = useQueryClient();
   const [days, setDays] = useState(7);
   const [statsOpen, setStatsOpen] = useState(false);
@@ -159,7 +157,7 @@ function Owner({ userId, agency, events, eventsLoading }: { userId: string; agen
   return (
     <>
       <AgencyCard agency={agency} />
-      <AgencyPublishedContent events={events} eventsLoading={eventsLoading} />
+      <AgencyPublishedContent events={events} eventsLoading={eventsLoading} banners={banners} bannersLoading={bannersLoading} />
       <button type="button" onClick={() => setEditing(true)} className="btn-gold flex h-11 w-full items-center justify-center gap-2 rounded-full text-base">
         <img src={icon3d.pen} alt="" className="size-7 object-contain" />
         تعديل اسم وصورة الوكالة
@@ -342,7 +340,7 @@ function EditAgency({ open, onOpenChange, userId, agency }: { open: boolean; onO
   );
 }
 
-function Host({ userId, agency, joinedAt, events, eventsLoading }: { userId: string; agency: Agency; joinedAt: string; events: Awaited<ReturnType<typeof fetchPublishedAgencyEvents>>; eventsLoading: boolean }) {
+function Host({ userId, agency, joinedAt, events, eventsLoading, banners, bannersLoading }: { userId: string; agency: Agency; joinedAt: string; events: Awaited<ReturnType<typeof fetchPublishedAgencyEvents>>; eventsLoading: boolean; banners: Awaited<ReturnType<typeof fetchPublishedAgencyBanners>>; bannersLoading: boolean }) {
   const queryClient = useQueryClient();
   const [days, setDays] = useState(7);
   const [leaving, setLeaving] = useState(false);
@@ -358,7 +356,7 @@ function Host({ userId, agency, joinedAt, events, eventsLoading }: { userId: str
   return (
     <>
       <AgencyCard agency={agency} />
-      <AgencyPublishedContent events={events} eventsLoading={eventsLoading} />
+      <AgencyPublishedContent events={events} eventsLoading={eventsLoading} banners={banners} bannersLoading={bannersLoading} />
       <p className="text-center text-sm text-on-media/80">أنت مضيف في هذه الوكالة منذ {date(joinedAt)}</p>
       <PeriodTabs days={days} onChange={setDays} />
       <Stats
