@@ -43,11 +43,11 @@ function useDragScroll() {
   };
 }
 
-function GiftArtwork({ gift }: { gift: DemoGift }) {
+function GiftArtwork({ gift, priority }: { gift: DemoGift; priority: boolean }) {
   const mime = (gift.mediaType || '').toLowerCase();
   if (mime.includes('svga')) return <SvgaAssetPlayer src={gift.image} className="gift-preview-art" loops={0} staticFrame muteAudio contentMode="AspectFit" naturalSize />;
-  if (mime.startsWith('video/')) return <video src={gift.image} muted playsInline preload="auto" className="gift-preview-art" onLoadedData={(event) => { event.currentTarget.pause(); try { event.currentTarget.currentTime = 0; } catch { /* keep the decoded first frame */ } }} />;
-  return <img src={gift.image} width={384} height={384} alt="" draggable={false} loading="eager" />;
+  if (mime.startsWith('video/')) return <video src={gift.image} muted playsInline preload={priority ? "auto" : "metadata"} className="gift-preview-art" onLoadedData={(event) => { event.currentTarget.pause(); try { event.currentTarget.currentTime = 0; } catch { /* keep the decoded first frame */ } }} />;
+  return <img src={gift.image} width={384} height={384} alt="" draggable={false} decoding="async" loading={priority ? "eager" : "lazy"} />;
 }
 
 /** Original gift-box layout, populated only from the live published gift catalog. */
@@ -171,7 +171,7 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
                 onClick={() => setSelectedId(gift.id)}
               >
                 {gift.lucky && <span className="gift-badge">حظ</span>}
-                <GiftArtwork gift={gift} />
+                <GiftArtwork gift={gift} priority={pageIndex === 0} />
                 <span className="gift-name">{gift.name}</span>
                 <span className="gift-price"><YamanCoin size={15} /> {formatAmount(gift.price)}</span>
               </button>
