@@ -219,6 +219,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   giftStripMime: string;
   giftBarConfig: Record<string, unknown>;
   gameStripUrl: string | null;
+  gameStripMime: string;
   roomStripUrl: string | null;
   roomStripMime: string;
   rouletteWinStripUrl: string | null;
@@ -270,7 +271,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   const configuredUrl = farm ? farmWinStripUrl : rouletteWinStripUrl;
   const configuredMime = farm ? farmWinStripMime : rouletteWinStripMime;
   const winnerUrl = configuredUrl ?? gameStripUrl ?? roomStripUrl;
-  const winnerMime = configuredUrl ? configuredMime : gameStripUrl ? "application/x-svga" : roomStripMime;
+  const winnerMime = configuredUrl ? configuredMime : gameStripUrl ? gameStripMime : roomStripMime;
   const width = Number(giftBarConfig[farm ? "farm_wheel_win_bar_width" : "roulette_win_bar_width"]) || gameStripWidth;
   const height = Number(giftBarConfig[farm ? "farm_wheel_win_bar_height" : "roulette_win_bar_height"]) || gameStripHeight;
   const speed = Number(giftBarConfig[farm ? "farm_wheel_win_bar_speed" : "roulette_win_bar_speed"]) || 1;
@@ -381,6 +382,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [giftBarConfig, setGiftBarConfig] = useState<Record<string, unknown>>({});
   const [giftBarSoundUrl, setGiftBarSoundUrl] = useState<string | null>(null);
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
+  const [gameStripMime, setGameStripMime] = useState("");
   const [rouletteWinStripUrl, setRouletteWinStripUrl] = useState<string | null>(null);
   const [rouletteWinStripMime, setRouletteWinStripMime] = useState("");
   const [farmWinStripUrl, setFarmWinStripUrl] = useState<string | null>(null);
@@ -525,11 +527,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         if (selectedAssetId) {
           const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
             .select("storage_path,mime_type").eq("id", selectedAssetId).eq("is_active", true).maybeSingle();
-          if (!assetError && asset?.storage_path && String(asset.mime_type ?? "").toLowerCase().includes("svga")) {
+          const mime = String(asset?.mime_type ?? "").toLowerCase();
+          const supported = mime.startsWith("image/") || mime.startsWith("video/") || mime.includes("svga");
+          if (!assetError && supported && asset?.storage_path) {
             const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
-            if (!signedError && signed?.signedUrl && active) setGameStripUrl(signed.signedUrl);
-          }
-        }
+            if (!signedError && signed?.signedUrl && active) { setGameStripUrl(signed.signedUrl); setGameStripMime(mime); }
+            else if (active) { setGameStripUrl(null); setGameStripMime(""); }
+          } else if (active) { setGameStripUrl(null); setGameStripMime(""); }
+        } else if (active) { setGameStripUrl(null); setGameStripMime(""); }
       }
       if (!barsResult.error && barsResult.data?.value) {
         const value = barsResult.data.value as Record<string, unknown>;
@@ -1603,7 +1608,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
