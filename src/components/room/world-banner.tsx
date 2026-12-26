@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { LUXURY_TIERS, type Gift } from "./data";
-import { GiftVisual } from "./panels";
+import { Coin, GiftVisual } from "./panels";
 
 /** One luxury gift announced to every room; `total` is the coins spent on it. */
 export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number; sourceRoomId?: string };
@@ -45,9 +45,9 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
       {item.lucky && Number(item.luckyWin ?? 0) > 0 && typeof document !== "undefined" ? createPortal(
         <div className="pointer-events-none fixed inset-0 z-[90] overflow-hidden" aria-hidden="true">
           <style>{`@keyframes unity-fullscreen-coin-fall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:1}100%{transform:translate3d(0,110vh,0) rotate(620deg);opacity:0}}`}</style>
-          {Array.from({ length: 30 }, (_, index) => (
-            <span key={index} className="absolute top-0 select-none text-xl drop-shadow-[0_2px_5px_rgba(0,0,0,.55)]"
-              style={{ left: `${(index * 37 + 5) % 98}%`, animation: `unity-fullscreen-coin-fall ${2.2 + (index % 7) * 0.32}s linear ${(index % 10) * 0.19}s infinite` }}>🪙</span>
+          {Array.from({ length: 24 }, (_, index) => (
+            <span key={index} className="absolute top-0 block"
+              style={{ left: `${(index * 37 + 5) % 98}%`, animation: `unity-fullscreen-coin-fall ${2.2 + (index % 7) * 0.32}s linear ${(index % 10) * 0.19}s infinite` }}><Coin className="size-5 drop-shadow-[0_2px_5px_rgba(0,0,0,.55)]" /></span>
           ))}
         </div>,
         document.body,
@@ -81,7 +81,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
             <Home className="world-banner-name size-3 shrink-0" aria-hidden />
             <span className="truncate">{item.room}</span>
             {item.lucky && item.luckyMultiplier ? <span className="shrink-0 rounded-full bg-amber-300/20 px-1.5 text-[9px] font-black text-amber-200" dir="ltr">×{item.luckyMultiplier}</span> : null}
-            {item.lucky && item.luckyWin ? <span className="shrink-0 text-[9px] font-bold text-amber-200" dir="ltr">+{item.luckyWin.toLocaleString("en-US")}</span> : null}
+            {item.lucky && item.luckyWin ? <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-black text-amber-200" dir="ltr"><Coin className="size-3.5" />+{item.luckyWin.toLocaleString("en-US")}</span> : null}
           </span>
         </span>
         <span className="relative flex min-w-0 max-w-[76px] shrink items-center justify-end gap-0.5 overflow-hidden">
