@@ -74,7 +74,7 @@ import {
 type Panel =
   | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info"
   | "mode" | "effects" | "frames" | "log" | "chatSettings" | "backgrounds" | "music";
-type Msg = { id: number; kind: "system" | "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
+type Msg = { id: number; kind: "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
 const COMBO_SECONDS = 5;
@@ -897,20 +897,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   useEffect(() => {
     if (!roomSync.ready) return;
-    const system: Msg[] = roomSync.room?.notice
-      ? [{ id: -1, kind: "system", text: roomSync.room.notice }]
-      : [];
-    setMsgs([
-      ...system,
-      ...roomSync.messages.map((message) => ({
-        id: Date.parse(message.createdAt),
-        kind: "chat" as const,
-        text: message.text,
-        senderId: message.senderId,
-        senderName: message.senderName,
-      })),
-    ]);
-  }, [roomSync.ready, roomSync.messages, roomSync.room?.notice]);
+    // Room notices/system announcements are intentionally not inserted into the chat feed.
+    setMsgs(roomSync.messages.map((message) => ({
+      id: Date.parse(message.createdAt),
+      kind: "chat" as const,
+      text: message.text,
+      senderId: message.senderId,
+      senderName: message.senderName,
+    })));
+  }, [roomSync.ready, roomSync.messages]);
 
   const close = useCallback(() => setPanel(null), []);
 
@@ -1667,7 +1662,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                 key={m.id}
                 className={cn(
                   "w-fit max-w-full break-words whitespace-pre-wrap rounded-md bg-foreground/12 px-2.5 py-1.5 text-[11.5px] leading-4",
-                  (m.kind === "system" || m.kind === "join") && "text-mint",
+                  m.kind === "join" && "text-mint",
                   m.kind === "gift" && "text-coin",
                 )}
               >
