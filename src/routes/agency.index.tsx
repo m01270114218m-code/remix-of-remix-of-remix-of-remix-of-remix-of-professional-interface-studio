@@ -154,114 +154,122 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
         تعديل اسم وصورة الوكالة
       </button>
 
-      <button
-        type="button"
-        aria-expanded={statsOpen}
-        onClick={() => setStatsOpen((open) => !open)}
-        className="flex h-11 w-full items-center justify-between rounded-full bg-hall-panel px-4 text-sm font-bold text-on-media ring-1 ring-gold/40"
-      >
-        <span>الإحصائيات</span>
-        <span aria-hidden="true">{statsOpen ? "−" : "+"}</span>
-      </button>
-      {statsOpen ? (
-        <HallPanel title="إحصائيات الوكالة">
-          <PeriodTabs days={days} onChange={setDays} />
-          <Stats
-            items={[
-              { label: "المضيفون", value: list.length, icon: icon3d.host },
-              { label: "مضيفون جدد", value: fresh, icon: icon3d.fans },
-              { label: "طلبات الانضمام", value: waiting.length, icon: icon3d.announce },
-              { label: "نقاط الهدايا", value: total("gift_received_points"), icon: icon3d.photo },
-              { label: "ثواني المايك", value: total("mic_seconds"), icon: icon3d.relation },
-              { label: "الأكثر نشاطًا", value: list[0] && Number(list[0].gift_received_points) + Number(list[0].mic_seconds) > 0 ? list[0].display_name : "—", icon: icon3d.trophy },
-            ]}
-          />
-        </HallPanel>
-      ) : null}
+      <div className="overflow-hidden rounded-2xl bg-hall-panel ring-1 ring-gold/40">
+        <button
+          type="button"
+          aria-expanded={statsOpen}
+          onClick={() => setStatsOpen((open) => !open)}
+          className="flex h-11 w-full items-center justify-between px-4 text-sm font-bold text-on-media"
+        >
+          <span>الإحصائيات</span>
+          <span aria-hidden="true">{statsOpen ? "−" : "+"}</span>
+        </button>
+        {statsOpen ? (
+          <div className="border-t border-gold/25 px-3 pb-3 pt-3">
+            <PeriodTabs days={days} onChange={setDays} />
+            <div className="mt-3">
+              <Stats
+                items={[
+                  { label: "المضيفون", value: list.length, icon: icon3d.host },
+                  { label: "مضيفون جدد", value: fresh, icon: icon3d.fans },
+                  { label: "طلبات الانضمام", value: waiting.length, icon: icon3d.announce },
+                  { label: "نقاط الهدايا", value: total("gift_received_points"), icon: icon3d.photo },
+                  { label: "ثواني المايك", value: total("mic_seconds"), icon: icon3d.relation },
+                  { label: "الأكثر نشاطًا", value: list[0] && Number(list[0].gift_received_points) + Number(list[0].mic_seconds) > 0 ? list[0].display_name : "—", icon: icon3d.trophy },
+                ]}
+              />
+            </div>
+          </div>
+        ) : null}
+      </div>
 
-      <button
-        type="button"
-        aria-expanded={requestsOpen}
-        onClick={() => setRequestsOpen((open) => !open)}
-        className="flex h-11 w-full items-center justify-between rounded-full bg-hall-panel px-4 text-sm font-bold text-on-media ring-1 ring-gold/40"
-      >
-        <span>طلبات الانضمام ({waiting.length})</span><span aria-hidden="true">{requestsOpen ? "−" : "+"}</span>
-      </button>
-      {requestsOpen ? (
-                <HallPanel title={`طلبات الانضمام (${waiting.length})`}>
-                {waiting.length === 0 ? (
-                  <p className="text-sm text-on-media/75">لا توجد طلبات. شارك ID الوكالة مع المضيفين.</p>
-                ) : (
-                  <ul className="space-y-2.5">
-                    {waiting.map((r) => (
-                      <li key={r.user_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
-                        <img src={r.requester?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover ring-2 ring-gold" />
-                        <Link to="/profile/$userId" params={{ userId: r.user_id }} className="min-w-0">
-                          <span className="block truncate text-sm font-bold">{r.requester?.display_name ?? "مستخدم"}</span>
-                          <span className="block text-xs text-on-media/70">UID:{r.requester?.public_id}</span>
-                        </Link>
-                        <span className="flex gap-1.5">
-                          <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.user_id, accept: true })} className="btn-gold h-8 rounded-full px-3 text-sm">
-                            قبول
-                          </button>
-                          <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.user_id, accept: false })} className="h-8 rounded-full border border-on-media/50 px-3 text-sm">
-                            رفض
-                          </button>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </HallPanel>
-      ) : null}
+      <div className="overflow-hidden rounded-2xl bg-hall-panel ring-1 ring-gold/40">
+        <button
+          type="button"
+          aria-expanded={requestsOpen}
+          onClick={() => setRequestsOpen((open) => !open)}
+          className="flex h-11 w-full items-center justify-between px-4 text-sm font-bold text-on-media"
+        >
+          <span>طلبات الانضمام ({waiting.length})</span><span aria-hidden="true">{requestsOpen ? "−" : "+"}</span>
+        </button>
+        {requestsOpen ? (
+          <div className="border-t border-gold/25 px-3 pb-3 pt-3">
+            {waiting.length === 0 ? (
+              <p className="text-sm text-on-media/75">لا توجد طلبات. شارك ID الوكالة مع المضيفين.</p>
+            ) : (
+              <ul className="space-y-2.5">
+                {waiting.map((r) => (
+                  <li key={r.user_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
+                    <img src={r.requester?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover ring-2 ring-gold" />
+                    <Link to="/profile/$userId" params={{ userId: r.user_id }} className="min-w-0">
+                      <span className="block truncate text-sm font-bold">{r.requester?.display_name ?? "مستخدم"}</span>
+                      <span className="block text-xs text-on-media/70">UID:{r.requester?.public_id}</span>
+                    </Link>
+                    <span className="flex gap-1.5">
+                      <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.user_id, accept: true })} className="btn-gold h-8 rounded-full px-3 text-sm">
+                        قبول
+                      </button>
+                      <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.user_id, accept: false })} className="h-8 rounded-full border border-on-media/50 px-3 text-sm">
+                        رفض
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+      </div>
 
-      <button
-        type="button"
-        aria-expanded={hostsOpen}
-        onClick={() => setHostsOpen((open) => !open)}
-        className="flex h-11 w-full items-center justify-between rounded-full bg-hall-panel px-4 text-sm font-bold text-on-media ring-1 ring-gold/40"
-      >
-        <span>إحصاء المضيفين ({list.length})</span><span aria-hidden="true">{hostsOpen ? "−" : "+"}</span>
-      </button>
-      {hostsOpen ? (
-                <HallPanel title="إحصاء المضيفين">
-                {hosts.isPending ? (
-                  loadingText
-                ) : hosts.isError ? (
-                  <p role="alert" className="text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>
-                ) : list.length === 0 ? (
-                  <p className="text-sm text-on-media/75">لا يوجد مضيفون بعد.</p>
-                ) : (
-                  <ol className="divide-y divide-gold/25">
-                    {list.map((h, i) => (
-                      <li key={h.user_id} className="grid grid-cols-[1.25rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5">
-                        <span className="text-center font-bold text-gold">{i + 1}</span>
-                        <img src={h.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-11 rounded-full object-cover ring-2 ring-gold" />
-                        <div className="min-w-0">
-                          <Link to="/profile/$userId" params={{ userId: h.user_id }} className="block truncate text-sm font-bold">
-                            {h.display_name}
-                          </Link>
-                          <p className="truncate text-xs text-on-media/70">
-                            UID:{h.public_id} · انضم {date(h.joined_at)}
-                          </p>
-                          <p className="text-xs text-gold">
-                            نقاط الهدايا {h.gift_received_points} · الميكروفون {h.mic_seconds} ث
-                          </p>
-                        </div>
-                        <span className="flex">
-                          <Link to="/messages/$userId" params={{ userId: h.user_id }} aria-label={`مراسلة ${h.display_name}`} className="grid size-9 place-items-center">
-                            <MessageCircle className="size-5" />
-                          </Link>
-                          <button type="button" onClick={() => setRemove({ id: h.user_id, name: h.display_name })} aria-label={`إخراج ${h.display_name}`} className="grid size-9 place-items-center">
-                            <UserMinus className="size-5" />
-                          </button>
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </HallPanel>
-      ) : null}
+      <div className="overflow-hidden rounded-2xl bg-hall-panel ring-1 ring-gold/40">
+        <button
+          type="button"
+          aria-expanded={hostsOpen}
+          onClick={() => setHostsOpen((open) => !open)}
+          className="flex h-11 w-full items-center justify-between px-4 text-sm font-bold text-on-media"
+        >
+          <span>إحصاء المضيفين ({list.length})</span><span aria-hidden="true">{hostsOpen ? "−" : "+"}</span>
+        </button>
+        {hostsOpen ? (
+          <div className="border-t border-gold/25 px-3 pb-3 pt-3">
+            {hosts.isPending ? (
+              loadingText
+            ) : hosts.isError ? (
+              <p role="alert" className="text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>
+            ) : list.length === 0 ? (
+              <p className="text-sm text-on-media/75">لا يوجد مضيفون بعد.</p>
+            ) : (
+              <ol className="divide-y divide-gold/25">
+                {list.map((h, i) => (
+                  <li key={h.user_id} className="grid grid-cols-[1.25rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5">
+                    <span className="text-center font-bold text-gold">{i + 1}</span>
+                    <img src={h.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-11 rounded-full object-cover ring-2 ring-gold" />
+                    <div className="min-w-0">
+                      <Link to="/profile/$userId" params={{ userId: h.user_id }} className="block truncate text-sm font-bold">
+                        {h.display_name}
+                      </Link>
+                      <p className="truncate text-xs text-on-media/70">
+                        UID:{h.public_id} · انضم {date(h.joined_at)}
+                      </p>
+                      <p className="text-xs text-gold">
+                        نقاط الهدايا {h.gift_received_points} · الميكروفون {h.mic_seconds} ث
+                      </p>
+                    </div>
+                    <span className="flex">
+                      <Link to="/messages/$userId" params={{ userId: h.user_id }} aria-label={`مراسلة ${h.display_name}`} className="grid size-9 place-items-center">
+                        <MessageCircle className="size-5" />
+                      </Link>
+                      <button type="button" onClick={() => setRemove({ id: h.user_id, name: h.display_name })} aria-label={`إخراج ${h.display_name}`} className="grid size-9 place-items-center">
+                        <UserMinus className="size-5" />
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        ) : null}
+      </div>
 
       <EditAgency key={`${agency.name}|${agency.announcement}`} open={editing} onOpenChange={setEditing} userId={userId} agency={agency} />
       <ConfirmCard
