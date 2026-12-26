@@ -723,7 +723,8 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
     const item: any = catalogById.get(ownedRow.catalog_id);
     if (!item) return [];
     const asset: any = item.asset_id ? assetById.get(item.asset_id) : null;
-    const assetPath = asset?.storage_path ?? asset?.path ?? null;\n    const url = assetPath ? urlByPath.get(assetPath) ?? null : null;
+    const assetPath = asset?.storage_path ?? asset?.path ?? null;
+    const url = assetPath ? urlByPath.get(assetPath) ?? null : null;
     return [{
       id: ownedRow.id,
       catalogId: item.id,
