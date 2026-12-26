@@ -124,6 +124,8 @@ function RewardHistory() {
   const entries = [
     ...data.gifts.map((row: any) => ({
       id: row.id,
+      assetUrl: row.assetUrl ?? null,
+      assetMimeType: row.assetMimeType ?? "",
       title: row.gift_name || "مكافأة هدية",
       detail: `هدية ×${numberText(row.quantity)} · ${row.category}`,
       rewardText: `${numberText(row.points)} نقطة`,
@@ -132,6 +134,8 @@ function RewardHistory() {
     })),
     ...data.claims.map((row: any) => ({
       id: row.id,
+      assetUrl: null,
+      assetMimeType: "",
       title: row.claim_type === "task" ? "مكافأة مهمة" : "مكافأة نشاط",
       detail: row.admin_note || row.claim_type,
       rewardText: [
@@ -150,6 +154,9 @@ function RewardHistory() {
     <ul className="space-y-2 px-3.5 pt-4">
       {entries.map((entry) => (
         <li key={entry.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-chip-border bg-surface px-3.5 py-3">
+          <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-chip/70 p-1">
+            <AssetPreview url={entry.assetUrl} mimeType={entry.assetMimeType} fallback="gift" />
+          </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-ink">{entry.title}</p>
             <p className="mt-0.5 truncate text-xs text-ink-soft">{entry.detail}</p>
