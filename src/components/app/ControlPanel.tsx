@@ -1497,6 +1497,26 @@ function Levels({ d, action, uid, setUid, busy, save }: P) {
 
 function UsersList({ d, action, setUid, go, refresh }: P) {
   const [search, setSearch] = useState('');
+  // The global cloud snapshot is intentionally cached for performance. The
+  // admin users screen needs its own fresh account list so newly-created
+  // profiles do not remain invisible until the next full app refresh.
+  const usersQuery = useQuery({
+    queryKey: ['admin-users-live'],
+    queryFn: async () => {
+      const rows: any[] = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await db.from('profiles').select('*')
+          .order('uid', { ascending: true }).range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        rows.push(...(data ?? []));
+        if ((data ?? []).length < pageSize) break;
+      }
+      return rows;
+    },
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
+  });
   const [editing, setEditing] = useState<string | null>(null);
   const [newUid, setNewUid] = useState('');
   const [newActivity, setNewActivity] = useState('');
@@ -1507,7 +1527,8 @@ function UsersList({ d, action, setUid, go, refresh }: P) {
   const [adminPassword, setAdminPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState('');
   const term = search.trim();
-  const list = d.profiles.filter(u => !term || u.name.includes(term) || String(u.uid).includes(term) || (u.special_id ?? '').includes(term));
+  const profiles = usersQuery.data ?? d.profiles;
+  const list = profiles.filter(u => !term || String(u.name ?? '').includes(term) || String(u.uid ?? '').includes(term) || String(u.special_id ?? '').includes(term));
   const jump = (uid: number, k: string) => { setUid(String(uid)); go(k); };
   const editUid = (u: CloudData['profiles'][number]) => {
     setEditing(u.id);
@@ -1555,7 +1576,14 @@ function UsersList({ d, action, setUid, go, refresh }: P) {
   };
   return <>
     <div className="relative"><Search className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="الاسم أو ID" className={`${fieldClass} pr-9`} /></div>
-    <p className="px-1 text-[11px] text-muted-foreground">{list.length} مستخدم</p>
+    <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+      <span>{list.length} مستخدم</span>
+      <button type="button" className="font-bold text-primary disabled:opacity-50" disabled={usersQuery.isFetching} onClick={() => void usersQuery.refetch()}>
+        {usersQuery.isFetching ? 'جارٍ التحديث…' : 'تحديث القائمة'}
+      </button>
+    </div>
+    {usersQuery.isError && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[11px] text-destructive">تعذر تحديث الحسابات من قاعدة البيانات؛ نعرض آخر قائمة محمّلة. حاول التحديث مرة أخرى.</p>}
+    {usersQuery.isPending && <p className="py-2 text-center text-[11px] text-muted-foreground">جارٍ تحميل الحسابات…</p>}
     {list.map(u => { const roles = d.allRoles.filter(r => r.user_id === u.id); return <div key={u.id} className="surface space-y-2 p-3">
       <div className="flex items-center gap-2.5"><img src={u.avatar || avatarAt(0)} alt="" className="h-11 w-11 rounded-full object-cover" />
         <div className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-black text-navy">{u.name}{u.banned && <span className="ms-1.5 rounded-full bg-destructive/10 px-1.5 text-[9.5px] text-destructive">محظور</span>}</p><p dir="ltr" className="text-start text-[10.5px] text-muted-foreground">ID {u.special_id ?? u.uid} · Lv {u.level}</p></div>
