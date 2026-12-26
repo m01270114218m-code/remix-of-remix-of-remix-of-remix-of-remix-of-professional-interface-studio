@@ -1789,9 +1789,49 @@ function RoleToggle({ d, action, uid, setUid, role, title }: P & { role: string;
   const user = findProfile(d.profiles, uid);
   const on = !!user && d.allRoles.some(r => r.user_id === user.id && r.role === role);
   const holders = d.profiles.filter(u => d.allRoles.some(r => r.user_id === u.id && r.role === role));
+  const changeRole = async (enabled: boolean) => {
+    if (!user) return;
+    try {
+      if (role === 'recharge_agent') {
+        const existing = await db.from('recharge_agents').select('id,agent_number,display_name,available_coins,commission_percent').eq('user_id', user.id).maybeSingle();
+        if (existing.error) throw existing.error;
+        if (enabled) {
+          const values = {
+            user_id: user.id,
+            agent_number: existing.data?.agent_number || `AG${user.uid}`,
+            display_name: existing.data?.display_name || user.name || 'وكيل شحن',
+            available_coins: Number(existing.data?.available_coins ?? 0),
+            commission_percent: Number(existing.data?.commission_percent ?? 0),
+            status: 'active',
+            can_recharge: true,
+            visible_in_wallet: true,
+            created_by: d.profile?.id ?? null,
+            updated_at: new Date().toISOString(),
+          };
+          const saved = existing.data
+            ? await db.from('recharge_agents').update(values).eq('user_id', user.id)
+            : await db.from('recharge_agents').insert(values);
+          if (saved.error) throw saved.error;
+          await action('role', { uid, role, enabled: true });
+          toast.success('تم تفعيل وكيل الشحن وربطه برصيد التحويل');
+        } else {
+          const stopped = await db.from('recharge_agents').update({ status: 'suspended', can_recharge: false, visible_in_wallet: false, updated_at: new Date().toISOString() }).eq('user_id', user.id);
+          if (stopped.error) throw stopped.error;
+          await action('role', { uid, role, enabled: false });
+          toast.success('تم إيقاف وكيل الشحن والتحويلات');
+        }
+        return;
+      }
+      await action('role', { uid, role, enabled });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'تعذّر تحديث الصلاحية');
+    }
+  };
   return <><Block title={title}><UserPick uid={uid} setUid={setUid} profiles={d.profiles} />
     {user && <p className={`text-[12px] font-bold ${on ? 'text-primary' : 'text-muted-foreground'}`}>{on ? 'مفعّلة لهذا المستخدم' : 'غير مفعّلة'}</p>}
-    <div className="grid grid-cols-2 gap-2"><Button disabled={!user || on} onClick={() => void action('role', { uid, role, enabled: true })}>تفعيل</Button><Button variant="outline" disabled={!user || !on} onClick={() => void action('role', { uid, role, enabled: false })}>إيقاف</Button></div></Block>
+    <div className="grid grid-cols-2 gap-2"><Button disabled={!user || (on && role !== 'recharge_agent')} onClick={() => void changeRole(true)}>تفعيل</Button><Button variant="outline" disabled={!user || !on} onClick={() => void changeRole(false)}>إيقاف</Button></div>
+    {role === 'recharge_agent' && <p className="text-[10px] leading-5 text-muted-foreground">التفعيل ينشئ سجل وكيل الشحن الفعلي في قاعدة البيانات ويتيح التحويل بعد إضافة رصيد الشحن المخصص من قسم نظام الوكالات والشحن.</p>}
+  </Block>
     <Block title={`${roleNames[role] ?? role} (${holders.length})`}>{holders.map(u => <button key={u.id} onClick={() => setUid(String(u.uid))} className="flex w-full items-center justify-between border-b border-border/60 py-2 text-[12px] last:border-0"><b className="text-navy">{u.name}</b><span className="text-muted-foreground" dir="ltr">ID {u.special_id ?? u.uid}</span></button>)}{!holders.length && <Empty text="لا يوجد" />}</Block></>;
 }
 function Roles(p: P) {
