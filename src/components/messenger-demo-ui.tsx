@@ -3,6 +3,7 @@ import { ChevronRight, Mars, Venus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Person } from "@/lib/messenger-demo-store";
+import { BottomNav } from "@/components/rooms/bottom-nav";
 import { cn } from "@/lib/utils";
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
@@ -10,12 +11,13 @@ export function Screen({ children, className }: { children: ReactNode; className
     <div className="min-h-dvh bg-surface">
       <div
         className={cn(
-          "relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background shadow-soft",
+          "relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background pb-[calc(env(safe-area-inset-bottom)+6.5rem)] shadow-soft",
           className,
         )}
       >
         {children}
       </div>
+      <BottomNav active="رسالة" />
     </div>
   );
 }
