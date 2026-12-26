@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Bell, ChevronLeft } from "lucide-react";
 
-import { Screen, TopBar } from "@/components/chat-ui";
+import { Screen, TopBar } from "@/components/messenger-demo-ui";
 import { noticeGroups } from "@/lib/system-notices";
 
 export const Route = createFileRoute("/messages/system")({
