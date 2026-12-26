@@ -1433,8 +1433,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   const pickBg = async (bg: Background) => {
     if (authUserId !== roomOwnerId) return toast.error("تغيير خلفية الغرفة من صلاحية صاحب الغرفة فقط");
-    const { error } = await supabase.from("rooms").update({ background_url: bg.img, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId);
-    if (error) return toast.error(error.message);
+    const { data, error } = await supabase.from("rooms")
+      .update({ background_url: bg.img, updated_at: new Date().toISOString() })
+      .eq("id", roomId).eq("owner_id", authUserId)
+      .select("id,background_url").maybeSingle();
+    if (error || !data) return toast.error(error?.message || "لم يتم حفظ خلفية الغرفة");
     setBgId(bg.id);
     setCustomBg(null);
     await roomSync.refresh();
@@ -1449,12 +1452,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const uploaded = await storage.upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
     if (uploaded.error) return toast.error(uploaded.error.message);
     const { data } = storage.getPublicUrl(path);
-    const { error } = await supabase.from("rooms")
+    const { data: savedRoom, error } = await supabase.from("rooms")
       .update({ background_url: data.publicUrl, updated_at: new Date().toISOString() })
-      .eq("id", roomId).eq("owner_id", authUserId);
-    if (error) {
+      .eq("id", roomId).eq("owner_id", authUserId)
+      .select("id,background_url").maybeSingle();
+    if (error || !savedRoom) {
       await storage.remove([path]);
-      return toast.error(error.message);
+      return toast.error(error?.message || "تم رفع الصورة لكن لم يتم ربطها بالغرفة");
     }
     setCustomBg(data.publicUrl);
     setBgId("custom");
@@ -1518,8 +1522,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     toast.success("تم حذف المقطع من قائمة الغرفة");
   };
   useEffect(() => {
-    const savedBackground = roomSync.room?.background_url;
-    if (!savedBackground) return;
+    if (!roomSync.room) return;
+    const savedBackground = roomSync.room.background_url;
+    if (!savedBackground) {
+      setBgId("default");
+      setCustomBg(null);
+      return;
+    }
     const matchingBackground = BACKGROUNDS.find((background) => background.img === savedBackground);
     if (matchingBackground) {
       setBgId(matchingBackground.id);
@@ -1529,7 +1538,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       setCustomBg(savedBackground);
     }
   }, [roomSync.room?.background_url]);
-  const bgSrc = roomSync.room?.background_url || (bgId === "custom" && customBg ? customBg : (BACKGROUNDS.find((b) => b.id === bgId)?.img ?? IMG.bg));
+  // The database room row is authoritative; local state is only a fallback before it loads.
+  const bgSrc = roomSync.room
+    ? (roomSync.room.background_url || IMG.bg)
+    : (bgId === "custom" && customBg ? customBg : (BACKGROUNDS.find((b) => b.id === bgId)?.img ?? IMG.bg));
+  const currentCoverUrl = roomSync.room?.cover_url || roomSync.room?.cover || coverUrl;
 
   const lockRoom = async (pass: string) => {
     const { error } = await supabase.rpc("set_room_password", { p_room_id: roomId, p_password: pass });
@@ -1560,10 +1573,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const uploaded = await storage.upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
     if (uploaded.error) return toast.error(uploaded.error.message);
     const { data } = storage.getPublicUrl(path);
-    const { error } = await supabase.from("rooms").update({ cover: data.publicUrl, cover_url: data.publicUrl, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId);
-    if (error) {
+    const { data: savedRoom, error } = await supabase.from("rooms")
+      .update({ cover: data.publicUrl, cover_url: data.publicUrl, updated_at: new Date().toISOString() })
+      .eq("id", roomId).eq("owner_id", authUserId)
+      .select("id,cover,cover_url").maybeSingle();
+    if (error || !savedRoom) {
       await storage.remove([path]);
-      return toast.error(error.message);
+      return toast.error(error?.message || "تم رفع الصورة لكن لم يتم ربطها بالغرفة");
     }
     setCoverUrl(data.publicUrl);
     await roomSync.refresh();
@@ -1748,7 +1764,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             onClick={() => setPanel("info")}
             className="cover-3d flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-base"
           >
-            {coverUrl ? <img src={coverUrl} alt="" decoding="async" fetchPriority="high" className="size-full object-cover object-center" /> : "م"}
+            {currentCoverUrl ? <img src={currentCoverUrl} alt="" decoding="async" fetchPriority="high" className="size-full object-cover object-center" /> : "م"}
           </button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[11px] font-bold leading-tight">{roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || info.name?.trim() || "غرفة صوتية"}</p>
@@ -2169,7 +2185,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         <RoomInfo
           info={info}
           level={level}
-          coverUrl={coverUrl}
+          coverUrl={currentCoverUrl}
           members={members}
           banned={roomSync.bannedMembers}
           admins={admins}
