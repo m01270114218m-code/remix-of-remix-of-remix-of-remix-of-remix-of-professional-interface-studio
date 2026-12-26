@@ -26,7 +26,11 @@ export function useFamilyJoin() {
     },
     onSuccess: async (state) => {
       toast(state === "join" ? "تم الانضمام إلى العائلة" : state === "request" ? "تم إرسال طلب الانضمام" : "تم إلغاء الطلب");
-      await queryClient.invalidateQueries({ queryKey: keys.families });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.families }),
+        queryClient.invalidateQueries({ queryKey: keys.myFamily(userId) }),
+        queryClient.invalidateQueries({ queryKey: keys.myFamilyRequests(userId) }),
+      ]);
     },
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
