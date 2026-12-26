@@ -272,8 +272,12 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       // instead of silently remaining in a room UI with no gift-eligible identity.
       if (beat.data === false) {
         const joined = await supabase.rpc("join_room", { p_room_id: roomId, p_password: password });
-        if (joined.error) {
-          if (active) setSyncError(joined.error.message);
+        const joinFailure = joined.error?.message ?? String((joined.data as { error?: string } | null)?.error ?? "");
+        if (joined.error || joinFailure) {
+          if (active && (joinFailure.includes("ROOM_PASSWORD_REQUIRED") || joinFailure.includes("ROOM_PASSWORD_INVALID") || joinFailure.includes("ROOM_PASSWORD_RATE_LIMIT"))) {
+            setPasswordRequired(true);
+            setPasswordError(joinFailure.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : joinFailure.includes("ROOM_PASSWORD_RATE_LIMIT") ? "تم إيقاف المحاولات 5 دقائق بعد 5 كلمات مرور خاطئة." : null);
+          } else if (active) setSyncError(joinFailure || "تعذر إعادة دخول الغرفة.");
           return;
         }
       }
@@ -336,11 +340,12 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       setSyncError(null);
       await waitForSubscription();
       const result = await supabase.rpc("join_room", { p_room_id: roomId, p_password: password });
-      if (result.error) {
-        const message = result.error.message ?? "";
+      const returnedError = String((result.data as { error?: string } | null)?.error ?? "");
+      if (result.error || returnedError) {
+        const message = result.error?.message ?? returnedError;
         if (message.includes("ROOM_PASSWORD_REQUIRED") || message.includes("ROOM_PASSWORD_INVALID") || message.includes("ROOM_PASSWORD_RATE_LIMIT")) {
           setPasswordRequired(true);
-          setPasswordError(message.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : message.includes("ROOM_PASSWORD_RATE_LIMIT") ? "محاولات كثيرة. انتظر 10 دقائق ثم حاول مرة أخرى." : null);
+          setPasswordError(message.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : message.includes("ROOM_PASSWORD_RATE_LIMIT") ? "تم إيقاف المحاولات 5 دقائق بعد 5 كلمات مرور خاطئة." : null);
           setReady(false);
           return;
         }
@@ -365,9 +370,11 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     })().catch((error) => {
       if (active) {
         const message = error instanceof Error ? error.message : "";
-        if (message.includes("ROOM_PASSWORD_REQUIRED") || message.includes("ROOM_PASSWORD_INVALID") || message.includes("ROOM_PASSWORD_RATE_LIMIT")) {
+        const returnedError = String((error as { data?: { error?: string } })?.data?.error ?? "");
+        const passwordFailure = message + " " + returnedError;
+        if (passwordFailure.includes("ROOM_PASSWORD_REQUIRED") || passwordFailure.includes("ROOM_PASSWORD_INVALID") || passwordFailure.includes("ROOM_PASSWORD_RATE_LIMIT")) {
           setPasswordRequired(true);
-          setPasswordError(message.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : message.includes("ROOM_PASSWORD_RATE_LIMIT") ? "محاولات كثيرة. انتظر 10 دقائق ثم حاول مرة أخرى." : null);
+          setPasswordError(passwordFailure.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : passwordFailure.includes("ROOM_PASSWORD_RATE_LIMIT") ? "تم إيقاف المحاولات 5 دقائق بعد 5 كلمات مرور خاطئة." : null);
           setReady(false);
           return;
         }
