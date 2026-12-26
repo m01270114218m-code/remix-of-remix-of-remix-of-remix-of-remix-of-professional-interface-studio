@@ -47,27 +47,6 @@ const emptyState: ChatState = {
   error: null,
 };
 
-// Kept as a local fallback for offline preview; authenticated accounts always load their own rows.
-const demoState: ChatState = {
-  requests: [
-    { id: "nour", uid: "20481735", name: "نـور ✦", age: 23, gender: "male", hue: 265, emoji: "🌙", online: false, lastSeen: "منذ 12 دقيقة" },
-    { id: "layl", uid: "31760942", name: "ლ لـيـل هـادئ ლ", age: 26, gender: "male", hue: 235, emoji: "🌊", online: true },
-    { id: "ward", uid: "18893054", name: "وَرد ⚘", age: 26, gender: "female", flag: "🇴🇲", hue: 140, emoji: "🌿", online: false, lastSeen: "أمس 21:40" },
-  ],
-  friends: [
-    { id: "farah", uid: "27045618", name: "· فَـرَح ‖ 🧚", age: 35, gender: "female", flag: "🇴🇲", hue: 20, emoji: "🦋", online: true, room: "سهرة الأصدقاء" },
-  ],
-  chats: {
-    farah: [
-      { id: "m1", from: "them", text: "مرحبًا، هل جئت للتو؟", time: "23:35" },
-      { id: "m2", from: "note", text: FRIEND_NOTE, time: "23:35" },
-    ],
-  },
-  blocked: [],
-  loading: false,
-  error: null,
-};
-
 let state: ChatState = emptyState;
 let activeUserId: string | null = null;
 let activeChatId: string | null = null;
@@ -216,7 +195,7 @@ export function resetChatStore() {
   if (realtimeChannel) void supabase.removeChannel(realtimeChannel);
   realtimeChannel = null;
   channelUserId = null;
-  setState(demoState);
+  setState(emptyState);
 }
 
 export async function acceptRequest(personId: string, _time: string) {
