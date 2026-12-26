@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -21,18 +21,21 @@ export const Route = createFileRoute("/agent")({
 });
 
 function Agent({ userId }: { userId: string }) {
+  const navigate = useNavigate();
   const agent = useQuery({ queryKey: keys.agent(userId), queryFn: () => fetchAgent(userId) });
   const agency = useQuery({ queryKey: keys.myRechargeAgency(userId), queryFn: () => fetchMyRechargeAgency(userId), enabled: !agent.data?.active });
   if (agent.isPending || (agency.isPending && !agent.data?.active)) return <p className="py-10 text-center text-sm">جارٍ التحميل…</p>;
   if (agent.isError || agency.isError) return <p role="alert" className="py-10 text-center text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>;
+  const authorized = !!agent.data?.active || !!agency.data;
+  useEffect(() => {
+    if (!agent.isPending && !agency.isPending && !agent.isError && !agency.isError && !authorized) {
+      void navigate({ to: "/", search: { tab: "me" }, replace: true });
+    }
+  }, [agent.isPending, agent.isError, agency.isPending, agency.isError, authorized, navigate]);
+
   if (agent.data?.active) return <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} />;
   if (agency.data) return <RechargeAgencyOwner agency={agency.data} />;
-  return (
-    <HallPanel>
-      <img src={icon3d.agent} alt="" className="mx-auto size-24 object-contain" />
-      <p className="mt-2 text-center text-[15px]">هذه الصفحة لوكلاء الشحن ومالكي وكالات الشحن المسجلة.</p>
-    </HallPanel>
-  );
+  return null;
 }
 
 function RechargeAgencyOwner({ agency }: { agency: NonNullable<Awaited<ReturnType<typeof fetchMyRechargeAgency>>> }) {
