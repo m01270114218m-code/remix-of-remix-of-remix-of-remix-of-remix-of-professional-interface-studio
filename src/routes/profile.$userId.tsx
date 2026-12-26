@@ -265,7 +265,7 @@ function ProfilePage() {
                   {liveRoom.data.is_live ? "LIVE" : "دخول غرفته"}
                 </Link>
               ) : null}
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
+              <div className="mt-2.5 flex flex-col items-center gap-1.5">
                 <button
                   type="button"
                   onClick={async () => {
@@ -279,7 +279,7 @@ function ProfilePage() {
                   <Copy className="size-3.5" />
                   UID:{p.uid}
                 </button>
-                
+                <UserBadges className="justify-center" userId={profileId} level={Number(p.level ?? 0)} />
               </div>
 
               <dl className="mt-5 flex items-center justify-center gap-6 text-sm">
@@ -295,7 +295,6 @@ function ProfilePage() {
                 ))}
               </dl>
 
-              <UserBadges className="mt-4 w-full" vip={0} level={Number(p.level ?? 0)} />
 
               {p.bio ? (
                 <p className="mt-3 w-full whitespace-pre-wrap break-words text-start text-[15px] leading-6 text-ink-soft">{p.bio}</p>
