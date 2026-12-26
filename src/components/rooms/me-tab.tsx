@@ -103,7 +103,7 @@ export function MeTab() {
 
   const avatar = (
     <span className="relative block">
-      <img src={profile.data?.avatar_url || profile.data?.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
+      <img src={profile.data?.avatar_url || profile.data?.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
       <AvatarFrame asset={frame} />
     </span>
   );
