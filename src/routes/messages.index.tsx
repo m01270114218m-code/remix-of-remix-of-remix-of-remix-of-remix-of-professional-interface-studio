@@ -6,6 +6,7 @@ import { ChevronDown, ChevronLeft, Search, Users, X } from "lucide-react";
 import mask from "@/assets/mask.webp";
 import { BottomNav } from "@/components/rooms/bottom-nav";
 import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
+import { icon3d } from "@/components/rooms/icons3d";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { supabase } from "@/integrations/supabase/client";
 import { screenHead } from "@/lib/head";
@@ -123,7 +124,7 @@ function Inbox({ userId, search }: { userId: string; search: string }) {
       {!search ? (
         <>
           <button type="button" onClick={() => setShowFans(!showFans)} aria-expanded={showFans} className={rowClass}>
-            <img src={iconFans} alt="" className="size-[52px] object-contain" />
+            <img src={icon3d.fans} alt="" className="size-[52px] object-contain" />
             <span className="min-w-0">
               <span className="block truncate text-[16px] font-bold text-ink">معجبين جدد</span>
               <span className="mt-1 block truncate text-[13px] text-ink-soft">{latest ? `${latest.fan?.display_name ?? "مستخدم"} بدأ متابعتك` : "لا يوجد معجبون بعد"}</span>
@@ -139,7 +140,7 @@ function Inbox({ userId, search }: { userId: string; search: string }) {
           )) : null}
           {family.data ? (
             <Link to="/family/$familyId" params={{ familyId: family.data.id }} className={rowClass}>
-              <img src={iconFamily} alt="" className="size-[52px] object-contain" />
+              <img src={icon3d.familyNote} alt="" className="size-[52px] object-contain" />
               <span className="min-w-0">
                 <span className="block text-[16px] font-bold text-ink">إشعار العائلة</span>
                 <span className="mt-1 block truncate text-[13px] text-ink-soft">{family.data.name}</span>
@@ -180,8 +181,6 @@ function Inbox({ userId, search }: { userId: string; search: string }) {
   );
 }
 
-import iconFans from "@/assets/fans.webp";
-import iconFamily from "@/assets/family-note.webp";
 
 function Friends({ userId, search }: { userId: string; search: string }) {
   const friends = useQuery({ queryKey: keys.friends(userId), queryFn: () => fetchFriends(userId) });
