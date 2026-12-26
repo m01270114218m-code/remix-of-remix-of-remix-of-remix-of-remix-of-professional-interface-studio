@@ -285,185 +285,97 @@ export function GiftsPanel({
   });
   const current = tabs[tab] ?? tabs[0];
   const pages = toPages(current?.gifts ?? [], GIFTS_PER_PAGE);
-  const goToPage = (i: number) => pagesRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
-  const gift = current?.gifts.find((g) => g.id === selected) ?? null;
-  const targets = recipients.filter((r) => picked.includes(r.no)).map((r) => r.no);
+  const gift = current?.gifts.find((item) => item.id === selected) ?? current?.gifts[0] ?? null;
+  const targets = recipients.filter((recipient) => picked.includes(recipient.no)).map((recipient) => recipient.no);
   const all = recipients.length > 0 && targets.length === recipients.length;
   const total = gift ? gift.price * qty * targets.length : 0;
-  const toggle = (no: number) => setPicked((p) => (p.includes(no) ? p.filter((x) => x !== no) : [...p, no]));
+  const toggle = (no: number) => setPicked((previous) => previous.includes(no) ? previous.filter((value) => value !== no) : [...previous, no]);
+  const goToPage = (index: number) => pagesRef.current?.children[index]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+
   return (
-    <Sheet label="الهدايا" onClose={onClose} className="reference-box gift-box-glass flex h-[min(430px,78dvh)] max-h-[78dvh] flex-col overflow-hidden">
-      <div className="gift-box-handle reference-handle" aria-hidden="true" />
-      <div className="reference-recipients flex shrink-0 items-center gap-2 px-3 pb-1.5 pt-3">
-        <span className="shrink-0 text-[11px] font-bold text-foreground/75">إرسال:</span>
+    <Sheet label="الهدايا" onClose={onClose} className="reference-box flex h-[min(430px,78dvh)] max-h-[78dvh] flex-col overflow-hidden">
+      <div className="reference-handle" aria-hidden="true" />
+      <div className="reference-recipients flex shrink-0 items-center">
+        <span className="shrink-0 font-bold">إرسال:</span>
         {recipients.length === 0 ? (
-          <span className="flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
+          <span className="min-w-0 flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
         ) : (
-          <div role="group" aria-label="المستلمون" className="recipient-slots no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
-            <button
-              type="button"
-              aria-pressed={all}
-              onClick={() => setPicked(all ? [] : recipients.map((r) => r.no))}
-              className={cn(
-                "h-7 shrink-0 rounded-full px-2.5 text-[11px] font-bold",
-                all ? "gold-button" : "bg-foreground/10 text-foreground/75",
-              )}
-            >
-              الكل
-            </button>
-            {recipients.map((r) => {
-              const on = picked.includes(r.no);
+          <div role="group" aria-label="المستلمون" className="recipient-slots flex min-w-0 flex-1 items-center overflow-x-auto py-1">
+            {recipients.map((recipient) => {
+              const active = picked.includes(recipient.no);
               return (
-                <button
-                  key={r.no}
-                  type="button"
-                  aria-label={`إرسال إلى ${r.name}`}
-                  aria-pressed={on}
-                  onClick={() => toggle(r.no)}
-                  className={cn("relative shrink-0 rounded-full p-[2px] transition-opacity", on ? "gold-ring" : "bg-foreground/15 opacity-55")}
-                >
-                  <img src={r.img} alt="" className="size-7 rounded-full object-cover" />
-                  <span
-                    dir="ltr"
-                    className={cn(
-                      "absolute -bottom-0.5 -end-0.5 flex size-3 items-center justify-center rounded-full text-[7px] font-black leading-none",
-                      on ? "bg-coin text-coin-foreground" : "bg-panel text-foreground/70",
-                    )}
-                  >
-                    {r.no}
-                  </span>
+                <button key={recipient.no} type="button" aria-label={`إرسال إلى ${recipient.name}`} aria-pressed={active} onClick={() => toggle(recipient.no)}>
+                  <img src={recipient.img} alt="" />
+                  {active && <span><Check className="size-2.5" aria-hidden /></span>}
                 </button>
               );
             })}
           </div>
         )}
+        <button type="button" aria-pressed={all} onClick={() => setPicked(all ? [] : recipients.map((recipient) => recipient.no))} className="recipient-all shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold">
+          الكل <ChevronDown className="inline size-3" aria-hidden />
+        </button>
       </div>
-      <div role="tablist" aria-label="أقسام الهدايا" className="reference-tabs no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto border-b border-foreground/10 px-3 pb-2 pt-1">
-        {tabs.map((t, i) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={i === tab}
-            onClick={() => {
-              setTab(i);
-              setPage(0);
-              setSelected(null);
-            }}
-            className={cn(
-              "reference-tab flex h-6 shrink-0 items-center gap-1 rounded-full px-3 text-[11px]",
-              i === tab ? "gold-button font-bold" : "bg-foreground/8 text-foreground/70",
-            )}
-          >
-            {t.id === "vip" && <Crown className="size-3" aria-hidden />}
-            {t.label}
+
+      <div role="tablist" aria-label="فئات الهدايا" className="reference-tabs">
+        {tabs.map((section, index) => (
+          <button key={section.id} type="button" role="tab" aria-selected={index === tab} className="reference-tab" onClick={() => {
+            setTab(index);
+            setPage(0);
+            setSelected(null);
+            if (pagesRef.current) pagesRef.current.scrollLeft = 0;
+          }}>
+            {section.label}
           </button>
         ))}
       </div>
-      <div
-        key={current?.id}
-        ref={pagesRef}
-        onScroll={(e) => setPage(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}
-        className="reference-gifts no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
-      >
-        {pages.map((items, pi) => (
-          <div
-            key={pi}
-            role="group"
-            aria-label={`صفحة الهدايا ${pi + 1}`}
-            className="gift-page grid w-full shrink-0 snap-start grid-cols-4 content-start gap-1.5 px-2 pb-1.5 pt-2"
-          >
-        {items.map((g) => {
-          const active = g.id === selected;
-          const vip = VIP_GIFT_IDS.has(g.id) || current?.id === "vip" || g.bannerStyle === "luxury";
-          return (
-            <button
-              key={g.id}
-              type="button"
-              aria-label={g.name}
-              aria-pressed={active}
-              onClick={() => setSelected(g.id)}
-              className={cn(
-                "reference-gift relative flex min-w-0 flex-col items-center rounded-lg px-1 pb-0.5 pt-0.5",
-                active ? "gift-tile-active" : vip ? "gift-tile-vip" : "gift-tile",
-              )}
-            >
-              {vip ? (
-                <Crown className="absolute end-1 top-1 z-10 size-3 fill-gold text-gold" aria-hidden />
-              ) : (
-                g.hot && <span className="absolute end-0 top-0 z-10 rounded-es-md rounded-se-lg bg-destructive px-1 text-[8px] font-bold leading-[13px]">حدث</span>
-              )}
-              <GiftVisual gift={g} staticPreview className="size-12 text-2xl" />
-              <UserDisplayName name={g.name} className="gift-name w-full text-[9px] leading-3" />
-              <span className="gift-price flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
-                {fmt(g.price)} <Coin className="size-3" />
-              </span>
-            </button>
-          );
-        })}
+
+      <div key={current?.id} ref={pagesRef} className="reference-gifts" aria-label="قائمة الهدايا" onScroll={(event) => setPage(Math.round(Math.abs(event.currentTarget.scrollLeft) / Math.max(1, event.currentTarget.clientWidth)))}>
+        {pages.length === 0 ? (
+          <div className="flex w-full items-center justify-center text-xs text-muted-foreground">لا توجد هدايا في هذا القسم</div>
+        ) : pages.map((items, pageIndex) => (
+          <div key={pageIndex} role="group" aria-label={`صفحة الهدايا ${pageIndex + 1}`} className="gift-page">
+            {items.map((item) => {
+              const active = item.id === gift?.id;
+              const vip = VIP_GIFT_IDS.has(item.id) || item.bannerStyle === "luxury";
+              return (
+                <button key={item.id} type="button" aria-label={item.name} aria-pressed={active} onClick={() => setSelected(item.id)} className="reference-gift">
+                  {vip && <Crown className="absolute end-1 top-1 z-10 size-3 fill-gold text-gold" aria-hidden />}
+                  <GiftVisual gift={item} staticPreview className="size-14 text-2xl" />
+                  <span className="gift-name">{item.name}</span>
+                  <span className="gift-price">{fmt(item.price)} <Coin className="size-3" /></span>
+                </button>
+              );
+            })}
           </div>
         ))}
       </div>
-      {pages.length > 1 && (
-        <div className="gift-dots flex items-center justify-center gap-1.5 pb-2">
-          {pages.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={`الصفحة ${i + 1}`}
-              aria-current={i === page}
-              onClick={() => goToPage(i)}
-              className={cn("h-1.5 rounded-full transition-all", i === page ? "w-4 bg-coin" : "w-1.5 bg-foreground/30")}
-            />
-          ))}
-        </div>
-      )}
-      <div className="reference-footer flex shrink-0 items-center gap-2 border-t border-gold/30 bg-panel/55 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-xl">
-        <div className="reference-balance flex shrink-0 flex-col items-center gap-0.5 rounded-xl bg-panel/65 px-2 py-1 ring-1 ring-gold/35">
+
+      <div className="gift-dots" aria-label="صفحات الهدايا">
+        {pages.length > 1 && pages.map((_, index) => (
+          <button key={index} type="button" aria-label={`الصفحة ${index + 1}`} aria-current={index === page} onClick={() => goToPage(index)} />
+        ))}
+      </div>
+
+      <footer className="reference-footer">
+        <div className="reference-balance" aria-label="رصيد المحفظة">
           <Coin className="size-5" />
-          <strong className="text-[11px] font-bold tabular-nums text-coin" aria-label="رصيد المحفظة">{fmt(coins)}</strong>
+          <strong>{fmt(coins)}</strong>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-        <div role="radiogroup" aria-label="الكمية" className="reference-quantities flex items-center gap-0.5 rounded-full bg-foreground/8 p-0.5">
-          {QUANTITIES.map((q) => (
-            <button
-              key={q}
-              type="button"
-              role="radio"
-              aria-checked={q === qty}
-              onClick={() => setQty(q)}
-              className={cn(
-                "h-6 w-9 rounded-full text-[11px] font-bold",
-                q === qty ? "bg-coin text-coin-foreground shadow" : "text-foreground/70",
-              )}
-              dir="ltr"
-            >
-              ×{q}
-            </button>
-          ))}
+        <div className="flex min-w-0 flex-col items-center gap-1">
+          <div role="radiogroup" aria-label="الكمية" className="reference-quantities">
+            {QUANTITIES.map((quantity) => (
+              <button key={quantity} type="button" role="radio" aria-checked={quantity === qty} onClick={() => setQty(quantity)}>{quantity}</button>
+            ))}
+          </div>
+          <p className="max-w-full truncate text-center text-[10px] text-foreground/70">
+            {gift && targets.length > 0 ? <>الإجمالي <span className="font-bold text-coin">{fmt(total)} <Coin className="inline size-3" /></span></> : targets.length === 0 ? "اختر مستلمًا" : "اختر هدية"}
+          </p>
         </div>
-        <p className="max-w-full truncate text-center text-[10px] text-foreground/70">
-          {gift && targets.length > 0 ? (
-            <>
-              الإجمالي <span className="inline-flex items-center gap-0.5 font-bold text-coin" aria-label="إجمالي التكلفة">{fmt(total)} <Coin className="size-3" /></span>
-            </>
-          ) : targets.length === 0 ? (
-            "اختر مستلمًا"
-          ) : (
-            "اختر هدية"
-          )}
-        </p>
-        <span className="sr-only">إجمالي الهدية حسب عدد المستلمين</span>
-        </div>
-        <button
-          type="button"
-          disabled={!gift || targets.length === 0}
-          onClick={() => gift && onSend(gift, qty, targets)}
-          className="reference-send gold-button h-9 shrink-0 rounded-full px-4 text-[12px] font-black shadow-lg disabled:opacity-45"
-        >
+        <button type="button" disabled={!gift || targets.length === 0} onClick={() => gift && onSend(gift, qty, targets)} className="reference-send">
           إهداء
         </button>
-      </div>
+      </footer>
     </Sheet>
   );
 }
