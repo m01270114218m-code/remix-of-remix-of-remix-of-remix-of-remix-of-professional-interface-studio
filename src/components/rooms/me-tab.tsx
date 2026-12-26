@@ -285,9 +285,11 @@ export function MeTab() {
       </section>
 
       <section className="mt-3 rounded-2xl bg-surface shadow-sm" aria-label="السجلات">
-        <Link to="/records/host" className={rowClass}>
-          <RowBody label="بيانات المضيفين" icon={icon3d.host} />
-        </Link>
+        {user && myAgency.data ? (
+          <Link to="/records/host" className={rowClass}>
+            <RowBody label="بيانات المضيفين" icon={icon3d.host} />
+          </Link>
+        ) : null}
         <Link to="/records/rewards" search={{}} className={rowClass}>
           <RowBody label="سجل المكافأة & أدوات" icon={icon3d.rewards} />
         </Link>
