@@ -1662,6 +1662,89 @@ export async function fetchEvents() {
   });
 }
 
+export type PublishedAgencyEvent = {
+  id: string;
+  title: string;
+  description: string;
+  art: string | null;
+  startsAt: string;
+  endsAt: string | null;
+};
+
+export type PublishedRechargeBanner = {
+  id: string;
+  art: string;
+  clickUrl: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+};
+
+/** Active host events published by the admin panel, with their existing app-assets artwork. */
+export async function fetchPublishedAgencyEvents(): Promise<PublishedAgencyEvent[]> {
+  const now = new Date().toISOString();
+  const rows = unwrap(await (supabase as any).from("host_events")
+    .select("id,title,description,starts_at,ends_at,cover_asset_id")
+    .eq("is_active", true)
+    .or(\`ends_at.is.null,ends_at.gt.\${now}\`)
+    .order("starts_at", { ascending: true })
+    .limit(30)) ?? [];
+  const assetIds = [...new Set(rows.map((row: any) => row.cover_asset_id).filter((id: unknown): id is string => typeof id === "string" && !!id))];
+  const assets = assetIds.length
+    ? unwrap(await (supabase as any).from("app_assets").select("id,storage_path").in("id", assetIds).eq("is_active", true)) ?? []
+    : [];
+  const signed = assets.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset: any) => asset.storage_path), 3600)) ?? []
+    : [];
+  const urls = new Map((signed ?? []).flatMap((item: any) => item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
+  const assetById = new Map(assets.map((asset: any) => [asset.id, asset]));
+  return rows.map((row: any) => {
+    const asset = row.cover_asset_id ? assetById.get(row.cover_asset_id) : null;
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description ?? "",
+      art: asset ? urls.get(asset.storage_path) ?? null : null,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at ?? null,
+    };
+  });
+}
+
+/** Active admin-published recharge banners for this agency's linked agents (plus global banners). */
+export async function fetchRechargeAgencyBanners(agencyId: string): Promise<PublishedRechargeBanner[]> {
+  const agents = unwrap(await supabase.from("recharge_agents").select("id").eq("agency_id", agencyId)) ?? [];
+  const agentIds = agents.map((agent: any) => agent.id).filter(Boolean);
+  let query = (supabase as any).from("recharge_banners")
+    .select("id,agent_id,image_asset_id,click_url,starts_at,ends_at")
+    .eq("is_active", true)
+    .or(\`starts_at.is.null,starts_at.lte.\${new Date().toISOString()}\`)
+    .or(\`ends_at.is.null,ends_at.gt.\${new Date().toISOString()}\`);
+  query = agentIds.length
+    ? query.or(\`agent_id.is.null,agent_id.in.(\${agentIds.join(",")})\`)
+    : query.is("agent_id", null);
+  const rows = unwrap(await query.order("created_at", { ascending: false }).limit(50)) ?? [];
+  const assetIds = [...new Set(rows.map((row: any) => row.image_asset_id).filter((id: unknown): id is string => typeof id === "string" && !!id))];
+  const assets = assetIds.length
+    ? unwrap(await (supabase as any).from("app_assets").select("id,storage_path").in("id", assetIds).eq("is_active", true)) ?? []
+    : [];
+  const signed = assets.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset: any) => asset.storage_path), 3600)) ?? []
+    : [];
+  const urls = new Map((signed ?? []).flatMap((item: any) => item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
+  const assetById = new Map(assets.map((asset: any) => [asset.id, asset]));
+  return rows.flatMap((row: any) => {
+    const asset = row.image_asset_id ? assetById.get(row.image_asset_id) : null;
+    const art = asset ? urls.get(asset.storage_path) : null;
+    return art ? [{
+      id: row.id,
+      art,
+      clickUrl: row.click_url ?? null,
+      startsAt: row.starts_at ?? null,
+      endsAt: row.ends_at ?? null,
+    }] : [];
+  });
+}
+
 export async function addEvent(values: { title: string; art: string; starts_on: string; ends_on: string }) {
   unwrap(await supabase.from("events").insert(values));
 }
