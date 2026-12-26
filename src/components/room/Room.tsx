@@ -314,7 +314,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
   if (winner.amount < minimum) return null;
   const configuredUrl = farm ? farmWinStripUrl : rouletteWinStripUrl;
   const configuredMime = farm ? farmWinStripMime : rouletteWinStripMime;
-  const winnerUrl = configuredUrl ?? (!farm && winner.game !== "روليت 77" ? gameStripUrl : null);
+  const winnerUrl = configuredUrl ?? gameStripUrl;
   const winnerMime = configuredUrl ? configuredMime : gameStripMime;
   if (!winnerUrl) return null;
   const width = Number(giftBarConfig[farm ? "farm_wheel_win_bar_width" : "roulette_win_bar_width"]) || gameStripWidth;
@@ -755,12 +755,24 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       };
       setGlobalGift((current) => [...current.filter((item) => item.id !== nextGift.id), nextGift].slice(-30));
     };
-    const resolveGameWinner = (row: any, game: string, icon: number) => {
+    const resolveGameWinner = async (row: any, game: string, icon: number) => {
       if (!row || !active) return;
+      let winnerName = String(row.user_name ?? "").trim();
+      let winnerAvatar = String(row.avatar_url ?? "").trim();
+      const winnerId = String(row.user_id ?? "");
+      if (winnerId && (!winnerName || !winnerAvatar)) {
+        const { data: person } = await db.from("profiles")
+          .select("display_name,name,avatar_url,avatar")
+          .eq("id", winnerId)
+          .maybeSingle();
+        if (!active) return;
+        winnerName = winnerName || String(person?.display_name ?? person?.name ?? "").trim();
+        winnerAvatar = winnerAvatar || String(person?.avatar_url ?? person?.avatar ?? "").trim();
+      }
       const nextWinner: GameWinner = {
         id: String(row.id),
-        name: String(row.user_name ?? "مستخدم"),
-        avatar: String(row.avatar_url ?? IMG.avatar),
+        name: winnerName || "مستخدم",
+        avatar: winnerAvatar || IMG.avatar,
         amount: Number(row.payout ?? 0),
         game,
         icon,
