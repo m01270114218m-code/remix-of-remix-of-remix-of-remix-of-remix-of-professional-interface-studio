@@ -1840,8 +1840,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </nav>
 
       {/* Gift effect */}
-      {banner && !fx.gift && giftBarConfig.lucky_bar_enabled !== false && (
-        <GiftBanner gift={banner.gift} total={banner.total} to={recipients.filter((r) => banner.targets.includes(r.no))} stripUrl={giftBarConfig.lucky_bar_enabled === false ? undefined : giftStripUrl ?? undefined} stripMime={giftStripMime} barWidth={Number(giftBarConfig.lucky_bar_width) || 300} barHeight={Number(giftBarConfig.lucky_bar_height) || 56} barSpeed={Number(giftBarConfig.lucky_bar_speed) || 1} barPosition={String(giftBarConfig.lucky_bar_position || "center")} barStartNumber={Number(giftBarConfig.lucky_bar_start_number) || 1} barFields={Array.isArray(giftBarConfig.lucky_bar_fields) ? giftBarConfig.lucky_bar_fields.filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]} senderAvatar={user.avatarUrl || IMG.avatar} luckyPercent={Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0)} coinRain={giftBarConfig.lucky_coin_rain !== false} />
+      {banner && !fx.gift && (
+        <GiftBanner
+          gift={banner.gift}
+          total={banner.total}
+          to={banner.recipients}
+          stripUrl={banner.gift.catalogType === "lucky" ? (giftBarConfig.lucky_bar_enabled !== false ? giftStripUrl ?? undefined : undefined) : banner.gift.catalogType === "animated" ? (giftBarConfig.luxury_bar_enabled !== false ? roomStripUrl ?? undefined : undefined) : undefined}
+          stripMime={banner.gift.catalogType === "lucky" ? giftStripMime : roomStripMime}
+          barWidth={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_width" : "luxury_bar_width"]) || 300}
+          barHeight={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_height" : "luxury_bar_height"]) || 56}
+          barSpeed={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_speed" : "luxury_bar_speed"]) || 1}
+          barPosition={String(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_position" : "luxury_bar_position"] || "center")}
+          barStartNumber={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_start_number" : "luxury_bar_start_number"]) || 1}
+          barFields={Array.isArray(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_fields" : "luxury_bar_fields"]) ? (giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_fields" : "luxury_bar_fields"] as unknown[]).filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]}
+          senderAvatar={banner.senderAvatar}
+          luckyPercent={banner.gift.catalogType === "lucky" ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
+          coinRain={banner.gift.catalogType === "lucky" && giftBarConfig.lucky_coin_rain !== false}
+        />
       )}
       {flights.map((f) => (
         <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} onFinished={() => finishGiftFlight(f.id)} />
