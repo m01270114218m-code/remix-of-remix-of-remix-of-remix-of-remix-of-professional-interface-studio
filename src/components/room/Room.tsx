@@ -433,8 +433,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [roomStripMime, setRoomStripMime] = useState("");
   const [gameStripSize, setGameStripSize] = useState({ width: 360, height: 76 });
   const [luckyCoinRain, setLuckyCoinRain] = useState(true);
-  const [globalGift, setGlobalGift] = useState<Broadcast | null>(null);
-  const [globalWinner, setGlobalWinner] = useState<GameWinner | null>(null);
+  const [globalGift, setGlobalGift] = useState<Broadcast[]>([]);
+  const [globalWinner, setGlobalWinner] = useState<GameWinner[]>([]);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBubbles, setSeatBubbles] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const entryTimer = useRef<number | null>(null);
@@ -684,7 +684,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       const people = new Map((peopleResult.data ?? []).map((person: any) => [person.id, person]));
       const sender: any = people.get(row.sender_id);
       const receiver: any = people.get(row.receiver_id);
-      setGlobalGift({
+      const nextGift: Broadcast = {
         id: Date.parse(String(row.created_at ?? "")) || Date.now(),
         from: sender?.display_name ?? sender?.name ?? "مستخدم",
         img: sender?.avatar_url ?? sender?.avatar ?? IMG.avatar,
@@ -699,11 +699,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         luckyMultiplier: Number(row.lucky_multiplier ?? 0),
         luckyWin: Number(row.lucky_win ?? 0),
         sourceRoomId: String(row.room_id ?? ""),
-      });
+      };
+      setGlobalGift((current) => [...current.filter((item) => item.id !== nextGift.id), nextGift].slice(-30));
     };
     const resolveGameWinner = (row: any, game: string, icon: number) => {
       if (!row || !active) return;
-      setGlobalWinner({
+      const nextWinner: GameWinner = {
         id: String(row.id),
         name: String(row.user_name ?? "مستخدم"),
         avatar: String(row.avatar_url ?? IMG.avatar),
@@ -711,7 +712,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         game,
         icon,
         outcome: String(row.outcome ?? ""),
-      });
+      };
+      setGlobalWinner((current) => [...current.filter((item) => item.id !== nextWinner.id), nextWinner].slice(-30));
     };
     const loadLatest = async () => {
       const since = new Date(Date.now() - 120_000).toISOString();
@@ -741,20 +743,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return () => { active = false; void supabase.removeChannel(channel); };
   }, [catalogGifts, roomId]);
 
-  useEffect(() => {
-    if (!globalGift) return;
-    const timer = window.setTimeout(() => setGlobalGift(null), 15_000);
-    return () => window.clearTimeout(timer);
-  }, [globalGift]);
 
-  useEffect(() => {
-    if (!globalWinner) return;
-    const farm = globalWinner.game === "عجلة المزرعة";
-    const configured = Number(giftBarConfig[farm ? "farm_wheel_win_bar_duration_seconds" : "roulette_win_bar_duration_seconds"]);
-    const duration = Math.max(1, Math.min(60, configured || (farm ? 10 : 7)));
-    const timer = window.setTimeout(() => setGlobalWinner(null), duration * 1000);
-    return () => window.clearTimeout(timer);
-  }, [globalWinner, giftBarConfig]);
 
   useEffect(() => {
     let active = true;
@@ -1679,7 +1668,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift[0] ?? cast} winner={globalWinner[0] ?? null} onHide={() => setGlobalWinner((current) => current.slice(1))} onGiftDone={() => setGlobalGift((current) => current.slice(1))} onWinnerDone={() => setGlobalWinner((current) => current.slice(1))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
