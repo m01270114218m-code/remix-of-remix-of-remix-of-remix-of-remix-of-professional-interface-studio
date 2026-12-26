@@ -647,11 +647,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         const selectedAssetId = typeof value.game_strip_asset_id === "string" ? value.game_strip_asset_id : "";
         if (selectedAssetId) {
           const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
-            .select("storage_path,mime_type").eq("id", selectedAssetId).eq("is_active", true).maybeSingle();
-          const mime = String(asset?.mime_type ?? "").toLowerCase();
+            .select("storage_path,path,mime_type,mime").eq("id", selectedAssetId).eq("is_active", true).maybeSingle();
+          const assetPath = asset?.storage_path || asset?.path;
+          const mime = String(asset?.mime_type || asset?.mime || "").toLowerCase();
           const supported = mime.startsWith("image/") || mime.startsWith("video/") || mime.includes("svga");
-          if (!assetError && supported && asset?.storage_path) {
-            const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+          if (!assetError && supported && assetPath) {
+            const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(assetPath, 3600);
             if (!signedError && signed?.signedUrl && active) { setGameStripUrl(signed.signedUrl); setGameStripMime(mime); }
             else if (active) { setGameStripUrl(null); setGameStripMime(""); }
           } else if (active) { setGameStripUrl(null); setGameStripMime(""); }
@@ -760,14 +761,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       let winnerName = String(row.user_name ?? "").trim();
       let winnerAvatar = String(row.avatar_url ?? "").trim();
       const winnerId = String(row.user_id ?? "");
-      if (winnerId && (!winnerName || !winnerAvatar)) {
+      if (winnerId) {
+        // The live profile is authoritative; event payloads can contain an old
+        // display name or avatar captured when the game session started.
         const { data: person } = await db.from("profiles")
           .select("display_name,name,avatar_url,avatar")
           .eq("id", winnerId)
           .maybeSingle();
         if (!active) return;
-        winnerName = winnerName || String(person?.display_name ?? person?.name ?? "").trim();
-        winnerAvatar = winnerAvatar || String(person?.avatar_url ?? person?.avatar ?? "").trim();
+        winnerName = String(person?.display_name ?? person?.name ?? winnerName).trim();
+        winnerAvatar = String(person?.avatar_url ?? person?.avatar ?? winnerAvatar).trim();
       }
       const nextWinner: GameWinner = {
         id: String(row.id),
