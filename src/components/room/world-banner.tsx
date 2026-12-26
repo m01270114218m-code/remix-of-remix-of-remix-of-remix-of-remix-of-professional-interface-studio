@@ -9,7 +9,7 @@ import { LUXURY_TIERS, type Gift } from "./data";
 import { GiftVisual } from "./panels";
 
 /** One luxury gift announced to every room; `total` is the coins spent on it. */
-export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number };
+export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number };
 
 const DESIGNS = [
   { cls: "", label: "فاخرة" },
