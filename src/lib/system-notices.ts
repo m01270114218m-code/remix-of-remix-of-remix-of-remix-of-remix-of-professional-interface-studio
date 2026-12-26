@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthUser } from "@/hooks/use-auth";
@@ -38,6 +39,21 @@ export async function fetchSystemNoticeGroups(userId: string): Promise<NoticeGro
 
 export function useSystemNotices() {
   const { user, loading } = useAuthUser();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase
+      .channel(`system-notices:${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_notifications" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["messages", "system-notices", user.id] });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id, queryClient]);
+
   return useQuery({
     queryKey: ["messages", "system-notices", user?.id],
     enabled: !loading && !!user?.id,
