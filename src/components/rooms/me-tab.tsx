@@ -14,6 +14,7 @@ import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBala
 import { AvatarFrame, UserBadges, UserDisplayName } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
+import { wealthLevel } from "@/lib/wealth-catalog";
 
 const shortcutClass = "flex w-full flex-col items-center gap-1.5";
 const compactCount = (value: number | string | null | undefined) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value ?? 0));
@@ -170,7 +171,7 @@ export function MeTab() {
                   UID:{uid}
                 </button>
               ) : null}
-              <UserBadges userId={userId} vip={vipLevel} level={Number(profile.data?.level ?? 0)} />
+              <UserBadges userId={userId} vip={vipLevel} level={wealthLevel(Number(profile.data?.gift_value ?? 0))} />
             </div>
           ) : null}
         </div>
