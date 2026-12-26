@@ -98,14 +98,14 @@ function SeatPhoto({ src, name, frame }: { src: string; name: string; frame?: Pr
   if (frame) {
     return (
       <span className="relative block size-full rounded-full">
-        <img src={src} alt={name} className="relative z-0 size-full rounded-full object-cover" />
+        <img src={src || IMG.avatar} alt={name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = IMG.avatar; }} className="relative z-0 size-full rounded-full object-cover" />
         <AvatarFrame asset={frame} />
       </span>
     );
   }
   return (
     <span className="gold-ring block size-full rounded-full p-[2px]">
-      <img src={src} alt={name} className="size-full rounded-full object-cover" />
+      <img src={src || IMG.avatar} alt={name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = IMG.avatar; }} className="size-full rounded-full object-cover" />
     </span>
   );
 }
