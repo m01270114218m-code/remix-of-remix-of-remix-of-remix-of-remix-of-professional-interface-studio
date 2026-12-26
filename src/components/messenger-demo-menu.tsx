@@ -78,10 +78,14 @@ export function ChatMenu({ person, blocked }: { person: Person; blocked: boolean
               <button
                 type="button"
                 className={rowClass}
-                onClick={() => {
-                  unblockUser(person.id);
-                  setOpen(false);
-                  toast("تم إلغاء حظر المستخدم");
+                onClick={async () => {
+                  try {
+                    await unblockUser(person.id);
+                    setOpen(false);
+                    toast("تم إلغاء حظر المستخدم");
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : "تعذّر إلغاء الحظر");
+                  }
                 }}
               >
                 <RowIcon>
@@ -120,9 +124,13 @@ export function ChatMenu({ person, blocked }: { person: Person; blocked: boolean
             <AlertDialogCancel className="mt-0 flex-1 rounded-full">إلغاء</AlertDialogCancel>
             <AlertDialogAction
               className="flex-1 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                blockUser(person.id);
-                toast("تم حظر المستخدم");
+              onClick={async () => {
+                try {
+                  await blockUser(person.id);
+                  toast("تم حظر المستخدم");
+                } catch (error) {
+                  toast.error(error instanceof Error ? error.message : "تعذّر حظر المستخدم");
+                }
               }}
             >
               حظر
