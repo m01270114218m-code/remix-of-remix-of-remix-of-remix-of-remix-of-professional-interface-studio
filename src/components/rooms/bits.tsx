@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 
 import emptyArt from "@/assets/empty.webp";
+import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { WealthEmblem } from "./wealth-emblem";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/rooms-data";
@@ -148,7 +149,7 @@ export function ProfileAvatar({ userId, src, className = "size-6", imageClassNam
       }
     });
   }, [queryClient, userId]);
-  return <span className={"relative inline-block shrink-0 " + className}><img src={src} alt="" loading="lazy" className={"size-full rounded-full object-cover " + imageClassName} /><AvatarFrame asset={frame} /></span>;
+  return <span className={"relative inline-block shrink-0 " + className}><img src={src || defaultAvatar.url} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className={"size-full rounded-full object-cover " + imageClassName} /><AvatarFrame asset={frame} /></span>;
 }
 
 /** A family's logo, or its first letter on a tile when it has none. */
