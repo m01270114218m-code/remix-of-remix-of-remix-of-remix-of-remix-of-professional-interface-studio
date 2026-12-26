@@ -1092,8 +1092,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     .sort((a, b) => Number(a.no === room.mySeat) - Number(b.no === room.mySeat));
 
   // Gift recipients are all other accounts currently in this room, including listeners not seated on a mic.
+  const validGiftRecipientIds = new Set(roomSync.giftRecipientIds);
   const giftBoxRecipients = roomSync.guests
-    .filter((member) => member.uid !== authUserId)
+    .filter((member) => member.uid !== authUserId && validGiftRecipientIds.has(member.uid))
     .map((member) => ({ id: member.uid, seat: member.seat, name: member.name, img: member.img }));
 
   const onSeat = (seat: Seat) => {
