@@ -1383,15 +1383,13 @@ export async function fetchMyFamily(userId: string) {
   );
   if (!row?.family_id) return null;
 
-  // Resolve the family badge from the family row itself as a fallback. Some PostgREST
-  // relationship responses can omit nullable embedded fields while still returning the name.
-  const embedded = Array.isArray(row.family) ? row.family[0] : row.family;
-  if (embedded?.badge) return embedded;
-
+  // Read the canonical family row directly so the badge is never lost in an
+  // incomplete embedded relationship payload.
   const family = unwrap(
     await supabase.from("families").select("id, name, badge, logo_url")
       .eq("id", row.family_id).maybeSingle(),
   );
+  const embedded = Array.isArray(row.family) ? row.family[0] : row.family;
   return family ?? embedded ?? null;
 }
 
