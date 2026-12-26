@@ -262,11 +262,6 @@ export function MeTab() {
               <Shortcut label="مستوى الثروة" icon={icon3d.wealth} />
             </Link>
           </li>
-          <li>
-            <button type="button" onClick={() => toast("قريباً")} className={shortcutClass} aria-label="VIP قريباً">
-              <Shortcut label="VIP" icon={icon3d.vip} />
-            </button>
-          </li>
           {user && myAgency.data ? (
             <li>
               <Link to="/agency" className={shortcutClass}>
