@@ -14,7 +14,8 @@ function VoiceRoomRoute() {
   const { roomId } = Route.useParams();
   const [minimized, setMinimized] = useState(false);
   const [miniPosition, setMiniPosition] = useState({ x: 12, y: 12 });
-  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number } | null>(null);
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
+  const suppressMiniClick = useRef(false);
   useEffect(() => {
     if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 100), y: Math.max(8, window.innerHeight - 112) });
   }, [minimized]);
@@ -77,18 +78,28 @@ function VoiceRoomRoute() {
             onPointerDown={(event) => {
               event.preventDefault();
               event.currentTarget.setPointerCapture(event.pointerId);
-              dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: miniPosition.x, top: miniPosition.y };
+              dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: miniPosition.x, top: miniPosition.y, moved: false };
+              suppressMiniClick.current = false;
             }}
             onPointerMove={(event) => {
               const drag = dragRef.current;
               if (!drag || drag.pointerId !== event.pointerId) return;
+              if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 6) drag.moved = true;
               setMiniPosition({
                 x: Math.max(4, Math.min(window.innerWidth - 88, drag.left + event.clientX - drag.startX)),
                 y: Math.max(4, Math.min(window.innerHeight - 88, drag.top + event.clientY - drag.startY)),
               });
             }}
-            onPointerUp={(event) => { if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null; }}
-            onClick={() => setMinimized(false)}
+            onPointerUp={(event) => {
+              if (dragRef.current?.pointerId === event.pointerId) {
+                suppressMiniClick.current = dragRef.current.moved;
+                dragRef.current = null;
+              }
+            }}
+            onClick={() => {
+              if (suppressMiniClick.current) { suppressMiniClick.current = false; return; }
+              setMinimized(false);
+            }}
             onPointerCancel={() => { dragRef.current = null; }}
             className="absolute inset-0 z-[302] grid size-full place-items-center overflow-hidden rounded-full bg-black"
           >
