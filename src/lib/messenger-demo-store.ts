@@ -307,14 +307,6 @@ export function useChatStore() {
   return useSyncExternalStore(subscribe, () => state, () => emptyState);
 }
 
-export function useChatMessages(personId: string) {
-  const { user, loading } = useAuthUser();
-  useEffect(() => {
-    if (!loading && user?.id && personId) void loadChat(personId);
-  }, [user?.id, loading, personId]);
-  return useChatStore();
-}
-
 export function nowTime() {
   const date = new Date();
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
