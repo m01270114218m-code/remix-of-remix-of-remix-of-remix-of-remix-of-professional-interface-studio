@@ -104,12 +104,14 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     setBannedMembers((bannedProfiles.data ?? []).map((profile) => ({ id: profile.id, name: profile.display_name || profile.name || "مستخدم", img: profile.avatar_url || profile.avatar || "" })));
     setRoom(roomResult.data as RoomRow);
     // Build the room roster from both authoritative live membership and occupied seats.
-    // The RPC intentionally filters inactive/stealth accounts; occupied seats cover valid
-    // seated users whose room_members row is missing in older room data.
+    // The RPC applies visibility rules; the authenticated membership query is merged
+    // below so short heartbeat gaps do not make active room guests disappear.
     const liveRecipientIds = recipientResult.error ? [] : (recipientResult.data ?? []).map((row: { user_id: string }) => row.user_id).filter((id: string) => !!id);
-    if (recipientResult.error) console.warn("Live gift recipient roster unavailable; using active room rows", recipientResult.error.message);
+    if (recipientResult.error) console.warn("Gift recipient RPC unavailable; merging authenticated room membership rows", recipientResult.error.message);
     const activeMemberIds = memberRows
-      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 3 * 60 * 1000)
+      // room_members is the authoritative audience list. Allow a longer mobile
+      // heartbeat grace period so background throttling cannot hide real guests.
+      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 15 * 60 * 1000)
       .map((member) => member.user_id);
     // The gift RPC validates that every receiver is a real room_members row.
     // Keep the picker aligned with that same authoritative, visibility-filtered RPC;
@@ -119,9 +121,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // Fall back on those same server-validated room_members rows only when the RPC
     // has no visible result; never use seat-only IDs because gift payment checks
     // room_members membership before charging the sender.
-    const roomUserIds = [...new Set(
-      recipientResult.error || liveRecipientIds.length === 0 ? activeMemberIds : liveRecipientIds,
-    )].filter((id) => id && id !== userId);
+    const roomUserIds = [...new Set([...liveRecipientIds, ...activeMemberIds])]
+      .filter((id) => id && id !== userId);
     setGiftRecipientIds(roomUserIds);
     const profileIds = [...new Set([
       ...roomUserIds,
@@ -202,15 +203,15 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const memberRows = memberResult.data ?? [];
     const liveRecipientIds = recipientResult.error ? [] : (recipientResult.data ?? []).map((row: { user_id: string }) => row.user_id).filter((id: string) => !!id);
     const activeMemberIds = memberRows
-      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 3 * 60 * 1000)
+      // room_members is the authoritative audience list. Allow a longer mobile
+      // heartbeat grace period so background throttling cannot hide real guests.
+      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 15 * 60 * 1000)
       .map((member) => member.user_id);
-    // Match the server-side gift eligibility check exactly. Seat rows alone are
-    // not sufficient: send_catalog_gift requires a corresponding room_members row.
-    // An empty successful RPC response must not blank the picker while the
-    // active room_members query still contains eligible recipients.
-    const ids = [...new Set(
-      recipientResult.error || liveRecipientIds.length === 0 ? activeMemberIds : liveRecipientIds,
-    )].filter((id) => id && id !== userId);
+    // The RPC applies stealth and recent-heartbeat rules. Merge it with the
+    // authenticated room_members view: the gift transaction validates membership,
+    // and mobile browsers can pause timers long enough to miss the short RPC window.
+    const ids = [...new Set([...liveRecipientIds, ...activeMemberIds])]
+      .filter((id) => id && id !== userId);
     const profileResult = ids.length
       ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid").in("id", ids)
       : { data: [], error: null };
