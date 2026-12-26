@@ -616,10 +616,6 @@ export function LevelPanel({
           </span>
         </div>
       </section>
-
-      <button type="button" onClick={onGifts} className="gold-button mx-auto mt-3 block h-9 rounded-full px-10 text-sm font-bold">
-        إرسال الهدايا
-      </button>
     </Sheet>
   );
 }
