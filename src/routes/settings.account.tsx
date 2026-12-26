@@ -47,8 +47,8 @@ function Account({ userId }: { userId: string }) {
       setPasswordError("تعذّر العثور على رقم ID الخاص بحسابك. حدّث الصفحة وحاول مجدداً.");
       return;
     }
-    if (password.length < 8) {
-      setPasswordError("اكتب كلمة مرور لا تقل عن 8 أحرف.");
+    if (password.length < 8 || password.length > 72) {
+      setPasswordError("اكتب كلمة مرور من 8 إلى 72 حرفًا.");
       return;
     }
     if (password !== confirmPassword) {
@@ -59,14 +59,15 @@ function Account({ userId }: { userId: string }) {
     try {
       const { error: authError } = await supabase.auth.updateUser({ password });
       if (authError) throw authError;
-      const { error: saveError } = await supabase.rpc("save_my_id_password", { p_password: password });
+      const { data: saved, error: saveError } = await supabase.rpc("save_my_id_password", { p_password: password });
       if (saveError) throw saveError;
+      if (saved !== true) throw new Error("لم تؤكد قاعدة البيانات حفظ كلمة مرور ID.");
       setPassword("");
       setConfirmPassword("");
       toast.success("تم ربط كلمة المرور برقم ID بنجاح");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "حدث خطأ أثناء حفظ كلمة المرور.";
-      setPasswordError(message.includes("session") ? "انتهت الجلسة. سجّل الدخول مجدداً ثم حاول." : "لم نتمكن من حفظ الربط. تأكد من اتصالك وحاول مرة أخرى.");
+      setPasswordError(message.includes("session") ? "انتهت الجلسة. سجّل الدخول مجدداً ثم حاول." : message.includes("password must") ? "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا." : "فشل حفظ كلمة مرور ID في قاعدة البيانات. لم يتم تأكيد الربط؛ حاول مجددًا.");
     } finally {
       setSaving(false);
     }
