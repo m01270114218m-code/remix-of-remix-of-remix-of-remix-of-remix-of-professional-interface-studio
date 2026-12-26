@@ -1,6 +1,5 @@
 import {
   Flame,
-  Gift,
   Heart,
   Home,
   LayoutGrid,
