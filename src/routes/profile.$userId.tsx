@@ -456,7 +456,7 @@ function ProfilePage() {
                     </Link>
                   ) : (
                     <div className="grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-sky-300/60 bg-[linear-gradient(110deg,#164e63_0%,#315b86_45%,#664b86_100%)] px-3 shadow-lg">
-                      <img src={crest} alt="" loading="lazy" className="size-12 object-contain grayscale" />
+                      <img src={crest} alt="" loading="lazy" className="size-12 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,.45)]" />
                       <p className="truncate text-center text-[15px] font-bold text-white">لم ينضم إلى العائلة بعد</p>
                       <img src={crest} alt="" loading="lazy" className="size-12 object-contain grayscale" />
                     </div>
