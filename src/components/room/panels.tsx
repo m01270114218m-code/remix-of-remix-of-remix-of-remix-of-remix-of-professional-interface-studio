@@ -26,14 +26,13 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-import { toPages } from "@/lib/room";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchRoomEmojis, type RoomEmojiAsset } from "@/lib/rooms-data";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 
-import { EMOJI_TABS, GAMES, GIFT_TABS, GIFTS_PER_PAGE, GIFT_STRIP_TIERS, IMG, LEVELS, ME, VIP_GIFT_IDS, type Gift } from "./data";
+import { EMOJI_TABS, GAMES, GIFT_STRIP_TIERS, IMG, LEVELS, ME, type Gift } from "./data";
 
 const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
 
@@ -191,193 +190,6 @@ export function GamesPanel({ onClose, onPick, title = "الألعاب المصغ
         })}
       </div>
       </div>
-    </Sheet>
-  );
-}
-
-/* ---------- Gifts ---------- */
-const QUANTITIES = [1, 10, 99, 520, 1314];
-
-function StaticGiftImage({ src, className }: { src: string; className?: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let cancelled = false;
-    const drawLastFrame = async () => {
-      const node = canvas.current;
-      const context = node?.getContext("2d");
-      if (!node || !context) return;
-      try {
-        const Decoder = (window as any).ImageDecoder;
-        if (Decoder) {
-          const response = await fetch(src, { mode: "cors" });
-          if (!response.ok) throw new Error("تعذر تحميل GIF");
-          const blob = await response.blob();
-          const decoder = new Decoder({ data: blob.stream(), type: blob.type || "image/gif" });
-          await decoder.tracks.ready;
-          const count = decoder.tracks.selectedTrack?.frameCount ?? 1;
-          const frame = await decoder.decode({ frameIndex: Math.max(0, count - 1) });
-          if (!cancelled) {
-            node.width = frame.image.displayWidth;
-            node.height = frame.image.displayHeight;
-            context.drawImage(frame.image, 0, 0);
-          }
-          frame.image.close?.();
-          decoder.close?.();
-          return;
-        }
-      } catch { /* Older browsers fall back to a silent still snapshot. */ }
-      if (cancelled) return;
-      const image = new Image();
-      image.crossOrigin = "anonymous";
-      image.onload = () => {
-        if (cancelled) return;
-        node.width = image.naturalWidth;
-        node.height = image.naturalHeight;
-        context.drawImage(image, 0, 0);
-      };
-      image.src = src;
-    };
-    void drawLastFrame();
-    return () => { cancelled = true; };
-  }, [src]);
-  return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="آخر إطار ثابت للهدية" />;
-}
-
-export function GiftVisual({ gift, className, staticPreview = false, playAudio = false, onFinished }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean; onFinished?: () => void }) {
-  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={false} muted={!playAudio || staticPreview} playsInline preload="auto" onEnded={(e) => { e.currentTarget.pause(); onFinished?.(); }} onError={onFinished} onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
-  if (gift.imageUrl && gift.mediaType === "image/gif" && staticPreview) return <StaticGiftImage src={gift.imageUrl} className={className} />;
-  if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
-  if (gift.mediaType?.startsWith("audio/")) return <><Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />{playAudio && gift.imageUrl ? <audio src={gift.imageUrl} autoPlay onEnded={onFinished} onError={onFinished} /> : null}</>;
-  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio={!playAudio || staticPreview} onFinished={onFinished} />;
-  if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
-  return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
-}
-
-export type Recipient = { no: number; name: string; img: string };
-
-export function GiftsPanel({
-  onClose,
-  coins,
-  recipients,
-  initial,
-  onSend,
-  catalogGifts = [],
-}: {
-  onClose: () => void;
-  coins: number;
-  recipients: Recipient[];
-  initial: number[];
-  onSend: (gift: Gift, qty: number, targets: number[]) => void;
-  catalogGifts?: Gift[];
-}) {
-  const [tab, setTab] = useState(0);
-  const [page, setPage] = useState(0);
-  const pagesRef = useRef<HTMLDivElement>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [qty, setQty] = useState(1);
-  const [picked, setPicked] = useState<number[]>(initial);
-  const tabs = GIFT_TABS.map((section) => {
-    if (section.id === "all") return { ...section, gifts: catalogGifts };
-    if (section.id === "lucky") return { ...section, gifts: catalogGifts.filter((gift) => gift.catalogType === "lucky") };
-    if (section.id === "vip") return { ...section, gifts: catalogGifts.filter((gift) => gift.bannerStyle === "luxury" && gift.catalogType !== "lucky") };
-    if (section.id === "normal") return { ...section, gifts: catalogGifts.filter((gift) => gift.catalogType === "static" && gift.bannerStyle !== "luxury") };
-    if (section.id === "gifts") return { ...section, gifts: catalogGifts.filter((gift) => gift.catalogType !== "lucky" && gift.bannerStyle !== "luxury" && gift.catalogType !== "static") };
-    return { ...section, gifts: [] };
-  });
-  const current = tabs[tab] ?? tabs[0];
-  // Match the reference box: two rows of four gifts per swipe page.
-  const pages = toPages(current?.gifts ?? [], 8);
-  const gift = current?.gifts.find((item) => item.id === selected) ?? current?.gifts[0] ?? null;
-  const targets = recipients.filter((recipient) => picked.includes(recipient.no)).map((recipient) => recipient.no);
-  const all = recipients.length > 0 && targets.length === recipients.length;
-  const total = gift ? gift.price * qty * targets.length : 0;
-  const toggle = (no: number) => setPicked((previous) => previous.includes(no) ? previous.filter((value) => value !== no) : [...previous, no]);
-  const goToPage = (index: number) => pagesRef.current?.children[index]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
-
-  return (
-    <Sheet label="الهدايا" onClose={onClose} className="reference-box flex h-[min(430px,78dvh)] max-h-[78dvh] flex-col overflow-hidden">
-      <div className="reference-handle" aria-hidden="true" />
-      <div className="reference-recipients flex shrink-0 items-center">
-        <span className="shrink-0 font-bold">إرسال:</span>
-        {recipients.length === 0 ? (
-          <span className="min-w-0 flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
-        ) : (
-          <div role="group" aria-label="المستلمون" className="recipient-slots flex min-w-0 flex-1 items-center overflow-x-auto py-1">
-            {recipients.map((recipient) => {
-              const active = picked.includes(recipient.no);
-              return (
-                <button key={recipient.no} type="button" aria-label={`إرسال إلى ${recipient.name}`} aria-pressed={active} onClick={() => toggle(recipient.no)}>
-                  <img src={recipient.img} alt="" />
-                  {active && <span><Check className="size-2.5" aria-hidden /></span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <button type="button" aria-pressed={all} onClick={() => setPicked(all ? [] : recipients.map((recipient) => recipient.no))} className="recipient-all shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold">
-          الكل <ChevronDown className="inline size-3" aria-hidden />
-        </button>
-      </div>
-
-      <div role="tablist" aria-label="فئات الهدايا" className="reference-tabs">
-        {tabs.map((section, index) => (
-          <button key={section.id} type="button" role="tab" aria-selected={index === tab} className="reference-tab" onClick={() => {
-            setTab(index);
-            setPage(0);
-            setSelected(null);
-            if (pagesRef.current) pagesRef.current.scrollLeft = 0;
-          }}>
-            {section.label}
-          </button>
-        ))}
-      </div>
-
-      <div key={current?.id} ref={pagesRef} className="reference-gifts" aria-label="قائمة الهدايا" onScroll={(event) => setPage(Math.round(Math.abs(event.currentTarget.scrollLeft) / Math.max(1, event.currentTarget.clientWidth)))}>
-        {pages.length === 0 ? (
-          <div className="flex w-full items-center justify-center text-xs text-muted-foreground">لا توجد هدايا في هذا القسم</div>
-        ) : pages.map((items, pageIndex) => (
-          <div key={pageIndex} role="group" aria-label={`صفحة الهدايا ${pageIndex + 1}`} className="gift-page">
-            {items.map((item) => {
-              const active = item.id === gift?.id;
-              const vip = VIP_GIFT_IDS.has(item.id) || item.bannerStyle === "luxury";
-              return (
-                <button key={item.id} type="button" aria-label={item.name} aria-pressed={active} onClick={() => setSelected(item.id)} className="reference-gift">
-                  {vip && <Crown className="absolute end-1 top-1 z-10 size-3 fill-gold text-gold" aria-hidden />}
-                  <GiftVisual gift={item} staticPreview className="size-14 text-2xl" />
-                  <span className="gift-name">{item.name}</span>
-                  <span className="gift-price">{fmt(item.price)} <Coin className="size-3" /></span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-
-      <div className="gift-dots" aria-label="صفحات الهدايا">
-        {pages.length > 1 && pages.map((_, index) => (
-          <button key={index} type="button" aria-label={`الصفحة ${index + 1}`} aria-current={index === page} onClick={() => goToPage(index)} />
-        ))}
-      </div>
-
-      <footer className="reference-footer">
-        <div className="reference-balance" aria-label="رصيد المحفظة">
-          <Coin className="size-5" />
-          <strong>{fmt(coins)}</strong>
-        </div>
-        <div className="flex min-w-0 flex-col items-center gap-1">
-          <div role="radiogroup" aria-label="الكمية" className="reference-quantities">
-            {QUANTITIES.map((quantity) => (
-              <button key={quantity} type="button" role="radio" aria-checked={quantity === qty} onClick={() => setQty(quantity)}>{quantity}</button>
-            ))}
-          </div>
-          <p className="max-w-full truncate text-center text-[10px] text-foreground/70">
-            {gift && targets.length > 0 ? <>الإجمالي <span className="font-bold text-coin">{fmt(total)} <Coin className="inline size-3" /></span></> : targets.length === 0 ? "اختر مستلمًا" : "اختر هدية"}
-          </p>
-        </div>
-        <button type="button" disabled={!gift || targets.length === 0} onClick={() => gift && onSend(gift, qty, targets)} className="reference-send">
-          إهداء
-        </button>
-      </footer>
     </Sheet>
   );
 }
