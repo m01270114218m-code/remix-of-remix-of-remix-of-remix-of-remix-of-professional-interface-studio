@@ -194,6 +194,62 @@ export function GamesPanel({ onClose, onPick, title = "الألعاب المصغ
   );
 }
 
+function StaticGiftImage({ src, className }: { src: string; className?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const drawLastFrame = async () => {
+      const node = canvas.current;
+      const context = node?.getContext("2d");
+      if (!node || !context) return;
+      try {
+        const Decoder = (window as any).ImageDecoder;
+        if (Decoder) {
+          const response = await fetch(src, { mode: "cors" });
+          if (!response.ok) throw new Error("تعذر تحميل GIF");
+          const blob = await response.blob();
+          const decoder = new Decoder({ data: blob.stream(), type: blob.type || "image/gif" });
+          await decoder.tracks.ready;
+          const count = decoder.tracks.selectedTrack?.frameCount ?? 1;
+          const frame = await decoder.decode({ frameIndex: Math.max(0, count - 1) });
+          if (!cancelled) {
+            node.width = frame.image.displayWidth;
+            node.height = frame.image.displayHeight;
+            context.drawImage(frame.image, 0, 0);
+          }
+          frame.image.close?.();
+          decoder.close?.();
+          return;
+        }
+      } catch { /* Older browsers fall back to a silent still snapshot. */ }
+      if (cancelled) return;
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.onload = () => {
+        if (cancelled) return;
+        node.width = image.naturalWidth;
+        node.height = image.naturalHeight;
+        context.drawImage(image, 0, 0);
+      };
+      image.src = src;
+    };
+    void drawLastFrame();
+    return () => { cancelled = true; };
+  }, [src]);
+  return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="آخر إطار ثابت للهدية" />;
+}
+
+export function GiftVisual({ gift, className, staticPreview = false, playAudio = false, onFinished }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean; onFinished?: () => void }) {
+  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={false} muted={!playAudio || staticPreview} playsInline preload="auto" onEnded={(e) => { e.currentTarget.pause(); onFinished?.(); }} onError={onFinished} onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
+  if (gift.imageUrl && gift.mediaType === "image/gif" && staticPreview) return <StaticGiftImage src={gift.imageUrl} className={className} />;
+  if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading="lazy" className={cn("object-contain", className)} />;
+  if (gift.mediaType?.startsWith("audio/")) return <><Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />{playAudio && gift.imageUrl ? <audio src={gift.imageUrl} autoPlay onEnded={onFinished} onError={onFinished} /> : null}</>;
+  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio={!playAudio || staticPreview} onFinished={onFinished} />;
+  if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
+  return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
+}
+
+
 /**
  * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
  */
