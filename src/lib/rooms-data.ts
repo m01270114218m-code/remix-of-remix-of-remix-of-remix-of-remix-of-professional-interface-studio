@@ -356,15 +356,29 @@ export async function fetchProfilePhotos(userId: string) {
 }
 
 export async function setProfilePhoto(userId: string, slot: number, file: File, previousPath: string | null) {
+  if (!PROFILE_PHOTO_SLOTS.includes(slot as (typeof PROFILE_PHOTO_SLOTS)[number])) {
+    throw new Error("موضع الصورة غير صالح");
+  }
+  if (!file.type.startsWith("image/")) throw new Error("اختر ملف صورة صالحًا");
   const path = await uploadProfileImage(userId, file);
   try {
-    // Each account has one image per slot; target that unique key explicitly.
-    unwrap(await supabase.from("profile_photos").upsert(
-      { user_id: userId, slot, path },
-      { onConflict: "user_id,slot" },
-    ));
+    // Avoid relying on a composite ON CONFLICT constraint that may be absent
+    // in existing installations. Update the existing slot, otherwise insert it.
+    const existing = unwrap(await supabase.from("profile_photos")
+      .select("slot")
+      .eq("user_id", userId)
+      .eq("slot", slot)
+      .limit(1)
+      .maybeSingle());
+    if (existing) {
+      unwrap(await supabase.from("profile_photos")
+        .update({ path })
+        .eq("user_id", userId)
+        .eq("slot", slot));
+    } else {
+      unwrap(await supabase.from("profile_photos").insert({ user_id: userId, slot, path }));
+    }
   } catch (error) {
-    // Do not leave an orphaned upload when the profile row cannot be saved.
     await supabase.storage.from(PROFILE_BUCKET).remove([path]);
     throw error;
   }
