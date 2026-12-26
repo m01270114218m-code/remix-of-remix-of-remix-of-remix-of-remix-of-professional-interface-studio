@@ -198,25 +198,28 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
         onScroll={(e) => setPage(Math.round(Math.abs(e.currentTarget.scrollLeft) / Math.max(1, e.currentTarget.clientWidth)))}
         {...giftsDrag}
       >
-        {pages.map((items, pageIndex) => (
-          <div key={pageIndex} className="gift-page">
-            {items.map((gift) => (
-              <button
-                key={gift.id}
-                type="button"
-                className="reference-gift"
-                aria-label={'اختيار ' + gift.name}
-                aria-pressed={gift.id === selected?.id}
-                onClick={() => setSelectedId(gift.id)}
-              >
-                {gift.lucky && <span className="gift-badge">حظ</span>}
-                <GiftArtwork gift={gift} priority={pageIndex === 0} />
-                <span className="gift-name">{gift.name}</span>
-                <span className="gift-price"><YamanCoin size={15} /> {formatAmount(gift.price)}</span>
-              </button>
-            ))}
-          </div>
-        ))}
+        {pages.map((items, pageIndex) => {
+          if (Math.abs(pageIndex - page) > 1) return null;
+          return (
+            <div key={pageIndex} className="gift-page">
+              {items.map((gift) => (
+                <button
+                  key={gift.id}
+                  type="button"
+                  className="reference-gift"
+                  aria-label={'اختيار ' + gift.name}
+                  aria-pressed={gift.id === selected?.id}
+                  onClick={() => setSelectedId(gift.id)}
+                >
+                  {gift.lucky && <span className="gift-badge">حظ</span>}
+                  <GiftArtwork gift={gift} priority={Math.abs(pageIndex - page) === 0} />
+                  <span className="gift-name">{gift.name}</span>
+                  <span className="gift-price"><YamanCoin size={15} /> {formatAmount(gift.price)}</span>
+                </button>
+              ))}
+            </div>
+          );
+        })}
         {!bagOpen && !visibleGifts.length && <p className="gift-box-empty">لا توجد هدايا منشورة في هذا القسم حالياً</p>}
       </div>
       <div className="gift-dots" aria-hidden="true">
