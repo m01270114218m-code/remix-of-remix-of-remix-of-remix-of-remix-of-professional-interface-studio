@@ -114,8 +114,14 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // The gift RPC validates that every receiver is a real room_members row.
     // Keep the picker aligned with that same authoritative, visibility-filtered RPC;
     // adding seat-only IDs creates entries that can never pass the send transaction.
-    const roomUserIds = [...new Set(recipientResult.error ? activeMemberIds : liveRecipientIds)]
-      .filter((id) => id && id !== userId);
+    // The RPC can validly return an empty array when its visibility check has
+    // no rows, even while the room_members query already contains active members.
+    // Fall back on those same server-validated room_members rows only when the RPC
+    // has no visible result; never use seat-only IDs because gift payment checks
+    // room_members membership before charging the sender.
+    const roomUserIds = [...new Set(
+      recipientResult.error || liveRecipientIds.length === 0 ? activeMemberIds : liveRecipientIds,
+    )].filter((id) => id && id !== userId);
     setGiftRecipientIds(roomUserIds);
     const profileIds = [...new Set([
       ...roomUserIds,
@@ -200,8 +206,11 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       .map((member) => member.user_id);
     // Match the server-side gift eligibility check exactly. Seat rows alone are
     // not sufficient: send_catalog_gift requires a corresponding room_members row.
-    const ids = [...new Set(recipientResult.error ? activeMemberIds : liveRecipientIds)]
-      .filter((id) => id && id !== userId);
+    // An empty successful RPC response must not blank the picker while the
+    // active room_members query still contains eligible recipients.
+    const ids = [...new Set(
+      recipientResult.error || liveRecipientIds.length === 0 ? activeMemberIds : liveRecipientIds,
+    )].filter((id) => id && id !== userId);
     const profileResult = ids.length
       ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid").in("id", ids)
       : { data: [], error: null };
