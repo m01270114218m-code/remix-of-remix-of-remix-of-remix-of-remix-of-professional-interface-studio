@@ -245,25 +245,26 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
   const onWinnerDoneRef = useRef(onWinnerDone);
   onGiftDoneRef.current = onGiftDone;
   onWinnerDoneRef.current = onWinnerDone;
-  const touchStartX = useRef<number | null>(null);
-  useEffect(() => {
-    if (tick === 0) return;
+  const advanceTurnRef = useRef<() => void>(() => undefined);
+  advanceTurnRef.current = () => {
     const previous = lastTurn.current;
     lastTurn.current = null;
     if (previous === "gift") onGiftDoneRef.current();
     if (previous === "winner") onWinnerDoneRef.current();
-  }, [tick]);
+    setTick((value) => value + 1);
+  };
+  const touchStartX = useRef<number | null>(null);
   const swipeProps = {
     onTouchStart: (event: TouchEvent<HTMLElement>) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; },
     onTouchEnd: (event: React.TouchEvent<HTMLElement>) => {
       const endX = event.changedTouches[0]?.clientX;
-      if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) setTick((value) => value + 1);
+      if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) advanceTurnRef.current();
       touchStartX.current = null;
     },
   };
   useEffect(() => {
     setAllowed(true);
-    const id = window.setInterval(() => setTick((t) => t + 1), 5000);
+    const id = window.setInterval(() => advanceTurnRef.current(), 5000);
     return () => window.clearInterval(id);
   }, []);
   const giftCategory = own?.category ?? (own?.lucky ? "luck" : "all");
