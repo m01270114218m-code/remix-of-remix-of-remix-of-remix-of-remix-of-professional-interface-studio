@@ -78,7 +78,11 @@ function AuthPage() {
           setError("رقم ID أو كلمة المرور غير صحيحة. تحقق من البيانات وحاول مجدداً.");
           return;
         }
-        loginEmail = verifiedEmail;
+        if (typeof verifiedEmail !== "string" || !verifiedEmail.trim()) {
+          setError("تعذّر ربط رقم ID بالبريد المسجل لهذا الحساب. راجع إعدادات ربط الحساب.");
+          return;
+        }
+        loginEmail = verifiedEmail.trim().toLowerCase();
       }
       const { data, error: failed } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
       if (failed) {
