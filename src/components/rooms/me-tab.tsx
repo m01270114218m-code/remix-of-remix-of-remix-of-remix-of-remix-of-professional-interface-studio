@@ -228,6 +228,17 @@ export function MeTab() {
       <section className="frame-gold mt-3 rounded-2xl p-[2.5px] shadow-[var(--shadow-card)]" aria-label="الاختصارات">
         <ul className="panel-pattern grid grid-cols-4 gap-y-3 rounded-[14px] px-1 py-3.5">
           <li>
+            <button
+              type="button"
+              onClick={() => toast("قريبًا")}
+              className="mx-auto flex min-h-[5.25rem] w-[4.65rem] flex-col items-center justify-center gap-1 rounded-2xl border border-amber-300/80 bg-gradient-to-b from-[#fff0b8] via-[#e8b84e] to-[#9b5b16] px-1.5 py-2 shadow-[0_3px_10px_rgba(120,72,12,.28)] ring-1 ring-inset ring-white/60 active:scale-95"
+              aria-label="VIP قريبًا"
+            >
+              <img src={icon3d.vip} alt="" className="size-12 object-contain drop-shadow-[0_2px_3px_rgba(70,35,0,.5)]" />
+              <span className="text-[13px] font-black tracking-wide text-[#57300a] drop-shadow-[0_1px_0_rgba(255,255,255,.45)]">VIP</span>
+            </button>
+          </li>
+          <li>
             <Link to="/store" search={{}} className={shortcutClass}>
               <Shortcut label="متجر" icon={icon3d.store} />
             </Link>
