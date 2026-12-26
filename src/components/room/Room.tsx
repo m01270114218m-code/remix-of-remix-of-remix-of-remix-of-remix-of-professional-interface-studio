@@ -420,7 +420,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [banner, setBanner] = useState<{ gift: Gift; recipients: Recipient[]; total: number; senderAvatar: string; senderName: string } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
-  const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; count: number; msgId: number } | null>(null);
+  const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
   const [draft, setDraft] = useState("");
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -1115,19 +1115,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   };
 
   /** Pays for the gift; returns false (with a notice) when it cannot be sent. */
-  const payGift = async (gift: Gift, qty: number, targets: number[]): Promise<boolean> => {
-    const still = targets.filter((no) => recipients.some((r) => r.no === no));
-    if (still.length === 0) {
-      toast("لا يوجد أحد على الميك لاستقبال الهدية");
+  const payGift = async (gift: Gift, qty: number, recipientIds: string[]): Promise<boolean> => {
+    const still = [...new Set(recipientIds)].filter((id) => giftBoxRecipients.some((member) => member.id === id));
+    if (!still.length) {
+      toast("لم يعد المستلمون المحددون موجودين في الغرفة");
       return false;
     }
     if (!gift.catalogId) {
       toast.error("هذه الهدية غير مرتبطة بأصل منشور في الخادم ولا يمكن إرسالها");
-      return false;
-    }
-    const receiverIds = still.map((no) => roomSync.guests.find((guest) => guest.seat === no)?.uid).filter((id): id is string => !!id);
-    if (receiverIds.length !== still.length) {
-      toast.error("تعذر تحديد حساب أحد المستلمين داخل الغرفة");
       return false;
     }
     const { data: sessionData } = await supabase.auth.getSession();
@@ -1137,29 +1132,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
     const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
       p_catalog_id: gift.catalogId,
-      p_receiver_ids: receiverIds,
+      p_receiver_ids: still,
       p_room_id: roomId,
       p_quantity: qty,
+      p_batch_id: crypto.randomUUID(),
     });
     if (error) {
       toast.error(error.message);
       return false;
     }
-    // Read the committed wallet balance before closing the gift box; a refresh error never reverses a successful payment.
-    const [wallet] = await Promise.all([
+    void Promise.all([
       supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
-      roomSync.refresh().catch((error) => console.warn("Gift sent; room refresh failed", error)),
-    ]);
-    if (!wallet.error && wallet.data) {
-      setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
-    } else if (wallet.error) {
-      console.warn("Gift sent; wallet refresh failed", wallet.error.message);
-    }
+      roomSync.refresh().catch((error) => console.warn("Combo gift sent; room refresh failed", error)),
+    ]).then(([wallet]) => {
+      if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
+      else if (wallet.error) console.warn("Combo gift sent; wallet refresh failed", wallet.error.message);
+    }).catch((error) => console.warn("Combo gift background refresh failed", error));
     return true;
-  };
-  const giftText = (gift: Gift, n: number, targets: number[]) => {
-    const names = recipients.filter((r) => targets.includes(r.no)).map((r) => r.name);
-    return `${ME.name} أرسل ${gift.name} ×${n} إلى ${names.length === recipients.length && names.length > 1 ? "الجميع" : names.join("، ")}`;
   };
 
   /** Announces the gift in every room the moment the amount sent becomes a luxury one. */
@@ -1280,20 +1269,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         return false;
       }
       if (flight !== null) settleGiftFlight(flight, true);
-      const [wallet] = await Promise.all([
+      void Promise.all([
         supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
         roomSync.refresh().catch((error) => console.warn("Gift sent; room refresh failed", error)),
-      ]);
-      if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
-      else if (wallet.error) console.warn("Gift sent; wallet refresh failed", wallet.error.message);
+      ]).then(([wallet]) => {
+        if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
+        else if (wallet.error) console.warn("Gift sent; wallet refresh failed", wallet.error.message);
+      }).catch((error) => console.warn("Gift background refresh failed", error));
       const names = selected.map((member) => member.name);
       const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
       if (targets.length) setBanner({ gift, recipients: selected.map((member, index) => ({ no: targets[index], name: member.name, img: member.img || IMG.avatar })), total: qty * selected.length, senderAvatar: user.avatarUrl || IMG.avatar, senderName: user.name });
       const seatedTargets = targets.filter((seat) => seat > 0);
-      if (seatedTargets.length) {
-        announce(gift, qty, seatedTargets, 0);
-        setCombo({ gift, qty, targets: seatedTargets, count: 1, msgId });
-      }
+      if (seatedTargets.length) announce(gift, qty, seatedTargets, 0);
+      setCombo({
+        gift, qty, targets, recipientIds: receiverIds,
+        recipientNames: selected.map((member) => member.name),
+        count: 1, msgId,
+      });
       close();
       return true;
     } catch (error) {
@@ -1311,17 +1303,22 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const flight = showGift(combo.gift, combo.targets, true, combo.qty);
     pendingGiftFlights.current.add(flight);
     try {
-      const paid = await payGift(combo.gift, combo.qty, combo.targets);
+      const paid = await payGift(combo.gift, combo.qty, combo.recipientIds);
       settleGiftFlight(flight, paid);
       if (!paid) {
         setCombo(null);
         return;
       }
       const count = combo.count + 1;
-      const text = giftText(combo.gift, combo.qty * count, combo.targets);
+      const text = `${user.name} أرسل ${combo.gift.name} ×${combo.qty * count} إلى ${combo.recipientNames.length > 1 ? "الجميع" : combo.recipientNames[0]}`;
       setMsgs((m) => m.map((x) => (x.id === combo.msgId ? { ...x, text } : x)));
-      setBanner({ gift: combo.gift, targets: combo.targets, total: combo.qty * count });
-      announce(combo.gift, combo.qty * count, combo.targets, combo.qty * combo.count);
+      const activeRecipients = combo.recipientIds.map((id, index) => {
+        const member = giftBoxRecipients.find((candidate) => candidate.id === id);
+        return { no: combo.targets[index] ?? -(index + 1), name: member?.name ?? combo.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
+      });
+      setBanner({ gift: combo.gift, recipients: activeRecipients, total: combo.qty * count, senderAvatar: user.avatarUrl || IMG.avatar, senderName: user.name });
+      const seatedTargets = combo.targets.filter((seat) => seat > 0);
+      if (seatedTargets.length) announce(combo.gift, combo.qty * count, seatedTargets, combo.qty * combo.count);
       setCombo({ ...combo, count });
     } catch (error) {
       settleGiftFlight(flight, false);
