@@ -1105,7 +1105,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   // second RPC-derived ID whitelist here: it can hide valid room accounts when the
   // membership RPC and the visible roster are briefly out of sync.
   const giftBoxRecipients = roomSync.guests
-    .filter((member) => member.uid !== authUserId && !banned.includes(member.uid) && !kicked.includes(member.uid))
+    .filter((member) => !banned.includes(member.uid) && !kicked.includes(member.uid))
     .map((member) => ({ id: member.uid, seat: member.seat, name: member.name, img: member.img }));
 
   const onSeat = (seat: Seat) => {
