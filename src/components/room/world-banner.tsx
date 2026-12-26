@@ -9,7 +9,7 @@ import { LUXURY_TIERS, type Gift } from "./data";
 import { GiftVisual } from "./panels";
 
 /** One luxury gift announced to every room; `total` is the coins spent on it. */
-export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number };
+export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number; sourceRoomId?: string };
 
 const DESIGNS = [
   { cls: "", label: "فاخرة" },
@@ -18,14 +18,16 @@ const DESIGNS = [
 ];
 
 /** The raised golden strip that crosses the top of every room when a luxury gift is sent; its design follows the gift's value. */
-export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", width = 340, height = 80, speed = 1, durationSeconds = 10, position = "top", startNumber = 1, fields = ["gift_image", "sender", "gift_count"], onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; fields?: string[]; onSwipe?: () => void }) {
+export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 340, height = 80, speed = 1, durationSeconds = 10, position = "top", startNumber = 1, fields = ["gift_image", "sender", "gift_count"], onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; fields?: string[]; onSwipe?: () => void }) {
   const touchStartX = useRef<number | null>(null);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
     setExpired(false);
     const timer = window.setTimeout(() => setExpired(true), Math.max(1, durationSeconds) * 1000);
-    return () => window.clearTimeout(timer);
-  }, [item.id, durationSeconds]);
+    const audio = soundUrl ? new Audio(soundUrl) : null;
+    if (audio) { audio.volume = 0.85; void audio.play().catch(() => undefined); }
+    return () => { window.clearTimeout(timer); if (audio) { audio.pause(); audio.currentTime = 0; } };
+  }, [item.id, durationSeconds, soundUrl]);
   if (expired) return null;
   const tier = Math.max(1, giftTier(item.total, LUXURY_TIERS));
   const design = DESIGNS[tier - 1] ?? DESIGNS[0];
