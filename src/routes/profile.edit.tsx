@@ -214,7 +214,7 @@ function Edit({ userId }: { userId: string }) {
             const photo = photos.data?.find((item) => item.slot === slot);
             const label = slot === 0 ? "صورة الغلاف" : slot === 1 ? "صور الحياة اليومية" : slot === 2 ? "صور السفر" : `صورة إضافية ${slot - 2}`;
             return (
-              <li key={slot} className={`relative aspect-square overflow-hidden rounded-xl bg-page ${slot === 0 ? "col-span-2 row-span-2" : ""}`}>
+              <li key={slot} className={`relative overflow-hidden rounded-xl bg-page ${slot === 0 ? "col-span-3 aspect-[16/9]" : "aspect-square"}`}>
                 <label className={`grid size-full place-items-center ${photosBusy ? "opacity-60" : "cursor-pointer"}`}>
                   <input
                     type="file"
