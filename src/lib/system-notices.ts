@@ -16,7 +16,7 @@ export interface NoticeGroup {
 }
 
 export async function fetchSystemNoticeGroups(userId: string): Promise<NoticeGroup[]> {
-  const { data, error } = await supabase
+  const { data, error } = await (supabase as any)
     .from("app_notifications")
     .select("id,title,body,kind,created_at")
     .in("kind", ["notification", "official"])
