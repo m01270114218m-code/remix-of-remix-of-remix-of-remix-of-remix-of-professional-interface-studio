@@ -55,7 +55,7 @@ function Row({
 function MessagesPage() {
   const { friends, requests, chats } = useChatStore();
   const { data: systemGroups } = useSystemNotices();
-  const systemPreview = systemGroups?.[0]?.notices?.[0]?.body ?? latestNotice;
+  const systemPreview = systemGroups?.[0]?.notices?.[0]?.body ?? "لا توجد إشعارات جديدة";
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const q = query.trim();
@@ -110,19 +110,6 @@ function MessagesPage() {
       )}
 
       <main className="flex-1 pt-2">
-        {shownFriends.map((friend) => {
-          const last = (chats[friend.id] ?? []).at(-1);
-          return (
-            <Link key={friend.id} to="/messages/$userId" params={{ userId: friend.id }} className="block">
-              <Row
-                icon={<Avatar person={friend} showOnline />}
-                title={friend.name}
-                preview={q ? `ID: ${friend.uid}` : (last?.text ?? "")}
-                time={last?.time ?? ""}
-              />
-            </Link>
-          );
-        })}
         {!q && (
           <>
             <Link to="/messages/system" className="block">
@@ -152,6 +139,19 @@ function MessagesPage() {
             </Link>
           </>
         )}
+        {shownFriends.map((friend) => {
+          const last = (chats[friend.id] ?? []).at(-1);
+          return (
+            <Link key={friend.id} to="/messages/$userId" params={{ userId: friend.id }} className="block">
+              <Row
+                icon={<Avatar person={friend} showOnline />}
+                title={friend.name}
+                preview={q ? `ID: ${friend.uid}` : (last?.text ?? "")}
+                time={last?.time ?? ""}
+              />
+            </Link>
+          );
+        })}
         {q && shownFriends.length === 0 && (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">لا توجد نتائج</p>
         )}
