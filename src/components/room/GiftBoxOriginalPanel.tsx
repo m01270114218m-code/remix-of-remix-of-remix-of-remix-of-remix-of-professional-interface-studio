@@ -28,7 +28,6 @@ export function GiftBoxOriginalPanel({
   );
   const giftItems = useMemo<DemoGift[]>(
     () => gifts.filter((gift) => !!gift.catalogId && !!gift.imageUrl).map((gift) => {
-      const meta = (gift.catalogType || "").toLowerCase();
       const isLuck = giftBoxTabForGift(gift) === "luck";
       return {
         id: gift.catalogId as string,
