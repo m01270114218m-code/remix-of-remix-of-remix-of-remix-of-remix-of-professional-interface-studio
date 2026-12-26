@@ -282,7 +282,14 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const take = useCallback(async (seatNumber: number) => {
     const { error } = await supabase.rpc("set_room_seat", { p_room_id: roomId, p_seat_number: seatNumber, p_user_id: userId, p_seat_status: "occupied" });
     if (error) throw error;
-    await refresh();
+    // Reflect the confirmed seat change immediately; reload the full room snapshot in the background.
+    setSeats((current) => current.map((seat) => {
+      if (seat.user_id === userId) return { ...seat, user_id: null, seat_status: "available", mic_enabled: false };
+      if (seat.seat_number === seatNumber) return { ...seat, user_id: userId, seat_status: "occupied", mic_enabled: false };
+      return seat;
+    }));
+    setMembers((current) => current.map((member) => member.uid === userId ? { ...member, seat: seatNumber + 1 } : member));
+    void refresh().catch((refreshError) => console.warn("Seat joined; room refresh failed", refreshError));
   }, [roomId, userId, refresh]);
 
   const moveToSeat = useCallback(async (seatNumber: number) => {
@@ -318,26 +325,35 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       const micResult = await supabase.rpc("set_room_seat_mic", { p_room_id: roomId, p_enabled: true });
       if (micResult.error) throw micResult.error;
     }
-    await refresh();
+    setSeats((rows) => rows.map((seat) => {
+      if (seat.user_id === userId) return { ...seat, user_id: null, seat_status: "available", mic_enabled: false };
+      if (seat.seat_number === seatNumber) return { ...seat, user_id: userId, seat_status: "occupied", mic_enabled: !!current?.mic_enabled };
+      return seat;
+    }));
+    setMembers((rows) => rows.map((member) => member.uid === userId ? { ...member, seat: seatNumber + 1 } : member));
+    void refresh().catch((refreshError) => console.warn("Seat moved; room refresh failed", refreshError));
   }, [roomId, userId, seats, refresh]);
 
   const leaveSeat = useCallback(async () => {
     const current = seats.find((s) => s.user_id === userId);
     if (!current) return;
-    if (current.seat_status !== "muted") {
+    if (current.mic_enabled && current.seat_status !== "muted") {
       const micResult = await supabase.rpc("set_room_seat_mic", { p_room_id: roomId, p_enabled: false });
       if (micResult.error) throw micResult.error;
     }
     const { error } = await supabase.rpc("set_room_seat", { p_room_id: roomId, p_seat_number: current.seat_number, p_user_id: null, p_seat_status: "available" });
     if (error) throw error;
-    await refresh();
+    setSeats((rows) => rows.map((seat) => seat.user_id === userId ? { ...seat, user_id: null, seat_status: "available", mic_enabled: false } : seat));
+    setMembers((rows) => rows.map((member) => member.uid === userId ? { ...member, seat: 0 } : member));
+    void refresh().catch((refreshError) => console.warn("Seat left; room refresh failed", refreshError));
   }, [roomId, userId, seats, refresh]);
 
   const setMicEnabled = useCallback(async (enabled: boolean) => {
     const { error } = await supabase.rpc("set_room_seat_mic", { p_room_id: roomId, p_enabled: enabled });
     if (error) throw error;
-    await refresh();
-  }, [roomId, refresh]);
+    setSeats((rows) => rows.map((seat) => seat.user_id === userId ? { ...seat, mic_enabled: enabled } : seat));
+    void refresh().catch((refreshError) => console.warn("Mic state saved; room refresh failed", refreshError));
+  }, [roomId, userId, refresh]);
 
   const guests = useMemo(() => members, [members]);
   return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
