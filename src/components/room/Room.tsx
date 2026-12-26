@@ -565,15 +565,32 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(storagePath, 3600);
           return signedError ? null : signed?.signedUrl ?? null;
         };
-        // Prefer each game's own admin setting; only use the shared room-games
-        // compatibility fields when that game's dedicated image is not configured.
-        const rouletteImageId = rouletteSettings.image_asset_id ?? value.roulette_image_asset_id ?? value.image_asset_id;
+        const signGameAsset = async (assetId: unknown) => {
+          if (typeof assetId !== "string" || !assetId) return { url: null as string | null, mime: "" };
+          const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
+            .select("storage_path,path,mime_type,mime").eq("id", assetId).eq("is_active", true).maybeSingle();
+          const storagePath = asset?.storage_path || asset?.path;
+          const mime = String(asset?.mime_type || asset?.mime || "").toLowerCase();
+          const supported = mime.startsWith("image/") || mime.startsWith("video/") || mime.includes("svga");
+          if (assetError || !storagePath || !supported) return { url: null, mime: "" };
+          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(storagePath, 3600);
+          return signedError || !signed?.signedUrl ? { url: null, mime: "" } : { url: signed.signedUrl, mime };
+        };
+        // Game artwork and the special 77 winning artwork are both selected in the existing admin settings.
+        const rouletteImageId = value.roulette_image_asset_id ?? rouletteSettings.image_asset_id ?? value.image_asset_id;
         const farmImageId = farmSettings.image_asset_id ?? value.farm_image_asset_id;
-        const [panelBackground, rouletteImage, farmImage] = await Promise.all([signImage(value.background_asset_id), signImage(rouletteImageId), signImage(farmImageId)]);
+        const [panelBackground, rouletteImage, farmImage, sevenWinAsset] = await Promise.all([
+          signImage(value.background_asset_id),
+          signImage(rouletteImageId),
+          signImage(farmImageId),
+          signGameAsset(rouletteSettings.seven_win_asset_id),
+        ]);
         if (active) {
           setGamePanelBackgroundUrl(panelBackground);
           setRouletteGameImageUrl(rouletteImage);
           setFarmGameImageUrl(farmImage);
+          setRouletteSevenImageUrl(sevenWinAsset.url);
+          setRouletteSevenImageMime(sevenWinAsset.mime);
         }
         const selectedAssetId = typeof value.game_strip_asset_id === "string" ? value.game_strip_asset_id : "";
         if (selectedAssetId) {
