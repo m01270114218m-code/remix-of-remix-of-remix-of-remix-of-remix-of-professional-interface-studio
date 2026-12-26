@@ -6,19 +6,20 @@ import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { WealthEmblem } from "./wealth-emblem";
 import { wealthTier } from "@/lib/wealth-catalog";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
-import { fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Country = "eg" | "dz" | "ae" | "jo";
+export type Country = "eg" | "dz" | "ae" | "jo" | "ye";
 
 const flagBg: Record<Country, string> = {
   eg: "linear-gradient(180deg, oklch(0.55 0.22 27) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
   dz: "linear-gradient(90deg, oklch(1 0 0) 0 50%, oklch(0.5 0.14 150) 50%)",
   ae: "linear-gradient(90deg, oklch(0.55 0.22 27) 0 28%, transparent 28%), linear-gradient(180deg, oklch(0.5 0.14 150) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
   jo: "linear-gradient(180deg, oklch(0.15 0 0) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.5 0.14 150) 66.6%)",
+  ye: "linear-gradient(180deg, #ce1126 0 33.3%, #ffffff 33.3% 66.6%, #000000 66.6%)",
 };
-const flagName: Record<Country, string> = { eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن" };
+const flagName: Record<Country, string> = { eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن", ye: "اليمن" };
 
 export function Flag({ country }: { country: Country }) {
   return (
@@ -69,25 +70,41 @@ export function EmptyPanel({ text }: { text: string }) {
 
 // Account level comes from the real profiles.level field; no synthetic badge count is shown.
 
-/** One level emblem for every account; granted decorative badges are intentionally hidden app-wide. */
-export function UserBadges({ className = "", level = 0 }: { className?: string; vip?: number; level?: number; userId?: string }) {
-  if (level <= 0) return null;
+/** Display earned badges at the same visual size as the account level emblem. */
+export function UserBadges({ className = "", level = 0, userId }: { className?: string; vip?: number; level?: number; userId?: string }) {
+  const earned = useQuery({
+    queryKey: ["profile-earned-badges", userId ?? ""],
+    queryFn: () => fetchUserBadges(userId!),
+    enabled: !!userId,
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
+  }).data ?? [];
+  if (level <= 0 && earned.length === 0) return null;
   const tier = wealthTier(level);
-  const levelStyle = {
+  const levelStyle = level > 0 ? {
     backgroundColor: `oklch(0.38 ${tier.chroma.toFixed(3)} ${tier.hue})`,
     border: `1px solid oklch(0.78 ${(tier.chroma * 0.8).toFixed(3)} ${tier.hue})`,
-  };
+  } : undefined;
   return (
-    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى">
-      <li
-        className="flex h-6 items-center gap-1 rounded-full px-1.5 text-sm font-bold text-white shadow-sm"
-        style={levelStyle}
-        aria-label={`المستوى ${level}`}
-        title={`المستوى ${level}`}
-      >
-        <WealthEmblem level={level} className="size-5" />
-        <span>{level}</span>
-      </li>
+    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى والشارات">
+      {level > 0 ? (
+        <li
+          className="flex h-6 items-center gap-1 rounded-full px-1.5 text-sm font-bold text-white shadow-sm"
+          style={levelStyle}
+          aria-label={`المستوى ${level}`}
+          title={`المستوى ${level}`}
+        >
+          <WealthEmblem level={level} className="size-5" />
+          <span>{level}</span>
+        </li>
+      ) : null}
+      {earned.map((badge) => (
+        <li key={badge.id} title={badge.name} aria-label={badge.name} className="grid size-6 shrink-0 place-items-center">
+          {badge.url ? (
+            <img src={badge.url} alt={badge.name} loading="lazy" decoding="async" className="size-5 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]" />
+          ) : null}
+        </li>
+      ))}
     </ul>
   );
 }
