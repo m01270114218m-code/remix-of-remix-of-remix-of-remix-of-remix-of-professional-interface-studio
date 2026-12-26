@@ -440,18 +440,20 @@ function ToolButton({
   active?: boolean;
 }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className="flex flex-col items-center gap-2">
+    <button type="button" onClick={onClick} aria-pressed={active} className="flex items-center justify-center">
       <span
         className={cn(
-          "relative flex size-12 items-center justify-center rounded-full bg-panel-soft text-foreground",
+          "relative flex size-14 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-full bg-panel-soft text-foreground",
           active && "bg-primary",
         )}
       >
-        {children}
+        <span className="flex size-5 shrink-0 items-center justify-center">{children}</span>
+        <span className="max-w-full truncate px-1 text-center text-[9px] font-semibold leading-none text-foreground/85">{label}</span>
+        {sub && <span className="max-w-full truncate px-1 text-center text-[8px] leading-none text-primary-foreground">{sub}</span>}
         {badge && (
           <span
             className={cn(
-              "absolute -top-2 start-1/2 rounded-md px-1.5 text-[10px] font-bold",
+              "absolute -top-0.5 start-1/2 -translate-x-1/2 rounded-md px-1 text-[9px] font-bold",
               badge === "NEW" ? "bg-destructive" : "bg-muted text-foreground/80",
             )}
           >
@@ -459,8 +461,6 @@ function ToolButton({
           </span>
         )}
       </span>
-      <span className="text-center text-xs leading-tight text-muted-foreground">{label}</span>
-      {sub && <span className="-mt-1 text-[11px] text-primary">{sub}</span>}
     </button>
   );
 }
@@ -492,9 +492,11 @@ export function ToolsPanel({
           <h2 className="text-xl font-bold">إدارة الغرفة</h2>
           <div className="mt-4 grid grid-cols-5 gap-y-4">
             {fun.map((f) => (
-              <button key={f.a} type="button" onClick={() => onAction(f.a)} className="flex flex-col items-center gap-2">
-                <Sprite url={IMG.fun} cols={2} rows={2} index={f.i} className="size-14 mix-blend-lighten" />
-                <span className="text-xs text-muted-foreground">{f.label}</span>
+              <button key={f.a} type="button" onClick={() => onAction(f.a)} className="flex items-center justify-center">
+                <span className="flex size-14 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-full bg-panel-soft">
+                  <Sprite url={IMG.fun} cols={2} rows={2} index={f.i} className="size-7 mix-blend-lighten" />
+                  <span className="max-w-full truncate px-1 text-center text-[9px] font-semibold leading-none text-foreground">{f.label}</span>
+                </span>
               </button>
             ))}
           </div>
