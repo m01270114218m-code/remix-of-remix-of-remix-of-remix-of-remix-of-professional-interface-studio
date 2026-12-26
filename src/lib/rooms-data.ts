@@ -1698,6 +1698,7 @@ export async function fetchPublishedAgencyEvents(agencyId?: string): Promise<Pub
   let query = (supabase as any).from("host_events")
     .select("id,agency_id,title,description,starts_at,ends_at,cover_asset_id")
     .eq("is_active", true)
+    .or("starts_at.is.null,starts_at.lte." + now)
     .or("ends_at.is.null,ends_at.gt." + now);
   if (agencyId) query = query.or("agency_id.is.null,agency_id.eq." + agencyId);
   const rows = unwrap(await query.order("starts_at", { ascending: true }).limit(30)) ?? [];
@@ -1761,36 +1762,30 @@ export async function fetchRechargeAgencyBanners(agencyId: string): Promise<Publ
   const agents = unwrap(await supabase.from("recharge_agents").select("id").eq("agency_id", agencyId)) ?? [];
   const agentIds = agents.map((agent: any) => agent.id).filter(Boolean);
   let query = (supabase as any).from("recharge_banners")
-    .select("id,agent_id,image_asset_id,click_url,starts_at,ends_at")
-    .eq("is_active", true)
-    
-    ;
+    .select("id,agent_id,image_asset_id,image_path,click_url,starts_at,ends_at,is_active")
+    .eq("is_active", true);
   query = agentIds.length
     ? query.or("agent_id.is.null,agent_id.in.(" + agentIds.join(",") + ")")
     : query.is("agent_id", null);
   const now = Date.now();
-  const rows = (unwrap(await query.order("created_at", { ascending: false }).limit(100)) ?? []).filter((row: any) =>
+  const rows = (unwrap(await query.order("sort_order", { ascending: true }).order("created_at", { ascending: false }).limit(100)) ?? []).filter((row: any) =>
     (!row.starts_at || Date.parse(row.starts_at) <= now) && (!row.ends_at || Date.parse(row.ends_at) > now)
   ).slice(0, 50);
   const assetIds = [...new Set(rows.map((row: any) => row.image_asset_id).filter((id: unknown): id is string => typeof id === "string" && !!id))];
   const assets = assetIds.length
     ? unwrap(await (supabase as any).from("app_assets").select("id,storage_path").in("id", assetIds).eq("is_active", true)) ?? []
     : [];
-  const signed = assets.length
-    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset: any) => asset.storage_path), 3600)) ?? []
-    : [];
+  const paths = [...new Set([
+    ...assets.map((asset: any) => asset.storage_path),
+    ...rows.map((row: any) => row.image_path).filter((path: unknown): path is string => typeof path === "string" && !!path),
+  ])];
+  const signed = paths.length ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? [] : [];
   const urls = new Map((signed ?? []).flatMap((item: any) => item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
   const assetById = new Map(assets.map((asset: any) => [asset.id, asset]));
   return rows.flatMap((row: any) => {
-    const asset = row.image_asset_id ? assetById.get(row.image_asset_id) : null;
-    const art = asset ? urls.get(asset.storage_path) : null;
-    return art ? [{
-      id: row.id,
-      art,
-      clickUrl: row.click_url ?? null,
-      startsAt: row.starts_at ?? null,
-      endsAt: row.ends_at ?? null,
-    }] : [];
+    const path = row.image_asset_id ? assetById.get(row.image_asset_id)?.storage_path : row.image_path;
+    const art = path ? urls.get(path) : null;
+    return art ? [{ id: row.id, art, clickUrl: row.click_url ?? null, startsAt: row.starts_at ?? null, endsAt: row.ends_at ?? null }] : [];
   });
 }
 
