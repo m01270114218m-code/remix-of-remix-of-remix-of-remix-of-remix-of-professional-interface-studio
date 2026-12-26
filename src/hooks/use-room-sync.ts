@@ -26,6 +26,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [giftEvents, setGiftEvents] = useState<RoomGiftEvent[]>([]);
+  const [giftRecipientIds, setGiftRecipientIds] = useState<string[]>([]);
   const [giftStats, setGiftStats] = useState<RoomGiftStats>({ total: 0, byReceiver: {} });
   const giftStatsReady = useRef(false);
   const processedGiftStatEvents = useRef(new Set<string>());
@@ -106,6 +107,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // room_members alone: older/partial membership rows can omit active seat holders.
     const liveRecipientIds = recipientResult.error ? [] : (recipientResult.data ?? []).map((row: { user_id: string }) => row.user_id).filter((id: string) => !!id);
     if (recipientResult.error) console.warn("Live gift recipient roster unavailable; using room rows", recipientResult.error.message);
+    setGiftRecipientIds([...new Set(recipientResult.error ? memberRows.map((member) => member.user_id) : liveRecipientIds)]);
     const roomUserIds = [...new Set([
       ...liveRecipientIds,
       ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
@@ -385,5 +387,5 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId, userId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, inviteToSeat, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, giftRecipientIds, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, inviteToSeat, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
