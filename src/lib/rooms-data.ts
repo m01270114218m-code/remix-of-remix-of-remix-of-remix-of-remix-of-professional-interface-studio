@@ -1145,7 +1145,7 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
   if (!assetIds.length) return [] as ProfileCatalogAsset[];
 
   const assets = unwrap(await supabase.from("app_assets")
-    .select("id,storage_path,mime_type")
+    .select("id,storage_path,path,mime_type,mime")
     .in("id", assetIds)
     .eq("is_active", true)) ?? [];
   const signed = assets.length
@@ -1157,8 +1157,9 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
   return ids.flatMap((id) => {
     const item = catalogById.get(id);
     const asset = item?.asset_id ? assetById.get(item.asset_id) : null;
-    const url = asset ? urlByPath.get(asset.storage_path) : null;
-    return item && asset && url ? [{ id: item.id, name: item.name, url, mimeType: asset.mime_type ?? "", kind, createdAt: owned.find((row) => row.catalog_id === id)?.created_at }] : [];
+    const assetPath = asset?.storage_path ?? asset?.path ?? null;
+    const url = assetPath ? urlByPath.get(assetPath) : null;
+    return item && asset && url ? [{ id: item.id, name: item.name, url, mimeType: asset.mime_type ?? asset.mime ?? "", kind, createdAt: owned.find((row) => row.catalog_id === id)?.created_at }] : [];
   });
 }
 
