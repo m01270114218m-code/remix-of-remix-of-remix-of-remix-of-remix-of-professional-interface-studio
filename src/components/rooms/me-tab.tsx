@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import coin from "@/assets/coin.webp";
 import diamond from "@/assets/diamond.webp";
-import mask from "@/assets/mask.webp";
+import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useFrame } from "@/hooks/use-wallet";
@@ -103,7 +103,7 @@ export function MeTab() {
 
   const avatar = (
     <span className="relative block">
-      <img src={profile.data?.avatar_url ?? profile.data?.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
+      <img src={profile.data?.avatar_url || profile.data?.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
       <AvatarFrame asset={frame} />
     </span>
   );
