@@ -53,7 +53,9 @@ function Row({
 }
 
 function MessagesPage() {
-  const { friends, requests, chats } = useChatStore();\n  const { data: systemGroups } = useSystemNotices();\n  const systemPreview = systemGroups?.[0]?.notices?.[0]?.body ?? latestNotice;
+  const { friends, requests, chats } = useChatStore();
+  const { data: systemGroups } = useSystemNotices();
+  const systemPreview = systemGroups?.[0]?.notices?.[0]?.body ?? latestNotice;
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const q = query.trim();
