@@ -163,3 +163,9 @@
 .gift-box-original-host .reference-gift>video.gift-preview-art{width:auto!important;height:auto!important;}
 .gift-box-original-host .reference-gift>img:not(.yaman-coin){aspect-ratio:auto;}
 .gift-box-original-host .reference-gift{contain:layout paint;}
+
+/* Snapshot canvas: captures the first decoded image/GIF frame without animation. */
+.gift-box-original-host .reference-gift canvas.gift-preview-canvas {
+  display:block;width:auto!important;height:auto!important;max-width:100%;max-height:72px;
+  object-fit:contain;flex:0 0 auto;aspect-ratio:auto;
+}
