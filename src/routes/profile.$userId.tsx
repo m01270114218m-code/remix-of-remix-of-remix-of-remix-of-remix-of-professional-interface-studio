@@ -16,7 +16,7 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame } from "@/hooks/use-wallet";
-import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchRecentRooms, fetchFollowingRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchRecentRooms, fetchFollowingRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -65,11 +65,7 @@ function ProfilePage() {
   const own = !!user?.id && user.id === profileId;
   const liveRoom = useQuery({
     queryKey: ["profile-live-room", profileId],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_profile_live_room", { p_user_id: profileId });
-      if (error) throw error;
-      return Array.isArray(data) ? data[0] ?? null : data ?? null;
-    },
+    queryFn: () => fetchProfileLiveRoom(profileId),
     enabled: profile.isSuccess && !!profileId && !!user,
     refetchInterval: 12_000,
     staleTime: 0,
