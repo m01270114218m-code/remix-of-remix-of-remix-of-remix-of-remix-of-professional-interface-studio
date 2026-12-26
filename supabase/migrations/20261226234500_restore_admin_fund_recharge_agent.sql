@@ -43,5 +43,5 @@ begin
 end;
 $function$;
 
-revoke all on function public.admin_fund_agent(uuid, bigint) from public;
+revoke all on function public.admin_fund_agent(uuid, bigint) from anon, public;
 grant execute on function public.admin_fund_agent(uuid, bigint) to authenticated;
