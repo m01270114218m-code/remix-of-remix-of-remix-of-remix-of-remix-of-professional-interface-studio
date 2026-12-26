@@ -706,13 +706,13 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
   const catalog = unwrap(await catalogQuery) ?? [];
   const assetIds = [...new Set(catalog.map((row: any) => row.asset_id).filter(Boolean))];
   const assetsResult = assetIds.length
-    ? await db.from("app_assets").select("id,storage_path,mime_type,section").in("id", assetIds).eq("is_active", true)
+    ? await db.from("app_assets").select("id,storage_path,path,mime_type,mime,section").in("id", assetIds).eq("is_active", true)
     : { data: [], error: null };
   const allAssets = unwrap(assetsResult) ?? [];
   const assets = kinds.length === 1 && kinds[0] === "badge"
     ? allAssets.filter((asset: any) => asset.section === "badge")
     : allAssets;
-  const paths = [...new Set(assets.map((row: any) => row.storage_path).filter(Boolean))];
+  const paths = [...new Set(assets.map((row: any) => row.storage_path ?? row.path).filter(Boolean))];
   const signed = paths.length
     ? (unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? [])
     : [];
@@ -723,7 +723,7 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
     const item: any = catalogById.get(ownedRow.catalog_id);
     if (!item) return [];
     const asset: any = item.asset_id ? assetById.get(item.asset_id) : null;
-    const url = asset?.storage_path ? urlByPath.get(asset.storage_path) ?? null : null;
+    const assetPath = asset?.storage_path ?? asset?.path ?? null;\n    const url = assetPath ? urlByPath.get(assetPath) ?? null : null;
     return [{
       id: ownedRow.id,
       catalogId: item.id,
@@ -734,7 +734,7 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
       expiresAt: ownedRow.expires_at ?? null,
       createdAt: ownedRow.created_at ?? null,
       url,
-      mimeType: asset?.mime_type ?? "",
+      mimeType: asset?.mime_type ?? asset?.mime ?? "",
     }];
   });
 }
@@ -770,21 +770,21 @@ export async function fetchMyRewardRecords(userId: string) {
   const claimRows = unwrap(claims) ?? [];
   const assetIds = [...new Set(giftRows.map((row: any) => row.gift_asset_id).filter(Boolean))];
   const assets = assetIds.length
-    ? unwrap(await db.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? []
+    ? unwrap(await db.from("app_assets").select("id,storage_path,path,mime_type,mime").in("id", assetIds).eq("is_active", true)) ?? []
     : [];
   const signedResult = assets.length
     ? await supabase.storage.from("app-assets").createSignedUrls(
-        assets.map((asset: any) => asset.storage_path).filter(Boolean), 60 * 60,
+        assets.map((asset: any) => asset.storage_path ?? asset.path).filter(Boolean), 60 * 60,
       )
     : { data: [], error: null };
   if (signedResult.error) throw signedResult.error;
   const urlByAssetId = new Map(
     assets.map((asset: any) => [
       asset.id,
-      signedResult.data?.find((file: any) => file.path === asset.storage_path)?.signedUrl ?? null,
+      signedResult.data?.find((file: any) => file.path === (asset.storage_path ?? asset.path))?.signedUrl ?? null,
     ]),
   );
-  const mimeByAssetId = new Map(assets.map((asset: any) => [asset.id, asset.mime_type ?? ""]));
+  const mimeByAssetId = new Map(assets.map((asset: any) => [asset.id, asset.mime_type ?? asset.mime ?? ""]));
   return {
     gifts: giftRows.map((row: any) => ({
       ...row,
@@ -1149,7 +1149,7 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
     .in("id", assetIds)
     .eq("is_active", true)) ?? [];
   const signed = assets.length
-    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path), 3600))
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(assets.map((asset) => asset.storage_path ?? asset.path), 3600))
     : [];
   const assetById = new Map(assets.map((asset) => [asset.id, asset]));
   const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
