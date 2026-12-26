@@ -324,3 +324,16 @@
   padding:0 4px;
 }
 .gift-box-original-host .gift-dots {flex:0 0 10px;}
+
+/* The empty bag uses the available content area instead of leaving an unused grid below its message. */
+.gift-box-original-host .reference-box:has(.bag-note) .reference-gifts,
+.gift-box-original-host .reference-box:has(.bag-note) .gift-dots { display:none; }
+.gift-box-original-host .reference-box:has(.bag-note) .bag-note {
+  display:grid;
+  flex:1 1 auto;
+  place-items:center;
+  min-height:0;
+  margin:0;
+  padding:0 14px;
+  text-align:center;
+}
