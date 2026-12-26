@@ -392,6 +392,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [farmGameImageUrl, setFarmGameImageUrl] = useState<string | null>(null);
   const [gameMenuName, setGameMenuName] = useState("الألعاب المصغرة");
   const [gameMenuEnabled, setGameMenuEnabled] = useState(true);
+  const [rouletteGameEnabled, setRouletteGameEnabled] = useState(true);
+  const [farmGameEnabled, setFarmGameEnabled] = useState(true);
+  const [rouletteGameName, setRouletteGameName] = useState("روليت 77");
+  const [farmGameName, setFarmGameName] = useState("عجلة المزرعة");
   const [roomStripUrl, setRoomStripUrl] = useState<string | null>(null);
   const [roomStripMime, setRoomStripMime] = useState("");
   const [gameStripSize, setGameStripSize] = useState({ width: 360, height: 76 });
@@ -496,8 +500,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   useEffect(() => {
     let active = true;
     const loadRoomDisplaySettings = async () => {
-      const [gamesResult, barsResult] = await Promise.all([
+      const [gamesResult, rouletteResult, farmResult, barsResult] = await Promise.all([
         (supabase as any).from("app_settings").select("value").eq("key", "room_games").maybeSingle(),
+        (supabase as any).from("app_settings").select("value").eq("key", "roulette_game").maybeSingle(),
+        (supabase as any).from("app_settings").select("value").eq("key", "farm_wheel_game").maybeSingle(),
         (supabase as any).from("app_settings").select("value").eq("key", "room_gift_bars").maybeSingle(),
       ]);
       if (!active) return;
@@ -508,7 +514,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           height: Math.max(36, Math.min(180, Number(value.strip_height_px) || 76)),
         });
         setGameMenuName(typeof value.name === "string" && value.name.trim() ? value.name.trim() : "الألعاب المصغرة");
-        setGameMenuEnabled(value.enabled !== false);
+        const rouletteSettings = (rouletteResult.data?.value ?? {}) as Record<string, unknown>;
+        const farmSettings = (farmResult.data?.value ?? {}) as Record<string, unknown>;
+        const rouletteEnabled = !rouletteResult.error && rouletteSettings.enabled !== false;
+        const farmEnabled = !farmResult.error && farmSettings.enabled !== false;
+        setRouletteGameEnabled(rouletteEnabled);
+        setFarmGameEnabled(farmEnabled);
+        setRouletteGameName(typeof rouletteSettings.name === "string" && rouletteSettings.name.trim() ? rouletteSettings.name.trim() : "روليت 77");
+        setFarmGameName(typeof farmSettings.name === "string" && farmSettings.name.trim() ? farmSettings.name.trim() : "عجلة المزرعة");
+        setGameMenuEnabled(value.enabled !== false && (rouletteEnabled || farmEnabled));
         const signImage = async (assetId: unknown) => {
           if (typeof assetId !== "string" || !assetId) return null;
           const { data: asset, error: assetError } = await (supabase as any).from("app_assets")
@@ -517,7 +531,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
           return signedError ? null : signed?.signedUrl ?? null;
         };
-        const [panelBackground, rouletteImage, farmImage] = await Promise.all([signImage(value.background_asset_id), signImage(value.roulette_image_asset_id), signImage(value.farm_image_asset_id)]);
+        const [panelBackground, rouletteImage, farmImage] = await Promise.all([signImage(value.background_asset_id), signImage(rouletteSettings.image_asset_id ?? value.roulette_image_asset_id ?? value.image_asset_id), signImage(farmSettings.image_asset_id ?? value.farm_image_asset_id)]);
         if (active) {
           setGamePanelBackgroundUrl(panelBackground);
           setRouletteGameImageUrl(rouletteImage);
@@ -1852,11 +1866,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
       {panel === "giftbox" && <GiftBoxOriginalPanel onClose={close} balance={room.coins} gifts={catalogGifts} recipients={giftBoxRecipients} onSendGift={onSendGift} />}
-      {panel === "games" && <GamesPanel onClose={close} title={gameMenuName} backgroundUrl={gamePanelBackgroundUrl} rouletteImageUrl={rouletteGameImageUrl} farmImageUrl={farmGameImageUrl} onPick={(game) => {
-        close();
-        if (game === "روليت 77") setActiveGame("roulette");
-        else if (game === "عجلة المزرعة") setActiveGame("farm");
-      }} />}
+      {panel === "games" && <GamesPanel onClose={close} title={gameMenuName} backgroundUrl={gamePanelBackgroundUrl} rouletteImageUrl={rouletteGameImageUrl} farmImageUrl={farmGameImageUrl} rouletteEnabled={rouletteGameEnabled} farmEnabled={farmGameEnabled} rouletteTitle={rouletteGameName} farmTitle={farmGameName} onPick={(game) => { close(); setActiveGame(game); }} />}
       {activeGame && <RoomGameFrame
         game={activeGame}
         userId={authUserId}
