@@ -1273,7 +1273,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }).catch((error) => console.warn("Gift background refresh failed", error));
       const names = selected.map((member) => member.name);
       const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
-      if (targets.length) 
       const seatedTargets = targets.filter((seat) => seat > 0);
       if (seatedTargets.length) announce(gift, qty, seatedTargets, 0);
       setCombo({
