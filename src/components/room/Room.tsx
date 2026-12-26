@@ -323,7 +323,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (!roomSync.room) return;
     setInfo((current) => ({ ...current, name: roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || "", isPrivate: roomSync.room?.room_type === "private" }));
   }, [roomSync.room?.room_type, roomSync.room?.name, roomSync.room?.title]);
-  const [giftTo, setGiftTo] = useState<number[] | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [activeGame, setActiveGame] = useState<RoomGameId | null>(null);
   const [seatMenu, setSeatMenu] = useState<number | null>(null);
