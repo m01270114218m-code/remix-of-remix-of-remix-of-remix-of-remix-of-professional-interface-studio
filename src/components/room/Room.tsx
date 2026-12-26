@@ -1392,6 +1392,22 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       return;
     }
     switch (a) {
+      case "messages":
+        close();
+        void navigate({ to: "/messages" });
+        break;
+      case "agency":
+        close();
+        void navigate({ to: "/agency" });
+        break;
+      case "agent":
+        close();
+        void navigate({ to: "/agent" });
+        break;
+      case "wallet":
+        close();
+        void navigate({ to: "/wallet" });
+        break;
       case "background":
         setPanel("backgrounds");
         break;
@@ -1448,7 +1464,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const seatCount = room.seats.length;
   const fiveCols = seatCount % 5 === 0;
   const compact = seatCount > 8 && !fiveCols;
-  const visible = msgs.filter((m) => tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky"));
+  // Room notices (join/share/system) are not chat messages; keep only user chat and real gift activity.
+  const visible = msgs.filter((m) => {
+    if (m.kind !== "chat" && m.kind !== "gift" && m.kind !== "lucky") return false;
+    return tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky");
+  });
 
   if (roomSync.passwordRequired) {
     return (
