@@ -735,3 +735,32 @@
 .voice-room .combo-button:active {transform:scale(.94);}
 .voice-room .combo-button svg circle:first-child {stroke:oklch(1 0 0 / 20%);}
 .voice-room .combo-button svg circle:last-child {stroke:oklch(.92 .15 88);}
+
+
+/* Reference gift box: match the source layout's two-row, four-column swipe pages. */
+.voice-room .gift-page {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  grid-auto-rows:unset;
+  align-content:stretch;
+  gap:8px 7px;
+}
+.voice-room .reference-gift {
+  min-height:0;
+  height:100%;
+  justify-content:center;
+  padding:5px 3px;
+}
+.voice-room .reference-gift img,
+.voice-room .reference-gift video,
+.voice-room .reference-gift canvas {
+  width:clamp(46px,13vw,62px);
+  height:clamp(46px,13vw,62px);
+}
+@media(max-height:650px) {
+  .voice-room .gift-page { gap:5px 6px; padding-top:5px; padding-bottom:2px; }
+  .voice-room .reference-gift { padding:2px; }
+  .voice-room .reference-gift img,
+  .voice-room .reference-gift video,
+  .voice-room .reference-gift canvas { width:42px; height:42px; }
+}
