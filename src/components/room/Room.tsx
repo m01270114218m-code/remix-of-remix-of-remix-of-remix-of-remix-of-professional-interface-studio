@@ -265,6 +265,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   const farm = winner.game === "عجلة المزرعة";
   const enabled = farm ? giftBarConfig.farm_wheel_win_bar_enabled !== false : giftBarConfig.roulette_win_bar_enabled !== false;
   if (!enabled) return null;
+  const minimum = Math.max(0, Number(giftBarConfig[farm ? "farm_wheel_win_min_coins" : "roulette_win_min_coins"]) || 0);
+  if (winner.amount < minimum) return null;
   const configuredUrl = farm ? farmWinStripUrl : rouletteWinStripUrl;
   const configuredMime = farm ? farmWinStripMime : rouletteWinStripMime;
   const winnerUrl = configuredUrl ?? gameStripUrl ?? roomStripUrl;
@@ -657,9 +659,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   useEffect(() => {
     if (!globalWinner) return;
-    const timer = window.setTimeout(() => setGlobalWinner(null), 30_000);
+    const farm = globalWinner.game === "عجلة المزرعة";
+    const configured = Number(giftBarConfig[farm ? "farm_wheel_win_bar_duration_seconds" : "roulette_win_bar_duration_seconds"]);
+    const duration = Math.max(1, Math.min(60, configured || (farm ? 10 : 7)));
+    const timer = window.setTimeout(() => setGlobalWinner(null), duration * 1000);
     return () => window.clearTimeout(timer);
-  }, [globalWinner]);
+  }, [globalWinner, giftBarConfig]);
 
   useEffect(() => {
     let active = true;
