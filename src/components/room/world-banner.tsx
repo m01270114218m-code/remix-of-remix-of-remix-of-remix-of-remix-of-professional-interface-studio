@@ -71,12 +71,12 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
       <div style={{ height: `${Math.max(36, Math.min(260, height))}px`, boxSizing: "border-box" }} className={cn("relative grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 overflow-hidden rounded-2xl py-1 pe-2 ps-1.5", !bannerUrl && "world-banner", !bannerUrl && design?.cls)}>
         {artwork}
         {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" /><span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" /><span className="world-banner-tag absolute -top-2.5 start-1/2 rounded-full px-2.5 text-[9px] font-black leading-4">{design?.label}</span></>}
-        {fields.includes("sender") ? <span className="relative z-10 flex shrink-0 -space-x-2 rtl:space-x-reverse">
+        {<span className="relative z-10 flex shrink-0 -space-x-2 rtl:space-x-reverse">
           <img src={item.img} alt="" className="world-banner-photo relative size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
           {item.toImg ? <img src={item.toImg} alt="" className="relative -ms-2 size-8 shrink-0 rounded-full object-cover ring-2 ring-emerald-950" /> : null}
-        </span> : <span className="relative size-1 shrink-0" />}
+        </span>}
         <span className="relative min-w-0 max-w-full overflow-hidden leading-tight">
-          {fields.includes("sender") ? <span className="block min-w-0 max-w-full truncate text-[10px] font-bold"><span className="world-banner-name">{item.from}</span> أرسل إلى <span className="world-banner-name">{item.to}</span></span> : null}
+          <span className="block min-w-0 max-w-full truncate text-[10px] font-bold"><span className="world-banner-name">{item.from}</span> أرسل إلى <span className="world-banner-name">{item.to}</span></span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[10px] text-foreground/80">
             <Home className="world-banner-name size-3 shrink-0" aria-hidden />
             <span className="truncate">{item.room}</span>
@@ -85,8 +85,8 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
           </span>
         </span>
         <span className="relative flex min-w-0 max-w-[76px] shrink items-center justify-end gap-0.5 overflow-hidden">
-          {fields.includes("gift_image") ? <GiftVisual gift={item.gift} className={cn("gift-glow -my-2 max-h-11 max-w-11 shrink-0 text-3xl", tier === 3 ? "size-11" : "size-10")} /> : null}
-          {fields.includes("gift_count") ? <span dir="ltr" className="combo-number max-w-8 shrink-0 truncate text-sm font-black italic leading-none">×{Math.max(0, Math.floor(startNumber) - 1 + item.qty)}</span> : null}
+          <GiftVisual gift={item.gift} className={cn("gift-glow -my-2 max-h-11 max-w-11 shrink-0 text-3xl", tier === 3 ? "size-11" : "size-10")} />
+          <span dir="ltr" className="combo-number max-w-8 shrink-0 truncate text-sm font-black italic leading-none">×{Math.max(0, Math.floor(startNumber) - 1 + item.qty)}</span>
         </span>
       </div>
       </div>
