@@ -1345,16 +1345,21 @@ export function canRequestAfterExit(leftAt: string | null, now: Date): boolean {
 }
 
 // Map the current agency schema and public numeric profile UID to the room UI shape.
-const AGENCY_FIELDS = "id, owner_id, name, announcement:slogan, status, public_id:agency_code, logo_url:image_path, monthly_target_points, commission_percent, max_hosts, contact_phone, agency_hosts(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
+const AGENCY_FIELDS = "id, owner_id, name, announcement:slogan, description, manager_name, join_requirements, status, public_id:agency_code, logo_url:image_path, cover_url:cover_path, monthly_target_points, commission_percent, max_hosts, contact_phone, contact_url, agency_hosts(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
 
 async function toAgency(row: any) {
-  const path = String(row.logo_url ?? "");
-  let logo_url = path;
-  if (path && !/^https?:\/\//i.test(path)) {
+  const signAssetPath = async (value: unknown) => {
+    const path = String(value ?? "");
+    if (!path) return null;
+    if (/^https?:\/\//i.test(path)) return path;
     const signed = await supabase.storage.from("app-assets").createSignedUrl(path, AVATAR_LINK_SECONDS);
-    logo_url = signed.error ? null : signed.data?.signedUrl ?? null;
-  }
-  return { ...row, logo_url, public_id: row.public_id || row.owner?.public_id || row.id, hosts: row.agency_hosts?.[0]?.count ?? 0 };
+    return signed.error ? null : signed.data?.signedUrl ?? null;
+  };
+  const [logo_url, cover_url] = await Promise.all([
+    signAssetPath(row.logo_url),
+    signAssetPath(row.cover_url),
+  ]);
+  return { ...row, logo_url, cover_url, public_id: row.public_id || row.owner?.public_id || row.id, hosts: row.agency_hosts?.[0]?.count ?? 0 };
 }
 
 export async function fetchAgencies() {
@@ -1385,13 +1390,15 @@ export async function findAgency(publicId: string) {
 export async function fetchMyAgency(userId: string) {
   // Keep an existing owner/host relationship visible while an agency is under review.
   const owned = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS)
-    .eq("owner_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle());
+    .eq("owner_id", userId).in("status", ["active", "approved"])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle());
   if (owned) return { role: "owner" as const, agency: await toAgency(owned) };
   const membership = unwrap(await supabase.from("agency_members")
     .select("agency_id, joined_at, role").eq("user_id", userId).eq("role", "host")
     .order("joined_at", { ascending: false }).limit(1).maybeSingle());
   if (!membership) return null;
-  const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("id", membership.agency_id).maybeSingle());
+  const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS)
+    .eq("id", membership.agency_id).in("status", ["active", "approved"]).maybeSingle());
   return row ? { role: "host" as const, agency: await toAgency(row), joinedAt: membership.joined_at } : null;
 }
 
@@ -1475,7 +1482,8 @@ export async function updateAgency(userId: string, agencyId: string, values: { n
 export async function fetchMyRechargeAgency(userId: string) {
   const agencies = unwrap(await supabase.from("recharge_agencies")
     .select("id,owner_id,name,agency_code,status,commission_percent,commission_balance_coins,monthly_target_coins,max_agents,contact_phone,contact_url,logo_asset_id,created_at")
-    .eq("owner_id", userId).order("created_at", { ascending: false }).limit(20)) ?? [];
+    .eq("owner_id", userId).eq("status", "active")
+    .order("created_at", { ascending: false }).limit(20)) ?? [];
   if (!agencies.length) return null;
 
   // Some accounts have legacy duplicate agency rows. Prefer the active agency
@@ -1685,14 +1693,14 @@ export type PublishedRechargeBanner = {
 };
 
 /** Active host events published by the admin panel, with their existing app-assets artwork. */
-export async function fetchPublishedAgencyEvents(): Promise<PublishedAgencyEvent[]> {
+export async function fetchPublishedAgencyEvents(agencyId?: string): Promise<PublishedAgencyEvent[]> {
   const now = new Date().toISOString();
-  const rows = unwrap(await (supabase as any).from("host_events")
-    .select("id,title,description,starts_at,ends_at,cover_asset_id")
+  let query = (supabase as any).from("host_events")
+    .select("id,agency_id,title,description,starts_at,ends_at,cover_asset_id")
     .eq("is_active", true)
-    .or("ends_at.is.null,ends_at.gt." + now)
-    .order("starts_at", { ascending: true })
-    .limit(30)) ?? [];
+    .or("ends_at.is.null,ends_at.gt." + now);
+  if (agencyId) query = query.or("agency_id.is.null,agency_id.eq." + agencyId);
+  const rows = unwrap(await query.order("starts_at", { ascending: true }).limit(30)) ?? [];
   const assetIds = [...new Set(rows.map((row: any) => row.cover_asset_id).filter((id: unknown): id is string => typeof id === "string" && !!id))];
   const assets = assetIds.length
     ? unwrap(await (supabase as any).from("app_assets").select("id,storage_path").in("id", assetIds).eq("is_active", true)) ?? []
@@ -1712,6 +1720,39 @@ export async function fetchPublishedAgencyEvents(): Promise<PublishedAgencyEvent
       startsAt: row.starts_at,
       endsAt: row.ends_at ?? null,
     };
+  });
+}
+
+/** Published global banners from the admin panel, shown in approved host-agency pages. */
+export async function fetchPublishedAgencyBanners(): Promise<PublishedRechargeBanner[]> {
+  const now = Date.now();
+  const rows = (unwrap(await (supabase as any).from("recharge_banners")
+    .select("id,image_asset_id,image_path,click_url,starts_at,ends_at,is_active")
+    .eq("is_active", true)
+    .is("agent_id", null)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false })
+    .limit(100)) ?? []).filter((row: any) =>
+      (!row.starts_at || Date.parse(row.starts_at) <= now) &&
+      (!row.ends_at || Date.parse(row.ends_at) > now)
+    ).slice(0, 50);
+  const assetIds = [...new Set(rows.map((row: any) => row.image_asset_id).filter((id: unknown): id is string => typeof id === "string" && !!id))];
+  const assets = assetIds.length
+    ? unwrap(await (supabase as any).from("app_assets").select("id,storage_path").in("id", assetIds).eq("is_active", true)) ?? []
+    : [];
+  const paths = [...new Set([
+    ...assets.map((asset: any) => asset.storage_path),
+    ...rows.map((row: any) => row.image_path).filter((path: unknown): path is string => typeof path === "string" && !!path),
+  ])];
+  const signed = paths.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? []
+    : [];
+  const urls = new Map((signed ?? []).flatMap((item: any) => item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
+  const assetById = new Map(assets.map((asset: any) => [asset.id, asset]));
+  return rows.flatMap((row: any) => {
+    const path = row.image_asset_id ? assetById.get(row.image_asset_id)?.storage_path : row.image_path;
+    const art = path ? urls.get(path) : null;
+    return art ? [{ id: row.id, art, clickUrl: row.click_url || null, startsAt: row.starts_at || null, endsAt: row.ends_at || null }] : [];
   });
 }
 
