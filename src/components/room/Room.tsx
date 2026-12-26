@@ -358,12 +358,15 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
   );
 }
 
-export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMinimize, isMinimized = false }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void; onMinimize: () => void; isMinimized?: boolean }) {
+export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMinimize, isMinimized = false, isEntryOverlay = false, onEntryAccepted, onCancelRoomEntry }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void; onMinimize: () => void; isMinimized?: boolean; isEntryOverlay?: boolean; onEntryAccepted?: () => void; onCancelRoomEntry?: () => void }) {
   setRoomUser(user);
   const navigate = useNavigate();
   // Initialize the room subscription before reading any of its state below.
   const [entryPassword, setEntryPassword] = useState<string | null>(null);
   const roomSync = useRoomSync(roomId, authUserId, entryPassword);
+  useEffect(() => {
+    if (isEntryOverlay && roomSync.ready && !roomSync.passwordRequired) onEntryAccepted?.();
+  }, [isEntryOverlay, roomSync.ready, roomSync.passwordRequired, onEntryAccepted]);
   const [room, setRoom] = useState(() =>
     setSeatCount(createRoom(user.coins, GUESTS.filter((g) => g.seat !== OFF_MIC).map((g) => g.seat)), ROOM_MODES.find((m) => m.id === DEFAULT_MODE)?.seats ?? 8),
   );
@@ -1683,19 +1686,20 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   if (roomSync.passwordRequired) {
     return (
-      <main className="relative isolate mx-auto flex h-dvh w-full max-w-[430px] items-center justify-center overflow-hidden bg-[#090b10] px-5 text-white">
-        {currentCoverUrl ? <img src={currentCoverUrl} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-[2px]" /> : null}
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-black/65" />
+      <main className={isEntryOverlay
+        ? "pointer-events-auto fixed inset-0 z-[461] flex items-center justify-center bg-black/[0.12] px-4 py-6 text-white backdrop-blur-[1.5px]"
+        : "relative isolate mx-auto flex h-dvh w-full max-w-[430px] items-center justify-center overflow-hidden bg-black/[0.12] px-5 text-white backdrop-blur-[2px]"}>
         <RoomEntryPasswordDialog
           roomName={roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || "غرفة خاصة"}
           coverUrl={currentCoverUrl}
           error={roomSync.passwordError}
           onSubmit={setEntryPassword}
-          onCancel={onExitRoom}
+          onCancel={isEntryOverlay ? (onCancelRoomEntry ?? onExitRoom) : onExitRoom}
         />
       </main>
     );
   }
+  if (isEntryOverlay) return null;
   if (roomSync.syncError && !roomSync.ready) {
     return (
       <main className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground">
