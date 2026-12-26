@@ -140,7 +140,7 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
   const list = hosts.data ?? [];
   const now = Date.now();
   const fresh = list.filter((h) => now - new Date(h.joined_at).getTime() < days * 86_400_000).length;
-  const total = (key: "gift_points" | "mic_seconds") => list.reduce((sum, h) => sum + Number(h[key]), 0);
+  const total = (key: "gift_received_points" | "mic_seconds") => list.reduce((sum, h) => sum + Number(h[key]), 0);
   const waiting = requests.data ?? [];
 
   return (
@@ -157,9 +157,9 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
           { label: "المضيفون", value: list.length, icon: icon3d.host },
           { label: "مضيفون جدد", value: fresh, icon: icon3d.fans },
           { label: "طلبات الانضمام", value: waiting.length, icon: icon3d.announce },
-          { label: "نقاط الهدايا", value: total("gift_points"), icon: icon3d.photo },
+          { label: "نقاط الهدايا", value: total("gift_received_points"), icon: icon3d.photo },
           { label: "ثواني المايك", value: total("mic_seconds"), icon: icon3d.relation },
-          { label: "الأكثر نشاطًا", value: list[0] && Number(list[0].gift_points) + Number(list[0].mic_seconds) > 0 ? list[0].display_name : "—", icon: icon3d.trophy },
+          { label: "الأكثر نشاطًا", value: list[0] && Number(list[0].gift_received_points) + Number(list[0].mic_seconds) > 0 ? list[0].display_name : "—", icon: icon3d.trophy },
         ]}
       />
 
@@ -307,7 +307,7 @@ function Host({ userId, agency, joinedAt }: { userId: string; agency: Agency; jo
       <PeriodTabs days={days} onChange={setDays} />
       <Stats
         items={[
-          { label: "نقاط الهدايا", value: me?.gift_points ?? 0, icon: icon3d.photo },
+          { label: "نقاط الهدايا", value: me?.gift_received_points ?? 0, icon: icon3d.photo },
           { label: "ثواني المايك", value: me?.mic_seconds ?? 0, icon: icon3d.relation },
           { label: "مضيفو الوكالة", value: agency.hosts, icon: icon3d.host },
         ]}
