@@ -283,6 +283,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   const width = Number(giftBarConfig[farm ? "farm_wheel_win_bar_width" : "roulette_win_bar_width"]) || gameStripWidth;
   const height = Number(giftBarConfig[farm ? "farm_wheel_win_bar_height" : "roulette_win_bar_height"]) || gameStripHeight;
   const speed = Number(giftBarConfig[farm ? "farm_wheel_win_bar_speed" : "roulette_win_bar_speed"]) || 1;
+  const winChancePercent = Number(giftBarConfig[farm ? "farm_wheel_win_chance_percent" : "roulette_win_chance_percent"] ?? giftBarConfig[farm ? "farm_wheel_chance_percent" : "roulette_chance_percent"] ?? 0);
   return (
     <button
       key={winner.id + "-" + tick}
@@ -310,7 +311,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
         </span>
         <span className="flex min-w-0 items-center justify-end gap-1.5">
           {!farm && winner.outcome === "seven" && rouletteSevenImageUrl ? (rouletteSevenImageMime.includes("svga") ? <SvgaAssetPlayer src={rouletteSevenImageUrl} className="size-7 shrink-0" loops={1} muteAudio staticFrame /> : rouletteSevenImageMime.startsWith("video/") ? <video src={rouletteSevenImageUrl} muted playsInline preload="metadata" className="size-7 shrink-0 rounded-md object-contain" /> : <img src={rouletteSevenImageUrl} alt="77" className="size-7 shrink-0 rounded-md object-contain" />) : <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-7 shrink-0 rounded-md ring-1 ring-gold" />}
-          <span className="min-w-0 truncate text-left text-[10px] font-black">{winner.game}<span className="block text-[9px] text-white/80">اللعبة</span></span>
+          <span className="min-w-0 truncate text-left text-[10px] font-black">{winner.game}<span className="block text-[9px] text-white/80">اللعبة</span>{winChancePercent > 0 ? <span className="block text-[8px] font-bold text-amber-100" dir="ltr">{winChancePercent}% نسبة الفوز</span> : null}</span>
         </span>
       </span>
     </button>
@@ -637,7 +638,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     let active = true;
     const db = supabase as any;
     const resolveGiftBroadcast = async (row: any) => {
-      if (!row || row.is_refunded || (Number(row.total_price ?? 0) < LUXURY_GIFT_MIN && Number(row.lucky_win ?? 0) <= 0)) return;
+      if (!row || String(row.room_id ?? "") !== roomId || row.is_refunded || (Number(row.total_price ?? 0) < LUXURY_GIFT_MIN && Number(row.lucky_win ?? 0) <= 0)) return;
       const gift = catalogGifts.find((item) => item.catalogId === row.catalog_id);
       if (!gift) return;
       const ids = [row.sender_id, row.receiver_id].filter(Boolean);
@@ -671,6 +672,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       setGlobalWinner({
         id: String(row.id),
         name: String(row.user_name ?? "مستخدم"),
+        avatar: String(row.avatar_url ?? IMG.avatar),
         amount: Number(row.payout ?? 0),
         game,
         icon,
@@ -695,7 +697,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     };
     void loadLatest().catch((error) => console.warn("Global room banners unavailable", error));
     const channel = supabase.channel(`room-global-banners-${roomId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events" }, (payload) => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, (payload) => {
+        if (String(payload.new?.room_id ?? "") !== roomId) return;
         void resolveGiftBroadcast(payload.new).catch((error) => console.warn("Global gift banner unavailable", error));
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "roulette_win_events" }, (payload) => resolveGameWinner(payload.new, "روليت 77", 0))
