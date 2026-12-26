@@ -134,6 +134,11 @@ export function RoomGameFrame({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[200] overflow-hidden" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
+      {authError ? (
+        <div role="alert" className="pointer-events-none fixed inset-x-3 top-[max(env(safe-area-inset-top),12px)] z-[202] mx-auto max-w-sm rounded-xl bg-black/85 px-3 py-2 text-center text-xs font-semibold text-white shadow-lg">
+          {authError}
+        </div>
+      ) : null}
       <iframe
         ref={frameRef}
         src={config.url}
