@@ -52,7 +52,7 @@ export function PersistentRoomHost() {
   const suppressMiniClick = useRef(false);
 
   useEffect(() => {
-    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 100), y: Math.max(8, window.innerHeight - 112) });
+    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 108), y: Math.max(8, window.innerHeight - 120) });
   }, [minimized]);
 
   // Navigating to any app section while a room is open docks the room instead of unmounting it.
@@ -125,7 +125,7 @@ export function PersistentRoomHost() {
   return (
     <div
       className={minimized
-        ? "fixed z-[300] size-[84px] overflow-visible rounded-full bg-transparent"
+        ? "fixed z-[300] size-[92px] overflow-visible rounded-full border border-white/45 bg-white/10 p-[3px] shadow-[0_8px_28px_rgba(0,0,0,.32)] backdrop-blur-xl"
         : entryOverlay ? "pointer-events-none fixed inset-0 z-[460] bg-transparent"
         : "voice-room min-h-dvh"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
@@ -147,8 +147,8 @@ export function PersistentRoomHost() {
               if (!drag || drag.pointerId !== event.pointerId) return;
               if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 6) drag.moved = true;
               setMiniPosition({
-                x: Math.max(4, Math.min(window.innerWidth - 88, drag.left + event.clientX - drag.startX)),
-                y: Math.max(4, Math.min(window.innerHeight - 88, drag.top + event.clientY - drag.startY)),
+                x: Math.max(4, Math.min(window.innerWidth - 96, drag.left + event.clientX - drag.startX)),
+                y: Math.max(4, Math.min(window.innerHeight - 96, drag.top + event.clientY - drag.startY)),
               });
             }}
             onPointerUp={(event) => {
@@ -162,7 +162,7 @@ export function PersistentRoomHost() {
               restoreRoom();
             }}
             onPointerCancel={() => { dragRef.current = null; }}
-            className="absolute inset-0 z-[302] grid size-full place-items-center overflow-hidden rounded-full border border-white/20 bg-transparent p-0 shadow-[0_3px_14px_rgba(0,0,0,.22)]"
+            className="absolute inset-[3px] z-[302] grid size-[86px] place-items-center overflow-hidden rounded-full border border-white/55 bg-black/20 p-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,.16),0_3px_14px_rgba(0,0,0,.22)]"
           >
             {room.data.cover_url || room.data.cover
               ? <img src={room.data.cover_url || room.data.cover || ""} alt={room.data.name || room.data.title || "الغرفة"} className="size-full rounded-full object-cover" />
