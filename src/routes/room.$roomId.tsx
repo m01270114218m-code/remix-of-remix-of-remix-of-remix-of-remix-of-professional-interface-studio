@@ -16,7 +16,7 @@ function VoiceRoomRoute() {
   const [miniPosition, setMiniPosition] = useState({ x: 12, y: 12 });
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number } | null>(null);
   useEffect(() => {
-    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 196), y: Math.max(8, window.innerHeight - 214) });
+    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 100), y: Math.max(8, window.innerHeight - 112) });
   }, [minimized]);
   const navigate = useNavigate();
   const { user, loading } = useAuthUser();
@@ -65,14 +65,15 @@ function VoiceRoomRoute() {
   const exitRoom = () => { setMinimized(false); void navigate({ to: "/" }); };
   return (
     <div
-      className={minimized ? "fixed z-[300] h-[190px] w-[176px] overflow-hidden rounded-2xl border-2 border-amber-400 bg-black shadow-2xl" : "voice-room min-h-dvh"}
+      className={minimized ? "fixed z-[300] size-[84px] overflow-visible rounded-full border-2 border-amber-300 bg-black shadow-[0_5px_22px_rgba(0,0,0,.55)]" : "voice-room min-h-dvh"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
     >
       <Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} onMinimize={() => setMinimized(true)} onExitRoom={exitRoom} />
       {minimized ? (
         <>
-          <div
-            className="absolute inset-x-0 top-0 z-[303] flex h-9 items-center gap-1.5 bg-black/85 px-2 text-white"
+          <button
+            type="button"
+            aria-label="تكبير الغرفة"
             onPointerDown={(event) => {
               event.preventDefault();
               event.currentTarget.setPointerCapture(event.pointerId);
@@ -82,21 +83,23 @@ function VoiceRoomRoute() {
               const drag = dragRef.current;
               if (!drag || drag.pointerId !== event.pointerId) return;
               setMiniPosition({
-                x: Math.max(4, Math.min(window.innerWidth - 180, drag.left + event.clientX - drag.startX)),
-                y: Math.max(4, Math.min(window.innerHeight - 194, drag.top + event.clientY - drag.startY)),
+                x: Math.max(4, Math.min(window.innerWidth - 88, drag.left + event.clientX - drag.startX)),
+                y: Math.max(4, Math.min(window.innerHeight - 88, drag.top + event.clientY - drag.startY)),
               });
             }}
-            onPointerUp={(event) => { if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null; }}
+            onPointerUp={(event) => {
+              if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+              if (Math.abs(event.clientX - (dragRef.current?.startX ?? event.clientX)) < 5 && Math.abs(event.clientY - (dragRef.current?.startY ?? event.clientY)) < 5) setMinimized(false);
+            }}
             onPointerCancel={() => { dragRef.current = null; }}
+            className="absolute inset-0 z-[302] grid size-full place-items-center overflow-hidden rounded-full bg-black"
           >
-            <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-md bg-white/10">
-              {room.data.cover_url || room.data.cover ? <img src={room.data.cover_url || room.data.cover || ""} alt="" className="size-full object-cover" /> : "🎙️"}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[11px] font-bold">{room.data.name || room.data.title || "الغرفة"}{room.data.room_type === "private" ? " 🔒" : ""}</span>
-            <button type="button" aria-label="تكبير الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={() => setMinimized(false)} className="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sm">↗</button>
-            <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={exitRoom} className="grid size-7 shrink-0 place-items-center rounded-full bg-red-500/80 text-base font-bold">×</button>
-          </div>
-          <button type="button" aria-label="تكبير الغرفة" onClick={() => setMinimized(false)} className="absolute inset-x-0 bottom-0 top-9 z-[301] bg-transparent" />
+            {room.data.cover_url || room.data.cover
+              ? <img src={room.data.cover_url || room.data.cover || ""} alt={room.data.name || room.data.title || "الغرفة"} className="size-full object-cover" />
+              : <span className="text-3xl">🎙️</span>}
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/60 px-1 py-1 text-center text-[9px] font-bold text-white">{room.data.name || room.data.title || "الغرفة"}</span>
+          </button>
+          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={exitRoom} className="absolute -right-1 -top-1 z-[304] grid size-7 place-items-center rounded-full border-2 border-black bg-red-600 text-lg font-black leading-none text-white shadow-lg">×</button>
         </>
       ) : null}
     </div>
