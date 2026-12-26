@@ -169,7 +169,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         name: p?.display_name || p?.name || "مستخدم",
         img: p?.avatar_url || p?.avatar || "",
         vip: p?.vip_until && new Date(p.vip_until).getTime() > Date.now() ? Number(p.vip || 0) : 0,
-        wealth: wealthLevel(sentGiftTotals.get(memberId) ?? 0),
+        wealth: wealthLevel(Number(p?.gift_value ?? 0)),
         city: "",
         gifts: sentGiftTotals.get(memberId) ?? 0,
         fans: 0,
@@ -222,7 +222,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const ids = [...new Set([...liveRecipientIds, ...activeMemberIds])]
       .filter((id) => !!id);
     const profileResult = ids.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid").in("id", ids)
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid,gift_value").in("id", ids)
       : { data: [], error: null };
     if (profileResult.error) console.warn("Gift recipient profile details unavailable; retaining recipient identities", profileResult.error.message);
     if (rosterRequest !== rosterRequestSequence.current) return;
@@ -242,7 +242,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           name: profile?.display_name || profile?.name || old?.name || "مستخدم",
           img: profile?.avatar_url || profile?.avatar || old?.img || "",
           vip: profile?.vip_until && new Date(profile.vip_until).getTime() > Date.now() ? Number(profile.vip || 0) : old?.vip || 0,
-          wealth: old?.wealth ?? wealthLevel(0),
+          wealth: profile ? wealthLevel(Number(profile.gift_value ?? 0)) : old?.wealth ?? wealthLevel(0),
           city: old?.city ?? "",
           gifts: old?.gifts ?? 0,
           fans: old?.fans ?? 0,
