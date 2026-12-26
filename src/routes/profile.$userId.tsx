@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, ChevronLeft, ChevronRight, Copy, Check, Gem, Heart, MessageCircle, Plus, ShieldBan, SquarePen } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, Copy, Check, Gem, Heart, MessageCircle, Plus, Radio, ShieldBan, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGoBack } from "@/hooks/use-back";
@@ -63,6 +63,17 @@ function ProfilePage() {
     return () => { void supabase.removeChannel(channel); };
   }, [profileId, queryClient, userId]);
   const own = !!user?.id && user.id === profileId;
+  const liveRoom = useQuery({
+    queryKey: ["profile-live-room", profileId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_profile_live_room", { p_user_id: profileId });
+      if (error) throw error;
+      return Array.isArray(data) ? data[0] ?? null : data ?? null;
+    },
+    enabled: profile.isSuccess && !!profileId && !!user,
+    refetchInterval: 12_000,
+    staleTime: 0,
+  });
   const frame = useFrame(profileId);
   const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
   const recentRooms = useQuery({ queryKey: ["profile-recent-rooms", profileId], queryFn: () => fetchRecentRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
@@ -247,6 +258,17 @@ function ProfilePage() {
 
             <div className="flex flex-col items-center px-4 text-center">
               <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={0} className="mt-5 text-xl text-ink" />
+              {liveRoom.data?.room_id ? (
+                <Link
+                  to="/room/$roomId"
+                  params={{ roomId: liveRoom.data.room_id }}
+                  className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full border border-emerald-500/60 bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm"
+                  aria-label={liveRoom.data.is_live ? "دخول الغرفة التي يوجد بها المستخدم الآن" : "دخول غرفة المستخدم"}
+                >
+                  <Radio className="size-3.5" />
+                  {liveRoom.data.is_live ? "LIVE" : "دخول غرفته"}
+                </Link>
+              ) : null}
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
