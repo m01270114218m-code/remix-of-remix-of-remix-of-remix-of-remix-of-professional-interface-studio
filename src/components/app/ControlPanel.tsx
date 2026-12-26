@@ -825,7 +825,7 @@ function GiftBarsSettings(p: P) {
   const media = p.assets.filter((a: any) => String(a.mime || a.mime_type || '').startsWith('image/') || String(a.mime || a.mime_type || '').startsWith('video/') || /svga/i.test(String(a.mime || a.mime_type || '')));
   const sounds = p.assets.filter((a: any) => String(a.mime || a.mime_type || '').startsWith('audio/'));
   const selectAsset = (key: string, label: string) => <Field label={label}><select className={fieldClass} value={String(cfg[key] ?? '')} onChange={e => void update('room_gift_bars', { [key]: e.target.value || null })}><option value="">استخدم التصميم الحالي</option>{media.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>;
-  const numberField = (label: string, key: string, min: number, max: number, step = 1) => <Field label={label}><Input type="number" min={min} max={max} step={step} className={fieldClass} defaultValue={String(cfg[key] ?? (key.includes('start_number') ? 1 : key.includes('duration') ? 5 : key.includes('height') ? 104 : key.includes('width') ? 260 : key.includes('speed') ? 1 : 76))} onBlur={e => void update('room_gift_bars', { [key]: Math.max(min, Math.min(max, Number(e.target.value) || min)) })}/></Field>;
+  const numberField = (label: string, key: string, min: number, max: number, step = 1) => <Field label={label}><Input type="number" min={min} max={max} step={step} className={fieldClass} defaultValue={String(cfg[key] ?? (key.includes('start_number') ? 1 : key.includes('duration') ? 7 : key.includes('height') ? 104 : key.includes('width') ? 260 : key.includes('speed') ? 1 : 76))} onBlur={e => void update('room_gift_bars', { [key]: Math.max(min, Math.min(max, Number(e.target.value) || min)) })}/></Field>;
   const fields = [{k:'gift_image',n:'صورة الهدية'},{k:'sender',n:'اسم المرسل'},{k:'gift_count',n:'عدد الهدايا'}];
   const toggles = (key: string) => {
     const current = Array.isArray(cfg[key]) ? (cfg[key] as Json[]).filter((x): x is string => typeof x === 'string') : ['gift_image','sender','gift_count'];
@@ -842,7 +842,7 @@ function GiftBarsSettings(p: P) {
       <p className="text-[11px] font-bold text-navy">المعلومات المعروضة داخل الشريط</p>{toggles('lucky_bar_fields')}
       <label className="flex items-center gap-2 text-[11px] font-bold text-navy"><input type="checkbox" checked={cfg['lucky_coin_rain'] !== false} onChange={e => void update('room_gift_bars',{lucky_coin_rain:e.target.checked})}/>إظهار عملات متطايرة عند الفوز</label>
     </Block>
-    <Block title="شريط الهدايا الفاخرة">
+    <Block title="شريط تبويب الهدايا">
       <div className="flex items-center justify-between text-[12px] font-bold text-navy"><span>تفعيل الشريط</span><Switch checked={cfg['luxury_bar_enabled'] !== false} onCheckedChange={v => void update('room_gift_bars',{luxury_bar_enabled:v})}/></div>
       {selectAsset('luxury_bar_asset_id','أصل الشريط من Supabase')}
       <div className="grid grid-cols-2 gap-2">{numberField('ارتفاع الشريط','luxury_bar_height',36,260)}{numberField('عرض الشريط','luxury_bar_width',120,420)}{numberField('سرعة الحركة','luxury_bar_speed',.25,4,.25)}{numberField('مدة ظهور الشريط بالثواني','luxury_bar_duration_seconds',1,60)}{numberField('رقم بداية العدّاد','luxury_bar_start_number',1,999999999)}</div>
@@ -851,7 +851,13 @@ function GiftBarsSettings(p: P) {
       <p className="text-[11px] font-bold text-navy">المعلومات المعروضة داخل الشريط</p>{toggles('luxury_bar_fields')}
     </Block>
     
-    <p className="px-1 text-[10.5px] leading-relaxed text-muted-foreground">يظهر الشريط في واجهات التطبيق كلها، بينما صوت الشريط يُشغّل فقط للمستخدم الموجود في نفس الغرفة التي أُرسلت منها الهدية. يمكن رفع صور وفيديو وصوت الشريط من مكتبة الأصول.</p>
+    <Block title="شريط تبويب المشاهير">
+      <div className="flex items-center justify-between text-[12px] font-bold text-navy"><span>تفعيل الشريط</span><Switch checked={cfg['famous_bar_enabled'] !== false} onCheckedChange={v => void update('room_gift_bars',{famous_bar_enabled:v})}/></div>
+      {selectAsset('famous_bar_asset_id','أصل شريط المشاهير من مكتبة الأصول')}
+      <div className="grid grid-cols-2 gap-2">{numberField('ارتفاع الشريط','famous_bar_height',36,260)}{numberField('عرض الشريط','famous_bar_width',120,420)}{numberField('سرعة الحركة','famous_bar_speed',.25,4,.25)}{numberField('مدة ظهور الشريط بالثواني','famous_bar_duration_seconds',1,60)}{numberField('رقم بداية العدّاد','famous_bar_start_number',1,999999999)}</div>
+      <Field label="مكان الشريط على الشاشة"><select className={fieldClass} value={String(cfg['famous_bar_position'] ?? 'top')} onChange={e => void update('room_gift_bars',{famous_bar_position:e.target.value})}><option value="top">أعلى الشاشة</option><option value="center">منتصف الشاشة</option><option value="bottom">أسفل الشاشة</option></select></Field>
+    </Block>
+    <p className="px-1 text-[10.5px] leading-relaxed text-muted-foreground">يظهر لكل تبويب شريطه المستقل من الأصل المرفوع والمحدد هنا: الهدايا، هدايا الحظ، والمشاهير. صوت شريط الحظ يعمل فقط داخل الغرفة التي أُرسلت منها الهدية.</p>
   </>;
 }
 
