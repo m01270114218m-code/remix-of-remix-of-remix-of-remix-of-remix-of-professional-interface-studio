@@ -147,6 +147,15 @@ export const GAMES = ["روليت 77", "عجلة المزرعة"];
 
 export type Gift = { id: string; name: string; price: number; sprite?: number; emoji?: string; hot?: boolean; catalogId?: string; imageUrl?: string; mediaType?: string; catalogType?: string; bannerStyle?: string; luckyPercent?: number; durationMs?: number; displayScale?: number };
 
+export type GiftBoxTab = "all" | "luck" | "famous";
+
+export function giftBoxTabForGift(gift: Pick<Gift, "catalogType">): GiftBoxTab {
+  const meta = String(gift.catalogType ?? "").toLowerCase();
+  if (meta.includes("luck") || meta.includes("حظ") || meta.includes("lucky")) return "luck";
+  if (meta.includes("famous") || meta.includes("مشاهير") || meta.includes("vip")) return "famous";
+  return "all";
+}
+
 const GIFT_SECTIONS: { id: string; label: string; gifts: Gift[] }[] = [
   {
     id: "normal",
