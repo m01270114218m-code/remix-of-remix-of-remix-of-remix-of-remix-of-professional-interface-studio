@@ -344,7 +344,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       const joinPayload = result.data as { ok?: boolean; error?: string } | null;
       const returnedError = String(joinPayload?.error ?? "");
       if (result.error || returnedError || joinPayload?.ok === false || !joinPayload?.ok) {
-        const message = result.error?.message ?? returnedError || "تعذر تأكيد دخول الغرفة من الخادم.";
+        const message = result.error?.message ?? (returnedError || "تعذر تأكيد دخول الغرفة من الخادم.");
         if (message.includes("ROOM_PASSWORD_REQUIRED") || message.includes("ROOM_PASSWORD_INVALID") || message.includes("ROOM_PASSWORD_RATE_LIMIT")) {
           setPasswordRequired(true);
           setPasswordError(message.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : message.includes("ROOM_PASSWORD_RATE_LIMIT") ? "تم إيقاف المحاولات 5 دقائق بعد 5 كلمات مرور خاطئة." : null);
