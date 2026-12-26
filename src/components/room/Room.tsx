@@ -209,7 +209,7 @@ function SeatView({
 type GameWinner = { id: string; name: string; amount: number; game: string; icon: number };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
-function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, rouletteWinStripUrl, rouletteWinStripMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
+function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarSoundUrl, currentRoomId, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, rouletteWinStripUrl, rouletteWinStripMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
   wins: boolean;
   luxury: boolean;
   own: Broadcast | null;
@@ -217,6 +217,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   onHide: () => void;
   giftStripUrl: string | null;
   giftStripMime: string;
+  giftBarSoundUrl: string | null;
+  currentRoomId: string;
   giftBarConfig: Record<string, unknown>;
   gameStripUrl: string | null;
   gameStripMime: string;
@@ -256,6 +258,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     item={own}
     bannerUrl={(luckyGiftTurn ? giftStripUrl : roomStripUrl ?? giftStripUrl) ?? undefined}
     bannerMime={luckyGiftTurn ? giftStripMime : roomStripUrl ? roomStripMime : giftStripMime}
+    soundUrl={luckyGiftTurn && own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
     width={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_width" : "luxury_bar_width"]) || 340}
     height={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_height" : "luxury_bar_height"]) || 80}
     speed={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_speed" : "luxury_bar_speed"]) || 1}
@@ -639,6 +642,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         lucky: Number(row.lucky_win ?? 0) > 0,
         luckyMultiplier: Number(row.lucky_multiplier ?? 0),
         luckyWin: Number(row.lucky_win ?? 0),
+        sourceRoomId: String(row.room_id ?? ""),
       });
     };
     const resolveGameWinner = (row: any, game: string, icon: number) => {
@@ -1628,7 +1632,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
