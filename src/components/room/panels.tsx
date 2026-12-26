@@ -195,7 +195,7 @@ export function GamesPanel({ onClose, onPick, title = "الألعاب المصغ
 }
 
 /* ---------- Gifts ---------- */
-const QUANTITIES = [1, 10, 66, 99];
+const QUANTITIES = [1, 10, 99, 520, 1314];
 
 function StaticGiftImage({ src, className }: { src: string; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -292,7 +292,7 @@ export function GiftsPanel({
   const total = gift ? gift.price * qty * targets.length : 0;
   const toggle = (no: number) => setPicked((p) => (p.includes(no) ? p.filter((x) => x !== no) : [...p, no]));
   return (
-    <Sheet label="الهدايا" onClose={onClose} className="gift-box-glass flex h-[min(390px,72dvh)] max-h-[72dvh] flex-col overflow-hidden">
+    <Sheet label="الهدايا" onClose={onClose} className="gift-box-glass flex h-[min(430px,78dvh)] max-h-[78dvh] flex-col overflow-hidden">
       <div className="gift-box-handle" aria-hidden="true" />
       <div className="flex shrink-0 items-center gap-2 px-3 pb-1.5 pt-3">
         <span className="shrink-0 text-[11px] font-bold text-foreground/75">إرسال:</span>
