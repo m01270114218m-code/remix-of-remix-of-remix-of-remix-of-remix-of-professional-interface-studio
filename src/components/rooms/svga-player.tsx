@@ -83,7 +83,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
         player.setContentMode?.(contentMode);
         if (onFinishedRef.current && typeof player.onFinished === "function") player.onFinished(() => onFinishedRef.current?.());
         if (staticFrame && typeof player.stepToFrame === "function") {
-          player.stepToFrame(Math.max(0, Number(videoItem?.frames ?? 1) - 1));
+          player.stepToFrame(0);
         } else {
           player.startAnimation();
           if (staticFrame) window.setTimeout(() => { if (!cancelled) player?.stopAnimation?.(); }, 2500);
