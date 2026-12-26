@@ -65,7 +65,7 @@ function MessagesPage() {
         <h1 className="text-[28px] font-extrabold leading-tight text-foreground">الرسائل</h1>
         <div className="flex items-center gap-1">
           <Link
-            to="/friends"
+            to="/messages/friends"
             aria-label="الأصدقاء"
             className="flex size-10 items-center justify-center rounded-full active:bg-muted"
           >
@@ -123,7 +123,7 @@ function MessagesPage() {
         })}
         {!q && (
           <>
-            <Link to="/system" className="block">
+            <Link to="/messages/system" className="block">
               <Row
                 icon={
                   <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-gradient-primary text-primary-foreground shadow-soft">
@@ -135,7 +135,7 @@ function MessagesPage() {
                 time="23:35"
               />
             </Link>
-            <Link to="/requests" className="block">
+            <Link to="/messages/requests" className="block">
               <Row
                 icon={
                   <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-gradient-sky text-primary-foreground shadow-soft">
