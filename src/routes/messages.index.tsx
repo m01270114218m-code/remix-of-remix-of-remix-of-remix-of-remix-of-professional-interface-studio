@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { Avatar, Screen } from "@/components/messenger-demo-ui";
 import { searchFriendsById, useChatStore } from "@/lib/messenger-demo-store";
-import { latestNotice, useSystemNotices } from "@/lib/system-notices";
+import { useSystemNotices } from "@/lib/system-notices";
 
 export const Route = createFileRoute("/messages/")({
   head: () => ({
