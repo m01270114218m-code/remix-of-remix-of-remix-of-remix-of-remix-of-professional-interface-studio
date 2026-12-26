@@ -672,6 +672,164 @@ export async function fetchSentGiftWealth(userId: string): Promise<number> {
   return total;
 }
 
+
+/** Owned catalog assets used as real account badges and inventory entries. */
+export type UserCatalogItem = {
+  id: string;
+  catalogId: string;
+  kind: string;
+  name: string;
+  quantity: number;
+  equipped: boolean;
+  expiresAt: string | null;
+  createdAt: string | null;
+  url: string | null;
+  mimeType: string;
+};
+
+async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<UserCatalogItem[]> {
+  if (!userId || !kinds.length) return [];
+  const db = supabase as any;
+  const owned = unwrap(await db.from("user_items")
+    .select("id,catalog_id,expires_at,created_at,quantity,equipped")
+    .eq("user_id", userId)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .order("created_at", { ascending: false })
+    .limit(250)) ?? [];
+  const ids = [...new Set(owned.map((row: any) => row.catalog_id).filter(Boolean))];
+  if (!ids.length) return [];
+  const catalog = unwrap(await db.from("app_catalog")
+    .select("id,kind,name,asset_id,metadata")
+    .in("id", ids)
+    .in("kind", kinds)) ?? [];
+  const assetIds = [...new Set(catalog.map((row: any) => row.asset_id).filter(Boolean))];
+  const assets = assetIds.length
+    ? (unwrap(await db.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? [])
+    : [];
+  const paths = [...new Set(assets.map((row: any) => row.storage_path).filter(Boolean))];
+  const signed = paths.length
+    ? (unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? [])
+    : [];
+  const catalogById = new Map(catalog.map((row: any) => [row.id, row]));
+  const assetById = new Map(assets.map((row: any) => [row.id, row]));
+  const urlByPath = new Map(signed.map((row: any) => [row.path, row.signedUrl]));
+  return owned.flatMap((ownedRow: any) => {
+    const item: any = catalogById.get(ownedRow.catalog_id);
+    if (!item) return [];
+    const asset: any = item.asset_id ? assetById.get(item.asset_id) : null;
+    const url = asset?.storage_path ? urlByPath.get(asset.storage_path) ?? null : null;
+    return [{
+      id: ownedRow.id,
+      catalogId: item.id,
+      kind: item.kind,
+      name: item.name,
+      quantity: Number(ownedRow.quantity ?? 1),
+      equipped: ownedRow.equipped === true,
+      expiresAt: ownedRow.expires_at ?? null,
+      createdAt: ownedRow.created_at ?? null,
+      url,
+      mimeType: asset?.mime_type ?? "",
+    }];
+  });
+}
+
+/** Earned badges granted to this exact authenticated account. */
+export async function fetchUserBadges(userId: string): Promise<UserCatalogItem[]> {
+  return fetchUserCatalogItems(userId, ["badge"]);
+}
+
+/** The user's actual owned tools and cosmetic items, not the public store catalog. */
+export async function fetchMyTools(userId: string): Promise<UserCatalogItem[]> {
+  return fetchUserCatalogItems(userId, ["frame", "entry", "entry_bar", "bubble", "sid", "seat", "badge", "vip"]);
+}
+
+/** Account-scoped rewards recorded by the gift reward ledger and host task claims. */
+export async function fetchMyRewardRecords(userId: string) {
+  if (!userId) return { gifts: [], claims: [] };
+  const db = supabase as any;
+  const [gifts, claims] = await Promise.all([
+    db.from("gift_reward_ledger")
+      .select("id,gift_name,quantity,points,reward_percent,category,created_at")
+      .eq("receiver_id", userId)
+      .is("reversed_at", null)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    db.from("host_reward_claims")
+      .select("id,claim_type,reward_points,reward_coins,reward_cash,currency_code,status,admin_note,created_at,decided_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+  return {
+    gifts: unwrap(gifts) ?? [],
+    claims: unwrap(claims) ?? [],
+  };
+}
+
+/** Real personal roulette and farm-wheel rounds, read through each table's own-user RLS. */
+export async function fetchMyGameRecords(userId: string) {
+  if (!userId) return { roulette: [], farm: [] };
+  const db = supabase as any;
+  const [bets, farm] = await Promise.all([
+    db.from("roulette_bets")
+      .select("id,round_id,selection,amount,payout,status,created_at,settled_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    db.from("farm_wheel_rounds")
+      .select("id,bets,outcome,staked,payout,created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+  const rouletteRows = unwrap(bets) ?? [];
+  const farmRows = unwrap(farm) ?? [];
+  const roundIds = [...new Set(rouletteRows.map((row: any) => row.round_id).filter(Boolean))];
+  const rounds = roundIds.length
+    ? (unwrap(await db.from("roulette_rounds").select("id,round_no,outcome,status,settled_at").in("id", roundIds)) ?? [])
+    : [];
+  const roundById = new Map(rounds.map((row: any) => [row.id, row]));
+  return {
+    roulette: rouletteRows.map((row: any) => ({ ...row, round: roundById.get(row.round_id) ?? null })),
+    farm: farmRows,
+  };
+}
+
+/** Today's verified account activity used to mark only tasks proven by database events. */
+export async function fetchTaskProgress(userId: string) {
+  if (!userId) return { following: 0, checkedInToday: false, giftsSent: 0, roomSeconds: 0, micSeconds: 0, coinsSpent: 0, rechargeCount: 0, rechargeCoins: 0 };
+  const db = supabase as any;
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const dayIso = dayStart.toISOString();
+  const dayKey = dayIso.slice(0, 10);
+  const [profile, follows, gifts, sessions, activity, spends, recharges] = await Promise.all([
+    db.from("profiles").select("daily_at").eq("id", userId).maybeSingle(),
+    db.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userId),
+    db.from("room_gift_events").select("id", { count: "exact", head: true }).eq("sender_id", userId).eq("is_refunded", false).gte("created_at", dayIso),
+    db.from("host_activity_sessions").select("duration_seconds").eq("user_id", userId).eq("verified", true).gte("started_at", dayIso).limit(500),
+    db.from("host_activity_days").select("total_mic_seconds").eq("user_id", userId).eq("activity_date", dayKey).maybeSingle(),
+    db.from("wallet_transactions").select("amount").eq("user_id", userId).eq("currency", "coins").lt("amount", 0).gte("created_at", dayIso).limit(1000),
+    db.from("recharge_requests").select("coins").eq("user_id", userId).eq("status", "approved").gte("created_at", dayIso).limit(100),
+  ]);
+  const profileRow = unwrap(profile);
+  const followCount = Number(follows.count ?? 0);
+  const giftCount = Number(gifts.count ?? 0);
+  const sessionRows = unwrap(sessions) ?? [];
+  const spendRows = unwrap(spends) ?? [];
+  const rechargeRows = unwrap(recharges) ?? [];
+  return {
+    following: followCount,
+    checkedInToday: !!profileRow?.daily_at && !dailyAvailable(profileRow.daily_at, Date.now()),
+    giftsSent: giftCount,
+    roomSeconds: sessionRows.reduce((sum: number, row: any) => sum + Math.max(0, Number(row.duration_seconds ?? 0)), 0),
+    micSeconds: Math.max(0, Number(unwrap(activity)?.total_mic_seconds ?? 0)),
+    coinsSpent: spendRows.reduce((sum: number, row: any) => sum + Math.abs(Math.min(0, Number(row.amount ?? 0))), 0),
+    rechargeCount: rechargeRows.length,
+    rechargeCoins: rechargeRows.reduce((sum: number, row: any) => sum + Math.max(0, Number(row.coins ?? 0)), 0),
+  };
+}
+
 export async function fetchDiamondBalance(userId: string) {
   const row = unwrap(await supabase.from("profiles").select("diamonds").eq("id", userId).maybeSingle());
   return Number(row?.diamonds ?? 0);
