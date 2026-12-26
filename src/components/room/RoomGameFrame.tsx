@@ -133,13 +133,13 @@ export function RoomGameFrame({
   }, [config, game, onClose, onWalletUpdated, sevenWinImageUrl, userAvatar, userId, userName]);
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
+    <div className="pointer-events-none fixed inset-0 z-[200] overflow-hidden" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
       <iframe
         ref={frameRef}
         src={config.url}
         title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
-        className="pointer-events-auto fixed inset-x-0 bottom-0 block h-[70dvh] w-screen max-w-none rounded-none border-0 bg-transparent p-0 shadow-none"
-        style={{ backgroundColor: "transparent", colorScheme: "dark", margin: 0, padding: 0, display: "block" }}
+        className="pointer-events-auto fixed inset-0 block h-[100dvh] min-h-[100svh] w-screen max-w-none rounded-none border-0 bg-transparent p-0 shadow-none"
+        style={{ backgroundColor: "transparent", colorScheme: "dark", margin: 0, padding: 0, display: "block", height: "100dvh", minHeight: "100svh" }}
         allow="autoplay; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin"
