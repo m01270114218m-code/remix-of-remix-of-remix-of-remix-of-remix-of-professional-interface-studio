@@ -755,7 +755,7 @@ export async function fetchMyRewardRecords(userId: string) {
   const db = supabase as any;
   const [gifts, claims] = await Promise.all([
     db.from("gift_reward_ledger")
-      .select("id,gift_name,quantity,points,reward_percent,category,created_at")
+      .select("id,gift_name,quantity,points,reward_percent,category,created_at,gift_asset_id")
       .eq("receiver_id", userId)
       .is("reversed_at", null)
       .order("created_at", { ascending: false })
@@ -766,9 +766,32 @@ export async function fetchMyRewardRecords(userId: string) {
       .order("created_at", { ascending: false })
       .limit(100),
   ]);
+  const giftRows = unwrap(gifts) ?? [];
+  const claimRows = unwrap(claims) ?? [];
+  const assetIds = [...new Set(giftRows.map((row: any) => row.gift_asset_id).filter(Boolean))];
+  const assets = assetIds.length
+    ? unwrap(await db.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? []
+    : [];
+  const signedResult = assets.length
+    ? await supabase.storage.from("app-assets").createSignedUrls(
+        assets.map((asset: any) => asset.storage_path).filter(Boolean), 60 * 60,
+      )
+    : { data: [], error: null };
+  if (signedResult.error) throw signedResult.error;
+  const urlByAssetId = new Map(
+    assets.map((asset: any) => [
+      asset.id,
+      signedResult.data?.find((file: any) => file.path === asset.storage_path)?.signedUrl ?? null,
+    ]),
+  );
+  const mimeByAssetId = new Map(assets.map((asset: any) => [asset.id, asset.mime_type ?? ""]));
   return {
-    gifts: unwrap(gifts) ?? [],
-    claims: unwrap(claims) ?? [],
+    gifts: giftRows.map((row: any) => ({
+      ...row,
+      assetUrl: row.gift_asset_id ? urlByAssetId.get(row.gift_asset_id) ?? null : null,
+      assetMimeType: row.gift_asset_id ? mimeByAssetId.get(row.gift_asset_id) ?? "" : "",
+    })),
+    claims: claimRows,
   };
 }
 
@@ -1099,9 +1122,9 @@ export async function buyVip(level: number) {
 }
 
 /** The picture frame an account wears: its newest running frame from the store, or null. */
-export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" | "bubble" };
+export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" | "entry_bar" | "bubble"; createdAt?: string };
 
-async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry" | "bubble", limit: number) {
+async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry" | "entry_bar" | "bubble", limit: number) {
   const owned = unwrap(await supabase.from("user_items")
     .select("catalog_id,expires_at,created_at")
     .eq("user_id", userId)
@@ -1135,7 +1158,7 @@ async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry
     const item = catalogById.get(id);
     const asset = item?.asset_id ? assetById.get(item.asset_id) : null;
     const url = asset ? urlByPath.get(asset.storage_path) : null;
-    return item && asset && url ? [{ id: item.id, name: item.name, url, mimeType: asset.mime_type ?? "", kind }] : [];
+    return item && asset && url ? [{ id: item.id, name: item.name, url, mimeType: asset.mime_type ?? "", kind, createdAt: owned.find((row) => row.catalog_id === id)?.created_at }] : [];
   });
 }
 
@@ -1174,7 +1197,13 @@ export async function fetchRoomEmojis(): Promise<RoomEmojiAsset[]> {
 }
 
 export async function fetchEntries(userId: string) {
-  return fetchEquippedCatalogAssets(userId, "entry", 20);
+  const [entries, entryBars] = await Promise.all([
+    fetchEquippedCatalogAssets(userId, "entry", 20),
+    fetchEquippedCatalogAssets(userId, "entry_bar", 20),
+  ]);
+  return [...entries, ...entryBars]
+    .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
+    .slice(0, 20);
 }
 
 /** Active chat-bubble skin selected from the bag. */
