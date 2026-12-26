@@ -89,19 +89,19 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
     <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى والشارات">
       {level > 0 ? (
         <li
-          className="flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-bold text-white shadow-sm"
+          className="flex h-8 items-center gap-1 rounded-full px-2 text-sm font-bold text-white shadow-sm"
           style={levelStyle}
           aria-label={`المستوى ${level}`}
           title={`المستوى ${level}`}
         >
-          <WealthEmblem level={level} className="size-9" />
+          <WealthEmblem level={level} className="size-7" />
           <span>{level}</span>
         </li>
       ) : null}
       {earned.map((badge) => (
-        <li key={badge.id} title={badge.name} aria-label={badge.name} className="grid size-10 shrink-0 place-items-center">
+        <li key={badge.id} title={badge.name} aria-label={badge.name} className="grid size-12 shrink-0 place-items-center">
           {badge.url ? (
-            <img src={badge.url} alt={badge.name} loading="lazy" decoding="async" className="size-9 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]" />
+            <img src={badge.url} alt={badge.name} loading="lazy" decoding="async" className="size-12 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]" />
           ) : null}
         </li>
       ))}
