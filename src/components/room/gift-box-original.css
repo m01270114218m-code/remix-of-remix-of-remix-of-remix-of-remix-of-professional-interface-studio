@@ -169,3 +169,70 @@
   display:block;width:auto!important;height:auto!important;max-width:100%;max-height:72px;
   object-fit:contain;flex:0 0 auto;aspect-ratio:auto;
 }
+
+/* Final compact layout: one consistent gift-box size on phones and desktop. */
+.gift-box-original-host .reference-box {
+  box-sizing:border-box;
+  height:min(326px,calc(100dvh - env(safe-area-inset-top) - 24px)) !important;
+  min-height:286px;
+  max-height:326px;
+  border-radius:18px 18px 0 0;
+}
+.gift-box-original-host .reference-recipients {
+  box-sizing:border-box;
+  min-height:44px;
+  height:44px;
+  padding:5px 10px;
+  gap:7px;
+  font-size:12px;
+  flex-shrink:0;
+}
+.gift-box-original-host .recipient-slots {
+  min-width:0;
+  max-width:min(68vw,320px);
+  overflow-x:auto;
+  overflow-y:hidden;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  scrollbar-width:none;
+}
+.gift-box-original-host .recipient-slots::-webkit-scrollbar {display:none;}
+.gift-box-original-host .recipient-slots>button {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  min-width:30px;
+  overflow:hidden;
+  border-radius:50%;
+  border:1.5px solid color-mix(in oklch,var(--foreground) 28%,transparent);
+  background:var(--secondary);
+}
+.gift-box-original-host .recipient-slots>button img {
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  object-fit:cover;
+}
+.gift-box-original-host .reference-tabs {height:34px!important;min-height:34px;flex-shrink:0;}
+.gift-box-original-host .reference-tab {padding-bottom:6px!important;font-size:13px!important;}
+.gift-box-original-host .reference-gifts {min-height:0;flex:1 1 auto;}
+.gift-box-original-host .gift-page {gap:4px 5px;padding:4px 8px 2px;}
+.gift-box-original-host .reference-gift {padding:3px 2px 4px;gap:0;}
+.gift-box-original-host .reference-gift>img:not(.yaman-coin),
+.gift-box-original-host .reference-gift>video.gift-preview-art,
+.gift-box-original-host .reference-gift>.gift-preview-art {max-height:56px;max-width:100%;}
+.gift-box-original-host .reference-footer {min-height:44px;padding:5px 9px;gap:4px;}
+.gift-box-original-host .gift-dots {height:10px;min-height:10px;}
+.gift-box-original-host .gift-box-balance-warning {padding:2px 8px;font-size:10px;}
+@media(min-width:601px) {
+ .gift-box-original-host .reference-box {height:326px!important;min-height:326px;max-height:326px;}
+ .gift-box-original-host .reference-recipients {height:44px;min-height:44px;padding:5px 12px;}
+ .gift-box-original-host .recipient-slots>button {width:30px;height:30px;min-width:30px;}
+ .gift-box-original-host .reference-tabs {height:34px!important;}
+ .gift-box-original-host .reference-gift>img:not(.yaman-coin) {width:56px;height:56px;}
+ .gift-box-original-host .reference-footer {min-height:44px;padding:5px 10px;}
+}
