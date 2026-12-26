@@ -20,7 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, fetchRankBoard, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
 import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName } from "./bits";
 
-const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب"];
+const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب", "اليمن"];
 
 const categories = [
   { key: "charisma" as const, title: "الكاريزما", art: catBlue, search: {} },
