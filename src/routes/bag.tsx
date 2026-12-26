@@ -109,21 +109,21 @@ function Bag() {
           ) : (
             <ul className="grid grid-cols-2 gap-2.5 px-3">
               {owned.map((item) => (
-                <li key={item.id} className="flex flex-col items-center overflow-hidden rounded-2xl border-2 border-store-line/60 bg-store-card pb-3">
+                <li key={item.id} className="flex h-[224px] flex-col items-center overflow-hidden rounded-2xl border-2 border-store-line/60 bg-store-card pb-3">
                   <span className="flex w-full">
                     <span className="flex items-center gap-1 rounded-ee-xl bg-store-line/70 px-2.5 py-1 text-xs text-gold-light">
                       <AlarmClock className="size-3.5 text-gold" />
                       {item.days === null ? "دائم" : `باقي ${item.days} يوما`}
                     </span>
                   </span>
-                  <span className="relative flex aspect-square w-[78%] items-center justify-center overflow-hidden py-1">
+                  <span className="relative flex h-[126px] w-[78%] shrink-0 items-center justify-center overflow-hidden py-1">
                     {item.image ? (
                       <BagArt image={item.image} mimeType={item.mimeType} />
                     ) : (
                       <span className="grid size-full place-items-center rounded-xl bg-store-line/40 text-center text-xs text-gold-light">{item.name}</span>
                     )}
                   </span>
-                  <span className="max-w-full truncate px-2 text-[13px]">{item.name}</span>
+                  <span className="h-5 w-full truncate px-2 text-center text-[13px] leading-5">{item.name}</span>
                   {(["frame", "entry", "bubble"] as StoreCatalogKind[]).includes(item.kind) ? (
                     <button
                       type="button"
