@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type RoomGameId = "roulette" | "farm";
@@ -42,6 +42,7 @@ export function RoomGameFrame({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const sendingRef = useRef(false);
   const authenticatedRef = useRef(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const config = GAME_CONFIG[game];
 
   useEffect(() => {
@@ -57,9 +58,12 @@ export function RoomGameFrame({
         throw new Error("جلسة الحساب غير متطابقة؛ سجّل الدخول مجددًا");
       }
 
-      const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"] || "https://pkqcxcfuelubonlkjgoq.supabase.co";
-      const publishableKey = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
+      // Read the URL/key from the initialized client itself so iframe auth uses
+      // exactly the same configured Supabase project and key as the room app.
+      const supabaseUrl = supabase.supabaseUrl || "https://pkqcxcfuelubonlkjgoq.supabase.co";
+      const publishableKey = supabase.supabaseKey;
       if (!publishableKey) throw new Error("مفتاح اتصال قاعدة البيانات غير مضبوط");
+      setAuthError(null);
 
       frame.contentWindow.postMessage({
         type: config.auth,
@@ -76,7 +80,11 @@ export function RoomGameFrame({
       if (!alive || sendingRef.current || authenticatedRef.current) return;
       sendingRef.current = true;
       void sendAuth().catch((error) => {
-        if (alive) console.error("Room game authentication failed", error);
+        if (alive) {
+          const message = error instanceof Error ? error.message : "تعذر ربط اللعبة بحسابك";
+          setAuthError(message);
+          console.error("Room game authentication failed", error);
+        }
       }).finally(() => {
         sendingRef.current = false;
       });
@@ -93,6 +101,7 @@ export function RoomGameFrame({
           return;
         }
         authenticatedRef.current = true;
+        setAuthError(null);
 
       } else if (type === config.walletUpdated) {
         onWalletUpdated();
@@ -129,7 +138,7 @@ export function RoomGameFrame({
         ref={frameRef}
         src={config.url}
         title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
-        className="pointer-events-auto fixed inset-x-0 bottom-0 block h-[58dvh] w-screen max-w-none rounded-none border-0 bg-transparent p-0 shadow-none"
+        className="pointer-events-auto fixed inset-x-0 bottom-0 block h-[70dvh] w-screen max-w-none rounded-none border-0 bg-transparent p-0 shadow-none"
         style={{ backgroundColor: "transparent", colorScheme: "dark", margin: 0, padding: 0, display: "block" }}
         allow="autoplay; fullscreen"
         allowFullScreen
