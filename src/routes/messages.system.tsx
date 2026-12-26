@@ -19,11 +19,20 @@ export const Route = createFileRoute("/messages/system")({
 });
 
 function SystemPage() {
+  const { data, isLoading, isError } = useSystemNotices();
+  const groups = data ?? [];
+
   return (
     <Screen>
       <TopBar title="معلومات النظام" />
       <main className="flex-1 px-3 pb-8">
-        {groups.map((group) => (
+        {isLoading ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">جارٍ تحميل معلومات النظام...</p>
+        ) : isError ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">تعذّر تحميل معلومات النظام. حاول مرة أخرى.</p>
+        ) : groups.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">لا توجد معلومات جديدة حاليًا.</p>
+        ) : groups.map((group) => (
           <section key={group.label}>
             <p className="py-4 text-center text-[12.5px] tabular-nums text-muted-foreground">
               {group.label}
