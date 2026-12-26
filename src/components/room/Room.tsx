@@ -42,7 +42,6 @@ import {
   Coin,
   EmojiPanel,
   GamesPanel,
-  GiftBanner,
   GiftFlight,
   ComboButton,
   LevelPanel,
@@ -264,7 +263,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     width={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_width" : "luxury_bar_width"]) || 340}
     height={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_height" : "luxury_bar_height"]) || 80}
     speed={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_speed" : "luxury_bar_speed"]) || 1}
-    durationSeconds={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_duration_seconds" : "luxury_bar_duration_seconds"]) || 10}
+    durationSeconds={7}
     position={String(giftBarConfig[luckyGiftTurn ? "lucky_bar_position" : "luxury_bar_position"] || "top")}
     startNumber={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_start_number" : "luxury_bar_start_number"]) || 1}
     chancePercent={Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0)}
@@ -391,7 +390,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }, [roomSync.ready, roomSync.seats, roomSync.giftStats.byReceiver]);
   const [seatEmoji, setSeatEmoji] = useState<string | null>(null);
   const [seatEmojiKey, setSeatEmojiKey] = useState(0);
-  const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number }[]>([]);
+  const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number; recipientAvatars?: { seat: number; name: string; img: string }[] }[]>([]);
   const flightId = useRef(0);
   const giftPaymentPending = useRef(false);
   const pendingGiftFlights = useRef(new Set<number>());
@@ -428,7 +427,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const entryTimer = useRef<number | null>(null);
   useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
-  const [banner, setBanner] = useState<{ gift: Gift; recipients: Recipient[]; total: number; senderAvatar: string; senderName: string } | null>(null);
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
@@ -1021,20 +1019,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return () => window.clearTimeout(t);
   }, [cast]);
   useEffect(() => {
-    if (!banner) return;
-    const duration = Math.max(1, Number(giftBarConfig.lucky_bar_duration_seconds) || 5);
-    const t = window.setTimeout(() => setBanner(null), duration * 1000);
-    return () => window.clearTimeout(t);
-  }, [banner, giftBarConfig.lucky_bar_duration_seconds]);
-  useEffect(() => {
-    if (!banner || !giftBarSoundUrl || giftBarConfig.lucky_bar_enabled === false || fx.gift) return;
-    const audio = new Audio(giftBarSoundUrl);
-    audio.volume = 0.65;
-    void audio.play().catch(() => undefined);
-    return () => { audio.pause(); audio.currentTime = 0; };
-  }, [banner, giftBarSoundUrl, giftBarConfig.lucky_bar_enabled, fx.gift]);
-
-  useEffect(() => {
     if (!combo) return;
     const t = window.setTimeout(() => setCombo(null), COMBO_SECONDS * 1000);
     return () => window.clearTimeout(t);
@@ -1144,11 +1128,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error("هذه الهدية غير مرتبطة بأصل منشور في الخادم ولا يمكن إرسالها");
       return false;
     }
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (sessionData.session?.user.id !== authUserId) {
-      toast.error("جلسة الحساب غير متطابقة، أعد تسجيل الدخول");
-      return false;
-    }
     const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
       p_catalog_id: gift.catalogId,
       p_receiver_ids: still,
@@ -1197,10 +1176,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       setFlights((current) => current.filter((flight) => flight.id !== id));
     }
   };
-  const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1) => {
+  const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1, recipientAvatars?: { seat: number; name: string; img: string }[]) => {
     flightId.current += 1;
     const id = flightId.current;
-    setFlights((current) => [...current, { id, gift, targets, fast, qty }]);
+    setFlights((current) => [...current, { id, gift, targets, fast, qty, recipientAvatars }]);
     return id;
   };
 
@@ -1237,7 +1216,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           if (!pending) return;
           pendingIncomingGiftBatches.current.delete(batchId);
           showGift(pending.gift, [...pending.targets], false, pending.quantity);
-          setBanner({ gift: pending.gift, recipients: [...pending.recipients.values()], total: pending.quantity * pending.recipients.size, senderAvatar: pending.senderAvatar, senderName: pending.senderName });
+          
         };
         if (batch.targets.size >= batch.expected) {
           if (batch.timer !== null) window.clearTimeout(batch.timer);
@@ -1247,7 +1226,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         }
       } else {
         showGift(gift, [receiverSeat], false, event.quantity);
-        setBanner({ gift, recipients: [{ no: receiverSeat, name: receiver.name, img: receiver.img || IMG.avatar }], total: event.quantity, senderAvatar: roomSync.guests.find((member) => member.uid === event.senderId)?.img || IMG.avatar, senderName: event.senderName });
+        
       }
       addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
     }
@@ -1266,18 +1245,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const targets = selected.map((member, index) => Number(member.seat) > 0 ? Number(member.seat) : -(index + 1));
     if (giftPaymentPending.current) return false;
     giftPaymentPending.current = true;
-    const flight = targets.length ? showGift(gift, targets, false, qty) : null;
+    const flight = targets.length ? showGift(gift, targets, false, qty, selected.map((member, index) => ({ seat: targets[index], name: member.name, img: member.img || IMG.avatar }))) : null;
     if (flight !== null) pendingGiftFlights.current.add(flight);
     // Close the picker immediately: the visual gift flight starts now while the
     // authoritative wallet transaction continues in the background.
     close();
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (sessionData.session?.user.id !== authUserId) {
-        toast.error("جلسة الحساب غير متطابقة، أعد تسجيل الدخول");
-        if (flight !== null) settleGiftFlight(flight, false);
-        return false;
-      }
       const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
         p_catalog_id: gift.catalogId,
         p_receiver_ids: receiverIds,
@@ -1300,7 +1273,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }).catch((error) => console.warn("Gift background refresh failed", error));
       const names = selected.map((member) => member.name);
       const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
-      if (targets.length) setBanner({ gift, recipients: selected.map((member, index) => ({ no: targets[index], name: member.name, img: member.img || IMG.avatar })), total: qty * selected.length, senderAvatar: user.avatarUrl || IMG.avatar, senderName: user.name });
+      if (targets.length) 
       const seatedTargets = targets.filter((seat) => seat > 0);
       if (seatedTargets.length) announce(gift, qty, seatedTargets, 0);
       setCombo({
@@ -1322,7 +1295,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const onComboSend = async () => {
     if (!combo || giftPaymentPending.current) return;
     giftPaymentPending.current = true;
-    const flight = showGift(combo.gift, combo.targets, true, combo.qty);
+    const flight = showGift(combo.gift, combo.targets, true, combo.qty, combo.recipientIds.map((id, index) => { const member = giftBoxRecipients.find((candidate) => candidate.id === id); return { seat: combo.targets[index] ?? -(index + 1), name: member?.name ?? combo.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar }; }));
     pendingGiftFlights.current.add(flight);
     try {
       const paid = await payGift(combo.gift, combo.qty, combo.recipientIds, false);
@@ -1338,7 +1311,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         const member = giftBoxRecipients.find((candidate) => candidate.id === id);
         return { no: combo.targets[index] ?? -(index + 1), name: member?.name ?? combo.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
       });
-      setBanner({ gift: combo.gift, recipients: activeRecipients, total: combo.qty * count, senderAvatar: user.avatarUrl || IMG.avatar, senderName: user.name });
+      
       const seatedTargets = combo.targets.filter((seat) => seat > 0);
       if (seatedTargets.length) announce(combo.gift, combo.qty * count, seatedTargets, combo.qty * combo.count);
       setCombo({ ...combo, count });
@@ -1870,26 +1843,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </nav>
 
       {/* Gift effect */}
-      {banner && !fx.gift && (
-        <GiftBanner
-          gift={banner.gift}
-          total={banner.total}
-          to={banner.recipients}
-          stripUrl={banner.gift.catalogType === "lucky" ? (giftBarConfig.lucky_bar_enabled !== false ? giftStripUrl ?? undefined : undefined) : banner.gift.catalogType === "animated" ? (giftBarConfig.luxury_bar_enabled !== false ? roomStripUrl ?? undefined : undefined) : undefined}
-          stripMime={banner.gift.catalogType === "lucky" ? giftStripMime : roomStripMime}
-          barWidth={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_width" : "luxury_bar_width"]) || 300}
-          barHeight={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_height" : "luxury_bar_height"]) || 56}
-          barSpeed={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_speed" : "luxury_bar_speed"]) || 1}
-          barPosition={String(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_position" : "luxury_bar_position"] || "center")}
-          barStartNumber={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_start_number" : "luxury_bar_start_number"]) || 1}
-          senderAvatar={banner.senderAvatar}
-          senderName={banner.senderName}
-          luckyPercent={banner.gift.catalogType === "lucky" ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
-          coinRain={banner.gift.catalogType === "lucky" && giftBarConfig.lucky_coin_rain !== false}
-        />
-      )}
       {flights.map((f) => (
-        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} fast={f.fast} qty={f.qty} onFinished={() => finishGiftFlight(f.id)} />
+        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} recipientAvatars={f.recipientAvatars} fast={f.fast} qty={f.qty} onFinished={() => finishGiftFlight(f.id)} />
       ))}
 
       {combo && panel === null && (
