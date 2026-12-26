@@ -35,7 +35,7 @@ function Info({ userId }: { userId: string }) {
   useEffect(() => setToday(new Date()), []);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.photos(userId) });
-  const failed = () => toast.error("تعذّر حفظ الصورة، حاول مرة أخرى");
+  const failed = (error: unknown) => toast.error(error instanceof Error ? `تعذّر حفظ الصورة: ${error.message}` : "تعذّر حفظ الصورة، حاول مرة أخرى");
   const upload = useMutation({
     mutationFn: ({ slot, file, previous }: { slot: number; file: File; previous: string | null }) => setProfilePhoto(userId, slot, file, previous),
     onSuccess: refresh,
