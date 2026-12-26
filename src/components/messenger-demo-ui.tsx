@@ -134,7 +134,20 @@ export function Avatar({
         background: `linear-gradient(140deg, oklch(0.84 0.1 ${person.hue}), oklch(0.56 0.15 ${person.hue + 40}))`,
       }}
     >
-      {person.emoji}
+      {person.avatarUrl ? (
+        <img
+          src={person.avatarUrl}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
+          className="absolute inset-0 size-full rounded-full object-cover"
+        />
+      ) : (
+        person.emoji
+      )}
       {showOnline && person.online && (
         <span className="absolute bottom-0 end-0 size-3.5 rounded-full bg-online ring-2 ring-card" />
       )}
