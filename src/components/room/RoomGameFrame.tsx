@@ -61,8 +61,6 @@ export function RoomGameFrame({
         throw new Error("جلسة الحساب غير متطابقة؛ سجّل الدخول مجددًا");
       }
 
-      // Read the URL/key from the initialized client itself so iframe auth uses
-      // exactly the same configured Supabase project and key as the room app.
       const supabaseUrl = supabase.supabaseUrl || "https://pkqcxcfuelubonlkjgoq.supabase.co";
       const publishableKey = supabase.supabaseKey;
       if (!publishableKey) throw new Error("مفتاح اتصال قاعدة البيانات غير مضبوط");
@@ -107,10 +105,8 @@ export function RoomGameFrame({
         }
         authenticatedRef.current = true;
         setAuthError(null);
-
       } else if (type === config.walletUpdated) {
         onWalletUpdated();
-
       }
     };
 
@@ -138,22 +134,24 @@ export function RoomGameFrame({
   }, [config, game, onClose, onWalletUpdated, sevenWinImageUrl, userAvatar, userId, userName]);
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[200] overflow-hidden" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-black/45 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
       {authError ? (
-        <div role="alert" className="pointer-events-none fixed inset-x-3 top-[max(env(safe-area-inset-top),12px)] z-[202] mx-auto max-w-sm rounded-xl bg-black/85 px-3 py-2 text-center text-xs font-semibold text-white shadow-lg">
+        <div role="alert" className="pointer-events-none absolute inset-x-3 top-[max(env(safe-area-inset-top),12px)] z-[202] mx-auto max-w-sm rounded-xl bg-black/85 px-3 py-2 text-center text-xs font-semibold text-white shadow-lg">
           {authError}
         </div>
       ) : null}
-      <iframe
-        ref={frameRef}
-        src={config.url}
-        title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
-        className="pointer-events-auto fixed inset-x-0 bottom-0 block h-[50dvh] min-h-[42svh] w-screen max-w-none rounded-none border-0 bg-transparent p-0 shadow-none"
-        style={{ backgroundColor: "transparent", colorScheme: "dark", margin: 0, padding: 0, display: "block", height: "50dvh", minHeight: "42svh" }}
-        allow="autoplay; fullscreen"
-        allowFullScreen
-        referrerPolicy="strict-origin"
-      />
+      <div className="relative z-[201] flex h-[min(76dvh,720px)] max-h-[calc(100dvh-24px)] w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/20 bg-transparent shadow-2xl" onClick={(event) => event.stopPropagation()}>
+        <iframe
+          ref={frameRef}
+          src={config.url}
+          title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
+          className="block h-full min-h-0 w-full flex-1 border-0 bg-transparent"
+          style={{ backgroundColor: "transparent", colorScheme: "dark", display: "block" }}
+          allow="autoplay; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin"
+        />
+      </div>
     </div>
   );
 }
