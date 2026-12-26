@@ -705,15 +705,24 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
   if (kinds.length === 1 && kinds[0] === "badge") catalogQuery.eq("in_store", false);
   const catalog = unwrap(await catalogQuery) ?? [];
   const assetIds = [...new Set(catalog.map((row: any) => row.asset_id).filter(Boolean))];
+  // Owned inventory must keep rendering its assigned original asset even if an admin
+  // later disables that asset in the public catalog.
   const assetsResult = assetIds.length
-    ? await db.from("app_assets").select("id,storage_path,path,mime_type,mime,section").in("id", assetIds).eq("is_active", true)
+    ? await db.from("app_assets").select("id,storage_path,path,mime_type,mime,section").in("id", assetIds)
     : { data: [], error: null };
   const allAssets = unwrap(assetsResult) ?? [];
   const assets = kinds.length === 1 && kinds[0] === "badge"
     ? allAssets.filter((asset: any) => ["badge", "badges"].includes(String(asset.section ?? "").toLowerCase()))
     : allAssets;
   const validAssets = assets.filter((asset: any) => !!(asset.storage_path ?? asset.path));
-  const paths = [...new Set(validAssets.map((asset: any) => asset.storage_path ?? asset.path))] as string[];
+  const metadataPath = (item: any) => {
+    const meta = item?.metadata && typeof item.metadata === "object" ? item.metadata : {};
+    return meta.storage_path ?? meta.storagePath ?? meta.asset_path ?? meta.assetPath ?? meta.path ?? null;
+  };
+  const paths = [...new Set([
+    ...validAssets.map((asset: any) => asset.storage_path ?? asset.path),
+    ...catalog.map((item: any) => metadataPath(item)),
+  ].filter(Boolean))] as string[];
   const signed = paths.length
     ? (unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? [])
     : [];
@@ -733,8 +742,10 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
     const item: any = catalogById.get(ownedRow.catalog_id);
     if (!item) return [];
     const asset: any = item.asset_id ? assetById.get(item.asset_id) : null;
-    const assetPath = asset?.storage_path ?? asset?.path ?? null;
-    const url = assetPath ? urlByPath.get(assetPath) ?? null : null;
+    const meta = item.metadata && typeof item.metadata === "object" ? item.metadata : {};
+    const assetPath = asset?.storage_path ?? asset?.path ?? metadataPath(item);
+    const directUrl = meta.asset_url ?? meta.assetUrl ?? meta.image_url ?? meta.imageUrl ?? meta.url ?? null;
+    const url = assetPath ? urlByPath.get(assetPath) ?? null : (typeof directUrl === "string" ? directUrl : null);
     return [{
       id: ownedRow.id,
       catalogId: item.id,
@@ -788,7 +799,7 @@ export async function fetchMyRewardRecords(userId: string) {
     ...catalog.map((row: any) => row.asset_id),
   ].filter(Boolean))];
   const assets = assetIds.length
-    ? unwrap(await db.from("app_assets").select("id,storage_path,path,mime_type,mime").in("id", assetIds).eq("is_active", true)) ?? []
+    ? unwrap(await db.from("app_assets").select("id,storage_path,path,mime_type,mime").in("id", assetIds)) ?? []
     : [];
   const paths = [...new Set(assets.map((asset: any) => asset.storage_path ?? asset.path).filter(Boolean))] as string[];
   const signed = paths.length
