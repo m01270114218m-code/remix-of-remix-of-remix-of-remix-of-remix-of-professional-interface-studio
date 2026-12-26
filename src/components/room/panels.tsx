@@ -292,14 +292,14 @@ export function GiftsPanel({
   const total = gift ? gift.price * qty * targets.length : 0;
   const toggle = (no: number) => setPicked((p) => (p.includes(no) ? p.filter((x) => x !== no) : [...p, no]));
   return (
-    <Sheet label="الهدايا" onClose={onClose} className="gift-box-glass flex h-[min(430px,78dvh)] max-h-[78dvh] flex-col overflow-hidden">
-      <div className="gift-box-handle" aria-hidden="true" />
-      <div className="flex shrink-0 items-center gap-2 px-3 pb-1.5 pt-3">
+    <Sheet label="الهدايا" onClose={onClose} className="reference-box gift-box-glass flex h-[min(430px,78dvh)] max-h-[78dvh] flex-col overflow-hidden">
+      <div className="gift-box-handle reference-handle" aria-hidden="true" />
+      <div className="reference-recipients flex shrink-0 items-center gap-2 px-3 pb-1.5 pt-3">
         <span className="shrink-0 text-[11px] font-bold text-foreground/75">إرسال:</span>
         {recipients.length === 0 ? (
           <span className="flex-1 text-[11px] text-muted-foreground">لا يوجد أحد على الميك</span>
         ) : (
-          <div role="group" aria-label="المستلمون" className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
+          <div role="group" aria-label="المستلمون" className="recipient-slots no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
             <button
               type="button"
               aria-pressed={all}
@@ -338,7 +338,7 @@ export function GiftsPanel({
           </div>
         )}
       </div>
-      <div role="tablist" aria-label="أقسام الهدايا" className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto border-b border-foreground/10 px-3 pb-2 pt-1">
+      <div role="tablist" aria-label="أقسام الهدايا" className="reference-tabs no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto border-b border-foreground/10 px-3 pb-2 pt-1">
         {tabs.map((t, i) => (
           <button
             key={t.id}
@@ -351,7 +351,7 @@ export function GiftsPanel({
               setSelected(null);
             }}
             className={cn(
-              "flex h-6 shrink-0 items-center gap-1 rounded-full px-3 text-[11px]",
+              "reference-tab flex h-6 shrink-0 items-center gap-1 rounded-full px-3 text-[11px]",
               i === tab ? "gold-button font-bold" : "bg-foreground/8 text-foreground/70",
             )}
           >
@@ -364,14 +364,14 @@ export function GiftsPanel({
         key={current?.id}
         ref={pagesRef}
         onScroll={(e) => setPage(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}
-        className="no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        className="reference-gifts no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >
         {pages.map((items, pi) => (
           <div
             key={pi}
             role="group"
             aria-label={`صفحة الهدايا ${pi + 1}`}
-            className="grid w-full shrink-0 snap-start grid-cols-4 content-start gap-1.5 px-2 pb-1.5 pt-2"
+            className="gift-page grid w-full shrink-0 snap-start grid-cols-4 content-start gap-1.5 px-2 pb-1.5 pt-2"
           >
         {items.map((g) => {
           const active = g.id === selected;
@@ -384,7 +384,7 @@ export function GiftsPanel({
               aria-pressed={active}
               onClick={() => setSelected(g.id)}
               className={cn(
-                "relative flex min-w-0 flex-col items-center rounded-lg px-1 pb-0.5 pt-0.5",
+                "reference-gift relative flex min-w-0 flex-col items-center rounded-lg px-1 pb-0.5 pt-0.5",
                 active ? "gift-tile-active" : vip ? "gift-tile-vip" : "gift-tile",
               )}
             >
@@ -394,8 +394,8 @@ export function GiftsPanel({
                 g.hot && <span className="absolute end-0 top-0 z-10 rounded-es-md rounded-se-lg bg-destructive px-1 text-[8px] font-bold leading-[13px]">حدث</span>
               )}
               <GiftVisual gift={g} staticPreview className="size-12 text-2xl" />
-              <UserDisplayName name={g.name} className="w-full text-[9px] leading-3" />
-              <span className="flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
+              <UserDisplayName name={g.name} className="gift-name w-full text-[9px] leading-3" />
+              <span className="gift-price flex items-center gap-0.5 text-[10px] font-bold leading-[14px] text-coin">
                 {fmt(g.price)} <Coin className="size-3" />
               </span>
             </button>
@@ -405,7 +405,7 @@ export function GiftsPanel({
         ))}
       </div>
       {pages.length > 1 && (
-        <div className="flex items-center justify-center gap-1.5 pb-2">
+        <div className="gift-dots flex items-center justify-center gap-1.5 pb-2">
           {pages.map((_, i) => (
             <button
               key={i}
@@ -418,13 +418,13 @@ export function GiftsPanel({
           ))}
         </div>
       )}
-      <div className="flex shrink-0 items-center gap-2 border-t border-gold/30 bg-panel/55 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-xl">
-        <div className="flex shrink-0 flex-col items-center gap-0.5 rounded-xl bg-panel/65 px-2 py-1 ring-1 ring-gold/35">
+      <div className="reference-footer flex shrink-0 items-center gap-2 border-t border-gold/30 bg-panel/55 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-xl">
+        <div className="reference-balance flex shrink-0 flex-col items-center gap-0.5 rounded-xl bg-panel/65 px-2 py-1 ring-1 ring-gold/35">
           <Coin className="size-5" />
           <strong className="text-[11px] font-bold tabular-nums text-coin" aria-label="رصيد المحفظة">{fmt(coins)}</strong>
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-        <div role="radiogroup" aria-label="الكمية" className="flex items-center gap-0.5 rounded-full bg-foreground/8 p-0.5">
+        <div role="radiogroup" aria-label="الكمية" className="reference-quantities flex items-center gap-0.5 rounded-full bg-foreground/8 p-0.5">
           {QUANTITIES.map((q) => (
             <button
               key={q}
@@ -459,7 +459,7 @@ export function GiftsPanel({
           type="button"
           disabled={!gift || targets.length === 0}
           onClick={() => gift && onSend(gift, qty, targets)}
-          className="gold-button h-9 shrink-0 rounded-full px-4 text-[12px] font-black shadow-lg disabled:opacity-45"
+          className="reference-send gold-button h-9 shrink-0 rounded-full px-4 text-[12px] font-black shadow-lg disabled:opacity-45"
         >
           إهداء
         </button>
