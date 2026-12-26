@@ -37,7 +37,7 @@ import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCat
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity } from "./data";
+import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity, giftBoxTabForGift } from "./data";
 import {
   Coin,
   EmojiPanel,
@@ -208,7 +208,7 @@ function SeatView({
 type GameWinner = { id: string; name: string; avatar?: string; amount: number; game: string; icon: number; outcome?: string };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
-function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarSoundUrl, currentRoomId, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, rouletteWinStripUrl, rouletteWinStripMime, rouletteSevenImageUrl, rouletteSevenImageMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
+function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarSoundUrl, currentRoomId, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, famousStripUrl, famousStripMime, rouletteWinStripUrl, rouletteWinStripMime, rouletteSevenImageUrl, rouletteSevenImageMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
   wins: boolean;
   luxury: boolean;
   own: Broadcast | null;
@@ -223,6 +223,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   gameStripMime: string;
   roomStripUrl: string | null;
   roomStripMime: string;
+  famousStripUrl: string | null;
+  famousStripMime: string;
   rouletteWinStripUrl: string | null;
   rouletteWinStripMime: string;
   rouletteSevenImageUrl: string | null;
@@ -250,25 +252,33 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     const id = window.setInterval(() => setTick((t) => t + 1), 5000);
     return () => window.clearInterval(id);
   }, []);
-  const luckyGiftTurn = !!own?.lucky;
-  const giftTurn = !!own && luxury && (luckyGiftTurn
+  const giftCategory = own?.category ?? (own?.lucky ? "luck" : "all");
+  const luckyGiftTurn = giftCategory === "luck";
+  const famousGiftTurn = giftCategory === "famous";
+  const barPrefix = luckyGiftTurn ? "lucky_bar" : famousGiftTurn ? "famous_bar" : "luxury_bar";
+  const giftTurnEnabled = luckyGiftTurn
     ? giftBarConfig.lucky_enabled !== false && giftBarConfig.lucky_bar_enabled !== false
-    : giftBarConfig.luxury_bar_enabled !== false) && (!wins || tick % 2 === 0);
-  if (giftTurn) return <WorldGiftBanner
-    key={own.id}
-    item={own}
-    bannerUrl={(luckyGiftTurn ? giftStripUrl : roomStripUrl) ?? undefined}
-    bannerMime={luckyGiftTurn ? giftStripMime : roomStripMime}
-    soundUrl={own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
-    width={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_width" : "luxury_bar_width"]) || 340}
-    height={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_height" : "luxury_bar_height"]) || 80}
-    speed={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_speed" : "luxury_bar_speed"]) || 1}
-    durationSeconds={7}
-    position={String(giftBarConfig[luckyGiftTurn ? "lucky_bar_position" : "luxury_bar_position"] || "top")}
-    startNumber={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_start_number" : "luxury_bar_start_number"]) || 1}
-    chancePercent={Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0)}
-    onSwipe={() => setTick((value) => value + 1)}
-  />;
+    : famousGiftTurn ? giftBarConfig.famous_bar_enabled !== false : giftBarConfig.luxury_bar_enabled !== false;
+  const giftTurn = !!own && luxury && giftTurnEnabled && (!wins || tick % 2 === 0);
+  if (giftTurn) {
+    const selectedStripUrl = luckyGiftTurn ? giftStripUrl : famousGiftTurn ? famousStripUrl : roomStripUrl;
+    if (!selectedStripUrl) return null;
+    return <WorldGiftBanner
+      key={own.id}
+      item={own}
+      bannerUrl={selectedStripUrl}
+      bannerMime={luckyGiftTurn ? giftStripMime : famousGiftTurn ? famousStripMime : roomStripMime}
+      soundUrl={luckyGiftTurn && own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
+      width={Number(giftBarConfig[barPrefix + "_width"]) || 340}
+      height={Number(giftBarConfig[barPrefix + "_height"]) || 80}
+      speed={Number(giftBarConfig[barPrefix + "_speed"]) || 1}
+      durationSeconds={7}
+      position={String(giftBarConfig[barPrefix + "_position"] || "top")}
+      startNumber={Number(giftBarConfig[barPrefix + "_start_number"]) || 1}
+      chancePercent={luckyGiftTurn ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
+      onSwipe={() => setTick((value) => value + 1)}
+    />;
+  }
   if (!allowed || !wins || !winner) return null;
   const farm = winner.game === "عجلة المزرعة";
   const enabled = farm ? giftBarConfig.farm_wheel_win_bar_enabled !== false : giftBarConfig.roulette_win_bar_enabled !== false;
@@ -279,6 +289,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   const configuredMime = farm ? farmWinStripMime : rouletteWinStripMime;
   const winnerUrl = configuredUrl ?? (!farm && winner.game !== "روليت 77" ? gameStripUrl : null);
   const winnerMime = configuredUrl ? configuredMime : gameStripMime;
+  if (!winnerUrl) return null;
   const width = Number(giftBarConfig[farm ? "farm_wheel_win_bar_width" : "roulette_win_bar_width"]) || gameStripWidth;
   const height = Number(giftBarConfig[farm ? "farm_wheel_win_bar_height" : "roulette_win_bar_height"]) || gameStripHeight;
   const speed = Number(giftBarConfig[farm ? "farm_wheel_win_bar_speed" : "roulette_win_bar_speed"]) || 1;
@@ -397,6 +408,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const finishedGiftFlights = useRef(new Set<number>());
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
   const [giftStripMime, setGiftStripMime] = useState("");
+  const [famousStripUrl, setFamousStripUrl] = useState<string | null>(null);
+  const [famousStripMime, setFamousStripMime] = useState("");
   const [giftBarConfig, setGiftBarConfig] = useState<Record<string, unknown>>({});
   const [giftBarSoundUrl, setGiftBarSoundUrl] = useState<string | null>(null);
   const [gameStripUrl, setGameStripUrl] = useState<string | null>(null);
@@ -599,9 +612,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
           return signedError || !signed?.signedUrl ? null : { url: signed.signedUrl, mime };
         };
-        const [luckyBar, luxuryBar, rouletteWinBar, farmWinBar, rouletteSeven] = await Promise.all([
+        const [luckyBar, luxuryBar, famousBar, rouletteWinBar, farmWinBar, rouletteSeven] = await Promise.all([
           signBar(value.lucky_bar_asset_id),
           signBar(value.luxury_bar_asset_id),
+          signBar(value.famous_bar_asset_id),
           signBar(value.roulette_win_bar_asset_id),
           signBar(value.farm_wheel_win_bar_asset_id),
           signBar(rouletteSettings.seven_win_asset_id),
@@ -611,6 +625,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         setGiftStripMime(luckyBar?.mime ?? "");
         setRoomStripUrl(luxuryBar?.url ?? null);
         setRoomStripMime(luxuryBar?.mime ?? "");
+        setFamousStripUrl(famousBar?.url ?? null);
+        setFamousStripMime(famousBar?.mime ?? "");
         setRouletteWinStripUrl(rouletteWinBar?.url ?? null);
         setRouletteWinStripMime(rouletteWinBar?.mime ?? "");
         setRouletteSevenImageUrl(rouletteSeven?.url ?? null);
@@ -638,7 +654,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     let active = true;
     const db = supabase as any;
     const resolveGiftBroadcast = async (row: any) => {
-      if (!row || String(row.room_id ?? "") !== roomId || row.is_refunded || (Number(row.total_price ?? 0) < LUXURY_GIFT_MIN && Number(row.lucky_win ?? 0) <= 0)) return;
+      if (!row || String(row.room_id ?? "") !== roomId || row.is_refunded) return;
       const gift = catalogGifts.find((item) => item.catalogId === row.catalog_id);
       if (!gift) return;
       const ids = [row.sender_id, row.receiver_id].filter(Boolean);
@@ -662,6 +678,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         room: roomResult.data?.name ?? "غرفة",
         total: Number(row.total_price ?? 0),
         lucky: Number(row.lucky_win ?? 0) > 0,
+        category: giftBoxTabForGift(gift),
         luckyMultiplier: Number(row.lucky_multiplier ?? 0),
         luckyWin: Number(row.lucky_win ?? 0),
         sourceRoomId: String(row.room_id ?? ""),
@@ -683,7 +700,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       const since = new Date(Date.now() - 120_000).toISOString();
       const [giftResult, rouletteResult, farmResult] = await Promise.all([
         db.from("room_gift_events").select("id,room_id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,is_refunded,lucky_multiplier,lucky_win,created_at")
-          .eq("is_refunded", false) .eq("room_id", roomId).or(`total_price.gte.${LUXURY_GIFT_MIN},lucky_win.gt.0`).gte("created_at", since).order("created_at", { ascending: false }).limit(1),
+          .eq("is_refunded", false) .eq("room_id", roomId).gte("created_at", since).order("created_at", { ascending: false }).limit(1),
         db.from("roulette_win_events").select("id,user_id,user_name,avatar_url,payout,outcome,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
         db.from("farm_wheel_win_events").select("id,user_id,user_name,avatar_url,payout,outcome,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
       ]);
@@ -1645,7 +1662,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift ?? cast} winner={globalWinner} onHide={() => setFx((f) => ({ ...f, lucky: true }))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
