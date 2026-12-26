@@ -1336,10 +1336,10 @@ export function canRequestAfterExit(leftAt: string | null, now: Date): boolean {
 // Map live agency columns and numeric profile uid to the stable UI shape.
 // Adapt the agency UI to the active public schema (agency_code/image_path/description,
 // agency_hosts and agency_join_requests). Numeric account IDs are profiles.uid.
-const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, public_id:agency_code, logo_url:image_path, agency_members(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
+const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, public_id:agency_code, logo_url:image_path, agency_hosts(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
 
-function toAgency<T extends { agency_members: { count: number }[]; owner?: { public_id?: number | string | null } | null; public_id?: number | string | null }>(row: T) {
-  return { ...row, public_id: row.public_id ?? row.owner?.public_id ?? null, hosts: row.agency_members[0]?.count ?? 0 };
+function toAgency<T extends { agency_hosts: { count: number }[]; owner?: { public_id?: number | string | null } | null; public_id?: number | string | null }>(row: T) {
+  return { ...row, public_id: row.public_id ?? row.owner?.public_id ?? null, hosts: row.agency_hosts[0]?.count ?? 0 };
 }
 
 export async function fetchAgencies() {
@@ -1366,33 +1366,24 @@ export async function fetchMyAgency(userId: string) {
   return row ? { role: "host" as const, agency: toAgency(row), joinedAt: membership.created_at } : null;
 }
 
-export async function fetchAgencyHosts(agencyId: string, days: number) {
-  const since = new Date(Date.now() - Math.max(1, days) * 86_400_000).toISOString();
+export async function fetchAgencyHosts(agencyId: string, _days: number) {
   const rows = unwrap(await (supabase as any).from("agency_hosts")
-    .select("user_id,created_at,profile:profiles!agency_hosts_user_id_fkey(id,uid,display_name,name,avatar_url,avatar)")
+    .select("user_id,created_at,profile:profiles!agency_hosts_user_id_fkey(id,uid,display_name,name,avatar_url,avatar,gift_received_points,mic_seconds)")
     .eq("agency_id", agencyId).order("created_at", { ascending: false }).limit(500)) ?? [];
-  return Promise.all(rows.map(async (row: any) => {
-    const [moments, likes] = await Promise.all([
-      supabase.from("moments").select("id", { count: "exact", head: true }).eq("author_id", row.user_id).gte("created_at", since),
-      supabase.from("moment_likes").select("moment_id,moments!inner(author_id)", { count: "exact", head: true }).eq("moments.author_id", row.user_id).gte("created_at", since),
-    ]);
-    if (moments.error) throw new Error(moments.error.message);
-    if (likes.error) throw new Error(likes.error.message);
-    return {
-      user_id: row.user_id,
-      joined_at: row.created_at,
-      display_name: row.profile?.display_name ?? row.profile?.name ?? "مستخدم",
-      public_id: row.profile?.uid ?? null,
-      avatar_url: row.profile?.avatar_url ?? row.profile?.avatar ?? null,
-      moments: moments.count ?? 0,
-      likes: likes.count ?? 0,
-    };
+  return rows.map((row: any) => ({
+    user_id: row.user_id,
+    joined_at: row.created_at,
+    display_name: row.profile?.display_name ?? row.profile?.name ?? "مستخدم",
+    public_id: row.profile?.uid ?? null,
+    avatar_url: row.profile?.avatar_url ?? row.profile?.avatar ?? null,
+    gift_points: row.profile?.gift_received_points ?? 0,
+    mic_seconds: row.profile?.mic_seconds ?? 0,
   }));
 }
 
 export async function fetchAgencyRequests(agencyId: string) {
   return unwrap(await (supabase as any).from("agency_join_requests")
-    .select("id,user_id,created_at,requester:profiles!agency_join_requests_user_id_fkey(display_name,avatar_url,uid)")
+    .select("id,user_id,created_at,requester:profiles!agency_join_requests_user_id_fkey(display_name,avatar_url,public_id:uid)")
     .eq("agency_id", agencyId).eq("status", "pending")
     .order("created_at").limit(100)) ?? [];
 }
