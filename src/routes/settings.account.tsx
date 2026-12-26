@@ -1,12 +1,16 @@
+import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft, Fingerprint, KeyRound, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
+import { Input } from "@/components/ui/input";
 import { SettingsScreen, SignInGate } from "@/components/rooms/settings-screen";
 import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
 import { fetchProfile, keys } from "@/lib/rooms-data";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/settings/account")({
   head: () => screenHead("ربط الحساب", "طرق تسجيل الدخول المربوطة بحسابك."),
@@ -27,9 +31,45 @@ function providerName(provider: string): string {
 function Account({ userId }: { userId: string }) {
   const { user } = useAuthUser();
   const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId) });
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const used = [...new Set((user?.identities ?? []).map((i) => i.provider))];
   const main = user?.app_metadata.provider;
   const providers = used.length > 0 ? used : main ? [main] : [];
+
+  const saveIdPassword = async (event: FormEvent) => {
+    event.preventDefault();
+    setPasswordError(null);
+    if (!profile.data?.uid) {
+      setPasswordError("تعذّر العثور على رقم ID الخاص بحسابك. حدّث الصفحة وحاول مجدداً.");
+      return;
+    }
+    if (password.length < 8) {
+      setPasswordError("اكتب كلمة مرور لا تقل عن 8 أحرف.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setPasswordError("كلمتا المرور غير متطابقتين.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const { error: authError } = await supabase.auth.updateUser({ password });
+      if (authError) throw authError;
+      const { error: saveError } = await supabase.rpc("save_my_id_password", { p_password: password });
+      if (saveError) throw saveError;
+      setPassword("");
+      setConfirmPassword("");
+      toast.success("تم ربط كلمة المرور برقم ID بنجاح");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "حدث خطأ أثناء حفظ كلمة المرور.";
+      setPasswordError(message.includes("session") ? "انتهت الجلسة. سجّل الدخول مجدداً ثم حاول." : "لم نتمكن من حفظ الربط. تأكد من اتصالك وحاول مرة أخرى.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-1.5">
@@ -37,9 +77,9 @@ function Account({ userId }: { userId: string }) {
         <img src={profile.data?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-14 rounded-full object-cover ring-2 ring-gold" />
         <span className="min-w-0">
           <span className="block truncate text-base font-bold">{profile.data?.display_name ?? "…"}</span>
-          {profile.data ? (
+          {profile.data?.uid ? (
             <span className="block text-[13px] text-ink-soft" dir="ltr" style={{ textAlign: "right" }}>
-              UID:{profile.data.public_id}
+              ID: {profile.data.uid}
             </span>
           ) : null}
         </span>
@@ -66,6 +106,37 @@ function Account({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-chip-border/70 bg-surface shadow-[var(--shadow-card)]" aria-label="ربط الدخول عبر ID">
+        <div className="flex items-center gap-3 border-b border-chip-border/60 bg-teal-deep px-4 py-4 text-gold-light">
+          <span className="grid size-11 place-items-center rounded-xl bg-white/10"><Fingerprint className="size-6" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-extrabold">الدخول عبر ID</span>
+            <span className="block text-xs text-white/75">اربط رقم حسابك بكلمة مرور خاصة</span>
+          </span>
+          <ShieldCheck className="size-5 text-gold" />
+        </div>
+        <form onSubmit={saveIdPassword} className="space-y-3 p-4">
+          <div className="rounded-xl bg-page/70 px-3 py-3">
+            <p className="text-xs text-ink-soft">رقم ID الخاص بك</p>
+            <p className="mt-1 font-bold tracking-wide text-teal" dir="ltr">{profile.data?.uid ?? "جارٍ تحميل الرقم…"}</p>
+          </div>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-bold text-ink">كلمة مرور الدخول بالـ ID</span>
+            <Input type="password" dir="ltr" autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="8 أحرف على الأقل" className="h-12 rounded-xl bg-page px-4 text-base placeholder:text-end" />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-bold text-ink">تأكيد كلمة المرور</span>
+            <Input type="password" dir="ltr" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="أعد كتابة كلمة المرور" className="h-12 rounded-xl bg-page px-4 text-base placeholder:text-end" />
+          </label>
+          {passwordError ? <p role="alert" className="text-sm text-destructive">{passwordError}</p> : null}
+          <button type="submit" disabled={saving || !profile.data?.uid} className="btn-gold flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-extrabold disabled:opacity-50">
+            <KeyRound className="size-4" />
+            {saving ? "جارٍ حفظ الربط…" : "حفظ كلمة مرور ID"}
+          </button>
+          <p className="text-center text-xs leading-5 text-ink-soft">بعد الحفظ يمكنك تسجيل الدخول إلى الحساب نفسه باستخدام رقم ID وكلمة المرور، دون إنشاء حساب جديد.</p>
+        </form>
       </section>
     </div>
   );
