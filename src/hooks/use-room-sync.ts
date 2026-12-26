@@ -6,10 +6,10 @@ import { wealthLevel } from "@/lib/wealth-catalog";
 type SeatRow = { seat_number: number; user_id: string | null; seat_status: string; mic_enabled: boolean };
 type RoomRow = { id: string; owner_id: string; name: string | null; title: string | null; description: string | null; notice: string | null; cover_url: string | null; cover: string | null; background_url: string | null; country: string | null; room_uid: number | null; room_type: "public" | "private"; status: "active" | "closed"; mode_id: string | null; seat_count: number | null; updated_at: string };
 type ChatRow = { id: string; sender_id: string; body: string | null; created_at: string };
-type GiftEventRow = { id: string; sender_id: string; receiver_id: string; catalog_id: string; gift_name: string; quantity: number; total_price: number; created_at: string };
+type GiftEventRow = { id: string; sender_id: string; receiver_id: string; catalog_id: string; gift_name: string; quantity: number; total_price: number; created_at: string; metadata: Record<string, unknown> | null };
 type GiftStatRow = { id: string; receiver_id: string; total_price: number; is_refunded: boolean };
 type RoomGiftStats = { total: number; byReceiver: Record<string, number> };
-type RoomGiftEvent = { id: string; senderId: string; receiverId: string; catalogId: string; giftName: string; quantity: number; totalPrice: number; createdAt: string; senderName: string; receiverName: string };
+type RoomGiftEvent = { id: string; senderId: string; receiverId: string; catalogId: string; giftName: string; quantity: number; totalPrice: number; createdAt: string; senderName: string; receiverName: string; batchId: string; batchTotal: number };
 type RoomMessage = { id: string; senderId: string; text: string; senderName: string; createdAt: string };
 
 export function useRoomSync(roomId: string, userId: string, password: string | null = null) {
@@ -70,14 +70,15 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId]);
 
   const refresh = useCallback(async () => {
-    const [seatResult, memberResult, chatResult, moderatorResult, banResult, roomResult, giftResult] = await Promise.all([
+    const [seatResult, memberResult, chatResult, moderatorResult, banResult, roomResult, giftResult, recipientResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
       supabase.from("room_members").select("user_id,role").eq("room_id", roomId),
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
       supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
       supabase.from("room_bans").select("user_id").eq("room_id", roomId),
       supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,room_type,status,mode_id,seat_count,updated_at").eq("id", roomId).single(),
-      supabase.from("room_gift_events").select("id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(20),
+      supabase.from("room_gift_events").select("id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,created_at,metadata").eq("room_id", roomId).order("created_at", { ascending: false }).limit(100),
+      (supabase as any).rpc("get_room_gift_recipient_ids", { p_room_id: roomId }),
     ]);
     if (seatResult.error) throw seatResult.error;
     if (memberResult.error) throw memberResult.error;
@@ -103,9 +104,12 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     setRoom(roomResult.data as RoomRow);
     // The seats table is authoritative for currently seated users. Do not depend on
     // room_members alone: older/partial membership rows can omit active seat holders.
+    const liveRecipientIds = recipientResult.error ? [] : (recipientResult.data ?? []).map((row: { user_id: string }) => row.user_id).filter((id: string) => !!id);
+    if (recipientResult.error) console.warn("Live gift recipient roster unavailable; using room rows", recipientResult.error.message);
     const roomUserIds = [...new Set([
-      ...memberRows.map((member) => member.user_id),
+      ...liveRecipientIds,
       ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
+      ...(liveRecipientIds.length ? [] : memberRows.map((member) => member.user_id)),
     ])];
     const profileIds = [...new Set([
       ...roomUserIds,
@@ -168,6 +172,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       createdAt: row.created_at,
       senderName: profiles.get(row.sender_id)?.display_name || profiles.get(row.sender_id)?.name || "مستخدم",
       receiverName: profiles.get(row.receiver_id)?.display_name || profiles.get(row.receiver_id)?.name || "مستخدم",
+      batchId: String(row.metadata?.batch_id ?? ""),
+      batchTotal: Math.max(1, Number(row.metadata?.batch_total ?? 1) || 1),
     })));
   }, [roomId]);
 
