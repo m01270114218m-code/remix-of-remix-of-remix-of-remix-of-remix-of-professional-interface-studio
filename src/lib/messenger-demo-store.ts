@@ -67,7 +67,7 @@ const demoState: ChatState = {
   error: null,
 };
 
-let state: ChatState = demoState;
+let state: ChatState = emptyState;
 let activeUserId: string | null = null;
 let activeChatId: string | null = null;
 let channelUserId: string | null = null;
