@@ -347,7 +347,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
 }
 
 /** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
-export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barStartNumber = 1, barFields = ["gift_image", "sender", "gift_count"], senderAvatar = IMG.avatar, luckyPercent = gift.luckyPercent ?? 0, coinRain = true }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barStartNumber?: number; barFields?: string[]; senderAvatar?: string; luckyPercent?: number; coinRain?: boolean }) {
+export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barStartNumber = 1, barFields = ["gift_image", "sender", "gift_count"], senderAvatar = IMG.avatar, senderName = ME.name, luckyPercent = gift.luckyPercent ?? 0, coinRain = true }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barStartNumber?: number; barFields?: string[]; senderAvatar?: string; senderName?: string; luckyPercent?: number; coinRain?: boolean }) {
   const first = to[0];
   if (!first) return null;
   const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
@@ -355,7 +355,7 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
   return (
     <div
       role="status"
-      aria-label={`${ME.name} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
+      aria-label={`${senderName} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
       className="pointer-events-none absolute start-2 z-30 flex animate-banner-in items-center"
       style={{
         top: barPosition === "top" ? "8%" : barPosition === "bottom" ? "72%" : "47%",
@@ -375,7 +375,7 @@ export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth
           <img src={senderAvatar} alt="" className="size-6 rounded-full object-cover" />
         </span> : null}
         {barFields.includes("sender") ? <span className="relative z-10 min-w-0 max-w-[min(28vw,92px)] flex-1 overflow-hidden rounded-md bg-black/35 px-1 leading-tight">
-          <UserDisplayName name={ME.name} className="block max-w-full truncate text-[10px] leading-[13px]" />
+          <UserDisplayName name={senderName} className="block max-w-full truncate text-[10px] leading-[13px]" />
           <span className="gift-banner-sub block truncate text-[10px] leading-[13px]">أرسل إلى {toLabel}</span>
         </span> : null}
         {barFields.includes("sender") ? <span className="relative z-10 flex max-w-[66px] shrink-0 overflow-hidden -space-x-2.5 rtl:space-x-reverse">
