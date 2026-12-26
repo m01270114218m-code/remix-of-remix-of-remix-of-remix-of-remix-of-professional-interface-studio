@@ -92,7 +92,7 @@ export function UserCard({
       <div className="vip-card relative mt-20 rounded-t-3xl bg-cover bg-top px-4 pb-4" style={{ backgroundImage: `url(${IMG.vipCard})` }}>
         <div className="absolute inset-x-0 -top-20 mx-auto size-40">
           <button type="button" onClick={onOpenProfile} aria-label={"فتح الملف الشخصي " + user.name} className="absolute start-[22%] top-[21%] block aspect-square w-[56%] overflow-visible rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-            <img src={user.img} alt="" className="size-full rounded-full object-cover ring-2 ring-gold" />
+            <img src={user.img || IMG.avatar} alt="" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = IMG.avatar; }} className="size-full rounded-full object-cover ring-2 ring-gold" />
             {frame ? <AvatarFrame asset={frame} /> : null}
           </button>
         </div>
