@@ -66,6 +66,8 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", width = 340,
           <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[10px] text-foreground/80">
             <Home className="world-banner-name size-3 shrink-0" aria-hidden />
             <span className="truncate">{item.room}</span>
+            {item.lucky && item.luckyMultiplier ? <span className="shrink-0 rounded-full bg-amber-300/20 px-1.5 text-[9px] font-black text-amber-200" dir="ltr">×{item.luckyMultiplier}</span> : null}
+            {item.lucky && item.luckyWin ? <span className="shrink-0 text-[9px] font-bold text-amber-200" dir="ltr">+{item.luckyWin.toLocaleString("en-US")}</span> : null}
           </span>
         </span>
         <span className="relative flex min-w-0 max-w-[76px] shrink items-center justify-end gap-0.5 overflow-hidden">
