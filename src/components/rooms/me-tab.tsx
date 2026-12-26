@@ -154,7 +154,7 @@ export function MeTab() {
             </>
           )}
           {user ? (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <div className="mt-1 flex flex-col items-start gap-1.5">
               {uid ? (
                 <button
                   type="button"
@@ -170,7 +170,7 @@ export function MeTab() {
                   UID:{uid}
                 </button>
               ) : null}
-              <UserBadges vip={vipLevel} level={Number(profile.data?.level ?? 0)} />
+              <UserBadges userId={userId} vip={vipLevel} level={Number(profile.data?.level ?? 0)} />
             </div>
           ) : null}
         </div>
