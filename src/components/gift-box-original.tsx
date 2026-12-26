@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronUp, Gift, User } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/gift-box-original-tabs';
-import { bagGifts, categories, formatAmount, giftsFor } from '@/components/gift-box-original-data';
+import { formatAmount, type DemoGift } from '@/components/gift-box-original-data';
 import { YamanCoin } from '@/components/gift-box-original-coin';
+import { SvgaAssetPlayer } from '@/components/rooms/svga-player';
 
-/** How long the combo button stays tappable after the last tap. */
-export const COMBO_MS = 3000;
-const quantities = [1, 10, 99, 520, 1314];
-const slots = [1, 2, 3, 4];
-const PAGE_SIZE = 8;
+export type GiftBoxRecipient = { id: string; seat: number; name: string; avatar: string };
+type Props = {
+  category?: string;
+  balance: number;
+  gifts: DemoGift[];
+  recipients: GiftBoxRecipient[];
+  onSendGift: (gift: DemoGift, quantity: number, recipientIds: string[]) => Promise<boolean>;
+};
 
 /** Lets a mouse drag a horizontal scroller the way a finger does; a drag never counts as a click. */
 function useDragScroll() {
@@ -26,12 +30,8 @@ function useDragScroll() {
         e.currentTarget.scrollLeft = d.scroll - delta;
       }
     },
-    onPointerUp: () => {
-      if (drag.current && !drag.current.moved) drag.current = null;
-    },
-    onPointerLeave: () => {
-      drag.current = null;
-    },
+    onPointerUp: () => { if (drag.current && !drag.current.moved) drag.current = null; },
+    onPointerLeave: () => { drag.current = null; },
     onClickCapture: (e: MouseEvent<HTMLElement>) => {
       if (drag.current?.moved) {
         e.preventDefault();
@@ -42,227 +42,164 @@ function useDragScroll() {
   };
 }
 
-type Props = {
-  category?: string;
-  budget?: number;
-  /** Coins the viewer holds. Read only: the box never changes it. */
-  balance?: number;
-  onFilterChange: (category: string, budget: number) => void;
-};
+function GiftArtwork({ gift }: { gift: DemoGift }) {
+  const mime = (gift.mediaType || '').toLowerCase();
+  if (mime.includes('svga')) return <SvgaAssetPlayer src={gift.image} className="size-full" loops={0} muteAudio contentMode="AspectFit" />;
+  if (mime.startsWith('video/')) return <video src={gift.image} autoPlay muted loop playsInline preload="metadata" className="size-full object-contain" />;
+  return <img src={gift.image} width={384} height={384} alt="" draggable={false} loading="lazy" />;
+}
 
-/** Embeddable demo panel. No room, real recipients, payments or balance writes. */
-export function GiftBox({ category = 'all', balance = 0, onFilterChange }: Props) {
-  const [recipients, setRecipients] = useState<number[]>([]);
+/** Original gift-box layout, populated only from the live published gift catalog. */
+export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGift }: Props) {
+  const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
-  const [combo, setCombo] = useState(0);
-  const [comboLive, setComboLive] = useState(false);
   const [ready, setReady] = useState(false);
+  const [sending, setSending] = useState(false);
   const [page, setPage] = useState(0);
   const scroller = useRef<HTMLDivElement | null>(null);
   const tabsDrag = useDragScroll();
   const giftsDrag = useDragScroll();
-  const comboTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quantities = [1, 10, 99, 520, 1314];
+
+  const visibleGifts = useMemo(() => {
+    if (bagOpen) return [];
+    if (category === 'all') return gifts;
+    return gifts.filter((gift) => gift.category === category);
+  }, [bagOpen, category, gifts]);
+  const selected = visibleGifts.find((gift) => gift.id === selectedId) ?? visibleGifts[0];
+  const view = bagOpen ? 'bag' : category;
+  const pages: DemoGift[][] = [];
+  for (let i = 0; i < visibleGifts.length; i += 8) pages.push(visibleGifts.slice(i, i + 8));
+  const selectedRecipientCount = selectedRecipients.length;
+  const total = (selected?.price ?? 0) * quantity * selectedRecipientCount;
+  const enoughBalance = total > 0 && total <= Math.max(0, balance);
 
   useEffect(() => {
     setReady(true);
-    return () => {
-      if (comboTimer.current) clearTimeout(comboTimer.current);
-    };
+    return () => setReady(false);
   }, []);
 
-  const gifts = bagOpen ? bagGifts : giftsFor(category);
-  const selected = gifts.find((g) => g.id === selectedId) ?? gifts[0];
-  const view = bagOpen ? 'bag' : category;
-  // Pages of two rows of four, swiped sideways.
-  const pages: (typeof gifts)[] = [];
-  for (let i = 0; i < gifts.length; i += PAGE_SIZE) pages.push(gifts.slice(i, i + PAGE_SIZE));
-
-  // Every category opens at its first gift, whatever was scrolled before.
-  // The host app's router may restore an old scroll position after the switch, so reset once more on the next frame.
   useEffect(() => {
-    const reset = () => {
-      if (scroller.current) scroller.current.scrollLeft = 0;
-      setPage(0);
-    };
-    reset();
-    const frame = requestAnimationFrame(reset);
-    return () => cancelAnimationFrame(frame);
-  }, [view]);
+    setSelectedId(visibleGifts[0]?.id ?? null);
+    setPage(0);
+    if (scroller.current) scroller.current.scrollLeft = 0;
+  }, [view, gifts]);
 
-  const endPreview = () => {
-    if (comboTimer.current) clearTimeout(comboTimer.current);
-    setComboLive(false);
-    setCombo(0);
-  };
-  /** Preview only: counts taps on screen, never sends or charges anything. */
-  const hit = (next: number) => {
-    if (comboTimer.current) clearTimeout(comboTimer.current);
-    setCombo(next);
-    setComboLive(true);
-    comboTimer.current = setTimeout(() => setComboLive(false), COMBO_MS);
+  useEffect(() => {
+    setSelectedRecipients((current) => {
+      const valid = current.filter((id) => recipients.some((recipient) => recipient.id === id));
+      return valid.length ? valid : recipients[0] ? [recipients[0].id] : [];
+    });
+  }, [recipients]);
+
+  const toggleRecipient = (id: string) => {
+    setSelectedRecipients((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   };
 
-  // While the combo runs the box steps aside and only the combo button stays, centred.
-  if (comboLive) {
-    return (
-      <div className="combo-stage" dir="rtl">
-        <button className="combo-button" aria-label={`كومبو ×${combo}`} onClick={() => hit(combo + 1)}>
-          <span key={`b${combo}`} className="combo-burst" aria-hidden="true" />
-          <svg key={combo} className="combo-ring" viewBox="0 0 100 100" aria-hidden="true">
-            <circle className="combo-track" cx="50" cy="50" r="46" />
-            <circle className="combo-progress" cx="50" cy="50" r="46" />
-          </svg>
-          <span className="combo-core">
-            <span key={`n${combo}`} className="combo-count">
-              <small>×</small>
-              {combo}
-            </span>
-            <span className="combo-label">كومبو</span>
-          </span>
-        </button>
-      </div>
-    );
-  }
+  const send = async () => {
+    if (!ready || sending || !selected || !selectedRecipients.length || !enoughBalance) return;
+    setSending(true);
+    try {
+      await onSendGift(selected, quantity, selectedRecipients);
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <section className="reference-box" aria-label="صندوق الهدايا" dir="rtl">
       <span className="reference-handle" aria-hidden="true" />
       <div className="reference-recipients">
         <span>إرسال :</span>
-        <div className="recipient-slots" aria-label="أماكن مستلمين تجريبية">
-          {slots.map((id) => (
+        <div className="recipient-slots" aria-label="مستلمو الهدية">
+          {recipients.slice(0, 5).map((recipient) => (
             <button
-              key={id}
-              aria-label={`المستلم التجريبي ${id}`}
-              aria-pressed={recipients.includes(id)}
-              className={recipients.includes(id) ? 'selected' : ''}
-              onClick={() => {
-                setRecipients([id]);
-                endPreview();
-              }}
+              key={recipient.id}
+              type="button"
+              aria-label={'اختيار ' + recipient.name}
+              aria-pressed={selectedRecipients.includes(recipient.id)}
+              className={selectedRecipients.includes(recipient.id) ? 'selected' : ''}
+              onClick={() => toggleRecipient(recipient.id)}
             >
-              <User size={16} />
-              {recipients.includes(id) && (
-                <span className="recipient-check">
-                  <Check size={10} />
-                </span>
-              )}
+              {recipient.avatar ? <img src={recipient.avatar} alt="" /> : <User size={16} />}
+              {selectedRecipients.includes(recipient.id) && <span className="recipient-check"><Check size={10} /></span>}
             </button>
           ))}
         </div>
         <button
+          type="button"
           className="recipient-all"
-          aria-label="كل المستلمين التجريبيين"
-          aria-pressed={recipients.length === slots.length}
-          onClick={() => {
-            setRecipients(recipients.length === slots.length ? [] : slots);
-            endPreview();
-          }}
+          aria-label="كل المستلمين"
+          aria-pressed={recipients.length > 0 && selectedRecipients.length === recipients.length}
+          disabled={!recipients.length}
+          onClick={() => setSelectedRecipients(selectedRecipients.length === recipients.length ? [recipients[0]?.id].filter(Boolean) as string[] : recipients.map((recipient) => recipient.id))}
         >
           All <ChevronDown size={13} />
         </button>
       </div>
 
-      <Tabs
-        dir="rtl"
-        value={bagOpen ? 'bag' : category}
-        onValueChange={(value) => {
-          setBagOpen(false);
-          onFilterChange(value, 0);
-          endPreview();
-        }}
-      >
-        <TabsList
-          className="reference-tabs"
-          aria-label="فئات الهدايا"
-          {...tabsDrag}
-        >
-          {categories.map((c) => (
-            <TabsTrigger key={c.id} value={c.id} className="reference-tab">
-              {c.id === 'all' && <ChevronUp size={13} />} {c.name}
-            </TabsTrigger>
-          ))}
-          <button
-            className="reference-bag"
-            aria-label="الحقيبة"
-            aria-pressed={bagOpen}
-            onClick={() => {
-              setBagOpen(!bagOpen);
-              endPreview();
-            }}
-          >
-            <Gift size={23} />
-          </button>
+      <Tabs dir="rtl" value={bagOpen ? 'bag' : category} onValueChange={() => undefined}>
+        <TabsList className="reference-tabs" aria-label="فئات الهدايا" {...tabsDrag}>
+          <TabsTrigger value="all" className="reference-tab" onClick={() => setBagOpen(false)}><ChevronUp size={13} /> الهدايا</TabsTrigger>
+          <TabsTrigger value="luck" className="reference-tab" onClick={() => setBagOpen(false)}>هدايا الحظ</TabsTrigger>
+          <TabsTrigger value="famous" className="reference-tab" onClick={() => setBagOpen(false)}>المشاهير</TabsTrigger>
+          <button type="button" className="reference-bag" aria-label="الحقيبة" aria-pressed={bagOpen} onClick={() => setBagOpen(!bagOpen)}><Gift size={23} /></button>
         </TabsList>
       </Tabs>
 
-      {bagOpen && <p className="bag-note">هداياك في الحقيبة</p>}
+      {bagOpen && <p className="bag-note">الحقيبة فارغة حالياً</p>}
       <div
         key={view}
         ref={scroller}
         className="reference-gifts"
-        aria-label={bagOpen ? 'محتويات الحقيبة التجريبية' : 'الهدايا التجريبية'}
+        aria-label={bagOpen ? 'الحقيبة' : 'الهدايا المنشورة'}
         onScroll={(e) => setPage(Math.round(Math.abs(e.currentTarget.scrollLeft) / Math.max(1, e.currentTarget.clientWidth)))}
         {...giftsDrag}
       >
-        {pages.map((items, c) => (
-          <div key={c} className="gift-page">
-            {items.map((g) => (
+        {pages.map((items, pageIndex) => (
+          <div key={pageIndex} className="gift-page">
+            {items.map((gift) => (
               <button
-                key={g.id}
+                key={gift.id}
+                type="button"
                 className="reference-gift"
-                aria-label={`اختيار ${g.name}`}
-                aria-pressed={g.id === selected?.id}
-                onClick={() => {
-                  setSelectedId(g.id);
-                  endPreview();
-                }}
+                aria-label={'اختيار ' + gift.name}
+                aria-pressed={gift.id === selected?.id}
+                onClick={() => setSelectedId(gift.id)}
               >
-                {g.lucky && <span className="gift-badge">حظ</span>}
-                {g.owned !== undefined && <span className="gift-owned">×{g.owned}</span>}
-                <img src={g.image} width={384} height={384} alt="" draggable={false} {...(c === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
-                <span className="gift-name">{g.name}</span>
-                <span className="gift-price">
-                  <YamanCoin size={15} /> {formatAmount(g.price)}
-                </span>
+                {gift.lucky && <span className="gift-badge">حظ</span>}
+                <GiftArtwork gift={gift} />
+                <span className="gift-name">{gift.name}</span>
+                <span className="gift-price"><YamanCoin size={15} /> {formatAmount(gift.price)}</span>
               </button>
             ))}
           </div>
         ))}
+        {!bagOpen && !visibleGifts.length && <p className="gift-box-empty">لا توجد هدايا منشورة في هذا القسم حالياً</p>}
       </div>
       <div className="gift-dots" aria-hidden="true">
-        {pages.length > 1 && pages.map((_, p) => <span key={p} className={p === Math.min(page, pages.length - 1) ? 'active' : ''} />)}
+        {pages.length > 1 && pages.map((_, index) => <span key={index} className={index === Math.min(page, pages.length - 1) ? 'active' : ''} />)}
       </div>
 
       <footer className="reference-footer">
-        <button className="reference-balance" aria-label={balance === 0 ? 'الرصيد التجريبي صفر' : `الرصيد التجريبي ${balance}`}>
+        <div className="reference-balance" aria-label={'رصيدك ' + balance}>
           <YamanCoin size={22} />
           <strong>{formatAmount(balance)}</strong>
           <ChevronLeft size={16} />
-        </button>
+        </div>
         <div className="reference-quantities">
-          {quantities.map((q) => (
-            <button
-              key={q}
-              aria-label={`العدد ${q}`}
-              aria-pressed={quantity === q}
-              className={quantity === q ? 'active' : ''}
-              onClick={() => {
-                setQuantity(q);
-                endPreview();
-              }}
-            >
-              {q}
-            </button>
+          {quantities.map((amount) => (
+            <button key={amount} type="button" aria-label={'العدد ' + amount} aria-pressed={quantity === amount} className={quantity === amount ? 'active' : ''} onClick={() => setQuantity(amount)}>{amount}</button>
           ))}
         </div>
-        <button className="reference-send" disabled={!ready || !selected} onClick={() => hit(1)}>
-          إهداء
+        <button type="button" className="reference-send" disabled={!ready || sending || !selected || !selectedRecipients.length || !enoughBalance} onClick={() => void send()}>
+          {sending ? 'جارٍ الإرسال' : 'إهداء'}
         </button>
       </footer>
-
+      {!bagOpen && selected && selectedRecipients.length > 0 && total > balance && <p className="gift-box-balance-warning">رصيدك غير كافٍ لهذه الكمية</p>}
+      {!recipients.length && <p className="gift-box-balance-warning">يجب وجود مستخدم على الميك لاستقبال الهدية</p>}
     </section>
   );
 }
