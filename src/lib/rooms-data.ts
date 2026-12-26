@@ -357,8 +357,21 @@ export async function fetchProfilePhotos(userId: string) {
 
 export async function setProfilePhoto(userId: string, slot: number, file: File, previousPath: string | null) {
   const path = await uploadProfileImage(userId, file);
-  unwrap(await supabase.from("profile_photos").upsert({ user_id: userId, slot, path }));
-  if (previousPath) await supabase.storage.from(PROFILE_BUCKET).remove([previousPath]);
+  try {
+    // Each account has one image per slot; target that unique key explicitly.
+    unwrap(await supabase.from("profile_photos").upsert(
+      { user_id: userId, slot, path },
+      { onConflict: "user_id,slot" },
+    ));
+  } catch (error) {
+    // Do not leave an orphaned upload when the profile row cannot be saved.
+    await supabase.storage.from(PROFILE_BUCKET).remove([path]);
+    throw error;
+  }
+  if (previousPath && previousPath !== path) {
+    const removed = await supabase.storage.from(PROFILE_BUCKET).remove([previousPath]);
+    if (removed.error) console.warn("Old profile photo cleanup failed:", removed.error.message);
+  }
 }
 
 export async function removeProfilePhoto(userId: string, slot: number, path: string) {
