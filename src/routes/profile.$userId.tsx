@@ -16,6 +16,7 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame } from "@/hooks/use-wallet";
+import { wealthLevel } from "@/lib/wealth-catalog";
 import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
@@ -298,7 +299,7 @@ function ProfilePage() {
                   <Copy className="size-3.5" />
                   UID:{p.uid}
                 </button>
-                <UserBadges className="justify-center" userId={profileId} level={Number(p.level ?? 0)} />
+                <UserBadges className="justify-center" userId={profileId} level={wealthLevel(Number(p.gift_value ?? 0))} />
               </div>
 
               <dl className="mt-5 flex items-center justify-center gap-6 text-sm">
@@ -401,7 +402,7 @@ function ProfilePage() {
                       <div className="min-w-0">
                         <p className="truncate text-xs text-on-media">مستوى الحساب</p>
                         <p className="text-lg font-bold leading-6 text-on-media" dir="ltr" style={{ textAlign: "right" }}>
-                          Lv.{Number(p.level ?? 0)}
+                          Lv.{wealthLevel(Number(p.gift_value ?? 0))}
                         </p>
                       </div>
                       <span className="plate-silver grid size-10 place-items-center rounded-full text-ink-soft">
