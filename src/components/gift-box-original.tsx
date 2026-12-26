@@ -43,11 +43,38 @@ function useDragScroll() {
   };
 }
 
+function StaticGiftImage({ src, priority }: { src: string; priority: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let active = true;
+    const image = new Image();
+    image.decoding = "async";
+    if (priority) image.fetchPriority = "high";
+    image.onload = () => {
+      const canvas = canvasRef.current;
+      if (!active || !canvas || !image.naturalWidth || !image.naturalHeight) return;
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
+      const context = canvas.getContext("2d");
+      context?.drawImage(image, 0, 0);
+    };
+    image.onerror = () => { if (active) console.warn("Gift preview image failed to load", src); };
+    image.src = src;
+    return () => { active = false; image.onload = null; image.onerror = null; };
+  }, [src, priority]);
+  return <canvas ref={canvasRef} className="gift-preview-art gift-preview-canvas" aria-hidden="true" />;
+}
+
 function GiftArtwork({ gift, priority }: { gift: DemoGift; priority: boolean }) {
   const mime = (gift.mediaType || '').toLowerCase();
   if (mime.includes('svga')) return <SvgaAssetPlayer src={gift.image} className="gift-preview-art" loops={0} staticFrame muteAudio contentMode="AspectFit" naturalSize />;
-  if (mime.startsWith('video/')) return <video src={gift.image} muted playsInline preload={priority ? "auto" : "metadata"} className="gift-preview-art" onLoadedData={(event) => { event.currentTarget.pause(); try { event.currentTarget.currentTime = 0; } catch { /* keep the decoded first frame */ } }} />;
-  return <img src={gift.image} width={384} height={384} alt="" draggable={false} decoding="async" loading={priority ? "eager" : "lazy"} />;
+  if (mime.startsWith('video/')) return <video src={gift.image} muted playsInline preload={priority ? "auto" : "metadata"} className="gift-preview-art" onLoadedData={(event) => {
+    const video = event.currentTarget;
+    video.pause();
+    try { video.currentTime = Math.min(1 / 24, Math.max(0, (video.duration || 1) / 2)); } catch { /* retain the decoded frame */ }
+  }} onSeeked={(event) => event.currentTarget.pause()} />;
+  return <StaticGiftImage src={gift.image} priority={priority} />;
 }
 
 /** Original gift-box layout, populated only from the live published gift catalog. */
