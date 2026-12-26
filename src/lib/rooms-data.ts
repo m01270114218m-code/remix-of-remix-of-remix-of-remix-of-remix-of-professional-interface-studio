@@ -701,10 +701,12 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
   const catalog = unwrap(await db.from("app_catalog")
     .select("id,kind,name,asset_id,metadata")
     .in("id", ids)
-    .in("kind", kinds)) ?? [];
+    .in("kind", kinds);
+  if (kinds.length === 1 && kinds[0] === "badge") catalogQuery.eq("in_store", false);
+  const catalog = unwrap(await catalogQuery) ?? [];
   const assetIds = [...new Set(catalog.map((row: any) => row.asset_id).filter(Boolean))];
   const assets = assetIds.length
-    ? (unwrap(await db.from("app_assets").select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true)) ?? [])
+    ? (unwrap(await db.from("app_assets").select("id,storage_path,mime_type,section").in("id", assetIds).eq("is_active", true).then((result: any) => kinds.length === 1 && kinds[0] === "badge" ? { ...result, data: (result.data ?? []).filter((asset: any) => asset.section === "badge") } : result)) ?? [])
     : [];
   const paths = [...new Set(assets.map((row: any) => row.storage_path).filter(Boolean))];
   const signed = paths.length
