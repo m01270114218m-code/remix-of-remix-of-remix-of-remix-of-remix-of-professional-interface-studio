@@ -524,3 +524,90 @@
   .voice-room .gift-box-glass { height: min(350px, 76dvh); }
   .voice-room .gift-box-glass .gift-tile { min-height: 0; }
 }
+
+
+/* Full reference-style gift catalogue: translucent room backdrop, compact tabs,
+   two-row gift pages and a high-contrast balance/send footer. */
+.voice-room .gift-box-glass {
+  width: 100%;
+  border-top: 1px solid color-mix(in oklch, var(--gold) 62%, transparent);
+  background:
+    radial-gradient(110% 65% at 82% 0%, oklch(0.72 0.15 165 / 22%), transparent 68%),
+    linear-gradient(165deg, oklch(0.19 0.045 165 / 84%), oklch(0.075 0.025 165 / 88%)) !important;
+  box-shadow: 0 -10px 36px oklch(0 0 0 / 42%), inset 0 1px 0 oklch(1 1 1 / 13%);
+  -webkit-backdrop-filter: blur(20px) saturate(1.18);
+  backdrop-filter: blur(20px) saturate(1.18);
+}
+.voice-room .gift-box-glass [role="tablist"] {
+  min-height: 37px;
+  gap: 17px;
+  border-color: oklch(1 1 1 / 10%);
+  background: transparent;
+}
+.voice-room .gift-box-glass [role="tab"] {
+  position: relative;
+  height: 30px;
+  border-radius: 0;
+  background: transparent;
+  color: oklch(0.78 0.025 165);
+  padding-inline: 3px;
+  font-size: 12px;
+}
+.voice-room .gift-box-glass [role="tab"][aria-selected="true"] {
+  color: white;
+  background: transparent;
+  box-shadow: none;
+}
+.voice-room .gift-box-glass [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 30%;
+  bottom: -5px;
+  height: 2px;
+  border-radius: 4px;
+  background: var(--gold);
+  box-shadow: 0 0 9px oklch(0.82 0.13 88 / 55%);
+}
+.voice-room .gift-box-glass .gift-tile,
+.voice-room .gift-box-glass .gift-tile-vip {
+  min-height: 80px;
+  border: 1px solid oklch(1 1 1 / 7%);
+  border-radius: 13px;
+  background: linear-gradient(180deg, oklch(1 1 1 / 6%), oklch(1 1 1 / 2%));
+  transition: transform .16s, border-color .16s, background .16s, box-shadow .16s;
+}
+.voice-room .gift-box-glass .gift-tile:active,
+.voice-room .gift-box-glass .gift-tile-vip:active { transform: scale(.96); }
+.voice-room .gift-box-glass .gift-tile-active {
+  border: 1px solid color-mix(in oklch, var(--gold) 88%, white);
+  background: linear-gradient(180deg, oklch(0.82 0.13 88 / 22%), oklch(0.82 0.13 88 / 7%));
+  box-shadow: 0 0 0 1px oklch(0.82 0.13 88 / 30%), 0 5px 16px oklch(0 0 0 / 24%);
+}
+.voice-room .gift-box-glass .gift-tile img,
+.voice-room .gift-box-glass .gift-tile-vip img {
+  filter: drop-shadow(0 4px 6px oklch(0 0 0 / 45%));
+}
+.voice-room .gift-box-glass [role="radiogroup"] {
+  min-height: 32px;
+  border: 1px solid oklch(1 1 1 / 8%);
+  background: oklch(1 1 1 / 8%);
+}
+.voice-room .gift-box-glass [role="radio"] { min-width: 34px; }
+.voice-room .gift-box-glass [role="radio"][aria-checked="true"] {
+  background: linear-gradient(135deg, oklch(0.97 0.1 95), oklch(0.78 0.13 78));
+  color: oklch(0.25 0.06 65);
+}
+.voice-room .gift-box-glass > div:last-child {
+  background: oklch(0.12 0.035 165 / 88%);
+  border-color: oklch(0.82 0.13 88 / 28%);
+}
+.voice-room .gift-box-glass > div:last-child > button:last-child {
+  background: linear-gradient(135deg, oklch(0.88 0.14 88), oklch(0.68 0.15 70));
+  color: oklch(0.22 0.055 65);
+  box-shadow: 0 4px 14px oklch(0.7 0.14 80 / 28%);
+}
+@media (max-height: 650px) {
+  .voice-room .gift-box-glass { height: min(370px, 82dvh); max-height: 82dvh; }
+  .voice-room .gift-box-glass .gift-tile,
+  .voice-room .gift-box-glass .gift-tile-vip { min-height: 68px; }
+}
