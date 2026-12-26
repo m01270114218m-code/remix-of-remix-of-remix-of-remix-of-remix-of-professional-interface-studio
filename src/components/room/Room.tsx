@@ -415,6 +415,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const audioRef = useRef<HTMLAudioElement>(null);
   const currentTrack = tracks.find((t) => t.id === playing)?.url;
   const [followed, setFollowed] = useState(false);
+  const [roomFollowers, setRoomFollowers] = useState<string[]>([]);
   const seatGiftBaseline = useRef<Record<string, number>>({});
   useEffect(() => {
     if (!roomSync.ready) return;
@@ -538,6 +539,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       .catch((error) => console.warn("Room follow state unavailable", error));
     return () => { active = false; };
   }, [authUserId, roomId]);
+
+  // The follow table intentionally exposes only each user's own rows through RLS.
+  // This room-scoped RPC returns follower IDs only to authenticated room viewers.
+  useEffect(() => {
+    let active = true;
+    if (panel !== "info" || !roomSync.ready) return () => { active = false; };
+    void (supabase as any).rpc("get_room_following_user_ids", { p_room_id: roomId })
+      .then(({ data, error }: { data: { user_id: string }[] | null; error: { message: string } | null }) => {
+        if (error) throw error;
+        if (active) setRoomFollowers((data ?? []).map((row) => row.user_id).filter(Boolean));
+      })
+      .catch((error: unknown) => {
+        console.warn("Room follower indicators unavailable", error);
+        if (active) setRoomFollowers([]);
+      });
+    return () => { active = false; };
+  }, [panel, roomId, roomSync.ready]);
 
   const toggleRoomFollow = async () => {
     const next = !followed;
@@ -1122,7 +1140,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     { id: authUserId, name: ME.name, img: IMG.avatar, owner: authUserId === roomOwnerId },
     ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, name: g.name, img: g.img, owner: false })),
   ];
-  const members = everyone.filter((m) => !banned.includes(m.id));
+  const members = everyone.filter((m) => !banned.includes(m.id)).map((m) => ({ ...m, followsRoom: roomFollowers.includes(m.id) }));
   const banFromRoom = async (id: string) => {
     const { error } = await (supabase as any).rpc("moderate_room_ban", { p_room_id: roomId, p_user_id: id, p_banned: true });
     if (error) return toast.error(error.message);
