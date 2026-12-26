@@ -292,6 +292,23 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     void refresh().catch((refreshError) => console.warn("Seat joined; room refresh failed", refreshError));
   }, [roomId, userId, refresh]);
 
+  const inviteToSeat = useCallback(async (targetUserId: string, seatNumber: number) => {
+    const { error } = await supabase.rpc("set_room_seat", {
+      p_room_id: roomId,
+      p_seat_number: seatNumber,
+      p_user_id: targetUserId,
+      p_seat_status: "occupied",
+    });
+    if (error) throw error;
+    setSeats((rows) => rows.map((seat) => seat.seat_number === seatNumber
+      ? { ...seat, user_id: targetUserId, seat_status: "occupied", mic_enabled: false }
+      : seat));
+    setMembers((rows) => rows.map((member) => member.uid === targetUserId
+      ? { ...member, seat: seatNumber + 1 }
+      : member));
+    void refresh().catch((refreshError) => console.warn("Invited member seated; room refresh failed", refreshError));
+  }, [roomId, refresh]);
+
   const moveToSeat = useCallback(async (seatNumber: number) => {
     const current = seats.find((seat) => seat.user_id === userId);
     if (current?.seat_number === seatNumber) return;
@@ -356,5 +373,5 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId, userId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
+  return { seats, guests, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, inviteToSeat, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh };
 }
