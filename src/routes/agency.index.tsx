@@ -68,7 +68,7 @@ function AgencyCard({ agency }: { agency: Agency }) {
           <button
             type="button"
             onClick={async () => {
-              await navigator.clipboard.writeText(String(agency.public_id));
+              await navigator.clipboard.writeText(String(agency.public_id || agency.id));
               toast("تم نسخ ID الوكالة");
             }}
             className="mt-1 flex items-center gap-1 text-sm text-gold"
@@ -210,7 +210,7 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
                     UID:{h.public_id} · انضم {date(h.joined_at)}
                   </p>
                   <p className="text-xs text-gold">
-                    لحظات {h.moments} · إعجابات {h.likes}
+                    نقاط الهدايا {h.gift_received_points} · الميكروفون {h.mic_seconds} ث
                   </p>
                 </div>
                 <span className="flex">
