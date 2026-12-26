@@ -1,16 +1,10 @@
 import { useMemo, useState } from "react";
 import { GiftBox, type GiftBoxRecipient } from "@/components/gift-box-original";
 import type { DemoGift } from "@/components/gift-box-original-data";
-import type { Gift } from "./data";
+import { giftBoxTabForGift, type Gift } from "./data";
 import "./gift-box-original.css";
 
 type RoomRecipient = { id: string; seat: number; name: string; img: string };
-
-function stableCategory(id: string): "luck" | "famous" {
-  let hash = 0;
-  for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
-  return hash % 2 === 0 ? "luck" : "famous";
-}
 
 export function GiftBoxOriginalPanel({
   onClose,
@@ -35,15 +29,14 @@ export function GiftBoxOriginalPanel({
   const giftItems = useMemo<DemoGift[]>(
     () => gifts.filter((gift) => !!gift.catalogId && !!gift.imageUrl).map((gift) => {
       const meta = (gift.catalogType || "").toLowerCase();
-      const isLuck = meta.includes("luck") || meta.includes("حظ") || meta.includes("lucky");
-      const isFamous = meta.includes("famous") || meta.includes("مشاهير") || meta.includes("vip");
+      const isLuck = giftBoxTabForGift(gift) === "luck";
       return {
         id: gift.catalogId as string,
         name: gift.name,
         image: gift.imageUrl as string,
         price: gift.price,
         lucky: isLuck,
-        category: isLuck ? "luck" : isFamous ? "famous" : stableCategory(gift.catalogId as string),
+        category: giftBoxTabForGift(gift),
         mediaType: gift.mediaType,
       };
     }),
