@@ -22,7 +22,10 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
   const [expired, setExpired] = useState(false);
   useEffect(() => {
     setExpired(false);
-    const timer = window.setTimeout(() => setExpired(true), Math.max(1, durationSeconds) * 1000);
+    const timer = window.setTimeout(() => {
+      setExpired(true);
+      onSwipe?.();
+    }, Math.max(1, durationSeconds) * 1000);
     const audio = soundUrl ? new Audio(soundUrl) : null;
     if (audio) { audio.volume = 0.85; void audio.play().catch(() => undefined); }
     return () => { window.clearTimeout(timer); if (audio) { audio.pause(); audio.currentTime = 0; } };
