@@ -61,7 +61,7 @@ export function MeTab() {
   }, [lastDaily]);
   const showDaily = user ? ((daily.isSuccess || daily.isError) && now !== null && dailyAvailable(lastDaily, now)) : !loading;
 
-  const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId), enabled: !!user });
+  const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId), enabled: !!user, refetchInterval: user ? 30_000 : false, refetchOnWindowFocus: true });
   const following = useQuery({ queryKey: keys.userFollowing(userId), queryFn: () => fetchUserFollowingCount(userId), enabled: !!user, refetchInterval: 30_000 });
   const fans = useQuery({ queryKey: ["profile-followers-count", userId], queryFn: () => fetchUserFollowersCount(userId), enabled: !!user, refetchInterval: 30_000 });
   const wealth = useQuery({ queryKey: ["wealth-sent", userId], queryFn: () => fetchSentGiftWealth(userId), enabled: !!user, refetchInterval: 30_000 });
