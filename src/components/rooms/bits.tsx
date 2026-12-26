@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import emptyArt from "@/assets/empty.webp";
 import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { WealthEmblem } from "./wealth-emblem";
+import { wealthTier } from "@/lib/wealth-catalog";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -78,11 +79,14 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
     refetchOnWindowFocus: true,
   }).data ?? [];
   if (level <= 0 && earned.length === 0) return null;
+  const tier = wealthTier(level);
+  const levelStyle = level > 0 ? { backgroundColor: `oklch(0.38 ${tier.chroma.toFixed(3)} ${tier.hue})`, border: `1px solid oklch(0.78 ${(tier.chroma * 0.8).toFixed(3)} ${tier.hue})` } : undefined;
   return (
     <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى والشارات">
       {level > 0 ? (
         <li
-          className="flex h-5 items-center gap-1.5 rounded-full bg-ink-soft/60 pe-2 ps-0.5 text-xs font-bold text-on-media"
+          className="flex h-5 items-center gap-1.5 rounded-full pe-2 ps-0.5 text-xs font-bold text-white shadow-sm"
+          style={levelStyle}
           aria-label={`المستوى ${level}`}
           title={`المستوى ${level}`}
         >
