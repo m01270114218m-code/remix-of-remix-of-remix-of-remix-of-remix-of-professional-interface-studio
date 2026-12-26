@@ -770,15 +770,18 @@ export async function fetchMyRewardRecords(userId: string) {
 export async function fetchMyGameRecords(userId: string) {
   if (!userId) return { roulette: [], farm: [] };
   const db = supabase as any;
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const [bets, farm] = await Promise.all([
     db.from("roulette_bets")
       .select("id,round_id,selection,amount,payout,status,created_at,settled_at")
       .eq("user_id", userId)
+      .gte("created_at", since)
       .order("created_at", { ascending: false })
       .limit(100),
     db.from("farm_wheel_rounds")
       .select("id,bets,outcome,staked,payout,created_at")
       .eq("user_id", userId)
+      .gte("created_at", since)
       .order("created_at", { ascending: false })
       .limit(100),
   ]);
