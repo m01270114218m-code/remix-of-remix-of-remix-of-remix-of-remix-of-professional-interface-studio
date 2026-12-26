@@ -123,8 +123,8 @@ export function RoomGameFrame({
         ref={frameRef}
         src={config.url}
         title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
-        className="pointer-events-auto absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] h-[50dvh] max-h-[620px] w-screen rounded-t-2xl border-0 bg-transparent shadow-[0_14px_45px_rgba(0,0,0,.38)]"
-        style={{ backgroundColor: "transparent" }}
+        className="pointer-events-auto fixed inset-x-0 bottom-0 h-[50dvh] w-screen rounded-t-2xl border-0 bg-transparent shadow-[0_14px_45px_rgba(0,0,0,.38)]"
+        style={{ backgroundColor: "transparent", colorScheme: "normal" }}
         allow="autoplay; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin"
