@@ -272,7 +272,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
       width={Number(giftBarConfig[barPrefix + "_width"]) || 340}
       height={Number(giftBarConfig[barPrefix + "_height"]) || 80}
       speed={Number(giftBarConfig[barPrefix + "_speed"]) || 1}
-      durationSeconds={7}
+      durationSeconds={Math.max(1, Math.min(60, Number(giftBarConfig[barPrefix + "_duration_seconds"]) || 7))}
       position={String(giftBarConfig[barPrefix + "_position"] || "top")}
       startNumber={Number(giftBarConfig[barPrefix + "_start_number"]) || 1}
       chancePercent={luckyGiftTurn ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
