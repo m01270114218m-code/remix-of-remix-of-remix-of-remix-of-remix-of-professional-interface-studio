@@ -93,11 +93,7 @@ function ToolsHistory() {
     <ul className="grid grid-cols-2 gap-2.5 px-3.5 pt-4">
       {rows.map((item) => (
         <li key={item.id} className="flex min-w-0 flex-col items-center rounded-xl border border-chip-border bg-surface px-2.5 py-3 text-center">
-          <span className="grid size-20 place-items-center">
-            <AssetPreview url={item.url} mimeType={item.mimeType} />
-          </span>
-          <p className="mt-1 w-full truncate text-sm font-bold text-ink">{item.name}</p>
-          <p className="mt-0.5 text-[11px] text-ink-soft">{item.kind} · الكمية {numberText(item.quantity)}</p>
+          <p className="w-full truncate text-sm font-bold text-ink">{item.name}</p>
           <p className="mt-1 text-[11px] text-ink-soft">{item.expiresAt ? `ينتهي ${dateTime.format(new Date(item.expiresAt))}` : "دائم"}</p>
         </li>
       ))}
