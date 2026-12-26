@@ -6,7 +6,6 @@ import navRoom from "@/assets/nav-room.webp";
 import navEvent from "@/assets/nav-event.webp";
 import navMsg from "@/assets/nav-msg.webp";
 import navMe from "@/assets/nav-me.webp";
-import { toast } from "sonner";
 
 const navItems = [
   { label: "الغرفة", icon: navRoom },
@@ -40,9 +39,9 @@ function NavItem({ label, active, children }: { label: string; active: boolean; 
       </Link>
     );
   return (
-    <button type="button" onClick={() => toast("قريباً")} aria-current={current} aria-label="الرسائل، قريباً" className={itemClass}>
+    <Link to="/messages" search={{}} aria-current={current} aria-label="الرسائل" className={itemClass}>
       {children}
-    </button>
+    </Link>
   );
 }
 
