@@ -260,7 +260,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     item={own}
     bannerUrl={(luckyGiftTurn ? giftStripUrl : roomStripUrl) ?? undefined}
     bannerMime={luckyGiftTurn ? giftStripMime : roomStripMime}
-    soundUrl={luckyGiftTurn && own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
+    soundUrl={own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
     width={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_width" : "luxury_bar_width"]) || 340}
     height={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_height" : "luxury_bar_height"]) || 80}
     speed={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_speed" : "luxury_bar_speed"]) || 1}
@@ -1167,7 +1167,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return true;
   };
 
-  /** Announces the gift in every room the moment the amount sent becomes a luxury one. */
+  /** Announces the gift in this room when the amount sent becomes a luxury one. */
   const announce = (gift: Gift, qty: number, targets: number[], before: number) => {
     const n = targets.length;
     if (!isLuxuryGift(gift.price, qty, n, LUXURY_GIFT_MIN)) return;
