@@ -1693,7 +1693,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       <nav aria-label="أدوات الغرفة" className="relative z-10 flex items-center gap-[15px] pb-5 ps-[18px] pe-[11px] pt-2">
         <button type="button" aria-label="اكتب رسالة" onClick={() => setPanel("input")}><MessageCircleMore className="size-[26px] drop-shadow-md" /></button>
         <button type="button" aria-label="الإيموجي" onClick={() => setPanel("emoji")}><Smile className="size-[26px] drop-shadow-md" /></button>
-        <button type="button" aria-label="صندوق الهدايا" onClick={() => { void refreshGameWallet(); setPanel("giftbox"); }}><img src={IMG.gift} alt="" className="size-[30px] object-contain drop-shadow-md" /></button>
         <button
           type="button"
           aria-label={room.micOn ? "إغلاق الميكروفون" : "فتح الميكروفون"}
@@ -1706,6 +1705,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         </button>
         <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
         <span className="flex-1" />
+        <button type="button" aria-label="صندوق الهدايا" onClick={() => { void refreshGameWallet(); setPanel("giftbox"); }}><img src={IMG.gift} alt="" className="size-[30px] object-contain drop-shadow-md" /></button>
         {gameMenuEnabled && <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={IMG.gamepad} alt="" className="h-[35px] w-[35px] object-contain" /></button>}
       </nav>
 
