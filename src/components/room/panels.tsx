@@ -419,7 +419,7 @@ export function ComboButton({
 export type ToolAction =
   | "mode" | "music" | "background" | "public"
   | "chat" | "settings" | "log" | "mute" | "frameSettings" | "effects"
-;
+  | "messages" | "agency" | "agent" | "wallet";
 
 function ToolButton({
   label,
