@@ -272,8 +272,13 @@ function RoomGamesSettings({ d, busy, save, refresh }: P) {
     setStripHeight(String(cfg['strip_height_px'] ?? 76));
   }, [d.settings]);
   const imagesOnly = d.assets.filter(asset => asset.is_active !== false && /^image\//i.test(String(asset.mime || asset.mime_type || '')));
+  const gameStripAssets = d.assets.filter(asset => {
+    const mime = String(asset.mime || asset.mime_type || '').toLowerCase();
+    return asset.is_active !== false && (mime.startsWith('image/') || mime.startsWith('video/') || mime.includes('svga'));
+  });
   const preview = imagesOnly.find(asset => asset.id === imageId);
   const background = imagesOnly.find(asset => asset.id === backgroundId);
+  const selectedGameStrip = gameStripAssets.find(asset => asset.id === gameStripAssetId);
   const persist = () => save(() => db.from('app_settings').upsert({
     key: 'room_games', setting_key: 'room_games',
     value: { name: name.trim() || 'روليت 77', enabled, image_asset_id: imageId || null, background_asset_id: backgroundId || null, roulette_image_asset_id: rouletteImageId || null, farm_image_asset_id: farmImageId || null, game_strip_asset_id: gameStripAssetId || null, strip_width_px: Math.max(160, Math.min(420, Number(stripWidth) || 360)), strip_height_px: Math.max(36, Math.min(180, Number(stripHeight) || 76)) },
@@ -285,7 +290,8 @@ function RoomGamesSettings({ d, busy, save, refresh }: P) {
     <Field label="صورة لعبة روليت 77"><select className={fieldClass} value={rouletteImageId} onChange={e => setRouletteImageId(e.target.value)}><option value="">الصورة الافتراضية</option>{imagesOnly.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
     <Field label="صورة لعبة عجلة المزرعة"><select className={fieldClass} value={farmImageId} onChange={e => setFarmImageId(e.target.value)}><option value="">الصورة الافتراضية</option>{imagesOnly.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
     <Field label="الخلفية خلف بطاقة زر الألعاب"><select className={fieldClass} value={backgroundId} onChange={e => setBackgroundId(e.target.value)}><option value="">خلفية افتراضية</option>{imagesOnly.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
-    <Field label="استبدال أصل شريط فوز الألعاب"><select className={fieldClass} value={gameStripAssetId} onChange={e => setGameStripAssetId(e.target.value)}><option value="">استخدم أصل شريط الألعاب الحالي</option>{d.assets.filter(asset => asset.is_active !== false && /svga/i.test(String(asset.mime || asset.mime_type || ''))).map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
+    <Field label="استبدال أصل شريط فوز الألعاب"><select className={fieldClass} value={gameStripAssetId} onChange={e => setGameStripAssetId(e.target.value)}><option value="">استخدم أصل شريط الألعاب الحالي</option>{gameStripAssets.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></Field>
+    {selectedGameStrip?.url && <div className="mx-auto h-16 w-full max-w-[360px] overflow-hidden rounded-xl border border-border bg-slate-950 p-1"><AssetThumbnail src={selectedGameStrip.url} mime={String(selectedGameStrip.mime || selectedGameStrip.mime_type || '')} name={selectedGameStrip.name} /></div>}
     <div className="grid grid-cols-2 gap-2">
       <Field label="عرض شريط الألعاب (px)"><Input type="number" min="160" max="420" value={stripWidth} onChange={e => setStripWidth(e.target.value)} /></Field>
       <Field label="ارتفاع شريط الألعاب (px)"><Input type="number" min="36" max="180" value={stripHeight} onChange={e => setStripHeight(e.target.value)} /></Field>
