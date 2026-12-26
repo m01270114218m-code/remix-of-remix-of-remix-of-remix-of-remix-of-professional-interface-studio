@@ -985,7 +985,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         toast("لا يوجد مقعد متاح");
         return;
       }
-      try { await roomSync.take(free.no - 1); } catch (error) { toast.error(error instanceof Error ? error.message : "تعذر حجز المقعد"); return; }
+      try {
+        await roomSync.take(free.no - 1);
+        setRoom((current) => takeSeat(current, free.no));
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "تعذر حجز المقعد");
+        return;
+      }
     }
     try {
       await mic.start();
