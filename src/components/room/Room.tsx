@@ -674,11 +674,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         const signBar = async (assetId: unknown) => {
           if (typeof assetId !== "string" || !assetId) return null;
           const { data: asset, error } = await (supabase as any).from("app_assets")
-            .select("storage_path,mime_type").eq("id", assetId).eq("is_active", true).maybeSingle();
-          if (error || !asset?.storage_path) return null;
-          const mime = String(asset.mime_type ?? "").toLowerCase();
+            .select("storage_path,path,mime_type,mime").eq("id", assetId).eq("is_active", true).maybeSingle();
+          const assetPath = asset?.storage_path || asset?.path;
+          if (error || !assetPath) return null;
+          const mime = String(asset.mime_type || asset.mime || "").toLowerCase();
           if (!mime.startsWith("image/") && !mime.startsWith("video/") && !mime.includes("svga")) return null;
-          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(assetPath, 3600);
           return signedError || !signed?.signedUrl ? null : { url: signed.signedUrl, mime };
         };
         const [luckyBar, luxuryBar, famousBar, rouletteWinBar, farmWinBar, rouletteSeven] = await Promise.all([
