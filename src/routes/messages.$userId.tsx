@@ -6,6 +6,7 @@ import { SignInGate } from "@/components/rooms/settings-screen";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { screenHead } from "@/lib/head";
+import { BottomNav } from "@/components/rooms/bottom-nav";
 import { blockUser, canBlock, fetchChat, fetchFriends, isBlocked, markRead, sendMessage, unblockUser } from "@/lib/rooms-data";
 import { toast } from "sonner";
 
@@ -70,7 +71,7 @@ function ChatContent({ userId, currentUserId }: { userId: string; currentUserId:
 
   return (
     <div className="min-h-dvh bg-surface">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background shadow-soft">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background pb-[calc(env(safe-area-inset-bottom)+6.5rem)] shadow-soft">
         <header className="sticky top-0 z-10 grid h-14 grid-cols-[4.75rem_minmax(0,1fr)_4.75rem] items-center bg-inherit px-2">
           <Link to="/messages" aria-label="رجوع" className="flex size-10 items-center justify-center rounded-full text-foreground active:bg-muted">
             <ChevronRight className="size-7" strokeWidth={2.4} />
