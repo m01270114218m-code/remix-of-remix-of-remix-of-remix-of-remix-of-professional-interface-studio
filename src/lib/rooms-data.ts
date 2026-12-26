@@ -1376,9 +1376,23 @@ export async function fetchFamily(familyId: string) {
 /** The family an account belongs to, or null. */
 export async function fetchMyFamily(userId: string) {
   const row = unwrap(
-    await supabase.from("family_members").select("family:families!family_members_family_id_fkey(id, name, badge, logo_url)").eq("user_id", userId).maybeSingle(),
+    await supabase.from("family_members")
+      .select("family_id, family:families!family_members_family_id_fkey(id, name, badge, logo_url)")
+      .eq("user_id", userId)
+      .maybeSingle(),
   );
-  return row?.family ?? null;
+  if (!row?.family_id) return null;
+
+  // Resolve the family badge from the family row itself as a fallback. Some PostgREST
+  // relationship responses can omit nullable embedded fields while still returning the name.
+  const embedded = Array.isArray(row.family) ? row.family[0] : row.family;
+  if (embedded?.badge) return embedded;
+
+  const family = unwrap(
+    await supabase.from("families").select("id, name, badge, logo_url")
+      .eq("id", row.family_id).maybeSingle(),
+  );
+  return family ?? embedded ?? null;
 }
 
 /** Ids of the families the account has asked to join. */
