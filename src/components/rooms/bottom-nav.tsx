@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 
 import navBg from "@/assets/navbg.webp";
 import navRoom from "@/assets/nav-room.webp";
@@ -47,6 +47,8 @@ function NavItem({ label, active, children }: { label: string; active: boolean; 
 
 /** The app's main navigation, fixed to the bottom of the home screens. */
 export function BottomNav({ active }: { active: NavLabel }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  if (pathname === "/messages" || pathname.startsWith("/messages/")) return null;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[480px]" aria-label="التنقل الرئيسي">
       <img
