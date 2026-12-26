@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { Avatar, Screen } from "@/components/messenger-demo-ui";
 import { searchFriendsById, useChatStore } from "@/lib/messenger-demo-store";
-import { latestNotice } from "@/lib/system-notices";
+import { latestNotice, useSystemNotices } from "@/lib/system-notices";
 
 export const Route = createFileRoute("/messages/")({
   head: () => ({
@@ -53,7 +53,7 @@ function Row({
 }
 
 function MessagesPage() {
-  const { friends, requests, chats } = useChatStore();
+  const { friends, requests, chats } = useChatStore();\n  const { data: systemGroups } = useSystemNotices();\n  const systemPreview = systemGroups?.[0]?.notices?.[0]?.body ?? latestNotice;
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const q = query.trim();
@@ -131,7 +131,7 @@ function MessagesPage() {
                   </span>
                 }
                 title="معلومات النظام"
-                preview={latestNotice}
+                preview={systemPreview}
                 time="23:35"
               />
             </Link>
