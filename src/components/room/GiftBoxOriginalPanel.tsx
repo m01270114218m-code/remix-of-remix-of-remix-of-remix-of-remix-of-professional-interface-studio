@@ -23,7 +23,7 @@ export function GiftBoxOriginalPanel({
   balance: number;
   gifts: Gift[];
   recipients: RoomRecipient[];
-  onSendGift: (gift: Gift, quantity: number, seats: number[]) => Promise<void>;
+  onSendGift: (gift: Gift, quantity: number, seats: number[]) => Promise<boolean>;
 }) {
   const [category, setCategory] = useState("all");
   const [sending, setSending] = useState(false);
@@ -55,8 +55,7 @@ export function GiftBoxOriginalPanel({
     if (!gift || !seats.length || sending) return false;
     setSending(true);
     try {
-      await onSendGift(gift, quantity, seats);
-      return true;
+      return await onSendGift(gift, quantity, seats);
     } finally {
       setSending(false);
     }
