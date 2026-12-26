@@ -1756,32 +1756,55 @@ function CoinsSec({ d, action, uid, setUid }: P) {
   const label: Record<string, string> = { credit: 'شحن إداري', recharge: 'طلب شحن', transfer: 'تحويل وكيل', gift: 'هدية', lucky: 'ربح حظ', daily: 'دخول يومي' };
   return <>
     <Block title="شحن حساب مباشرة"><UserPick uid={uid} setUid={setUid} profiles={d.profiles} />
-      <Field label="عدد العملات"><Input type="number" min="1" inputMode="numeric" className={fieldClass} value={amount} onChange={e => setAmount(e.target.value)} /></Field>
+      <Field label="عدد العملات"><Input type="number" min="1" step="1" inputMode="numeric" className={fieldClass} value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9]/g, ''))} /></Field>
       <div className="grid grid-cols-4 gap-1.5">{[10000, 50000, 100000, 1000000].map(n => <button type="button" key={n} onClick={() => setAmount(String(n))} className={`chip press justify-center ${Number(amount) === n ? 'chip-active' : ''}`}>{n >= 1000000 ? `${n / 1000000}M` : `${n / 1000}K`}</button>)}</div>
-      <Button disabled={!user || Number(amount) <= 0} className="h-11 w-full font-black" onClick={() => { if (window.confirm(`شحن ${formatCompactNumber(amount)} عملة إلى ${user?.name}؟`)) void action('credit', { uid, amount: Number(amount) }); }}>إضافة العملات</Button></Block>
+      <Button disabled={!user || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0} className="h-11 w-full font-black" onClick={() => { if (user && Number.isSafeInteger(Number(amount)) && Number(amount) > 0 && window.confirm(`شحن ${formatCompactNumber(amount)} عملة إلى ${user.name}؟`)) void action('credit', { uid, amount: Number(amount) }); }}>إضافة العملات</Button></Block>
     <Block title="آخر حركات العملات">{d.ledger.map(t => <div key={t.id} className="flex items-center justify-between border-b border-border/60 py-2 text-[11.5px] last:border-0"><span className="min-w-0"><b className="block truncate text-navy">{d.profiles.find(x => x.id === t.recipient_id)?.name ?? 'مستخدم'}</b><span className="text-muted-foreground">{label[t.kind] ?? t.kind} · {when(t.created_at)}</span></span><Coin n={t.amount} className="text-navy" /></div>)}{!d.ledger.length && <Empty text="لا توجد حركات" />}</Block>
   </>;
 }
 
-function Recharge({ d, action }: P) {
+function Recharge({ d, action, refresh }: P) {
   const [tab, setTab] = useState<'pending' | 'done'>('pending');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [working, setWorking] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const pendingCount = d.recharges.filter(r => r.status === 'pending').length;
   const list = d.recharges.filter(r => tab === 'pending' ? r.status === 'pending' : r.status !== 'pending');
-  const decide = async (id: string, status: 'approved' | 'rejected') => { setWorking(id); await action('recharge_decide', { id, status, message: notes[id] ?? '' }, status === 'approved' ? 'تم القبول وإضافة العملات' : 'تم الرفض وإبلاغ المستخدم'); setWorking(''); };
+  const reload = async () => {
+    setRefreshing(true);
+    try { await refresh(); } finally { setRefreshing(false); }
+  };
+  const decide = async (id: string, status: 'approved' | 'rejected') => {
+    if (working) return;
+    setWorking(id);
+    try {
+      const message = String(notes[id] ?? '').trim();
+      const ok = await action('recharge_decide', { id, status, message }, status === 'approved' ? 'تم قبول الطلب وإضافة العملات' : 'تم رفض الطلب وإبلاغ المستخدم');
+      if (ok) {
+        setNotes(current => { const next = { ...current }; delete next[id]; return next; });
+        await refresh();
+      }
+    } finally {
+      setWorking('');
+    }
+  };
   return <>
-    <Pills value={tab} onChange={setTab} options={[{ k: 'pending', n: `بانتظار القرار (${d.recharges.filter(r => r.status === 'pending').length})` }, { k: 'done', n: 'تمت معالجتها' }]} />
+    <div className="flex items-center justify-between gap-2">
+      <Pills value={tab} onChange={setTab} options={[{ k: 'pending', n: `طلبات معلقة (${pendingCount})` }, { k: 'done', n: 'سجل القرارات' }]} />
+      <Button size="sm" variant="outline" disabled={refreshing || !!working} onClick={() => void reload()}>{refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تحديث'}</Button>
+    </div>
     {list.map(r => { const u = d.profiles.find(x => x.id === r.user_id); return <div key={r.id} className="surface space-y-2.5 p-3">
       <div className="flex items-center gap-2.5"><img src={u?.avatar || avatarAt(0)} alt="" className="h-10 w-10 rounded-full object-cover" />
         <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-black text-navy">{u?.name ?? 'مستخدم'}</p><p className="text-[10.5px] text-muted-foreground"><span dir="ltr">ID {u?.special_id ?? u?.uid ?? '—'}</span> · {when(r.created_at)}</p></div>
         <div className="text-end"><Coin n={r.coins} className="text-[14px] text-navy" />{r.price && <p className="text-[11px] font-bold text-primary" dir="ltr">{r.price}</p>}</div></div>
-      {r.note && <p className="rounded-lg bg-muted px-2.5 py-1.5 text-[11.5px] text-navy">{r.note}</p>}
+      {r.note && <p className="rounded-lg bg-muted px-2.5 py-1.5 text-[11.5px] text-navy">ملاحظة الطلب: {r.note}</p>}
       {r.status === 'pending' ? <>
-        <Input aria-label="رسالة للمستخدم" className={fieldClass} placeholder="رسالة للمستخدم (اختياري)" value={notes[r.id] ?? ''} onChange={e => setNotes({ ...notes, [r.id]: e.target.value })} />
-        <div className="grid grid-cols-2 gap-2"><Button disabled={working === r.id} className="h-10 font-black" onClick={() => void decide(r.id, 'approved')}>قبول وشحن</Button><Button disabled={working === r.id} variant="outline" className="h-10 border-destructive font-black text-destructive" onClick={() => void decide(r.id, 'rejected')}>رفض</Button></div>
-      </> : <p className={`text-[11.5px] font-bold ${r.status === 'approved' ? 'text-primary' : 'text-destructive'}`}>{r.status === 'approved' ? 'تم القبول' : 'تم الرفض'}{r.admin_note ? ` · ${r.admin_note}` : ''}</p>}
+        <Input aria-label="رسالة للمستخدم" className={fieldClass} placeholder="رسالة للمستخدم — اختياري، اتركها فارغة إن لم ترغب" value={notes[r.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [r.id]: e.target.value }))} />
+        <p className="text-[10px] text-muted-foreground">يمكن قبول وشحن الطلب أو رفضه دون كتابة أي رسالة.</p>
+        <div className="grid grid-cols-2 gap-2"><Button disabled={!!working} className="h-10 font-black" onClick={() => void decide(r.id, 'approved')}>{working === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 'قبول وشحن'}</Button><Button disabled={!!working} variant="outline" className="h-10 border-destructive font-black text-destructive" onClick={() => void decide(r.id, 'rejected')}>{working === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 'رفض الطلب'}</Button></div>
+      </> : <div className="space-y-1"><p className={`text-[11.5px] font-bold ${r.status === 'approved' ? 'text-primary' : 'text-destructive'}`}>{r.status === 'approved' ? 'تم القبول وشحن العملات' : 'تم رفض الطلب'}</p>{r.admin_note && <p className="text-[11px] text-muted-foreground">رسالة الإدارة: {r.admin_note}</p>}</div>}
     </div>; })}
-    {!list.length && <Empty text={tab === 'pending' ? 'لا توجد طلبات شحن جديدة' : 'لا توجد طلبات سابقة'} />}
+    {!list.length && <Empty text={tab === 'pending' ? 'لا توجد طلبات شحن معلقة' : 'لا توجد طلبات تمت معالجتها'} />}
   </>;
 }
 
