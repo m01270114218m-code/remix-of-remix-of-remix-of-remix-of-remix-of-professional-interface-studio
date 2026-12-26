@@ -117,6 +117,10 @@ export function PersistentRoomHost() {
     setMinimized(false);
     void navigate({ to: "/room/$roomId", params: { roomId: activeRoomId } });
   };
+  const acceptRoomEntryAndNavigate = () => {
+    acceptRoomEntry();
+    void navigate({ to: "/room/$roomId", params: { roomId: activeRoomId } });
+  };
 
   return (
     <div
@@ -126,7 +130,7 @@ export function PersistentRoomHost() {
         : "voice-room min-h-dvh"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
     >
-      <Room roomId={activeRoomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} isEntryOverlay={entryOverlay} onEntryAccepted={acceptRoomEntry} onCancelRoomEntry={cancelRoomEntry} onMinimize={minimizeRoom} onExitRoom={closeRoom} />
+      <Room roomId={activeRoomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} isEntryOverlay={entryOverlay} onEntryAccepted={acceptRoomEntryAndNavigate} onCancelRoomEntry={cancelRoomEntry} onMinimize={minimizeRoom} onExitRoom={closeRoom} />
       {minimized && (
         <>
           <button
