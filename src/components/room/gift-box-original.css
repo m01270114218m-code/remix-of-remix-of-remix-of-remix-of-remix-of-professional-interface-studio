@@ -149,3 +149,17 @@
 .gift-box-original-host .gift-box-empty{align-self:center;margin:auto;padding:16px;text-align:center;color:var(--reference-muted);font-size:13px;}
 .gift-box-original-host .gift-box-balance-warning{margin:0;padding:3px 12px 7px;color:#ffd18b;text-align:center;font-size:11px;background:var(--reference-footer);}
 .gift-box-original-host .reference-send:disabled{opacity:.4;filter:grayscale(.6);cursor:not-allowed;}
+
+/* Static, silent preview: preserve each gift's intrinsic proportions. */
+.gift-box-original-host .reference-gift>img:not(.yaman-coin),
+.gift-box-original-host .reference-gift>video.gift-preview-art{
+  width:auto!important;height:auto!important;max-width:100%;max-height:72px;
+  object-fit:contain;flex:0 0 auto;
+}
+.gift-box-original-host .reference-gift>.gift-preview-art{
+  display:block;width:100%;max-width:100%;max-height:72px;height:auto;
+  object-fit:contain;overflow:visible;
+}
+.gift-box-original-host .reference-gift>video.gift-preview-art{width:auto!important;height:auto!important;}
+.gift-box-original-host .reference-gift>img:not(.yaman-coin){aspect-ratio:auto;}
+.gift-box-original-host .reference-gift{contain:layout paint;}
