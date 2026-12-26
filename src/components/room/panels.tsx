@@ -1,4 +1,6 @@
 import {
+  Building2,
+  Coins,
   ChevronLeft,
   ChevronDown,
   ChevronRight,
@@ -447,7 +449,8 @@ export function ComboButton({
 /* ---------- Tools ---------- */
 export type ToolAction =
   | "mode" | "music" | "background" | "public"
-  | "chat" | "settings" | "log" | "mute" | "frameSettings" | "effects";
+  | "chat" | "settings" | "log" | "mute" | "frameSettings" | "effects"
+  | "messages" | "agency" | "agent" | "wallet";
 
 function ToolButton({
   label,
@@ -535,6 +538,13 @@ export function ToolsPanel({
         {isRoomOwner && <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>}
         {canManageRoom && <ToolButton label="اعدادات" onClick={() => onAction("settings")}><Hexagon className="size-6" /></ToolButton>}
         {canManageRoom && <ToolButton label="سجل تشغيلات الغرفه" onClick={() => onAction("log")}><History className="size-6" /></ToolButton>}
+      </div>
+      <h2 className="mt-6 text-xl font-bold">الحساب والخدمات</h2>
+      <div className="mt-5 grid grid-cols-4 gap-y-5">
+        <ToolButton label="الرسائل" onClick={() => onAction("messages")}><MessageSquareText className="size-6" /></ToolButton>
+        <ToolButton label="وكالتي" onClick={() => onAction("agency")}><Building2 className="size-6" /></ToolButton>
+        <ToolButton label="وكيل الشحن" onClick={() => onAction("agent")}><Coins className="size-6" /></ToolButton>
+        <ToolButton label="المحفظة" onClick={() => onAction("wallet")}><Coin className="size-6" /></ToolButton>
       </div>
       <h2 className="mt-6 text-xl font-bold">اعدادات</h2>
       <div className="mt-5 grid grid-cols-5 gap-y-6">
