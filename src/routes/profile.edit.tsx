@@ -112,7 +112,7 @@ function Edit({ userId }: { userId: string }) {
       queryClient.invalidateQueries({ queryKey: ["moments"] }),
       queryClient.invalidateQueries({ queryKey: keys.rooms }),
     ]);
-  const failed = () => toast.error("تعذّر الحفظ، حاول مرة أخرى");
+  const failed = (error: unknown) => toast.error(error instanceof Error ? `تعذّر الحفظ: ${error.message}` : "تعذّر الحفظ، حاول مرة أخرى");
 
   const save = useMutation({
     mutationFn: (values: Parameters<typeof updateProfile>[1]) => updateProfile(userId, values),
@@ -139,12 +139,12 @@ function Edit({ userId }: { userId: string }) {
       await queryClient.invalidateQueries({ queryKey: keys.photos(userId) });
       await queryClient.invalidateQueries({ queryKey: keys.profile(userId) });
     },
-    onError: () => toast.error("تعذّر حفظ الصورة، حاول مرة أخرى"),
+    onError: (error) => toast.error(error instanceof Error ? `تعذّر حفظ الصورة: ${error.message}` : "تعذّر حفظ الصورة، حاول مرة أخرى"),
   });
   const photoRemove = useMutation({
     mutationFn: ({ slot, path }: { slot: number; path: string }) => removeProfilePhoto(userId, slot, path),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.photos(userId) }),
-    onError: () => toast.error("تعذّر حذف الصورة، حاول مرة أخرى"),
+    onError: (error) => toast.error(error instanceof Error ? `تعذّر حذف الصورة: ${error.message}` : "تعذّر حذف الصورة، حاول مرة أخرى"),
   });
   const photosBusy = photoUpload.isPending || photoRemove.isPending;
 
