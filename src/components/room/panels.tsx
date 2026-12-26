@@ -233,9 +233,9 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
 /**
  * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
  */
-export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; fast: boolean; qty?: number; onFinished?: () => void }) {
+export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
   const [phase, setPhase] = useState<"show" | "spray">("show");
-  const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number }[]>([]);
+  const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number; img: string; name: string; fallback: boolean }[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<"show" | "spray">("show");
   const finished = useRef(false);
@@ -249,14 +249,16 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
     if (bounds) {
       const centerX = bounds.left + bounds.width / 2;
       const centerY = bounds.top + bounds.height / 2;
+      const avatarBySeat = new Map(recipientAvatars.map((recipient) => [recipient.seat, recipient]));
       const next = targets.map((seat, index) => {
-        const node = document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`);
+        const recipient = avatarBySeat.get(seat);
+        const node = seat > 0 ? document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`) : null;
         if (node) {
           const rect = node.getBoundingClientRect();
-          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY };
+          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY, img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: false };
         }
-        // Keep one distinct destination per selected receiver if a seat is temporarily unmounted.
-        return { seat, dx: (index - (targets.length - 1) / 2) * 64, dy: 150 };
+        const spacing = Math.min(72, Math.max(42, (bounds.width - 48) / Math.max(1, targets.length)));
+        return { seat, dx: (index - (targets.length - 1) / 2) * spacing, dy: Math.min(150, bounds.height * 0.22), img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: true };
       });
       setDestinations(next);
     }
@@ -281,7 +283,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
     return () => window.clearTimeout(timer);
   }, [phase]);
 
-  const sprayTargets = destinations.length ? destinations : [{ seat: -1, dx: 0, dy: 150 }];
+  const sprayTargets = destinations.length ? destinations : [{ seat: -1, dx: 0, dy: 150, img: "", name: "", fallback: false }];
   return (
     <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
       {phase === "show" ? (
@@ -304,16 +306,11 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
       ) : (
         <div className="absolute inset-0">
           {sprayTargets.map((target) => (
-            <span
-              key={target.seat}
-              className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 block size-11 -ms-[22px] -mt-[22px]"
-              style={{
-                "--dx": `${target.dx}px`,
-                "--dy": `${target.dy}px`,
-                animationDelay: "0ms",
-              } as CSSProperties}
-            >
-              <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
+            <span key={target.seat}>
+              {target.fallback && target.img ? <span className="absolute z-10 size-11 overflow-hidden rounded-full border-2 border-amber-300 bg-black/50 shadow-lg" style={{ left: `calc(50% + ${target.dx}px)`, top: `calc(50% + ${target.dy}px)`, transform: "translate(-50%, -50%)" }} aria-label={target.name}><img src={target.img} alt="" className="size-full object-cover" /></span> : null}
+              <span className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-11 -ms-[22px] -mt-[22px]" style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDelay: "0ms" } as CSSProperties}>
+                <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
+              </span>
             </span>
           ))}
         </div>
@@ -422,7 +419,7 @@ export function ComboButton({
 export type ToolAction =
   | "mode" | "music" | "background" | "public"
   | "chat" | "settings" | "log" | "mute" | "frameSettings" | "effects"
-  | "messages" | "agency" | "agent" | "wallet";
+;
 
 function ToolButton({
   label,
@@ -510,13 +507,6 @@ export function ToolsPanel({
         {isRoomOwner && <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>}
         {canManageRoom && <ToolButton label="اعدادات" onClick={() => onAction("settings")}><Hexagon className="size-6" /></ToolButton>}
         {canManageRoom && <ToolButton label="سجل تشغيلات الغرفه" onClick={() => onAction("log")}><History className="size-6" /></ToolButton>}
-      </div>
-      <h2 className="mt-6 text-xl font-bold">الحساب والخدمات</h2>
-      <div className="mt-5 grid grid-cols-4 gap-y-5">
-        <ToolButton label="الرسائل" onClick={() => onAction("messages")}><MessageSquareText className="size-6" /></ToolButton>
-        <ToolButton label="وكالتي" onClick={() => onAction("agency")}><Building2 className="size-6" /></ToolButton>
-        <ToolButton label="وكيل الشحن" onClick={() => onAction("agent")}><Coins className="size-6" /></ToolButton>
-        <ToolButton label="المحفظة" onClick={() => onAction("wallet")}><Coin className="size-6" /></ToolButton>
       </div>
       <h2 className="mt-6 text-xl font-bold">اعدادات</h2>
       <div className="mt-5 grid grid-cols-5 gap-y-6">
