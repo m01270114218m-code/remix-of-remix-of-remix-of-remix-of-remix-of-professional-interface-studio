@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Gamepad2, Gift, Image, Mic, SendHorizontal, Smile } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
 import { Avatar, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
-import { nowTime, sendMessage, unblockUser, useChatStore } from "@/lib/messenger-demo-store";
+import { loadChat, nowTime, sendMessage, unblockUser, useChatStore } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/messages/$userId")({
@@ -34,7 +35,7 @@ function ChatPage() {
   const messages = chats[id] ?? [];
   const count = messages.length;
 
-  useEffect(() => {
+  useEffect(() => {\n    void loadChat(id).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"));\n  }, [id]);\n\n  useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [count]);
 
