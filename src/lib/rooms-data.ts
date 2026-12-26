@@ -1334,6 +1334,8 @@ export function canRequestAfterExit(leftAt: string | null, now: Date): boolean {
 }
 
 // Map live agency columns and numeric profile uid to the stable UI shape.
+// Adapt the agency UI to the active public schema (agency_code/image_path/description,
+// agency_hosts and agency_join_requests). Numeric account IDs are profiles.uid.
 const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, public_id:agency_code, logo_url:image_path, agency_members(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
 
 function toAgency<T extends { agency_members: { count: number }[] }>(row: T) {
@@ -1341,83 +1343,101 @@ function toAgency<T extends { agency_members: { count: number }[] }>(row: T) {
 }
 
 export async function fetchAgencies() {
-  return (unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).order("public_id").limit(100)) ?? []).map(toAgency);
+  return (unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).in("status", ["active", "approved"]).order("agency_code").limit(100)) ?? []).map(toAgency);
 }
 
 export type Agency = Awaited<ReturnType<typeof fetchAgencies>>[number];
 
 export async function findAgency(publicId: number) {
-  const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("public_id", publicId).eq("status", "approved").maybeSingle());
+  const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("agency_code", String(publicId)).in("status", ["active", "approved"]).maybeSingle());
   return row ? toAgency(row) : null;
 }
 
-/** The agency the account runs (activated by a manager) or hosts for; null when neither. */
+/** The agency the account owns or hosts for. */
 export async function fetchMyAgency(userId: string) {
-  const owned = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("owner_id", userId).eq("status", "approved").maybeSingle());
+  const owned = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("owner_id", userId).maybeSingle());
   if (owned) return { role: "owner" as const, agency: toAgency(owned) };
-  const membership = unwrap(await supabase.from("agency_members").select("agency_id, joined_at").eq("user_id", userId).maybeSingle());
+  const membership = unwrap(await (supabase as any).from("agency_hosts").select("agency_id,created_at").eq("user_id", userId).maybeSingle());
   if (!membership) return null;
   const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("id", membership.agency_id).maybeSingle());
-  return row ? { role: "host" as const, agency: toAgency(row), joinedAt: membership.joined_at } : null;
+  return row ? { role: "host" as const, agency: toAgency(row), joinedAt: membership.created_at } : null;
 }
 
 export async function fetchAgencyHosts(agencyId: string, days: number) {
-  return unwrap(await supabase.rpc("agency_member_stats", { _agency_id: agencyId, _days: days })) ?? [];
+  const since = new Date(Date.now() - Math.max(1, days) * 86_400_000).toISOString();
+  const rows = unwrap(await (supabase as any).from("agency_hosts")
+    .select("user_id,created_at,profile:profiles!agency_hosts_user_id_fkey(id,uid,display_name,name,avatar_url,avatar)")
+    .eq("agency_id", agencyId).order("created_at", { ascending: false }).limit(500)) ?? [];
+  return Promise.all(rows.map(async (row: any) => {
+    const [moments, likes] = await Promise.all([
+      supabase.from("moments").select("id", { count: "exact", head: true }).eq("author_id", row.user_id).gte("created_at", since),
+      supabase.from("moment_likes").select("moment_id,moments!inner(author_id)", { count: "exact", head: true }).eq("moments.author_id", row.user_id).gte("created_at", since),
+    ]);
+    if (moments.error) throw new Error(moments.error.message);
+    if (likes.error) throw new Error(likes.error.message);
+    return {
+      user_id: row.user_id,
+      joined_at: row.created_at,
+      display_name: row.profile?.display_name ?? row.profile?.name ?? "مستخدم",
+      public_id: row.profile?.uid ?? null,
+      avatar_url: row.profile?.avatar_url ?? row.profile?.avatar ?? null,
+      moments: moments.count ?? 0,
+      likes: likes.count ?? 0,
+    };
+  }));
 }
 
 export async function fetchAgencyRequests(agencyId: string) {
-  return (
-    unwrap(
-      await supabase
-        .from("agency_requests")
-        .select("user_id, created_at, requester:profiles!agency_requests_user_id_fkey(display_name, avatar_url, public_id)")
-        .eq("agency_id", agencyId)
-        .order("created_at")
-        .order("user_id")
-        .limit(100),
-    ) ?? []
-  );
+  return unwrap(await (supabase as any).from("agency_join_requests")
+    .select("id,user_id,created_at,requester:profiles!agency_join_requests_user_id_fkey(display_name,avatar_url,uid)")
+    .eq("agency_id", agencyId).eq("status", "pending")
+    .order("created_at").limit(100)) ?? [];
 }
 
 export async function fetchMyAgencyRequests(userId: string) {
-  return (unwrap(await supabase.from("agency_requests").select("agency_id").eq("user_id", userId)) ?? []).map((r) => r.agency_id);
+  return (unwrap(await (supabase as any).from("agency_join_requests").select("agency_id").eq("user_id", userId).eq("status", "pending")) ?? []).map((r: any) => r.agency_id);
 }
 
 export async function fetchAgencyExit(userId: string) {
-  return unwrap(await supabase.from("agency_exits").select("left_at").eq("user_id", userId).maybeSingle())?.left_at ?? null;
+  const row = unwrap(await (supabase as any).from("agency_exits").select("left_at").eq("user_id", userId).maybeSingle());
+  return row?.left_at ?? null;
 }
 
-export async function requestAgency(userId: string, agencyId: string) {
-  unwrap(await supabase.from("agency_requests").insert({ agency_id: agencyId, user_id: userId }));
+export async function requestAgency(_userId: string, agencyId: string) {
+  unwrap(await supabase.rpc("request_host_agency_join", { p_agency_id: agencyId }));
 }
 
 export async function removeAgencyRequest(userId: string, agencyId: string) {
-  unwrap(await supabase.from("agency_requests").delete().eq("agency_id", agencyId).eq("user_id", userId));
+  const request = unwrap(await (supabase as any).from("agency_join_requests").select("id").eq("agency_id", agencyId).eq("user_id", userId).eq("status", "pending").maybeSingle());
+  if (!request) return;
+  unwrap(await supabase.rpc("respond_host_agency_join_request", { p_request_id: request.id, p_status: "rejected" }));
 }
 
 export async function acceptAgencyHost(userId: string, agencyId: string) {
-  unwrap(await supabase.from("agency_members").insert({ agency_id: agencyId, user_id: userId }));
+  const request = unwrap(await (supabase as any).from("agency_join_requests").select("id").eq("agency_id", agencyId).eq("user_id", userId).eq("status", "pending").maybeSingle());
+  if (!request) throw new Error("طلب الانضمام لم يعد متاحًا");
+  unwrap(await supabase.rpc("respond_host_agency_join_request", { p_request_id: request.id, p_status: "accepted" }));
 }
 
 /** A host leaving, or the owner removing one. */
 export async function removeAgencyHost(userId: string) {
+  unwrap(await (supabase as any).from("agency_hosts").delete().eq("user_id", userId));
   unwrap(await supabase.from("agency_members").delete().eq("user_id", userId));
+  const remaining = unwrap(await (supabase as any).from("agency_hosts").select("agency_id").eq("user_id", userId).limit(1)) ?? [];
+  if (!remaining.length) await (supabase as any).from("user_roles").delete().eq("user_id", userId).eq("role", "host");
 }
 
 export async function updateAgency(userId: string, agencyId: string, values: { name: string; announcement: string; logo: File | null }) {
-  let logo_url: string | undefined;
+  let image_path: string | undefined;
   if (values.logo) {
     const path = await uploadProfileImage(userId, values.logo);
     const signed = await supabase.storage.from(PROFILE_BUCKET).createSignedUrl(path, AVATAR_LINK_SECONDS);
     if (signed.error) throw new Error(signed.error.message);
-    logo_url = signed.data.signedUrl;
+    image_path = signed.data.signedUrl;
   }
-  unwrap(
-    await supabase
-      .from("agencies")
-      .update({ name: values.name.trim(), announcement: values.announcement.trim(), ...(logo_url ? { logo_url } : {}) })
-      .eq("id", agencyId),
-  );
+  unwrap(await (supabase as any).from("agencies")
+    .update({ name: values.name.trim(), description: values.announcement.trim(), ...(image_path ? { image_path } : {}) })
+    .eq("id", agencyId));
 }
 
 /** Manager only. */
