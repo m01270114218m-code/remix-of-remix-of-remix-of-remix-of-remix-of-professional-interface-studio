@@ -76,6 +76,12 @@ export async function fetchProfile(userId: string) {
   return null;
 }
 
+export async function fetchProfileLiveRoom(userId: string) {
+  const { data, error } = await supabase.rpc("get_profile_live_room", { p_user_id: userId });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] ?? null : data ?? null;
+}
+
 export async function fetchMyRoom(userId: string) {
   return unwrap(await supabase.from("rooms").select("id, name").eq("owner_id", userId).maybeSingle());
 }
