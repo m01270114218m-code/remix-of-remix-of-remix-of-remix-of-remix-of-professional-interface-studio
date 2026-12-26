@@ -12,7 +12,7 @@ type RoomGiftStats = { total: number; byReceiver: Record<string, number> };
 type RoomGiftEvent = { id: string; senderId: string; receiverId: string; catalogId: string; giftName: string; quantity: number; totalPrice: number; createdAt: string; senderName: string; receiverName: string; batchId: string; batchTotal: number };
 type RoomMessage = { id: string; senderId: string; text: string; senderName: string; createdAt: string };
 
-export function useRoomSync(roomId: string, userId: string, password: string | null = null) {
+export function useRoomSync(roomId: string, userId: string, password: string | null = null, passwordAttempt = 0) {
   const [seats, setSeats] = useState<SeatRow[]>([]);
   const [members, setMembers] = useState<Guest[]>([]);
   const [admins, setAdmins] = useState<string[]>([]);
@@ -397,7 +397,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       void supabase.removeChannel(channel);
       if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
     };
-  }, [roomId, userId, password, refresh, refreshGiftStats, refreshRoster]);
+  }, [roomId, userId, password, passwordAttempt, refresh, refreshGiftStats, refreshRoster]);
 
   const sendMessage = useCallback(async (text: string) => {
     const clean = text.trim().slice(0, 200);
