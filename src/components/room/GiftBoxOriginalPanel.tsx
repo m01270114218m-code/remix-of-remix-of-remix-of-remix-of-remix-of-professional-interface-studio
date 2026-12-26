@@ -23,7 +23,7 @@ export function GiftBoxOriginalPanel({
   balance: number;
   gifts: Gift[];
   recipients: RoomRecipient[];
-  onSendGift: (gift: Gift, quantity: number, seats: number[]) => Promise<boolean>;
+  onSendGift: (gift: Gift, quantity: number, recipientIds: string[]) => Promise<boolean>;
 }) {
   const [category, setCategory] = useState("all");
   const [sending, setSending] = useState(false);
@@ -52,22 +52,19 @@ export function GiftBoxOriginalPanel({
 
   const send = async (item: DemoGift, quantity: number, recipientIds: string[]) => {
     const gift = gifts.find((candidate) => candidate.catalogId === item.id);
-    const seats = recipientIds
-      .map((id) => recipients.find((recipient) => recipient.id === id)?.seat)
-      .filter((seat): seat is number => typeof seat === "number");
-    if (!gift || !seats.length || sending) return false;
+    const validRecipientIds = recipientIds.filter((id) => recipients.some((recipient) => recipient.id === id));
+    if (!gift || !validRecipientIds.length || sending) return false;
     setSending(true);
     try {
-      return await onSendGift(gift, quantity, seats);
+      return await onSendGift(gift, quantity, validRecipientIds);
     } finally {
       setSending(false);
     }
   };
 
   return (
-    <div className="gift-box-original-overlay" dir="rtl">
-      <button type="button" className="gift-box-original-close" aria-label="إغلاق صندوق الهدايا" onClick={onClose}>×</button>
-      <div className="gift-box-original-host gift-stage">
+    <div className="gift-box-original-overlay" dir="rtl" onClick={onClose}>
+      <div className="gift-box-original-host gift-stage" onClick={(event) => event.stopPropagation()}>
         <GiftBox
           category={category}
           balance={balance}
