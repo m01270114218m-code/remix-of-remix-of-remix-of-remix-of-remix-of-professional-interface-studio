@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Home } from "lucide-react";
 
 import { giftTier } from "@/lib/room";
@@ -40,7 +41,18 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
         : <img src={bannerUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" />
     : <span aria-hidden className="world-banner-shine absolute inset-0 overflow-hidden rounded-2xl" />;
   return (
-    <div
+    <>
+      {item.lucky && Number(item.luckyWin ?? 0) > 0 && typeof document !== "undefined" ? createPortal(
+        <div className="pointer-events-none fixed inset-0 z-[90] overflow-hidden" aria-hidden="true">
+          <style>{`@keyframes unity-fullscreen-coin-fall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:1}100%{transform:translate3d(0,110vh,0) rotate(620deg);opacity:0}}`}</style>
+          {Array.from({ length: 30 }, (_, index) => (
+            <span key={index} className="absolute top-0 select-none text-xl drop-shadow-[0_2px_5px_rgba(0,0,0,.55)]"
+              style={{ left: `${(index * 37 + 5) % 98}%`, animation: `unity-fullscreen-coin-fall ${2.2 + (index % 7) * 0.32}s linear ${(index % 10) * 0.19}s infinite` }}>🪙</span>
+          ))}
+        </div>,
+        document.body,
+      ) : null}
+      <div
       role="status"
       aria-label="شريط الهدايا الفاخرة"
       data-tier={tier}
@@ -77,6 +89,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
           {fields.includes("gift_count") ? <span dir="ltr" className="combo-number max-w-8 shrink-0 truncate text-sm font-black italic leading-none">×{Math.max(0, Math.floor(startNumber) - 1 + item.qty)}</span> : null}
         </span>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
