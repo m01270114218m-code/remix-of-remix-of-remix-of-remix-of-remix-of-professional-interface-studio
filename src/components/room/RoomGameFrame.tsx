@@ -40,7 +40,6 @@ export function RoomGameFrame({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const sendingRef = useRef(false);
   const authenticatedRef = useRef(false);
-  const [status, setStatus] = useState("جارٍ تحميل اللعبة…");
   const config = GAME_CONFIG[game];
 
   useEffect(() => {
@@ -73,9 +72,8 @@ export function RoomGameFrame({
     const requestAuth = () => {
       if (!alive || sendingRef.current || authenticatedRef.current) return;
       sendingRef.current = true;
-      setStatus("جارٍ التحقق من حسابك وربط جلسة اللعبة…");
       void sendAuth().catch((error) => {
-        if (alive) setStatus(error instanceof Error ? error.message : "تعذر ربط حساب اللعبة");
+        if (alive) console.error("Room game authentication failed", error);
       }).finally(() => {
         sendingRef.current = false;
       });
@@ -88,14 +86,14 @@ export function RoomGameFrame({
         requestAuth();
       } else if (type === config.authOk) {
         if (event.data?.userId !== userId) {
-          setStatus("رفضت اللعبة جلسة حساب مختلفة عن حساب الغرفة");
+          console.error("Room game rejected a session for a different account");
           return;
         }
         authenticatedRef.current = true;
-        setStatus("تم التحقق من حسابك؛ اللعبة تستخدم حسابك نفسه");
+
       } else if (type === config.walletUpdated) {
         onWalletUpdated();
-        setStatus("تم تحديث رصيد الحساب من اللعبة");
+
       }
     };
 
@@ -105,41 +103,34 @@ export function RoomGameFrame({
         requestAuth();
       } else if (event === "SIGNED_OUT") {
         authenticatedRef.current = false;
-        setStatus("انتهت جلسة الحساب؛ أعد تسجيل الدخول");
+        console.warn("Room game session ended; sign-in is required");
       }
     });
 
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
     window.addEventListener("message", receive);
+    window.addEventListener("keydown", closeOnEscape);
     return () => {
       alive = false;
       subscription.unsubscribe();
       window.removeEventListener("message", receive);
+      window.removeEventListener("keydown", closeOnEscape);
     };
   }, [config, onWalletUpdated, userAvatar, userId, userName]);
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[200] bg-transparent" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
+    <div className="pointer-events-none fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
       <iframe
         ref={frameRef}
         src={config.url}
         title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
-        className="pointer-events-auto fixed inset-x-0 bottom-0 h-[50dvh] w-screen rounded-none border-0 bg-[#07130f] shadow-[0_-10px_35px_rgba(0,0,0,.38)]"
-        style={{ backgroundColor: "#07130f", colorScheme: "dark" }}
+        className="pointer-events-auto fixed inset-x-0 bottom-0 block h-[50dvh] w-screen max-w-none rounded-none border-0 bg-[#07130f] p-0 shadow-none"
+        style={{ backgroundColor: "#07130f", colorScheme: "dark", margin: 0, padding: 0, display: "block" }}
         allow="autoplay; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin"
       />
-      <div className="pointer-events-none absolute left-3 top-[calc(50dvh+env(safe-area-inset-top)+0.5rem)] z-[202] max-w-[72%] rounded-full bg-black/55 px-3 py-1.5 text-[11px] text-white shadow-lg backdrop-blur-sm">
-        {status}
-      </div>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="إغلاق اللعبة والعودة إلى الغرفة"
-        className="pointer-events-auto absolute right-3 top-[calc(50dvh+env(safe-area-inset-top)+0.5rem)] z-[203] grid size-10 place-items-center rounded-full border border-white/30 bg-black/65 text-2xl font-bold leading-none text-white shadow-lg"
-      >
-        ×
-      </button>
-    </div>
-  );
+    </div>;
 }
