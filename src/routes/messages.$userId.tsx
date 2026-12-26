@@ -26,14 +26,14 @@ function ChatPage() {
 
   return (
     <div className="min-h-dvh bg-surface">
-      <main className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-background font-sans text-foreground shadow-soft">
-        <header className="sticky top-0 z-20 grid min-h-[68px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 bg-background/95 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur-xl">
-          <Link to="/messages" search={{}} onClick={goBack} aria-label="رجوع" className="grid size-10 place-items-center rounded-full text-foreground active:bg-muted">
+      <main className="mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-background font-sans text-foreground shadow-soft">
+        <header className="sticky top-0 z-20 grid h-14 grid-cols-[4.75rem_minmax(0,1fr)_4.75rem] items-center bg-inherit px-2 pt-[env(safe-area-inset-top)]">
+          <Link to="/messages" search={{}} onClick={goBack} aria-label="رجوع" className="flex size-10 items-center justify-center rounded-full text-foreground transition-colors active:bg-muted">
             <ChevronRight className="size-7" strokeWidth={2.6} />
           </Link>
           <div className="min-w-0 text-center">
             <UserDisplayName name={other.data?.display_name ?? "…"} vip={otherVip} className="text-[18px] font-bold text-foreground" />
-            <p className="mt-0.5 text-[12px] text-muted-foreground">محادثة خاصة</p>
+            <p className="mt-0.5 text-[12.5px] leading-none text-muted-foreground">محادثة خاصة</p>
           </div>
           <Link to="/profile/$userId" params={{ userId: otherId }} aria-label="فتح الملف الشخصي" className="rounded-full">
             <ProfileAvatar userId={otherId} src={other.data?.avatar_url ?? mask} className="size-10 rounded-full ring-2 ring-card shadow-soft" />
@@ -88,7 +88,7 @@ function Chat({ userId, otherId, otherAvatar }: { userId: string; otherId: strin
 
   return (
     <>
-      <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background px-3 py-4" aria-label="الرسائل">
+      <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background px-3 pb-4 pt-2" aria-label="الرسائل">
         {chat.isPending ? <li className="py-8 text-center text-sm text-muted-foreground">جارٍ تحميل المحادثة…</li> : null}
         {chat.isError ? <li className="py-8 text-center text-sm text-destructive">تعذّر تحميل المحادثة. حاول مرة أخرى.</li> : null}
         {chat.isSuccess && count === 0 ? <li className="py-10 text-center text-sm text-muted-foreground">ابدأ المحادثة بأول رسالة</li> : null}
@@ -102,8 +102,8 @@ function Chat({ userId, otherId, otherAvatar }: { userId: string; otherId: strin
         ))}
         <li aria-hidden="true"><div ref={end} /></li>
       </ul>
-      <form onSubmit={submit} className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-border/60 bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_MESSAGE} placeholder="قُل شيئًا…" aria-label="نص الرسالة" className="h-12 min-w-0 rounded-full border border-border bg-card px-4 text-[15px] text-foreground outline-hidden transition focus:ring-2 focus:ring-primary placeholder:text-muted-foreground" />
+      <form onSubmit={submit} className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 bg-background px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_MESSAGE} placeholder="قُل شيئًا…" aria-label="نص الرسالة" className="h-12 min-w-0 rounded-full bg-card px-4 text-[16px] text-foreground shadow-soft outline-hidden transition focus:ring-2 focus:ring-primary placeholder:text-muted-foreground" />
         <button type="submit" aria-label="إرسال" disabled={!text.trim() || send.isPending} className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-soft transition-transform active:scale-95 disabled:opacity-50">
           <SendHorizontal className="size-5 rtl:-scale-x-100" />
         </button>
