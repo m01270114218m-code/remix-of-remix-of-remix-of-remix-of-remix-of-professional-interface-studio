@@ -188,7 +188,7 @@ export async function loadChat(personId: string) {
   const userId = activeUserId;
   if (!userId) return;
   activeChatId = personId;
-  const { data, error } = await supabase.rpc("private_chat_messages", { p_other_user_id: personId });
+  const { data, error } = await (supabase as any).rpc("private_chat_messages", { p_other_user_id: personId });
   if (error) notifyError(error);
   const messages = (data ?? []).slice().reverse().map((row: any): ChatMessage => ({
     id: String(row.id),
@@ -198,7 +198,7 @@ export async function loadChat(personId: string) {
   }));
   if (activeUserId === userId && activeChatId === personId) {
     setState({ ...state, chats: { ...state.chats, [personId]: messages } });
-    const read = await supabase.rpc("mark_private_conversation_read", { p_other_user_id: personId });
+    const read = await (supabase as any).rpc("mark_private_conversation_read", { p_other_user_id: personId });
     if (read.error) console.warn("[messages] mark read:", read.error.message);
   }
 }
@@ -227,10 +227,10 @@ export async function sendMessage(personId: string, text: string, _time: string)
   const body = text.trim();
   if (!body || !activeUserId) return;
   if (state.blocked.includes(personId)) throw new Error("لا يمكن إرسال رسالة إلى مستخدم محظور");
-  const { data: conversationId, error: conversationError } = await supabase.rpc("get_or_create_private_conversation", { p_other_user_id: personId });
+  const { data: conversationId, error: conversationError } = await (supabase as any).rpc("get_or_create_private_conversation", { p_other_user_id: personId });
   if (conversationError) notifyError(conversationError);
   if (!conversationId) throw new Error("تعذّر فتح المحادثة");
-  const { error } = await supabase.from("private_messages").insert({
+  const { error } = await (supabase as any).from("private_messages").insert({
     conversation_id: conversationId,
     sender_id: activeUserId,
     body,
