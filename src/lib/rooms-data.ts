@@ -1473,9 +1473,27 @@ export async function updateAgency(userId: string, agencyId: string, values: { n
 /* ---- Recharge agents ---- */
 
 export async function fetchMyRechargeAgency(userId: string) {
-  return unwrap(await supabase.from("recharge_agencies")
-    .select("id,owner_id,name,agency_code,status,commission_percent,commission_balance_coins,monthly_target_coins,max_agents,contact_phone,contact_url,logo_asset_id")
-    .eq("owner_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle()) ?? null;
+  const agencies = unwrap(await supabase.from("recharge_agencies")
+    .select("id,owner_id,name,agency_code,status,commission_percent,commission_balance_coins,monthly_target_coins,max_agents,contact_phone,contact_url,logo_asset_id,created_at")
+    .eq("owner_id", userId).order("created_at", { ascending: false }).limit(20)) ?? [];
+  if (!agencies.length) return null;
+
+  // Some accounts have legacy duplicate agency rows. Prefer the active agency
+  // that actually owns recharge agents instead of blindly showing the newest
+  // empty draft row in the owner's dashboard.
+  const ids = agencies.map((agency: any) => agency.id);
+  const linked = unwrap(await supabase.from("recharge_agents").select("agency_id").in("agency_id", ids)) ?? [];
+  const counts = new Map<string, number>();
+  for (const agent of linked as Array<{ agency_id: string | null }>) {
+    if (agent.agency_id) counts.set(agent.agency_id, (counts.get(agent.agency_id) ?? 0) + 1);
+  }
+  return [...agencies].sort((a: any, b: any) => {
+    const active = Number(b.status === "active") - Number(a.status === "active");
+    if (active) return active;
+    const members = (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0);
+    if (members) return members;
+    return Date.parse(b.created_at ?? "") - Date.parse(a.created_at ?? "");
+  })[0] ?? null;
 }
 
 export async function fetchRechargeAgencyAgents(agencyId: string) {
