@@ -593,14 +593,14 @@ html, body {
   100% { transform: scale(1.45); opacity: 0; }
 }
 @keyframes banner-pass {
-  0% { transform: translateX(-110%); opacity: 0; }
-  12%, 85% { transform: translateX(0); opacity: 1; }
-  100% { transform: translateX(110%); opacity: 0; }
+  0% { translate: calc(-50vw - 100%) 0; opacity: 0; }
+  12%, 85% { translate: -50% 0; opacity: 1; }
+  100% { translate: 50vw 0; opacity: 0; }
 }
 @keyframes banner-pass-reverse {
-  0% { transform: translateX(110%); opacity: 0; }
-  12%, 85% { transform: translateX(0); opacity: 1; }
-  100% { transform: translateX(-110%); opacity: 0; }
+  0% { translate: 50vw 0; opacity: 0; }
+  12%, 85% { translate: -50% 0; opacity: 1; }
+  100% { translate: calc(-50vw - 100%) 0; opacity: 0; }
 }
 @keyframes gift-fly {
   0% { transform: translateY(40%) scale(0.3); opacity: 0; }
