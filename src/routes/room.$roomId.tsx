@@ -87,10 +87,8 @@ function VoiceRoomRoute() {
                 y: Math.max(4, Math.min(window.innerHeight - 88, drag.top + event.clientY - drag.startY)),
               });
             }}
-            onPointerUp={(event) => {
-              if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
-              if (Math.abs(event.clientX - (dragRef.current?.startX ?? event.clientX)) < 5 && Math.abs(event.clientY - (dragRef.current?.startY ?? event.clientY)) < 5) setMinimized(false);
-            }}
+            onPointerUp={(event) => { if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null; }}
+            onClick={() => setMinimized(false)}
             onPointerCancel={() => { dragRef.current = null; }}
             className="absolute inset-0 z-[302] grid size-full place-items-center overflow-hidden rounded-full bg-black"
           >
