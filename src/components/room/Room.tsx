@@ -1268,6 +1268,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     giftPaymentPending.current = true;
     const flight = targets.length ? showGift(gift, targets, false, qty) : null;
     if (flight !== null) pendingGiftFlights.current.add(flight);
+    // Close the picker immediately: the visual gift flight starts now while the
+    // authoritative wallet transaction continues in the background.
+    close();
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       if (sessionData.session?.user.id !== authUserId) {
