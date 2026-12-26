@@ -44,7 +44,6 @@ import {
   GamesPanel,
   GiftBanner,
   GiftFlight,
-  GiftsPanel,
   ComboButton,
   LevelPanel,
   PartiesDrawer,
@@ -72,7 +71,7 @@ import {
 } from "./tool-panels";
 
 type Panel =
-  | null | "emoji" | "games" | "gifts" | "tools" | "level" | "ranking" | "parties" | "input" | "info"
+  | null | "emoji" | "games" | "tools" | "level" | "ranking" | "parties" | "input" | "info"
   | "mode" | "effects" | "frames" | "log" | "chatSettings" | "backgrounds" | "music";
 type Msg = { id: number; kind: "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
@@ -1046,11 +1045,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       return g ? { no: s.no, name: g.name, img: g.img } : { no: s.no, name: ME.name, img: IMG.avatar };
     })
     .sort((a, b) => Number(a.no === room.mySeat) - Number(b.no === room.mySeat));
-  const firstRecipient = recipients[0];
-  const openGifts = (targets?: number[]) => {
-    setGiftTo(targets ?? null);
-    setPanel("gifts");
-  };
 
   const onSeat = (seat: Seat) => {
     setSelectedCardUser(null);
@@ -1684,14 +1678,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           <button type="button" aria-label="صندوق مستوى الغرفة" onClick={() => setPanel("level")}>
             <img src={IMG.chestGreen} alt="" className="w-[53px]" />
           </button>
-          <button type="button" aria-label="فعالية مغامرة عيد الميلاد" onClick={() => openGifts()} className="block">
-            <img src={IMG.event} alt="" className="h-12 w-[77px] rounded-md object-cover" />
-            <span className="mt-1.5 flex justify-center gap-1.5" aria-hidden>
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <span key={i} className={cn("size-1 rounded-full", i === 0 ? "bg-primary" : "bg-foreground/40")} />
-              ))}
-            </span>
-          </button>
         </div>
       </div>
 
@@ -1712,7 +1698,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
         <span className="flex-1" />
         {gameMenuEnabled && <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={IMG.gamepad} alt="" className="h-[35px] w-[35px] object-contain" /></button>}
-        <button type="button" aria-label="الهدايا" onClick={() => openGifts()}><img src={IMG.gift} alt="" className="w-8" /></button>
       </nav>
 
       {/* Gift effect */}
@@ -1772,16 +1757,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         onClose={() => setActiveGame(null)}
         onWalletUpdated={refreshGameWallet}
       />}
-      {panel === "gifts" && (
-        <GiftsPanel
-          onClose={close}
-          coins={room.coins}
-          recipients={recipients}
-          initial={giftTo ?? (firstRecipient ? [firstRecipient.no] : [])}
-          onSend={onSendGift}
-          catalogGifts={catalogGifts}
-        />
-      )}
       {panel === "mode" && (
         <RoomModeSheet
           current={modeId}
@@ -1843,10 +1818,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           onClose={() => { setCardSeat(null); setSelectedCardUser(null); }}
           onOpenProfile={() => { const profileId = cardUser.uid; setCardSeat(null); setSelectedCardUser(null); void navigate({ to: "/profile/$userId", params: { userId: profileId } }); }}
           onLeave={leaveMic}
-          onGift={() => {
-            setCardSeat(null);
-            openGifts([cardUser.no]);
-          }}
           onFollow={() => void toggleUserFollow(cardUser.uid)}
           onMention={() => {
             setCardSeat(null);
