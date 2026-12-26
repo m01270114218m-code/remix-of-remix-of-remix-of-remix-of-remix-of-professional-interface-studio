@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toast } from "sonner";
 
 import { Avatar, GenderBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
 import { acceptRequest, nowTime, useChatStore } from "@/lib/messenger-demo-store";
@@ -45,7 +46,14 @@ function RequestsPage() {
               </div>
               <button
                 type="button"
-                onClick={() => acceptRequest(person.id, nowTime())}
+                onClick={async () => {
+                  try {
+                    await acceptRequest(person.id, nowTime());
+                    toast("تمت المتابعة بنجاح");
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : "تعذّر قبول الطلب");
+                  }
+                }}
                 aria-label={`متابعة ${person.name}`}
                 className="h-10 shrink-0 rounded-full bg-gradient-primary px-6 text-[15.5px] font-bold shadow-soft text-primary-foreground transition-transform active:scale-95"
               >
