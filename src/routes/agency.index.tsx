@@ -124,6 +124,8 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
   const queryClient = useQueryClient();
   const [days, setDays] = useState(7);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  const [hostsOpen, setHostsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [remove, setRemove] = useState<{ id: string; name: string } | null>(null);
   const hosts = useQuery({ queryKey: keys.agencyHosts(agency.id, days), queryFn: () => fetchAgencyHosts(agency.id, days) });
@@ -152,7 +154,6 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
         تعديل اسم وصورة الوكالة
       </button>
 
-      <PeriodTabs days={days} onChange={setDays} />
       <button
         type="button"
         aria-expanded={statsOpen}
@@ -164,6 +165,7 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
       </button>
       {statsOpen ? (
         <HallPanel title="إحصائيات الوكالة">
+          <PeriodTabs days={days} onChange={setDays} />
           <Stats
             items={[
               { label: "المضيفون", value: list.length, icon: icon3d.host },
@@ -177,69 +179,89 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
         </HallPanel>
       ) : null}
 
-      <HallPanel title={`طلبات الانضمام (${waiting.length})`}>
-        {waiting.length === 0 ? (
-          <p className="text-sm text-on-media/75">لا توجد طلبات. شارك ID الوكالة مع المضيفين.</p>
-        ) : (
-          <ul className="space-y-2.5">
-            {waiting.map((r) => (
-              <li key={r.user_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
-                <img src={r.requester?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover ring-2 ring-gold" />
-                <Link to="/profile/$userId" params={{ userId: r.user_id }} className="min-w-0">
-                  <span className="block truncate text-sm font-bold">{r.requester?.display_name ?? "مستخدم"}</span>
-                  <span className="block text-xs text-on-media/70">UID:{r.requester?.public_id}</span>
-                </Link>
-                <span className="flex gap-1.5">
-                  <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.user_id, accept: true })} className="btn-gold h-8 rounded-full px-3 text-sm">
-                    قبول
-                  </button>
-                  <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.user_id, accept: false })} className="h-8 rounded-full border border-on-media/50 px-3 text-sm">
-                    رفض
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </HallPanel>
+      <button
+        type="button"
+        aria-expanded={requestsOpen}
+        onClick={() => setRequestsOpen((open) => !open)}
+        className="flex h-11 w-full items-center justify-between rounded-full bg-hall-panel px-4 text-sm font-bold text-on-media ring-1 ring-gold/40"
+      >
+        <span>طلبات الانضمام ({waiting.length})</span><span aria-hidden="true">{requestsOpen ? "−" : "+"}</span>
+      </button>
+      {requestsOpen ? (
+                <HallPanel title={`طلبات الانضمام (${waiting.length})`}>
+                {waiting.length === 0 ? (
+                  <p className="text-sm text-on-media/75">لا توجد طلبات. شارك ID الوكالة مع المضيفين.</p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {waiting.map((r) => (
+                      <li key={r.user_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
+                        <img src={r.requester?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover ring-2 ring-gold" />
+                        <Link to="/profile/$userId" params={{ userId: r.user_id }} className="min-w-0">
+                          <span className="block truncate text-sm font-bold">{r.requester?.display_name ?? "مستخدم"}</span>
+                          <span className="block text-xs text-on-media/70">UID:{r.requester?.public_id}</span>
+                        </Link>
+                        <span className="flex gap-1.5">
+                          <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.user_id, accept: true })} className="btn-gold h-8 rounded-full px-3 text-sm">
+                            قبول
+                          </button>
+                          <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.user_id, accept: false })} className="h-8 rounded-full border border-on-media/50 px-3 text-sm">
+                            رفض
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </HallPanel>
+      ) : null}
 
-      <HallPanel title="إحصاء المضيفين">
-        {hosts.isPending ? (
-          loadingText
-        ) : hosts.isError ? (
-          <p role="alert" className="text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>
-        ) : list.length === 0 ? (
-          <p className="text-sm text-on-media/75">لا يوجد مضيفون بعد.</p>
-        ) : (
-          <ol className="divide-y divide-gold/25">
-            {list.map((h, i) => (
-              <li key={h.user_id} className="grid grid-cols-[1.25rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5">
-                <span className="text-center font-bold text-gold">{i + 1}</span>
-                <img src={h.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-11 rounded-full object-cover ring-2 ring-gold" />
-                <div className="min-w-0">
-                  <Link to="/profile/$userId" params={{ userId: h.user_id }} className="block truncate text-sm font-bold">
-                    {h.display_name}
-                  </Link>
-                  <p className="truncate text-xs text-on-media/70">
-                    UID:{h.public_id} · انضم {date(h.joined_at)}
-                  </p>
-                  <p className="text-xs text-gold">
-                    نقاط الهدايا {h.gift_received_points} · الميكروفون {h.mic_seconds} ث
-                  </p>
-                </div>
-                <span className="flex">
-                  <Link to="/messages/$userId" params={{ userId: h.user_id }} aria-label={`مراسلة ${h.display_name}`} className="grid size-9 place-items-center">
-                    <MessageCircle className="size-5" />
-                  </Link>
-                  <button type="button" onClick={() => setRemove({ id: h.user_id, name: h.display_name })} aria-label={`إخراج ${h.display_name}`} className="grid size-9 place-items-center">
-                    <UserMinus className="size-5" />
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </HallPanel>
+      <button
+        type="button"
+        aria-expanded={hostsOpen}
+        onClick={() => setHostsOpen((open) => !open)}
+        className="flex h-11 w-full items-center justify-between rounded-full bg-hall-panel px-4 text-sm font-bold text-on-media ring-1 ring-gold/40"
+      >
+        <span>إحصاء المضيفين ({list.length})</span><span aria-hidden="true">{hostsOpen ? "−" : "+"}</span>
+      </button>
+      {hostsOpen ? (
+                <HallPanel title="إحصاء المضيفين">
+                {hosts.isPending ? (
+                  loadingText
+                ) : hosts.isError ? (
+                  <p role="alert" className="text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>
+                ) : list.length === 0 ? (
+                  <p className="text-sm text-on-media/75">لا يوجد مضيفون بعد.</p>
+                ) : (
+                  <ol className="divide-y divide-gold/25">
+                    {list.map((h, i) => (
+                      <li key={h.user_id} className="grid grid-cols-[1.25rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5">
+                        <span className="text-center font-bold text-gold">{i + 1}</span>
+                        <img src={h.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-11 rounded-full object-cover ring-2 ring-gold" />
+                        <div className="min-w-0">
+                          <Link to="/profile/$userId" params={{ userId: h.user_id }} className="block truncate text-sm font-bold">
+                            {h.display_name}
+                          </Link>
+                          <p className="truncate text-xs text-on-media/70">
+                            UID:{h.public_id} · انضم {date(h.joined_at)}
+                          </p>
+                          <p className="text-xs text-gold">
+                            نقاط الهدايا {h.gift_received_points} · الميكروفون {h.mic_seconds} ث
+                          </p>
+                        </div>
+                        <span className="flex">
+                          <Link to="/messages/$userId" params={{ userId: h.user_id }} aria-label={`مراسلة ${h.display_name}`} className="grid size-9 place-items-center">
+                            <MessageCircle className="size-5" />
+                          </Link>
+                          <button type="button" onClick={() => setRemove({ id: h.user_id, name: h.display_name })} aria-label={`إخراج ${h.display_name}`} className="grid size-9 place-items-center">
+                            <UserMinus className="size-5" />
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </HallPanel>
+      ) : null}
 
       <EditAgency key={`${agency.name}|${agency.announcement}`} open={editing} onOpenChange={setEditing} userId={userId} agency={agency} />
       <ConfirmCard
