@@ -1230,7 +1230,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           if (batch.timer !== null) window.clearTimeout(batch.timer);
           finishBatch();
         } else if (batch.timer === null) {
-          batch.timer = window.setTimeout(finishBatch, 700);
+          batch.timer = window.setTimeout(finishBatch, 350);
         }
       } else {
         showGift(gift, [receiverSeat], false, event.quantity);
