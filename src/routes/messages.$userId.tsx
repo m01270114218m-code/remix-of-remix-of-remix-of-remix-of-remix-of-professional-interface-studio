@@ -35,7 +35,11 @@ function ChatPage() {
   const messages = chats[id] ?? [];
   const count = messages.length;
 
-  useEffect(() => {\n    void loadChat(id).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"));\n  }, [id]);\n\n  useEffect(() => {
+  useEffect(() => {
+    void loadChat(id).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"));
+  }, [id]);
+
+  useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [count]);
 
