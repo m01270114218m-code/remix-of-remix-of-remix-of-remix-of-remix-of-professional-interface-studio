@@ -1312,6 +1312,14 @@ export type Database = {
       }
     }
     Functions: {
+      save_my_id_password: {
+        Args: { p_password: string }
+        Returns: boolean
+      }
+      verify_id_password: {
+        Args: { p_uid: string; p_password: string }
+        Returns: string
+      }
       join_room: {
         Args: { p_room_id: string; p_password?: string | null }
         Returns: Json
