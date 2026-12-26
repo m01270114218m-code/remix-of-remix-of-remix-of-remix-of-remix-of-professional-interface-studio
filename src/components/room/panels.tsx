@@ -447,7 +447,7 @@ function ToolButton({
           active && "bg-primary",
         )}
       >
-        <span className="flex size-5 shrink-0 items-center justify-center">{children}</span>
+        <span className="flex size-6 shrink-0 items-center justify-center">{children}</span>
         <span className="max-w-full truncate px-1 text-center text-[9px] font-semibold leading-none text-foreground/85">{label}</span>
         {sub && <span className="max-w-full truncate px-1 text-center text-[8px] leading-none text-primary-foreground">{sub}</span>}
         {badge && (
@@ -494,7 +494,7 @@ export function ToolsPanel({
             {fun.map((f) => (
               <button key={f.a} type="button" onClick={() => onAction(f.a)} className="flex items-center justify-center">
                 <span className="flex size-14 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-full bg-panel-soft">
-                  <Sprite url={IMG.fun} cols={2} rows={2} index={f.i} className="size-7 mix-blend-lighten" />
+                  <Sprite url={IMG.fun} cols={2} rows={2} index={f.i} className="size-9 mix-blend-lighten" />
                   <span className="max-w-full truncate px-1 text-center text-[9px] font-semibold leading-none text-foreground">{f.label}</span>
                 </span>
               </button>
