@@ -146,10 +146,14 @@ export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (
 /* ---------- Games ---------- */
 function GameTileImage({ src, name, index }: { src?: string | null; name: string; index: number }) {
   const [failed, setFailed] = useState(false);
-  if (src && !failed) {
-    return <img src={src} alt={name} loading="eager" fetchPriority="high" onError={() => setFailed(true)} className="size-16 rounded-xl object-cover ring-2 ring-gold" />;
-  }
-  return <Sprite url={IMG.games} cols={4} rows={4} index={index} className="size-16 rounded-xl ring-2 ring-gold" />;
+  return (
+    <span className="relative block size-16 overflow-hidden rounded-xl ring-2 ring-gold">
+      {src && !failed
+        ? <img src={src} alt={name} loading="eager" fetchPriority="high" onError={() => setFailed(true)} className="size-full object-cover" />
+        : <Sprite url={IMG.games} cols={4} rows={4} index={index} className="size-full" />}
+      <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 py-1 text-center text-[9px] font-black leading-tight text-white">{name}</span>
+    </span>
+  );
 }
 
 export function GamesPanel({ onClose, onPick, title = "الألعاب المصغرة", backgroundUrl, rouletteImageUrl, farmImageUrl, rouletteEnabled = true, farmEnabled = true, rouletteTitle = "روليت 77", farmTitle = "عجلة المزرعة" }: { onClose: () => void; onPick: (game: "roulette" | "farm") => void; title?: string; backgroundUrl?: string | null; rouletteImageUrl?: string | null; farmImageUrl?: string | null; rouletteEnabled?: boolean; farmEnabled?: boolean; rouletteTitle?: string; farmTitle?: string }) {
@@ -164,7 +168,6 @@ export function GamesPanel({ onClose, onPick, title = "الألعاب المصغ
         {games.map((game) => (
           <button key={game.id} type="button" onClick={() => onPick(game.id)} className="flex flex-col items-center gap-2">
             <GameTileImage src={game.image} name={game.name} index={game.index} />
-            <span className="max-w-full truncate text-sm text-foreground/90">{game.name}</span>
           </button>
         ))}
         {!games.length && <p className="col-span-4 py-6 text-center text-sm text-foreground/60">لا توجد ألعاب مفعّلة حالياً</p>}
