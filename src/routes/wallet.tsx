@@ -51,7 +51,7 @@ function Coins() {
   const send = useMutation({
     mutationFn: (coins: number) => requestRecharge(userId, coins),
     onSuccess: () => toast("تم إرسال طلب الشحن، بانتظار موافقة المدير"),
-    onError: (err) => (err instanceof Error && err.message === "pending" ? waiting() : toast.error("تعذّر إرسال الطلب، حاول مرة أخرى")),
+    onError: (err) => (err instanceof Error && err.message === "pending" ? waiting() : toast.error(err instanceof Error ? err.message : "تعذّر إرسال الطلب، حاول مرة أخرى")),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.myRecharges(userId) }),
   });
 
