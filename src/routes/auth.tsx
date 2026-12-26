@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Fingerprint, Mail } from "lucide-react";
 
 import bg from "@/assets/bg.webp";
 import icTrophy from "@/assets/ic-trophy.webp";
@@ -12,9 +13,9 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "تسجيل الدخول — الوحدة العربية" },
-      { name: "description", content: "سجّل الدخول بالبريد الإلكتروني وكلمة المرور للمتابعة إلى التطبيق." },
+      { name: "description", content: "سجّل الدخول إلى حسابك في الوحدة العربية." },
       { property: "og:title", content: "تسجيل الدخول — الوحدة العربية" },
-      { property: "og:description", content: "سجّل الدخول بالبريد الإلكتروني وكلمة المرور للمتابعة إلى التطبيق." },
+      { property: "og:description", content: "سجّل الدخول إلى حسابك في الوحدة العربية." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -28,8 +29,9 @@ function AuthPage() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+  const [mode, setMode] = useState<"email" | "id">("email");
   const [email, setEmail] = useState("");
+  const [publicId, setPublicId] = useState("");
   const [password, setPassword] = useState("");
 
   const signInWithGoogle = async () => {
@@ -38,10 +40,7 @@ function AuthPage() {
     try {
       const { error: failed } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo: window.location.origin,
-          queryParams: { prompt: "select_account" },
-        },
+        options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
       });
       if (failed) setError("تعذّر تسجيل الدخول بحساب Google: " + failed.message);
     } catch (cause) {
@@ -51,19 +50,29 @@ function AuthPage() {
     }
   };
 
-  const signInWithPassword = async (e: FormEvent) => {
-    e.preventDefault();
+  const signIn = async (event: FormEvent) => {
+    event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const { data, error: failed } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password,
-      });
+      let loginEmail = email.trim().toLowerCase();
+      if (mode === "id") {
+        const { data: verifiedEmail, error: verifyError } = await supabase.rpc("verify_id_password", {
+          p_uid: publicId.trim(),
+          p_password: password,
+        });
+        if (verifyError) throw verifyError;
+        if (!verifiedEmail) {
+          setError("رقم ID أو كلمة المرور غير صحيحة. تحقق من البيانات وحاول مجدداً.");
+          return;
+        }
+        loginEmail = verifiedEmail;
+      }
+      const { data, error: failed } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
       if (failed) {
         const message = failed.message.toLowerCase();
         if (message.includes("invalid login credentials")) {
-          setError("كلمة المرور غير صحيحة لهذا البريد. تأكد من كلمة المرور أو أعد تعيينها.");
+          setError(mode === "id" ? "رقم ID أو كلمة المرور غير صحيحة." : "كلمة المرور غير صحيحة لهذا البريد. تأكد من كلمة المرور أو أعد تعيينها.");
         } else if (message.includes("email not confirmed")) {
           setError("البريد الإلكتروني غير مؤكد. راجع رسالة التأكيد.");
         } else {
@@ -98,59 +107,38 @@ function AuthPage() {
             {user ? (
               <>
                 <p className="mt-2 text-center text-sm text-ink-soft">أنت مسجّل الدخول بالفعل.</p>
-                <Link to="/" search={{ tab: "mine" }} className="btn-gold mt-5 grid h-11 w-full place-items-center rounded-full text-base">
-                  الذهاب إلى غرفتي
-                </Link>
+                <Link to="/" search={{ tab: "mine" }} className="btn-gold mt-5 grid h-11 w-full place-items-center rounded-full text-base">الذهاب إلى غرفتي</Link>
               </>
             ) : (
               <>
-                <p className="mt-2 text-center text-sm text-ink-soft">سجّل الدخول بالبريد الإلكتروني وكلمة المرور لفتح التطبيق.</p>
-                <form onSubmit={signInWithPassword} className="mt-5 space-y-2.5">
-                  <Input
-                    type="email"
-                    dir="ltr"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="البريد الإلكتروني المسجل"
-                    aria-label="البريد الإلكتروني"
-                    className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end"
-                  />
-                  <Input
-                    type="password"
-                    dir="ltr"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="كلمة المرور"
-                    aria-label="كلمة المرور"
-                    className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end"
-                  />
+                <p className="mt-2 text-center text-sm text-ink-soft">اختر طريقة الدخول إلى حسابك.</p>
+                <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-page p-1.5">
+                  <button type="button" onClick={() => { setMode("email"); setError(null); }} className={`flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${mode === "email" ? "bg-surface text-teal shadow-sm" : "text-ink-soft"}`}>
+                    <Mail className="size-4" /> البريد الإلكتروني
+                  </button>
+                  <button type="button" onClick={() => { setMode("id"); setError(null); }} className={`flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${mode === "id" ? "bg-surface text-teal shadow-sm" : "text-ink-soft"}`}>
+                    <Fingerprint className="size-4" /> الدخول عبر ID
+                  </button>
+                </div>
+                <form onSubmit={signIn} className="mt-4 space-y-2.5">
+                  {mode === "email" ? (
+                    <Input type="email" dir="ltr" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="البريد الإلكتروني المسجل" aria-label="البريد الإلكتروني" className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end" />
+                  ) : (
+                    <Input type="text" inputMode="numeric" dir="ltr" autoComplete="username" required value={publicId} onChange={(event) => setPublicId(event.target.value.replace(/[^0-9]/g, ""))} placeholder="رقم ID الخاص بك" aria-label="رقم ID" className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end" />
+                  )}
+                  <Input type="password" dir="ltr" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="كلمة المرور" aria-label="كلمة المرور" className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end" />
                   <button type="submit" disabled={busy} className="btn-gold h-11 w-full rounded-full text-base disabled:opacity-50">
-                    {busy ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}
+                    {busy ? "جارٍ التحقق…" : mode === "id" ? "دخول إلى حسابي" : "تسجيل الدخول"}
                   </button>
                 </form>
+                {error ? <p role="alert" className="mt-3 text-center text-sm text-destructive">{error}</p> : null}
                 <div className="my-4 flex items-center gap-3 text-xs text-ink-soft">
-                  <span className="h-px flex-1 bg-chip-border" />
-                  <span>أو</span>
-                  <span className="h-px flex-1 bg-chip-border" />
+                  <span className="h-px flex-1 bg-chip-border" /><span>أو</span><span className="h-px flex-1 bg-chip-border" />
                 </div>
-                <button
-                  type="button"
-                  onClick={signInWithGoogle}
-                  disabled={busy}
-                  className="flex h-11 w-full items-center justify-center gap-3 rounded-full border border-chip-border bg-surface text-base font-bold text-ink disabled:opacity-50"
-                >
+                <button type="button" onClick={signInWithGoogle} disabled={busy} className="flex h-11 w-full items-center justify-center gap-3 rounded-full border border-chip-border bg-surface text-base font-bold text-ink disabled:opacity-50">
                   <span className="grid size-6 place-items-center rounded-full border border-chip-border font-black text-[#4285F4]" aria-hidden>G</span>
                   {busy ? "جارٍ الاتصال…" : "المتابعة باستخدام Google"}
                 </button>
-                {error ? (
-                  <p role="alert" className="mt-3 text-center text-sm text-destructive">
-                    {error}
-                  </p>
-                ) : null}
               </>
             )}
           </div>
