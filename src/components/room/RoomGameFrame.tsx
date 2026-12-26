@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type RoomGameId = "roulette" | "farm";
@@ -118,7 +118,7 @@ export function RoomGameFrame({
       window.removeEventListener("message", receive);
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [config, onWalletUpdated, userAvatar, userId, userName]);
+  }, [config, onClose, onWalletUpdated, userAvatar, userId, userName]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
@@ -132,5 +132,6 @@ export function RoomGameFrame({
         allowFullScreen
         referrerPolicy="strict-origin"
       />
-    </div>;
+    </div>
+  );
 }
