@@ -294,6 +294,10 @@ export function useChatStore() {
           if (activeChatId) void loadChat(activeChatId);
           void refreshAccount();
         })
+        .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, () => {
+          if (activeChatId) void loadChat(activeChatId);
+          void refreshAccount();
+        })
         .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () => { void refreshAccount(); })
         .on("postgres_changes", { event: "*", schema: "public", table: "blocked_users", filter: `user_id=eq.${user.id}` }, () => { void refreshAccount(); })
         .subscribe();
