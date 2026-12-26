@@ -36,7 +36,7 @@ function Agent({ userId }: { userId: string }) {
   if (agency.data) return (
     <>
       <RechargeAgencyOwner agency={agency.data} />
-      {agent.data?.active && <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} />}
+      {agent.data?.active && <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} agencyId={agency.data.id} />}
     </>
   );
   if (agent.data?.active) return <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} />;
@@ -75,7 +75,7 @@ function RechargeAgencyOwner({ agency }: { agency: NonNullable<Awaited<ReturnTyp
   );
 }
 
-function Desk({ userId, balance, contact }: { userId: string; balance: number; contact: string }) {
+function Desk({ userId, balance, contact, agencyId }: { userId: string; balance: number; contact: string; agencyId?: string }) {
   const queryClient = useQueryClient();
   const [id, setId] = useState("");
   const [amount, setAmount] = useState("");
@@ -97,7 +97,14 @@ function Desk({ userId, balance, contact }: { userId: string; balance: number; c
       setAmount("");
     },
     onError: () => toast.error("تعذّر التحويل، تأكد من رصيدك"),
-    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: keys.agent(userId) }), queryClient.invalidateQueries({ queryKey: ["wallet"] })]),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: keys.agent(userId) }),
+      queryClient.invalidateQueries({ queryKey: ["wallet"] }),
+      ...(agencyId ? [
+        queryClient.invalidateQueries({ queryKey: keys.myRechargeAgency(userId) }),
+        queryClient.invalidateQueries({ queryKey: keys.rechargeAgencyAgents(agencyId) }),
+      ] : []),
+    ]),
   });
   const saveContact = useMutation({
     mutationFn: () => updateAgentContact(userId, phone),
