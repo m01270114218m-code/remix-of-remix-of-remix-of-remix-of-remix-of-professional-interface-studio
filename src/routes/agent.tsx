@@ -53,7 +53,7 @@ function RechargeAgencyOwner({ agency }: { agency: NonNullable<Awaited<ReturnTyp
     <>
       <HallPanel>
         <div className="flex items-center gap-3">
-          <img src={icon3d.agent} alt="" className="size-16 object-contain" />
+          <img src={agency.logo_url || icon3d.agent} alt="" className="size-16 rounded-xl object-contain" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold text-gold">{agency.name}</p>
             <p className="text-sm text-on-media/80" dir="ltr">ID: {agency.agency_code}</p>
@@ -63,7 +63,11 @@ function RechargeAgencyOwner({ agency }: { agency: NonNullable<Awaited<ReturnTyp
         <div className="mt-3 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">رصيد عمولة الوكالة</p><p className="mt-1 text-xl font-bold text-gold">{Number(agency.commission_balance_coins ?? 0).toLocaleString("en-US")}</p></div>
           <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">نسبة العمولة</p><p className="mt-1 text-xl font-bold text-gold">{Number(agency.commission_percent ?? 0)}%</p></div>
+          <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">التارجت الشهري</p><p className="mt-1 font-bold text-gold">{Number(agency.monthly_target_coins ?? 0).toLocaleString("en-US")} عملة</p></div>
+          <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">الحد الأقصى للوكلاء</p><p className="mt-1 font-bold text-gold">{Number(agency.max_agents ?? 0).toLocaleString("en-US")}</p></div>
         </div>
+        {agency.contact_phone ? <p className="mt-2 rounded-xl bg-hall-box px-3 py-2 text-sm" dir="ltr">التواصل: {agency.contact_phone}</p> : null}
+        {agency.contact_url ? <p className="mt-2 break-all rounded-xl bg-hall-box px-3 py-2 text-sm" dir="ltr">{agency.contact_url}</p> : null}
       </HallPanel>
       <HallPanel title={`وكلاء الوكالة (${agents.data?.length ?? 0})`}>
         {agents.isPending ? <p className="text-sm">جارٍ تحميل الوكلاء…</p> : agents.isError ? <p role="alert" className="text-sm">تعذّر تحميل قائمة الوكلاء.</p> : !agents.data?.length ? <p className="text-sm text-on-media/75">لا يوجد وكلاء مرتبطون بهذه الوكالة حتى الآن.</p> : (
