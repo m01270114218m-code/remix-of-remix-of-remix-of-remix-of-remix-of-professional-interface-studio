@@ -46,6 +46,8 @@ export const keys = {
   myAgencyRequests: (userId: string) => ["agencies", "requested-by", userId] as const,
   agencyExit: (userId: string) => ["agencies", "exit", userId] as const,
   agent: (userId: string) => ["agents", userId] as const,
+  myRechargeAgency: (userId: string) => ["my-recharge-agency", userId] as const,
+  rechargeAgencyAgents: (agencyId: string) => ["recharge-agency-agents", agencyId] as const,
   agents: ["agents", "all"] as const,
   agentTransfers: (userId: string) => ["agents", userId, "transfers"] as const,
   conversations: (userId: string) => ["messages", userId, "list"] as const,
@@ -1372,11 +1374,15 @@ export async function findAgency(publicId: string) {
 
 /** The approved agency owned by this account, or the agency where it is an active host. */
 export async function fetchMyAgency(userId: string) {
-  const owned = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("owner_id", userId).in("status", ["active", "approved"]).maybeSingle());
+  // Keep an existing owner/host relationship visible while an agency is under review.
+  const owned = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS)
+    .eq("owner_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle());
   if (owned) return { role: "owner" as const, agency: await toAgency(owned) };
-  const membership = unwrap(await supabase.from("agency_members").select("agency_id, joined_at, role").eq("user_id", userId).eq("role", "host").maybeSingle());
+  const membership = unwrap(await supabase.from("agency_members")
+    .select("agency_id, joined_at, role").eq("user_id", userId).eq("role", "host")
+    .order("joined_at", { ascending: false }).limit(1).maybeSingle());
   if (!membership) return null;
-  const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("id", membership.agency_id).in("status", ["active", "approved"]).maybeSingle());
+  const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("id", membership.agency_id).maybeSingle());
   return row ? { role: "host" as const, agency: await toAgency(row), joinedAt: membership.joined_at } : null;
 }
 
@@ -1456,6 +1462,22 @@ export async function updateAgency(userId: string, agencyId: string, values: { n
 }
 
 /* ---- Recharge agents ---- */
+
+export async function fetchMyRechargeAgency(userId: string) {
+  return unwrap(await supabase.from("recharge_agencies")
+    .select("id,owner_id,name,agency_code,status,commission_percent,commission_balance_coins,monthly_target_coins,max_agents,contact_phone,contact_url,logo_asset_id")
+    .eq("owner_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle()) ?? null;
+}
+
+export async function fetchRechargeAgencyAgents(agencyId: string) {
+  const rows = unwrap(await supabase.from("recharge_agents")
+    .select("id,user_id,agent_number,display_name,contact_phone,status,available_coins,commission_balance_coins,profile:profiles!recharge_agents_user_id_fkey(display_name,avatar_url,uid)")
+    .eq("agency_id", agencyId).order("created_at", { ascending: true }).limit(100)) ?? [];
+  return rows.map((row: any) => ({
+    ...row,
+    profile: row.profile ? { ...row.profile, public_id: row.profile.uid } : null,
+  }));
+}
 
 export async function fetchAgent(userId: string) {
   const row = unwrap(await supabase.from("recharge_agents")
