@@ -30,8 +30,8 @@ function Messages() {
 
   return (
     <div className="min-h-dvh bg-surface">
-      <main className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-x-clip bg-background pb-[calc(env(safe-area-inset-bottom)+7.5rem)] font-sans text-foreground shadow-soft">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border/60 bg-background/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.8rem)] backdrop-blur-xl">
+      <main className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-clip bg-card pb-[calc(env(safe-area-inset-bottom)+7.5rem)] font-sans text-foreground shadow-soft">
+        <header className="flex min-h-14 items-center justify-between bg-inherit px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
           <div className="min-w-0">
             {view === "friends" ? (
               <div className="flex items-center gap-2">
@@ -52,8 +52,8 @@ function Messages() {
           </div>
         </header>
         {searching ? (
-          <div className="px-4 py-3">
-            <label className="flex h-12 items-center gap-2.5 rounded-full border border-border bg-surface px-4 shadow-soft">
+          <div className="px-4 py-2">
+            <label className="flex h-12 items-center gap-2.5 rounded-full bg-surface px-4">
               <Search className="size-5 shrink-0 text-muted-foreground" />
               <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={view === "friends" ? "ابحث عن صديق أو ID" : "ابحث في المحادثات"} aria-label="بحث" className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-hidden placeholder:text-muted-foreground" />
             </label>
