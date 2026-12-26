@@ -27,6 +27,7 @@ export function RoomGameFrame({
   userId,
   userName,
   userAvatar,
+  sevenWinImageUrl,
   onClose,
   onWalletUpdated,
 }: {
@@ -34,6 +35,7 @@ export function RoomGameFrame({
   userId: string;
   userName: string;
   userAvatar: string;
+  sevenWinImageUrl?: string | null;
   onClose: () => void;
   onWalletUpdated: () => void;
 }) {
@@ -66,6 +68,7 @@ export function RoomGameFrame({
         supabaseUrl,
         publishableKey,
         user: { id: session.user.id, name: userName, avatar: userAvatar },
+        rouletteSevenImageUrl: game === "roulette" ? sevenWinImageUrl ?? null : null,
       }, config.origin);
     };
 
@@ -118,7 +121,7 @@ export function RoomGameFrame({
       window.removeEventListener("message", receive);
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [config, onClose, onWalletUpdated, userAvatar, userId, userName]);
+  }, [config, game, onClose, onWalletUpdated, sevenWinImageUrl, userAvatar, userId, userName]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}>
