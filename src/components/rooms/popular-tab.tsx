@@ -16,6 +16,7 @@ import couple from "@/assets/couple.webp";
 import quran1 from "@/assets/quran1.webp";
 import quran2 from "@/assets/quran2.webp";
 import { useAuthUser } from "@/hooks/use-auth";
+import { usePersistentRoom } from "@/components/room/persistent-room";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, fetchRankBoard, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
 import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName } from "./bits";
@@ -362,7 +363,10 @@ export function PopularTab() {
               key={card.key}
               card={card}
               rank={i < 3 ? i : null}
-              onOpen={roomId ? () => void navigate({ to: "/room/$roomId", params: { roomId } }) : undefined}
+              onOpen={roomId ? () => {
+                if (card.privateRoom) openRoomEntry(roomId);
+                else void navigate({ to: "/room/$roomId", params: { roomId } });
+              } : undefined}
               follow={
                 canFollow && roomId !== undefined
                   ? {
