@@ -145,7 +145,7 @@ export const PK_SIZES = ["1V1", "4V4", "6V6", "9V9"] as const;
 // Only show games that are actually deployed and connected to the signed-in account.
 export const GAMES = ["روليت 77", "عجلة المزرعة"];
 
-export type Gift = { id: string; name: string; price: number; sprite?: number; emoji?: string; hot?: boolean; catalogId?: string; imageUrl?: string; mediaType?: string; catalogType?: string; bannerStyle?: string; durationMs?: number; displayScale?: number };
+export type Gift = { id: string; name: string; price: number; sprite?: number; emoji?: string; hot?: boolean; catalogId?: string; imageUrl?: string; mediaType?: string; catalogType?: string; bannerStyle?: string; luckyPercent?: number; durationMs?: number; displayScale?: number };
 
 const GIFT_SECTIONS: { id: string; label: string; gifts: Gift[] }[] = [
   {
