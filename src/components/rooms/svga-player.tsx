@@ -83,10 +83,13 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
         player.setContentMode?.(contentMode);
         if (onFinishedRef.current && typeof player.onFinished === "function") player.onFinished(() => onFinishedRef.current?.());
         if (staticFrame && typeof player.stepToFrame === "function") {
-          player.stepToFrame(0);
+          // Frame zero in some exports is an empty transition; frame one is the first fully rendered image.
+          const rawFrames = videoItem?.frames;
+          const frameCount = Array.isArray(rawFrames) ? rawFrames.length : Number(rawFrames ?? videoItem?.framesCount ?? 1);
+          player.stepToFrame(frameCount > 1 ? 1 : 0);
+          player.stopAnimation?.();
         } else {
           player.startAnimation();
-          if (staticFrame) window.setTimeout(() => { if (!cancelled) player?.stopAnimation?.(); }, 2500);
         }
       }, (error: Error) => {
         if (!cancelled) console.error("[SVGA] Failed to parse asset", error);
