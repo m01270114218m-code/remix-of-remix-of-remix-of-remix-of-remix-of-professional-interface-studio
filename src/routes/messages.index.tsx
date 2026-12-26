@@ -149,7 +149,7 @@ function Inbox({ userId, search }: { userId: string; search: string }) {
             </Link>
           ) : (
             <Link to="/family" className={rowClass}>
-              <img src={iconFamily} alt="" className="size-[52px] object-contain" />
+              <img src={icon3d.familyNote} alt="" className="size-[52px] object-contain" />
               <span className="min-w-0">
                 <span className="block text-[16px] font-bold text-ink">إشعار العائلة</span>
                 <span className="mt-1 block truncate text-[13px] text-ink-soft">لم تنضم إلى عائلة بعد</span>
@@ -190,7 +190,7 @@ function Friends({ userId, search }: { userId: string; search: string }) {
   if (visible.length === 0)
     return (
       <div className="px-6 py-12 text-center">
-        <img src={iconFans} alt="" className="mx-auto size-20 object-contain" />
+        <img src={icon3d.fans} alt="" className="mx-auto size-20 object-contain" />
         <p className="mt-3 text-sm text-ink-soft">{search ? "لا توجد نتائج" : "لا يوجد أصدقاء بعد. عندما تتابع شخصًا ويتابعك تصبحان صديقين."}</p>
       </div>
     );
