@@ -27,13 +27,16 @@ function ChatPage() {
   return (
     <div className="min-h-dvh bg-stage">
       <main className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-mint font-sans text-ink">
-        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 bg-surface px-2.5 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] shadow-sm">
-          <Link to="/messages" search={{}} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
+        <header className="sticky top-0 z-20 grid min-h-[68px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-chip-border/40 bg-mint/95 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] shadow-sm backdrop-blur-xl">
+          <Link to="/messages" search={{}} onClick={goBack} aria-label="رجوع" className="grid size-10 place-items-center rounded-full active:bg-chip">
             <ChevronRight className="size-7" strokeWidth={2.6} />
           </Link>
-          <UserDisplayName name={other.data?.display_name ?? "…"} vip={otherVip} className="text-[17px] text-ink" />
-          <Link to="/profile/$userId" params={{ userId: otherId }} aria-label="فتح الملف الشخصي">
-            <ProfileAvatar userId={otherId} src={other.data?.avatar_url ?? mask} className="size-9 rounded-full ring-2 ring-gold" />
+          <div className="min-w-0 text-center">
+            <UserDisplayName name={other.data?.display_name ?? "…"} vip={otherVip} className="text-[17px] font-bold text-ink" />
+            <p className="mt-0.5 text-[11px] text-ink-soft">محادثة خاصة</p>
+          </div>
+          <Link to="/profile/$userId" params={{ userId: otherId }} aria-label="فتح الملف الشخصي" className="rounded-full">
+            <ProfileAvatar userId={otherId} src={other.data?.avatar_url ?? mask} className="size-10 rounded-full ring-2 ring-card shadow-sm" />
           </Link>
         </header>
         <SignInGate>{(userId) => <Chat userId={userId} otherId={otherId} />}</SignInGate>
@@ -64,9 +67,7 @@ function Chat({ userId, otherId }: { userId: string; otherId: string }) {
         void queryClient.invalidateQueries({ queryKey: keys.conversations(userId) });
       })
       .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
+    return () => { void supabase.removeChannel(channel); };
   }, [queryClient, userId, otherId]);
 
   useEffect(() => {
@@ -95,34 +96,39 @@ function Chat({ userId, otherId }: { userId: string; otherId: string }) {
 
   return (
     <>
-      <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3" aria-label="الرسائل">
-        {chat.isPending ? <li className="text-center text-sm text-ink-soft">جارٍ التحميل…</li> : null}
-        {chat.isSuccess && count === 0 ? <li className="text-center text-sm text-ink-soft">ابدأ المحادثة بأول رسالة</li> : null}
+      <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-mint px-3 py-4" aria-label="الرسائل">
+        {chat.isPending ? <li className="py-8 text-center text-sm text-ink-soft">جارٍ التحميل…</li> : null}
+        {chat.isSuccess && count === 0 ? (
+          <li className="py-10 text-center text-sm text-ink-soft">ابدأ المحادثة بأول رسالة</li>
+        ) : null}
         {(chat.data ?? []).map((m) => (
-          <li key={m.id} className={`flex ${m.sender_id === userId ? "justify-start" : "justify-end"}`}>
+          <li key={m.id} className={`flex items-end gap-2 ${m.sender_id === userId ? "justify-start" : "justify-end"}`}>
+            {m.sender_id !== userId ? (
+              <ProfileAvatar userId={otherId} src={other.data?.avatar_url ?? mask} className="mb-0.5 size-8 rounded-full" />
+            ) : null}
             <p
-              className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[15px] leading-6 shadow-sm ${
-                m.sender_id === userId ? "rounded-ss-sm bg-teal text-on-media" : "rounded-se-sm bg-surface"
+              className={`max-w-[78%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2.5 text-[15px] leading-6 shadow-sm ${
+                m.sender_id === userId
+                  ? "rounded-ss-md bg-teal text-on-media"
+                  : "rounded-se-md border border-chip-border/40 bg-surface text-ink"
               }`}
             >
               {m.body}
             </p>
           </li>
         ))}
-        <li aria-hidden="true">
-          <div ref={end} />
-        </li>
+        <li aria-hidden="true"><div ref={end} /></li>
       </ul>
-      <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 bg-surface px-3 pb-[calc(env(safe-area-inset-bottom)+0.6rem)] pt-2">
+      <form onSubmit={submit} className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-chip-border/40 bg-surface px-3 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-2.5">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={MAX_MESSAGE}
-          placeholder="اكتب رسالة…"
+          placeholder="قُل شيئًا…"
           aria-label="نص الرسالة"
-          className="h-11 min-w-0 rounded-full bg-chip px-4 text-base outline-hidden focus:ring-2 focus:ring-teal"
+          className="h-12 min-w-0 rounded-full border border-chip-border/50 bg-chip px-4 text-[15px] text-ink outline-hidden transition focus:ring-2 focus:ring-teal"
         />
-        <button type="submit" aria-label="إرسال" disabled={!text.trim() || send.isPending} className="btn-gold grid size-11 place-items-center rounded-full disabled:opacity-50">
+        <button type="submit" aria-label="إرسال" disabled={!text.trim() || send.isPending} className="grid size-11 place-items-center rounded-full bg-teal text-on-media shadow-sm transition-transform active:scale-95 disabled:opacity-50">
           <Send className="size-5 -scale-x-100" />
         </button>
       </form>
