@@ -64,7 +64,7 @@ export function GiftBoxOriginalPanel({
 
   return (
     <div className="gift-box-original-overlay" dir="rtl" onClick={onClose}>
-      <div className="gift-box-original-host gift-stage" onClick={(event) => event.stopPropagation()}>
+      <div className="gift-box-original-host gift-stage">
         <GiftBox
           category={category}
           balance={balance}
