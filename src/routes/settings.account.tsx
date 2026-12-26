@@ -59,9 +59,20 @@ function Account({ userId }: { userId: string }) {
     try {
       const { error: authError } = await supabase.auth.updateUser({ password });
       if (authError) throw authError;
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (sessionData.session?.user.id !== userId) throw new Error("انتهت جلسة الحساب قبل حفظ ربط ID. سجّل الدخول مجدداً.");
       const { data: saved, error: saveError } = await supabase.rpc("save_my_id_password", { p_password: password });
       if (saveError) throw saveError;
-      if (saved !== true) throw new Error("لم تؤكد قاعدة البيانات حفظ كلمة مرور ID.");
+      if (saved !== true) throw new Error("لم تُرجع قاعدة البيانات تأكيد الحفظ.");
+      const { data: verifiedEmail, error: verifyError } = await supabase.rpc("verify_id_password", {
+        p_uid: String(profile.data.uid),
+        p_password: password,
+      });
+      if (verifyError) throw verifyError;
+      if (typeof verifiedEmail !== "string" || verifiedEmail.trim().toLowerCase() !== (user?.email ?? "").trim().toLowerCase()) {
+        throw new Error("تم إرسال طلب الحفظ لكن اختبار الدخول عبر ID لم يؤكد نفس الحساب.");
+      }
       setPassword("");
       setConfirmPassword("");
       toast.success("تم ربط كلمة المرور برقم ID بنجاح");
