@@ -79,14 +79,15 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
   }).data ?? [];
   if (level <= 0 && earned.length === 0) return null;
   return (
-    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="شارات الحساب">
+    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى والشارات">
       {level > 0 ? (
         <li
-          className="flex size-9 items-center justify-center bg-transparent"
+          className="flex h-5 items-center gap-1.5 rounded-full bg-ink-soft/60 pe-2 ps-0.5 text-xs font-bold text-on-media"
           aria-label={`المستوى ${level}`}
           title={`المستوى ${level}`}
         >
-          <WealthEmblem level={level} className="size-8 drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]" />
+          <WealthEmblem level={level} className="size-4" />
+          {level}
         </li>
       ) : null}
       {earned.map((badge) => (
@@ -110,7 +111,6 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
     </ul>
   );
 }
-
 
 let profileFrameChannel: ReturnType<typeof supabase.channel> | null = null;
 const profileFrameListeners = new Set<(userId?: string) => void>();
