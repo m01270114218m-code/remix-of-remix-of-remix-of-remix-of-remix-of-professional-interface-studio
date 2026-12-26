@@ -23,9 +23,7 @@ export const Route = createFileRoute("/agent")({
 function Agent({ userId }: { userId: string }) {
   const navigate = useNavigate();
   const agent = useQuery({ queryKey: keys.agent(userId), queryFn: () => fetchAgent(userId) });
-  const agency = useQuery({ queryKey: keys.myRechargeAgency(userId), queryFn: () => fetchMyRechargeAgency(userId), enabled: !agent.data?.active });
-  if (agent.isPending || (agency.isPending && !agent.data?.active)) return <p className="py-10 text-center text-sm">جارٍ التحميل…</p>;
-  if (agent.isError || agency.isError) return <p role="alert" className="py-10 text-center text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>;
+  const agency = useQuery({ queryKey: keys.myRechargeAgency(userId), queryFn: () => fetchMyRechargeAgency(userId) });
   const authorized = !!agent.data?.active || !!agency.data;
   useEffect(() => {
     if (!agent.isPending && !agency.isPending && !agent.isError && !agency.isError && !authorized) {
@@ -33,8 +31,15 @@ function Agent({ userId }: { userId: string }) {
     }
   }, [agent.isPending, agent.isError, agency.isPending, agency.isError, authorized, navigate]);
 
+  if (agent.isPending || agency.isPending) return <p className="py-10 text-center text-sm">جارٍ التحميل…</p>;
+  if (agent.isError || agency.isError) return <p role="alert" className="py-10 text-center text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>;
+  if (agency.data) return (
+    <>
+      <RechargeAgencyOwner agency={agency.data} />
+      {agent.data?.active && <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} />}
+    </>
+  );
   if (agent.data?.active) return <Desk userId={userId} balance={agent.data.balance} contact={agent.data.contact} />;
-  if (agency.data) return <RechargeAgencyOwner agency={agency.data} />;
   return null;
 }
 
