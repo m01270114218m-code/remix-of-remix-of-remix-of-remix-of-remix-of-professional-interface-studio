@@ -164,7 +164,7 @@ function SeatView({
         )}
         {mine || guest ? (
           <span className="block size-full scale-[1.08]">
-            <SeatPhoto src={mine ? IMG.avatar : (guest?.img ?? "")} name={mine ? ME.name : (guest?.name ?? "")} frame={frame} />
+            <SeatPhoto src={mine ? IMG.avatar : (guest?.img || IMG.avatar)} name={mine ? ME.name : (guest?.name ?? "")} frame={frame} />
           </span>
         ) : (
           <span className="seat-glass relative flex size-full items-center justify-center overflow-hidden rounded-full">
@@ -402,6 +402,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const banned = roomSync.banned;
   const [tag, setTag] = useState(DEFAULT_TAG);
+  useEffect(() => {
+    if (!roomSync.room) return;
+    setTag({
+      text: roomSync.room.member_tag_text?.trim() || DEFAULT_TAG.text,
+      style: roomSync.room.member_tag_style || DEFAULT_TAG.style,
+    });
+  }, [roomSync.room?.member_tag_text, roomSync.room?.member_tag_style]);
   const [seatOf, setSeatOf] = useState<Record<string, number | null>>(() => Object.fromEntries(GUESTS.map((g) => [g.uid, g.seat === OFF_MIC ? null : g.seat])));
   const [admins, setAdmins] = useState<string[]>([]);
   const micMuted = roomSync.seats.filter((seat) => seat.seat_status === "muted" && seat.user_id).map((seat) => seat.user_id as string);
@@ -1138,7 +1145,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const offMic = roomSync.guests.filter((g) => g.uid !== authUserId && !banned.includes(g.uid) && !kicked.includes(g.uid) && !seatOf[g.uid]);
   const everyone: Member[] = [
     { id: authUserId, name: ME.name, img: IMG.avatar, owner: authUserId === roomOwnerId },
-    ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, name: g.name, img: g.img, owner: false })),
+    ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, name: g.name, img: g.img || IMG.avatar, owner: false })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id)).map((m) => ({ ...m, followsRoom: roomFollowers.includes(m.id) }));
   const banFromRoom = async (id: string) => {
@@ -1177,7 +1184,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   // membership RPC and the visible roster are briefly out of sync.
   const giftBoxRecipients = roomSync.guests
     .filter((member) => !banned.includes(member.uid) && !kicked.includes(member.uid))
-    .map((member) => ({ id: member.uid, seat: member.seat, name: member.name, img: member.img }));
+    .map((member) => ({ id: member.uid, seat: member.seat, name: member.name, img: member.img || IMG.avatar }));
 
   const onSeat = (seat: Seat) => {
     setSelectedCardUser(null);
@@ -2155,8 +2162,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           onBan={banFromRoom}
           onUnban={unban}
           onTag={(t) => {
-            setTag(t);
-            toast("تم حفظ علامة العضو");
+            void (async () => {
+              if (!isRoomOwner) return toast.error("تعديل علامة العضو من صلاحية صاحب الغرفة فقط");
+              const { data, error } = await (supabase as any).from("rooms")
+                .update({ member_tag_text: t.text.trim().slice(0, 16), member_tag_style: t.style })
+                .eq("id", roomId).eq("owner_id", authUserId).select("id").maybeSingle();
+              if (error || !data) return toast.error(error?.message ?? "لم يتم حفظ علامة العضو");
+              setTag({ text: t.text.trim().slice(0, 16), style: t.style });
+              await roomSync.refresh();
+              toast.success("تم حفظ علامة العضو وربطها بأعضاء الغرفة");
+            })();
           }}
         />
       )}
