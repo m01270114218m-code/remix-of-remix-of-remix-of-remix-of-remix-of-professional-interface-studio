@@ -45,10 +45,13 @@ function Create({ userId }: { userId: string }) {
     mutationFn: () => createFamily(userId, { name, badge, approvalRequired: approval, logo }),
     onSuccess: async (familyId) => {
       toast("تم إنشاء العائلة");
-      await queryClient.invalidateQueries({ queryKey: keys.families });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.families }),
+        queryClient.invalidateQueries({ queryKey: keys.myFamily(userId) }),
+      ]);
       await navigate({ to: "/family/$familyId", params: { familyId }, replace: true });
     },
-    onError: () => toast.error("تعذّر إنشاء العائلة، حاول مرة أخرى"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر إنشاء العائلة، حاول مرة أخرى"),
   });
 
   const valid = canCreateFamily(name, badge);
@@ -58,6 +61,7 @@ function Create({ userId }: { userId: string }) {
   };
 
   if (mine.isPending) return <p className="py-10 text-center text-sm text-ink-soft">جارٍ التحميل…</p>;
+  if (mine.isError) return <div className="px-4 py-10 text-center"><p className="text-sm text-destructive">تعذّر التحقق من عضويتك الحالية، لذلك أوقفنا الإنشاء حتى لا تتكرر العائلة.</p><button type="button" onClick={() => void mine.refetch()} className="mt-4 rounded-full bg-teal px-5 py-2 text-sm text-on-media">إعادة المحاولة</button></div>;
   if (mine.data)
     return (
       <div className="px-4 py-10 text-center">
