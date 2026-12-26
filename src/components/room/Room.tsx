@@ -1091,10 +1091,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     })
     .sort((a, b) => Number(a.no === room.mySeat) - Number(b.no === room.mySeat));
 
-  // Gift recipients are all other accounts currently in this room, including listeners not seated on a mic.
-  const validGiftRecipientIds = new Set(roomSync.giftRecipientIds);
+  // Use the same live room roster shown by the room's member list. Do not apply a
+  // second RPC-derived ID whitelist here: it can hide valid room accounts when the
+  // membership RPC and the visible roster are briefly out of sync.
   const giftBoxRecipients = roomSync.guests
-    .filter((member) => member.uid !== authUserId && validGiftRecipientIds.has(member.uid))
+    .filter((member) => member.uid !== authUserId && !banned.includes(member.uid) && !kicked.includes(member.uid))
     .map((member) => ({ id: member.uid, seat: member.seat, name: member.name, img: member.img }));
 
   const onSeat = (seat: Seat) => {
