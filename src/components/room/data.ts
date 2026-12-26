@@ -152,7 +152,7 @@ export type GiftBoxTab = "all" | "luck" | "famous";
 export function giftBoxTabForGift(gift: Pick<Gift, "catalogType">): GiftBoxTab {
   const meta = String(gift.catalogType ?? "").toLowerCase();
   if (meta.includes("luck") || meta.includes("حظ") || meta.includes("lucky")) return "luck";
-  if (meta.includes("famous") || meta.includes("مشاهير") || meta.includes("vip")) return "famous";
+  if (meta.includes("famous") || meta.includes("مشاهير") || meta.includes("vip") || meta.includes("animated") || meta.includes("luxury") || meta.includes("فاخر")) return "famous";
   return "all";
 }
 
