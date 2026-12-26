@@ -410,7 +410,7 @@ export function ComboButton({
   onSend: () => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-[68px] z-30 flex flex-col items-center gap-1">
+    <div className="pointer-events-none absolute left-1/2 top-1/2 z-[120] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1">
       <span key={count} dir="ltr" aria-label={`${gift.name} ×${count}`} className="combo-number animate-combo-pop text-4xl font-black italic leading-none">
         ×{count}
       </span>
