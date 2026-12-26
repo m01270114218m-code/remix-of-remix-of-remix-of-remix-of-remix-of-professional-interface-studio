@@ -577,8 +577,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           return signedError || !signed?.signedUrl ? { url: null, mime: "" } : { url: signed.signedUrl, mime };
         };
         // Game artwork and the special 77 winning artwork are both selected in the existing admin settings.
-        const rouletteImageId = value.roulette_image_asset_id ?? rouletteSettings.image_asset_id;
-        const farmImageId = farmSettings.image_asset_id ?? value.farm_image_asset_id;
+        const rouletteImageId = value.roulette_image_asset_id;
+        const farmImageId = value.farm_image_asset_id;
         const [panelBackground, rouletteImage, farmImage, sevenWinAsset] = await Promise.all([
           signImage(value.background_asset_id),
           signImage(rouletteImageId),
