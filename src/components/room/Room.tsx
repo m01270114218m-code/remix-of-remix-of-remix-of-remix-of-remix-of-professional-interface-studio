@@ -1052,11 +1052,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     })
     .sort((a, b) => Number(a.no === room.mySeat) - Number(b.no === room.mySeat));
 
-  const giftBoxRecipients = recipients.flatMap((recipient) => {
-    if (recipient.no === room.mySeat) return [];
-    const member = roomSync.guests.find((guest) => guest.seat === recipient.no);
-    return member ? [{ id: member.uid, seat: recipient.no, name: recipient.name, img: recipient.img }] : [];
-  });
+  // Gift recipients are all other accounts currently in this room, including listeners not seated on a mic.
+  const giftBoxRecipients = roomSync.guests
+    .filter((member) => member.uid !== authUserId)
+    .map((member) => ({ id: member.uid, seat: member.seat, name: member.name, img: member.img }));
 
   const onSeat = (seat: Seat) => {
     setSelectedCardUser(null);
@@ -1169,23 +1168,57 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
   }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
 
-  const onSendGift = async (gift: Gift, qty: number, targets: number[]): Promise<boolean> => {
+  const onSendGift = async (gift: Gift, qty: number, recipientIds: string[]): Promise<boolean> => {
+    if (giftPaymentPending.current || !gift.catalogId) return false;
+    const selected = recipientIds
+      .map((id) => giftBoxRecipients.find((member) => member.id === id))
+      .filter((member): member is (typeof giftBoxRecipients)[number] => !!member);
+    const receiverIds = [...new Set(selected.map((member) => member.id))];
+    if (!receiverIds.length) {
+      toast.error("اختر مستخدماً من قائمة المستلمين");
+      return false;
+    }
+    const targets = [...new Set(selected.map((member) => member.seat).filter((seat) => seat > 0))];
     if (giftPaymentPending.current) return false;
     giftPaymentPending.current = true;
-    const flight = showGift(gift, targets, false, qty);
-    pendingGiftFlights.current.add(flight);
+    const flight = targets.length ? showGift(gift, targets, false, qty) : null;
+    if (flight !== null) pendingGiftFlights.current.add(flight);
     try {
-      const paid = await payGift(gift, qty, targets);
-      settleGiftFlight(flight, paid);
-      if (!paid) return false;
-      const msgId = addMsg("gift", giftText(gift, qty, targets));
-      setBanner({ gift, targets, total: qty });
-      announce(gift, qty, targets, 0);
-      setCombo({ gift, qty, targets, count: 1, msgId });
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session?.user.id !== authUserId) {
+        toast.error("جلسة الحساب غير متطابقة، أعد تسجيل الدخول");
+        if (flight !== null) settleGiftFlight(flight, false);
+        return false;
+      }
+      const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
+        p_catalog_id: gift.catalogId,
+        p_receiver_ids: receiverIds,
+        p_room_id: roomId,
+        p_quantity: qty,
+      });
+      if (error) {
+        if (flight !== null) settleGiftFlight(flight, false);
+        toast.error(error.message);
+        return false;
+      }
+      if (flight !== null) settleGiftFlight(flight, true);
+      const [wallet] = await Promise.all([
+        supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
+        roomSync.refresh().catch((error) => console.warn("Gift sent; room refresh failed", error)),
+      ]);
+      if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
+      else if (wallet.error) console.warn("Gift sent; wallet refresh failed", wallet.error.message);
+      const names = selected.map((member) => member.name);
+      const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
+      if (targets.length) {
+        setBanner({ gift, targets, total: qty });
+        announce(gift, qty, targets, 0);
+        setCombo({ gift, qty, targets, count: 1, msgId });
+      }
       close();
       return true;
     } catch (error) {
-      settleGiftFlight(flight, false);
+      if (flight !== null) settleGiftFlight(flight, false);
       toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
       return false;
     } finally {
