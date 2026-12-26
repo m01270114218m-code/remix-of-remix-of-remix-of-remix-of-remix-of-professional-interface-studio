@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import emptyArt from "@/assets/empty.webp";
 import defaultAvatar from "@/assets/avatar.jpg.asset.json";
@@ -154,8 +154,10 @@ export function ProfileAvatar({ userId, src, className = "size-6", imageClassNam
 
 /** A family's logo, or its first letter on a tile when it has none. */
 export function FamilyLogo({ url, name, className = "" }: { url: string | null | undefined; name: string; className?: string }) {
-  return url ? (
-    <img src={url} alt="" referrerPolicy="no-referrer" loading="lazy" className={`shrink-0 object-cover ${className}`} />
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [url]);
+  return url && !failed ? (
+    <img src={url} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setFailed(true)} className={`shrink-0 object-cover ${className}`} />
   ) : (
     <LetterTile letter={name.trim().charAt(0) || "ع"} className={`shrink-0 ${className}`} />
   );
