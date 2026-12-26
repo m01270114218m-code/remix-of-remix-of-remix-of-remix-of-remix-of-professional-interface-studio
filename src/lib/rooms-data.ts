@@ -1345,7 +1345,7 @@ export function canRequestAfterExit(leftAt: string | null, now: Date): boolean {
 }
 
 // Map the current agency schema and public numeric profile UID to the room UI shape.
-const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, public_id:agency_code, logo_url:image_path, agency_hosts(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
+const AGENCY_FIELDS = "id, owner_id, name, announcement:slogan, status, public_id:agency_code, logo_url:image_path, monthly_target_points, commission_percent, max_hosts, contact_phone, agency_hosts(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
 
 async function toAgency(row: any) {
   const path = String(row.logo_url ?? "");
@@ -1487,13 +1487,18 @@ export async function fetchMyRechargeAgency(userId: string) {
   for (const agent of linked as Array<{ agency_id: string | null }>) {
     if (agent.agency_id) counts.set(agent.agency_id, (counts.get(agent.agency_id) ?? 0) + 1);
   }
-  return [...agencies].sort((a: any, b: any) => {
+  const selected = [...agencies].sort((a: any, b: any) => {
     const active = Number(b.status === "active") - Number(a.status === "active");
     if (active) return active;
     const members = (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0);
     if (members) return members;
     return Date.parse(b.created_at ?? "") - Date.parse(a.created_at ?? "");
   })[0] ?? null;
+  if (!selected?.logo_asset_id) return selected ? { ...selected, logo_url: null } : null;
+  const logoAsset = unwrap(await supabase.from("app_assets").select("storage_path").eq("id", selected.logo_asset_id).eq("is_active", true).maybeSingle());
+  if (!logoAsset?.storage_path) return { ...selected, logo_url: null };
+  const logo = await supabase.storage.from("app-assets").createSignedUrl(logoAsset.storage_path, 3600);
+  return { ...selected, logo_url: logo.error ? null : logo.data?.signedUrl ?? null };
 }
 
 export async function fetchRechargeAgencyAgents(agencyId: string) {
