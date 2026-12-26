@@ -507,6 +507,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         (supabase as any).from("app_settings").select("value").eq("key", "room_gift_bars").maybeSingle(),
       ]);
       if (!active) return;
+      const rouletteSettings = (rouletteResult.data?.value ?? {}) as Record<string, unknown>;
+      const farmSettings = (farmResult.data?.value ?? {}) as Record<string, unknown>;
       if (!gamesResult.error && gamesResult.data?.value) {
         const value = gamesResult.data.value as Record<string, unknown>;
         setGameStripSize({
@@ -514,8 +516,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           height: Math.max(36, Math.min(180, Number(value.strip_height_px) || 76)),
         });
         setGameMenuName(typeof value.name === "string" && value.name.trim() ? value.name.trim() : "الألعاب المصغرة");
-        const rouletteSettings = (rouletteResult.data?.value ?? {}) as Record<string, unknown>;
-        const farmSettings = (farmResult.data?.value ?? {}) as Record<string, unknown>;
         const rouletteEnabled = !rouletteResult.error && rouletteSettings.enabled !== false;
         const farmEnabled = !farmResult.error && farmSettings.enabled !== false;
         setRouletteGameEnabled(rouletteEnabled);
@@ -577,8 +577,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         const [luckyBar, luxuryBar, rouletteWinBar, farmWinBar] = await Promise.all([
           signBar(value.lucky_bar_asset_id),
           signBar(value.luxury_bar_asset_id),
-          signBar(value.roulette_win_bar_asset_id),
-          signBar(value.farm_wheel_win_bar_asset_id),
+          signBar(rouletteSettings.win_bar_asset_id ?? value.roulette_win_bar_asset_id),
+          signBar(farmSettings.win_bar_asset_id ?? value.farm_wheel_win_bar_asset_id),
         ]);
         if (!active) return;
         setGiftStripUrl(luckyBar?.url ?? null);
