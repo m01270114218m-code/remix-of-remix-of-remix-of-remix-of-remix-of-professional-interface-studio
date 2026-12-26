@@ -142,13 +142,14 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
       <div className="reference-recipients">
         <span>إرسال :</span>
         <div className="recipient-slots" aria-label="مستلمو الهدية">
-          {recipients.slice(0, 5).map((recipient) => (
+          {recipients.map((recipient) => (
             <button
               key={recipient.id}
               type="button"
               aria-label={'اختيار ' + recipient.name}
               aria-pressed={selectedRecipients.includes(recipient.id)}
               className={selectedRecipients.includes(recipient.id) ? 'selected' : ''}
+              title={recipient.name}
               onClick={() => toggleRecipient(recipient.id)}
             >
               {recipient.avatar ? <img src={recipient.avatar} alt="" /> : <User size={16} />}
@@ -164,7 +165,7 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
           disabled={!recipients.length}
           onClick={() => setSelectedRecipients(selectedRecipients.length === recipients.length ? [recipients[0]?.id].filter(Boolean) as string[] : recipients.map((recipient) => recipient.id))}
         >
-          All <ChevronDown size={13} />
+          الكل <ChevronDown size={13} />
         </button>
       </div>
 
@@ -227,7 +228,6 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
         </button>
       </footer>
       {!bagOpen && selected && selectedRecipients.length > 0 && total > balance && <p className="gift-box-balance-warning">رصيدك غير كافٍ لهذه الكمية</p>}
-      {!recipients.length && <p className="gift-box-balance-warning">يجب وجود مستخدم على الميك لاستقبال الهدية</p>}
-    </section>
+     </section>
   );
 }
