@@ -1089,13 +1089,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error(error.message);
       return false;
     }
-    // The database confirms payment; wallet and room snapshots refresh in the background.
-    void Promise.all([
+    // Read the committed wallet balance before closing the gift box; a refresh error never reverses a successful payment.
+    const [wallet] = await Promise.all([
       supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
-      roomSync.refresh(),
-    ]).then(([wallet]) => {
-      if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
-    }).catch((error) => console.warn("Gift sent; background room refresh failed", error));
+      roomSync.refresh().catch((error) => console.warn("Gift sent; room refresh failed", error)),
+    ]);
+    if (!wallet.error && wallet.data) {
+      setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
+    } else if (wallet.error) {
+      console.warn("Gift sent; wallet refresh failed", wallet.error.message);
+    }
     return true;
   };
   const giftText = (gift: Gift, n: number, targets: number[]) => {
