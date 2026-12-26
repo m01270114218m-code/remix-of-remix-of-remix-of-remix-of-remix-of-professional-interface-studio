@@ -947,6 +947,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   const close = useCallback(() => setPanel(null), []);
 
+  // Always pull the authoritative room roster when the gift box opens so it
+  // cannot display a stale/empty recipient snapshot from an earlier render.
+  useEffect(() => {
+    if (panel !== "giftbox" || !roomSync.ready) return;
+    void roomSync.refreshRoster().catch((error) => {
+      console.warn("Gift box recipient list refresh failed", error);
+      toast.error("تعذر تحميل أعضاء الغرفة للإهداء. تحقق من الاتصال ثم أعد فتح الصندوق.");
+    });
+  }, [panel, roomSync.ready, roomSync.refreshRoster]);
+
   const refreshGameWallet = useCallback(async () => {
     await roomSync.refresh();
     const { data, error } = await supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
