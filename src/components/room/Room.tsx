@@ -1781,7 +1781,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           onClose={close}
           hearts={hearts}
           level={level}
-          onGifts={() => openGifts()}
           onHelp={() => toast("أرسل الهدايا داخل الغرفة لرفع مستواها")}
         />
       )}
