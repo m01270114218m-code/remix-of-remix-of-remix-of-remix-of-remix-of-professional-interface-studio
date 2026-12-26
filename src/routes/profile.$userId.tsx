@@ -8,7 +8,7 @@ import { useGoBack } from "@/hooks/use-back";
 
 import bg from "@/assets/bg.webp";
 import crest from "@/assets/gift-crest.webp";
-import mask from "@/assets/mask.webp";
+import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { AvatarFrame, EmptyPanel, FamilyLogo, UserBadges, UserDisplayName } from "@/components/rooms/bits";
 import { MomentFeed } from "@/components/rooms/moment-feed";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
@@ -146,7 +146,7 @@ function ProfilePage() {
 
   const cpNode = cp.data ? (
                 <Link to="/profile/$userId" params={{ userId: cp.data.id }} aria-label={`شريك CP: ${cp.data.name}`} className={`${cpSlot} relative`}>
-                  <img src={cp.data.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-full rounded-full object-cover" />
+                  <img src={cp.data.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" className="size-full rounded-full object-cover" />
                   <span className="absolute -bottom-1 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-female text-on-media">
                     <Heart className="size-3" fill="currentColor" />
                   </span>
@@ -245,7 +245,7 @@ function ProfilePage() {
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
               <span />
               <span className="relative block size-[5.5rem] shrink-0">
-                <img src={p.avatar_url ?? p.avatar ?? mask} alt="" referrerPolicy="no-referrer" className="size-full rounded-full object-cover shadow-md" />
+                <img src={p.avatar_url || p.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" className="size-full rounded-full object-cover shadow-md" />
                 <AvatarFrame asset={frame} />
                 <span className="absolute bottom-1 left-1 size-3.5 rounded-full bg-online ring-2 ring-surface" aria-hidden="true" />
               </span>
