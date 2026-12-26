@@ -137,7 +137,7 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
   };
 
   return (
-    <section className="reference-box" aria-label="صندوق الهدايا" dir="rtl">
+    <section className="reference-box" aria-label="صندوق الهدايا" dir="rtl" onClick={(event) => event.stopPropagation()}>
       <span className="reference-handle" aria-hidden="true" />
       <div className="reference-recipients">
         <span>إرسال :</span>
