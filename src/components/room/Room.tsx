@@ -206,7 +206,7 @@ function SeatView({
   );
 }
 
-type GameWinner = { id: string; name: string; amount: number; game: string; icon: number; outcome?: string };
+type GameWinner = { id: string; name: string; avatar?: string; amount: number; game: string; icon: number; outcome?: string };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
 function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripMime, giftBarSoundUrl, currentRoomId, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, rouletteWinStripUrl, rouletteWinStripMime, rouletteSevenImageUrl, rouletteSevenImageMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
@@ -267,7 +267,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     durationSeconds={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_duration_seconds" : "luxury_bar_duration_seconds"]) || 10}
     position={String(giftBarConfig[luckyGiftTurn ? "lucky_bar_position" : "luxury_bar_position"] || "top")}
     startNumber={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_start_number" : "luxury_bar_start_number"]) || 1}
-    fields={Array.isArray(giftBarConfig[luckyGiftTurn ? "lucky_bar_fields" : "luxury_bar_fields"]) ? (giftBarConfig[luckyGiftTurn ? "lucky_bar_fields" : "luxury_bar_fields"] as unknown[]).filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]}
+    chancePercent={Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0)}
     onSwipe={() => setTick((value) => value + 1)}
   />;
   if (!allowed || !wins || !winner) return null;
@@ -673,9 +673,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       const since = new Date(Date.now() - 120_000).toISOString();
       const [giftResult, rouletteResult, farmResult] = await Promise.all([
         db.from("room_gift_events").select("id,room_id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,is_refunded,lucky_multiplier,lucky_win,created_at")
-          .eq("is_refunded", false) .or(`total_price.gte.${LUXURY_GIFT_MIN},lucky_win.gt.0`).gte("created_at", since).order("created_at", { ascending: false }).limit(1),
-        db.from("roulette_win_events").select("id,user_name,payout,outcome,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
-        db.from("farm_wheel_win_events").select("id,user_name,payout,outcome,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
+          .eq("is_refunded", false) .eq("room_id", roomId).or(`total_price.gte.${LUXURY_GIFT_MIN},lucky_win.gt.0`).gte("created_at", since).order("created_at", { ascending: false }).limit(1),
+        db.from("roulette_win_events").select("id,user_id,user_name,avatar_url,payout,outcome,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
+        db.from("farm_wheel_win_events").select("id,user_id,user_name,avatar_url,payout,outcome,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
       ]);
       if (giftResult.error || rouletteResult.error || farmResult.error) throw giftResult.error ?? rouletteResult.error ?? farmResult.error;
       if (giftResult.data?.[0]) await resolveGiftBroadcast(giftResult.data[0]);
@@ -1121,7 +1121,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   };
 
   /** Pays for the gift; returns false (with a notice) when it cannot be sent. */
-  const payGift = async (gift: Gift, qty: number, recipientIds: string[]): Promise<boolean> => {
+  const payGift = async (gift: Gift, qty: number, recipientIds: string[], refreshRoom = true): Promise<boolean> => {
     const still = [...new Set(recipientIds)].filter((id) => giftBoxRecipients.some((member) => member.id === id));
     if (!still.length) {
       toast("لم يعد المستلمون المحددون موجودين في الغرفة");
@@ -1147,10 +1147,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error(error.message);
       return false;
     }
-    void Promise.all([
-      supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
-      roomSync.refresh().catch((error) => console.warn("Combo gift sent; room refresh failed", error)),
-    ]).then(([wallet]) => {
+    const walletRefresh = supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
+    const roomRefresh = refreshRoom ? roomSync.refresh().catch((error) => console.warn("Gift room refresh failed", error)) : Promise.resolve();
+    void Promise.all([walletRefresh, roomRefresh]).then(([wallet]) => {
       if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
       else if (wallet.error) console.warn("Combo gift sent; wallet refresh failed", wallet.error.message);
     }).catch((error) => console.warn("Combo gift background refresh failed", error));
@@ -1162,9 +1161,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const n = targets.length;
     if (!isLuxuryGift(gift.price, qty, n, LUXURY_GIFT_MIN)) return;
     if (giftTier(gift.price * qty * n, LUXURY_TIERS) <= giftTier(gift.price * before * n, LUXURY_TIERS)) return;
-    const names = recipients.filter((r) => targets.includes(r.no)).map((r) => r.name);
+    const selectedRecipients = recipients.filter((r) => targets.includes(r.no));
+    const names = selectedRecipients.map((r) => r.name);
     const to = names.length === recipients.length && names.length > 1 ? "الجميع" : names.join("، ");
-    setCast({ id: Date.now(), from: ME.name, img: IMG.avatar, to, gift, qty, room: info.name, total: gift.price * qty * n });
+    setCast({ id: Date.now(), from: user.name, img: user.avatarUrl || IMG.avatar, to, toImg: selectedRecipients[0]?.img || IMG.avatar, gift, qty, room: info.name, total: gift.price * qty * n, sourceRoomId: roomId });
   };
 
   /** Each incoming gift starts immediately; simultaneous gifts never wait in a serial queue. */
@@ -1309,7 +1309,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const flight = showGift(combo.gift, combo.targets, true, combo.qty);
     pendingGiftFlights.current.add(flight);
     try {
-      const paid = await payGift(combo.gift, combo.qty, combo.recipientIds);
+      const paid = await payGift(combo.gift, combo.qty, combo.recipientIds, false);
       settleGiftFlight(flight, paid);
       if (!paid) {
         setCombo(null);
