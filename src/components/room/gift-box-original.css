@@ -337,3 +337,19 @@
   padding:0 14px;
   text-align:center;
 }
+
+/* The dimmer is intentionally transparent: taps outside the sheet must reach
+   this full-screen layer and close the gift box; taps inside the box are stopped
+   by GiftBox's section handler. */
+.gift-box-original-overlay {
+  background: transparent !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+.gift-box-original-host.gift-stage {
+  pointer-events: auto !important;
+  background: transparent !important;
+}
+.gift-box-original-host .reference-box {
+  pointer-events: auto;
+}
