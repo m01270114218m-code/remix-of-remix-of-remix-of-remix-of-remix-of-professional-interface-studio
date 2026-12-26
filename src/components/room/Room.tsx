@@ -274,7 +274,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
   const giftTurnEnabled = luckyGiftTurn
     ? giftBarConfig.lucky_enabled !== false && giftBarConfig.lucky_bar_enabled !== false
     : famousGiftTurn ? giftBarConfig.famous_bar_enabled !== false : giftBarConfig.luxury_bar_enabled !== false;
-  const giftTurn = !!own && luxury && giftTurnEnabled && (!wins || tick % 2 === 0);
+  const giftTurn = !!own && luxury && giftTurnEnabled;
   if (giftTurn) {
     const selectedStripUrl = luckyGiftTurn ? giftStripUrl : famousGiftTurn ? famousStripUrl : roomStripUrl;
     lastTurn.current = "gift";
