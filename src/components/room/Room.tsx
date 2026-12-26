@@ -291,7 +291,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       position={String(giftBarConfig[barPrefix + "_position"] || "top")}
       startNumber={Number(giftBarConfig[barPrefix + "_start_number"]) || 1}
       chancePercent={luckyGiftTurn ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
-      onSwipe={() => setTick((value) => value + 1)}
+      onSwipe={() => advanceTurnRef.current()}
     />;
   }
   if (!allowed || !wins || !winner) return null;
