@@ -86,7 +86,14 @@ function AgencyCard({ agency }: { agency: Agency }) {
           </p>
         </div>
       </div>
-      {agency.announcement ? <p className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">{agency.announcement}</p> : null}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">التارجت الشهري</p><p className="mt-1 font-bold text-gold">{Number(agency.monthly_target_points ?? 0).toLocaleString("en-US")} نقطة</p></div>
+        <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">عمولة الوكالة</p><p className="mt-1 font-bold text-gold">{Number(agency.commission_percent ?? 0)}%</p></div>
+        <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">الحد الأقصى للمضيفين</p><p className="mt-1 font-bold text-gold">{Number(agency.max_hosts ?? 0).toLocaleString("en-US")}</p></div>
+        <div className="rounded-xl bg-hall-box p-3"><p className="text-xs text-on-media/70">حالة الوكالة</p><p className="mt-1 font-bold text-gold">{agency.status}</p></div>
+      </div>
+      {agency.contact_phone ? <p className="mt-2 rounded-xl bg-hall-box px-3 py-2 text-sm" dir="ltr">{agency.contact_phone}</p> : null}
+      {agency.announcement ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">{agency.announcement}</p> : null}
     </HallPanel>
   );
 }
