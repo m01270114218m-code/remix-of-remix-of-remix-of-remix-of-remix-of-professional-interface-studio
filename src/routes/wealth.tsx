@@ -23,7 +23,7 @@ const cardBody = "panel-pattern flex size-full flex-col items-center justify-cen
 function Wealth() {
   const goBack = useGoBack();
   const { user } = useAuthUser();
-  const profile = useQuery({ queryKey: ["profile", user?.id ?? ""], queryFn: () => fetchProfile(user!.id), enabled: !!user?.id, staleTime: 30_000 });
+  const profile = useQuery({ queryKey: ["profile", user?.id ?? ""], queryFn: () => fetchProfile(user!.id), enabled: !!user?.id, staleTime: 0, refetchInterval: user?.id ? 30_000 : false, refetchOnWindowFocus: true });
   const WEALTH = Math.max(0, Number(profile.data?.gift_value ?? 0));
   const level = wealthLevel(WEALTH);
   const missing = wealthToNext(WEALTH);
