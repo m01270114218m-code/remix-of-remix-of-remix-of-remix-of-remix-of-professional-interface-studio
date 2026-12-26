@@ -400,7 +400,7 @@ function ProfilePage() {
                   <div className="grid grid-cols-2 gap-2.5">
                     <Link to="/wealth" className="grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-wealth px-3">
                       <div className="min-w-0">
-                        <p className="truncate text-xs text-on-media">مستوى الحساب</p>
+                        <p className="truncate text-xs text-on-media">مستوى الثروة</p>
                         <p className="text-lg font-bold leading-6 text-on-media" dir="ltr" style={{ textAlign: "right" }}>
                           Lv.{wealthLevel(Number(p.gift_value ?? 0))}
                         </p>
