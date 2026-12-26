@@ -17,7 +17,7 @@ const DESIGNS = [
 ];
 
 /** The raised golden strip that crosses the top of every room when a luxury gift is sent; its design follows the gift's value. */
-export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 340, height = 80, speed = 1, durationSeconds = 10, position = "top", startNumber = 1, chancePercent = 0, onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; chancePercent?: number; fields?: string[]; onSwipe?: () => void }) {
+export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 340, height = 80, speed = 1, durationSeconds = 7, position = "top", startNumber = 1, chancePercent = 0, onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; chancePercent?: number; fields?: string[]; onSwipe?: () => void }) {
   const touchStartX = useRef<number | null>(null);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
