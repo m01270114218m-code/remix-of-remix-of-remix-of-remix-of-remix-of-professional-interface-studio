@@ -45,9 +45,9 @@ function useDragScroll() {
 
 function GiftArtwork({ gift }: { gift: DemoGift }) {
   const mime = (gift.mediaType || '').toLowerCase();
-  if (mime.includes('svga')) return <SvgaAssetPlayer src={gift.image} className="size-full" loops={0} muteAudio contentMode="AspectFit" />;
-  if (mime.startsWith('video/')) return <video src={gift.image} autoPlay muted loop playsInline preload="metadata" className="size-full object-contain" />;
-  return <img src={gift.image} width={384} height={384} alt="" draggable={false} loading="lazy" />;
+  if (mime.includes('svga')) return <SvgaAssetPlayer src={gift.image} className="gift-preview-art" loops={0} staticFrame muteAudio contentMode="AspectFit" naturalSize />;
+  if (mime.startsWith('video/')) return <video src={gift.image} muted playsInline preload="auto" className="gift-preview-art" onLoadedData={(event) => { event.currentTarget.pause(); try { event.currentTarget.currentTime = 0; } catch { /* keep the decoded first frame */ } }} />;
+  return <img src={gift.image} width={384} height={384} alt="" draggable={false} loading="eager" />;
 }
 
 /** Original gift-box layout, populated only from the live published gift catalog. */
