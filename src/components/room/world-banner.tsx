@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Home } from "lucide-react";
 
 import { giftTier } from "@/lib/room";
 import { cn } from "@/lib/utils";
