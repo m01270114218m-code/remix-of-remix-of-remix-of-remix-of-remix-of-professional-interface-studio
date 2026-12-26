@@ -1338,8 +1338,8 @@ export function canRequestAfterExit(leftAt: string | null, now: Date): boolean {
 // agency_hosts and agency_join_requests). Numeric account IDs are profiles.uid.
 const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, public_id:agency_code, logo_url:image_path, agency_members(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
 
-function toAgency<T extends { agency_members: { count: number }[] }>(row: T) {
-  return { ...row, hosts: row.agency_members[0]?.count ?? 0 };
+function toAgency<T extends { agency_members: { count: number }[]; owner?: { public_id?: number | string | null } | null; public_id?: number | string | null }>(row: T) {
+  return { ...row, public_id: row.public_id ?? row.owner?.public_id ?? null, hosts: row.agency_members[0]?.count ?? 0 };
 }
 
 export async function fetchAgencies() {
@@ -1349,7 +1349,10 @@ export async function fetchAgencies() {
 export type Agency = Awaited<ReturnType<typeof fetchAgencies>>[number];
 
 export async function findAgency(publicId: number) {
-  const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("agency_code", String(publicId)).in("status", ["active", "approved"]).maybeSingle());
+  if (!Number.isSafeInteger(publicId) || publicId <= 0) return null;
+  const profile = unwrap(await supabase.from("profiles").select("id").eq("uid", publicId).maybeSingle());
+  if (!profile) return null;
+  const row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("owner_id", profile.id).in("status", ["active", "approved"]).maybeSingle());
   return row ? toAgency(row) : null;
 }
 
@@ -1398,9 +1401,9 @@ export async function fetchMyAgencyRequests(userId: string) {
   return (unwrap(await (supabase as any).from("agency_join_requests").select("agency_id").eq("user_id", userId).eq("status", "pending")) ?? []).map((r: any) => r.agency_id);
 }
 
-export async function fetchAgencyExit(userId: string) {
-  const row = unwrap(await (supabase as any).from("agency_exits").select("left_at").eq("user_id", userId).maybeSingle());
-  return row?.left_at ?? null;
+export async function fetchAgencyExit(_userId: string) {
+  // This schema has no agency_exits relation; do not issue a request to a missing table.
+  return null;
 }
 
 export async function requestAgency(_userId: string, agencyId: string) {
