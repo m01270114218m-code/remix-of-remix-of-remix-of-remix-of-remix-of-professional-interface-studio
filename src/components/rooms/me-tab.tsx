@@ -69,8 +69,24 @@ export function MeTab() {
   const { isAdmin } = useIsAdmin();
   const banned = useQuery({ queryKey: keys.isBanned(userId), queryFn: () => fetchIsBanned(userId), enabled: !!user });
   // «وكالتي» and «وكيل الشحن» appear only once a manager has activated the account for them.
-  const myAgency = useQuery({ queryKey: keys.myAgency(userId), queryFn: () => fetchMyAgency(userId), enabled: !!user });
-  const agent = useQuery({ queryKey: keys.agent(userId), queryFn: () => fetchAgent(userId), enabled: !!user });
+  // Re-check manager-assigned roles while the Me page stays open. This makes newly
+  // approved agency membership and recharge-agent activation appear without logout.
+  const myAgency = useQuery({
+    queryKey: keys.myAgency(userId),
+    queryFn: () => fetchMyAgency(userId),
+    enabled: !!user,
+    staleTime: 0,
+    refetchInterval: user ? 10_000 : false,
+    refetchOnWindowFocus: true,
+  });
+  const agent = useQuery({
+    queryKey: keys.agent(userId),
+    queryFn: () => fetchAgent(userId),
+    enabled: !!user,
+    staleTime: 0,
+    refetchInterval: user ? 10_000 : false,
+    refetchOnWindowFocus: true,
+  });
 
   const name = user ? (profile.data?.display_name ?? profile.data?.name ?? user.email?.split("@")[0] ?? "مستخدم") : "زائر";
   // The legacy public.profiles table exposes the public numeric account ID as uid.
@@ -171,7 +187,9 @@ export function MeTab() {
         ))}
       </dl>
 
-      <section className="mt-3 grid grid-cols-2 gap-2.5" aria-label="المحفظة">
+      <section className="mt-5" aria-label="المحفظة">
+        <h2 className="mb-2 px-1 text-sm font-bold text-teal">المحفظة</h2>
+        <div className="grid grid-cols-2 gap-2.5">
         <Link to="/wallet" search={{}} className="frame-gold relative rounded-xl p-[2px] shadow-[var(--shadow-card)]">
           <span className="absolute end-0 top-0 rounded-ee-lg rounded-ss-xl bg-badge-red px-2 py-0.5 text-[11px] text-on-media">اشحن لأول مرة</span>
           <span className="flex items-center gap-2 rounded-[10px] bg-linear-to-bl from-wallet-coin to-surface px-3 py-2.5">
@@ -196,6 +214,7 @@ export function MeTab() {
             </span>
           </span>
         </Link>
+        </div>
       </section>
 
       <section className="frame-gold mt-3 rounded-2xl p-[2.5px] shadow-[var(--shadow-card)]" aria-label="الاختصارات">
