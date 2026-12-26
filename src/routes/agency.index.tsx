@@ -123,6 +123,7 @@ function Stats({ items }: { items: { label: string; value: string | number; icon
 function Owner({ userId, agency }: { userId: string; agency: Agency }) {
   const queryClient = useQueryClient();
   const [days, setDays] = useState(7);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [remove, setRemove] = useState<{ id: string; name: string } | null>(null);
   const hosts = useQuery({ queryKey: keys.agencyHosts(agency.id, days), queryFn: () => fetchAgencyHosts(agency.id, days) });
@@ -152,16 +153,29 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
       </button>
 
       <PeriodTabs days={days} onChange={setDays} />
-      <Stats
-        items={[
-          { label: "المضيفون", value: list.length, icon: icon3d.host },
-          { label: "مضيفون جدد", value: fresh, icon: icon3d.fans },
-          { label: "طلبات الانضمام", value: waiting.length, icon: icon3d.announce },
-          { label: "نقاط الهدايا", value: total("gift_received_points"), icon: icon3d.photo },
-          { label: "ثواني المايك", value: total("mic_seconds"), icon: icon3d.relation },
-          { label: "الأكثر نشاطًا", value: list[0] && Number(list[0].gift_received_points) + Number(list[0].mic_seconds) > 0 ? list[0].display_name : "—", icon: icon3d.trophy },
-        ]}
-      />
+      <button
+        type="button"
+        aria-expanded={statsOpen}
+        onClick={() => setStatsOpen((open) => !open)}
+        className="flex h-11 w-full items-center justify-between rounded-full bg-hall-panel px-4 text-sm font-bold text-on-media ring-1 ring-gold/40"
+      >
+        <span>الإحصائيات</span>
+        <span aria-hidden="true">{statsOpen ? "−" : "+"}</span>
+      </button>
+      {statsOpen ? (
+        <HallPanel title="إحصائيات الوكالة">
+          <Stats
+            items={[
+              { label: "المضيفون", value: list.length, icon: icon3d.host },
+              { label: "مضيفون جدد", value: fresh, icon: icon3d.fans },
+              { label: "طلبات الانضمام", value: waiting.length, icon: icon3d.announce },
+              { label: "نقاط الهدايا", value: total("gift_received_points"), icon: icon3d.photo },
+              { label: "ثواني المايك", value: total("mic_seconds"), icon: icon3d.relation },
+              { label: "الأكثر نشاطًا", value: list[0] && Number(list[0].gift_received_points) + Number(list[0].mic_seconds) > 0 ? list[0].display_name : "—", icon: icon3d.trophy },
+            ]}
+          />
+        </HallPanel>
+      ) : null}
 
       <HallPanel title={`طلبات الانضمام (${waiting.length})`}>
         {waiting.length === 0 ? (
