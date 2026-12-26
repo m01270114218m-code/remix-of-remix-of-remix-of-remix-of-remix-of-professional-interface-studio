@@ -131,7 +131,6 @@ function ProfilePage() {
   });
   const entries = useQuery({ queryKey: keys.entries(profileId), queryFn: async () => { try { return await fetchEntries(profileId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess && !!profileId, retry: 1 });
   const entryItems = entries.data ?? [];
-  const [previewEntry, setPreviewEntry] = useState<(typeof entryItems)[number] | null>(null);
   // Once the name and signature scroll under the top edge, a compact bar with the name and signature takes over.
   const dividerRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
@@ -426,39 +425,20 @@ function ProfilePage() {
                     </Link>
                   </div>
                   {entryItems.length > 0 ? (
-                    <ul className="grid grid-cols-1 gap-2">
-                      {entryItems.slice(0, 1).map((item) => (
-                        <li key={item.id}>
-                          <button type="button" onClick={() => setPreviewEntry(item)} className="grid w-full grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-gold/35 bg-surface p-2.5 text-start shadow-sm">
-                            <span className="frame-gold grid aspect-square size-24 place-items-center overflow-hidden rounded-xl p-1 shadow-sm">
-                              {item.mimeType.includes("svga") ? <SvgaAssetPlayer src={item.url} className="size-full" loops={0} staticFrame muteAudio /> : item.mimeType.startsWith("video/") ? <video src={item.url} muted playsInline preload="metadata" className="size-full object-contain" /> : item.mimeType.startsWith("audio/") ? <span className="text-3xl text-gold">♫</span> : <img src={item.url || defaultAvatar.url} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-sm bg-gold-brown object-contain" />}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-bold text-ink">{item.name}</span>
-                              <span className="mt-1 block text-xs text-ink-soft">اضغط لمعاينة الدخولة</span>
-                            </span>
-                            <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold text-gold-brown">معاينة</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="relative mt-2 flex min-h-44 w-full items-center justify-center overflow-hidden rounded-2xl border border-gold/35 bg-black shadow-sm">
+                      {entryItems[0].mimeType.toLowerCase().includes("svga") ? (
+                        <SvgaAssetPlayer key={entryItems[0].id} src={entryItems[0].url} className="absolute inset-0 size-full" loops={1} />
+                      ) : entryItems[0].mimeType.startsWith("video/") ? (
+                        <video key={entryItems[0].id} src={entryItems[0].url} autoPlay muted playsInline preload="auto" className="absolute inset-0 size-full object-contain" />
+                      ) : entryItems[0].mimeType.startsWith("audio/") ? (
+                        <span className="text-4xl text-gold">♫</span>
+                      ) : (
+                        <img src={entryItems[0].url || defaultAvatar.url} alt={entryItems[0].name} loading="eager" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="absolute inset-0 size-full object-contain" />
+                      )}
+                    </div>
                   ) : (
                     <EmptyPanel text="لا توجد دخولة حاليا" />
                   )}
-                  {previewEntry ? (
-                    <div role="dialog" aria-modal="true" aria-label="معاينة الدخولة" onClick={() => setPreviewEntry(null)} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-5">
-                      <div onClick={(event) => event.stopPropagation()} className="w-full max-w-sm overflow-hidden rounded-3xl border border-gold/40 bg-surface p-4 shadow-2xl">
-                        <div className="mb-3 flex items-center justify-between gap-3">
-                          <h3 className="min-w-0 truncate text-base font-bold">{previewEntry.name}</h3>
-                          <button type="button" onClick={() => setPreviewEntry(null)} aria-label="إغلاق المعاينة" className="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-xl">×</button>
-                        </div>
-                        <div className="mx-auto grid aspect-square w-full max-h-[55dvh] place-items-center overflow-hidden rounded-2xl bg-black/90 p-1">
-                          {previewEntry.mimeType.includes("svga") ? <SvgaAssetPlayer src={previewEntry.url} className="size-full" loops={1} /> : previewEntry.mimeType.startsWith("video/") ? <video src={previewEntry.url} autoPlay muted controls playsInline className="size-full object-contain" /> : previewEntry.mimeType.startsWith("audio/") ? <audio src={previewEntry.url} controls className="w-full px-4" /> : <img src={previewEntry.url || defaultAvatar.url} alt={previewEntry.name} className="size-full object-contain" />}
-                        </div>
-                        <Link to={own ? "/bag" : "/store"} search={{ cat: "entry" }} className="mt-3 flex h-11 items-center justify-center rounded-full bg-linear-to-b from-gold to-sun text-sm font-bold text-on-media">فتح الدخولة في المتجر</Link>
-                      </div>
-                    </div>
-                  ) : null}
                   <div className="flex items-center justify-between pt-2">
                     <h2 className="text-base">جدار الهدايا</h2>
                     <button type="button" onClick={() => toast("لا توجد هدايا بعد")} className="flex items-center gap-0.5 text-[13px] text-ink-soft">
