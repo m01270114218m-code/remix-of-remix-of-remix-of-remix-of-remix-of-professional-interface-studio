@@ -90,7 +90,7 @@ export function RoomEntryPasswordDialog({ roomName, coverUrl, error, onSubmit, o
       <p className="relative text-center text-[10px] font-bold tracking-[.22em] text-amber-100/90">غرفة خاصة</p>
       <h1 className="relative mt-2 truncate text-center text-xl font-black drop-shadow">{roomName}</h1>
       <p className="relative mt-2 text-center text-[13px] leading-6 text-white/85">هذه الغرفة محمية. أدخل كلمة المرور الصحيحة للانضمام.</p>
-      <form className="relative mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); if (isValidPassword(value)) onSubmit(value); }}>
+      <form className="relative mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); if (isValidPassword(value)) { onSubmit(value); setValue(""); } }}>
         <label className="block text-center text-xs font-semibold text-white/85" htmlFor="room-entry-password">كلمة مرور الغرفة</label>
         <input
           id="room-entry-password"
