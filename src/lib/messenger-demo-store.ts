@@ -181,7 +181,7 @@ async function refreshAccount() {
   if (activeUserId === userId) setState({ ...next, loading: false, error: null });
 }
 
-async function loadChat(personId: string) {
+export async function loadChat(personId: string) {
   const userId = activeUserId;
   if (!userId) return;
   activeChatId = personId;
