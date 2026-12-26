@@ -2004,17 +2004,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           people={offMic}
           onClose={closeInvite}
           onInvite={(g) => {
-            void (supabase as any).rpc("set_room_seat", {
-              p_room_id: roomId,
-              p_seat_number: inviteSeat - 1,
-              p_user_id: g.uid,
-              p_seat_status: "occupied",
-            }).then(async ({ error }: { error: { message: string } | null }) => {
-              if (error) return toast.error(error.message);
+            void roomSync.inviteToSeat(g.uid, inviteSeat - 1).then(() => {
               setInviteSeat(null);
-              await roomSync.refresh();
               toast.success(`تمت دعوة ${g.name} على الميك`);
-            });
+            }).catch((error) => toast.error(error instanceof Error ? error.message : "تعذرت دعوة المستخدم إلى الميك"));
           }}
         />
       )}
