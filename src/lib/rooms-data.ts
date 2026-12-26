@@ -1343,7 +1343,7 @@ async function toAgency(row: any) {
     const signed = await supabase.storage.from("app-assets").createSignedUrl(path, AVATAR_LINK_SECONDS);
     logo_url = signed.error ? null : signed.data?.signedUrl ?? null;
   }
-  return { ...row, logo_url, public_id: row.public_id || row.id, hosts: row.agency_members?.[0]?.count ?? 0 };
+  return { ...row, logo_url, public_id: row.public_id || row.owner?.public_id || row.id, hosts: row.agency_members?.[0]?.count ?? 0 };
 }
 
 export async function fetchAgencies() {
@@ -1355,10 +1355,18 @@ export type Agency = Awaited<ReturnType<typeof fetchAgencies>>[number];
 
 export async function findAgency(publicId: string) {
   const value = publicId.trim();
+  if (!value) return null;
   const query = supabase.from("agencies").select(AGENCY_FIELDS).in("status", ["active", "approved"]);
-  const row = unwrap(await (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
-    ? query.eq("id", value).maybeSingle()
-    : query.eq("agency_code", value).maybeSingle()));
+  let row: any = null;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+    row = unwrap(await query.eq("id", value).maybeSingle());
+  } else {
+    row = unwrap(await query.eq("agency_code", value).maybeSingle());
+    if (!row && /^\d{1,20}$/.test(value)) {
+      const profile = unwrap(await supabase.from("profiles").select("id").eq("uid", Number(value)).maybeSingle());
+      if (profile) row = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).eq("owner_id", profile.id).in("status", ["active", "approved"]).maybeSingle());
+    }
+  }
   return row ? toAgency(row) : null;
 }
 
@@ -1390,7 +1398,7 @@ export async function fetchAgencyHosts(agencyId: string, _days: number) {
 
 export async function fetchAgencyRequests(agencyId: string) {
   return unwrap(await supabase.from("agency_join_requests")
-    .select("id,user_id,created_at,requester:profiles!agency_join_requests_user_id_fkey(display_name,avatar_url,uid)")
+    .select("id,user_id,created_at,requester:profiles!agency_join_requests_user_id_fkey(display_name,avatar_url,public_id:uid)")
     .eq("agency_id", agencyId).eq("status", "pending")
     .order("created_at").order("user_id").limit(100)) ?? [];
 }
@@ -1410,9 +1418,13 @@ export async function requestAgency(_userId: string, agencyId: string) {
 
 export async function removeAgencyRequest(userId: string, agencyId: string) {
   const { data: auth } = await supabase.auth.getUser();
-  const status = auth.user?.id === userId ? "cancelled" : "rejected";
-  unwrap(await supabase.from("agency_join_requests").update({ status, reviewed_at: new Date().toISOString() })
-    .eq("agency_id", agencyId).eq("user_id", userId).eq("status", "pending"));
+  if (auth.user?.id === userId) {
+    unwrap(await supabase.from("agency_join_requests").delete().eq("agency_id", agencyId).eq("user_id", userId).eq("status", "pending"));
+    return;
+  }
+  const request = unwrap(await supabase.from("agency_join_requests").select("id").eq("agency_id", agencyId).eq("user_id", userId).eq("status", "pending").maybeSingle());
+  if (!request?.id) return;
+  unwrap(await supabase.rpc("respond_host_agency_join_request", { p_request_id: request.id, p_status: "rejected" }));
 }
 
 export async function acceptAgencyHost(userId: string, agencyId: string) {
