@@ -1,5 +1,6 @@
 import {
   Flame,
+  Gift,
   Heart,
   Home,
   LayoutGrid,
@@ -61,6 +62,7 @@ import { UserCard, type CardUser } from "./user-card";
 import { InviteSheet } from "./invite-sheet";
 import { WorldGiftBanner, type Broadcast } from "./world-banner";
 import { RoomGameFrame, type RoomGameId } from "./RoomGameFrame";
+import { GiftBoxOriginalPanel } from "./GiftBoxOriginalPanel";
 import { BackgroundPage, MusicSheet, type Track } from "./room-pages";
 import {
   ChatSettingsSheet,
@@ -71,7 +73,7 @@ import {
 } from "./tool-panels";
 
 type Panel =
-  | null | "emoji" | "games" | "tools" | "level" | "ranking" | "parties" | "input" | "info"
+  | null | "emoji" | "games" | "giftbox" | "tools" | "level" | "ranking" | "parties" | "input" | "info"
   | "mode" | "effects" | "frames" | "log" | "chatSettings" | "backgrounds" | "music";
 type Msg = { id: number; kind: "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
@@ -1684,6 +1686,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       <nav aria-label="أدوات الغرفة" className="relative z-10 flex items-center gap-[15px] pb-5 ps-[18px] pe-[11px] pt-2">
         <button type="button" aria-label="اكتب رسالة" onClick={() => setPanel("input")}><MessageCircleMore className="size-[26px] drop-shadow-md" /></button>
         <button type="button" aria-label="الإيموجي" onClick={() => setPanel("emoji")}><Smile className="size-[26px] drop-shadow-md" /></button>
+        <button type="button" aria-label="صندوق الهدايا" onClick={() => setPanel("giftbox")}><Gift className="size-[26px] drop-shadow-md" /></button>
         <button
           type="button"
           aria-label={room.micOn ? "إغلاق الميكروفون" : "فتح الميكروفون"}
@@ -1743,6 +1746,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         </div>
       )}
       {panel === "emoji" && <EmojiPanel onClose={close} onPick={onEmoji} />}
+      {panel === "giftbox" && <GiftBoxOriginalPanel onClose={close} balance={room.coins} />}
       {panel === "games" && <GamesPanel onClose={close} title={gameMenuName} backgroundUrl={gamePanelBackgroundUrl} rouletteImageUrl={rouletteGameImageUrl} farmImageUrl={farmGameImageUrl} onPick={(game) => {
         close();
         if (game === "روليت 77") setActiveGame("roulette");
