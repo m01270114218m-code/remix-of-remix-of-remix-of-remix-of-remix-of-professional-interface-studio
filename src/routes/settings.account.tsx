@@ -66,8 +66,8 @@ function Account({ userId }: { userId: string }) {
       setConfirmPassword("");
       toast.success("تم ربط كلمة المرور برقم ID بنجاح");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "حدث خطأ أثناء حفظ كلمة المرور.";
-      setPasswordError(message.includes("session") ? "انتهت الجلسة. سجّل الدخول مجدداً ثم حاول." : message.includes("password must") ? "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا." : "فشل حفظ كلمة مرور ID في قاعدة البيانات. لم يتم تأكيد الربط؛ حاول مجددًا.");
+      const message = cause instanceof Error ? cause.message : String(cause ?? "حدث خطأ أثناء حفظ كلمة المرور.");
+      setPasswordError(message.toLowerCase().includes("session") ? "انتهت الجلسة. سجّل الدخول مجدداً ثم حاول." : message.toLowerCase().includes("password must") ? "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا." : "تعذّر تأكيد حفظ كلمة مرور ID: " + message);
     } finally {
       setSaving(false);
     }
