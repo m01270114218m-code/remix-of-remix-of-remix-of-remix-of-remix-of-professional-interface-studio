@@ -115,12 +115,21 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
     if (scroller.current) scroller.current.scrollLeft = 0;
   }, [view, gifts]);
 
+  const recipientIds = recipients.map((recipient) => recipient.id);
+  const recipientKey = recipientIds.join("|");
+  const previousRecipientIds = useRef<string[]>([]);
   useEffect(() => {
+    const previous = previousRecipientIds.current;
     setSelectedRecipients((current) => {
-      const valid = current.filter((id) => recipients.some((recipient) => recipient.id === id));
-      return valid.length ? valid : recipients[0] ? [recipients[0].id] : [];
+      const wasAllSelected = previous.length > 0
+        && current.length === previous.length
+        && previous.every((id) => current.includes(id));
+      const valid = current.filter((id) => recipientIds.includes(id));
+      if (previous.length === 0 && recipientIds.length > 0) return recipientIds;
+      return wasAllSelected ? recipientIds : valid;
     });
-  }, [recipients]);
+    previousRecipientIds.current = recipientIds;
+  }, [recipientKey]);
 
   const toggleRecipient = (id: string) => {
     setSelectedRecipients((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
