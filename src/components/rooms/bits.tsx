@@ -6,7 +6,7 @@ import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { WealthEmblem } from "./wealth-emblem";
 import { wealthTier } from "@/lib/wealth-catalog";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
-import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -69,49 +69,25 @@ export function EmptyPanel({ text }: { text: string }) {
 
 // Account level comes from the real profiles.level field; no synthetic badge count is shown.
 
-/** Earned account badges displayed transparently directly beneath the public ID. */
-export function UserBadges({ className = "", level = 0, userId }: { className?: string; vip?: number; level?: number; userId?: string }) {
-  const earned = useQuery({
-    queryKey: ["profile-earned-badges", userId ?? ""],
-    queryFn: () => fetchUserBadges(userId!),
-    enabled: !!userId,
-    staleTime: 60_000,
-    refetchOnWindowFocus: true,
-  }).data ?? [];
-  if (level <= 0 && earned.length === 0) return null;
+/** One level emblem for every account; granted decorative badges are intentionally hidden app-wide. */
+export function UserBadges({ className = "", level = 0 }: { className?: string; vip?: number; level?: number; userId?: string }) {
+  if (level <= 0) return null;
   const tier = wealthTier(level);
-  const levelStyle = level > 0 ? { backgroundColor: `oklch(0.38 ${tier.chroma.toFixed(3)} ${tier.hue})`, border: `1px solid oklch(0.78 ${(tier.chroma * 0.8).toFixed(3)} ${tier.hue})` } : undefined;
+  const levelStyle = {
+    backgroundColor: `oklch(0.38 ${tier.chroma.toFixed(3)} ${tier.hue})`,
+    border: `1px solid oklch(0.78 ${(tier.chroma * 0.8).toFixed(3)} ${tier.hue})`,
+  };
   return (
-    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى والشارات">
-      {level > 0 ? (
-        <li
-          className="flex h-5 items-center gap-1.5 rounded-full pe-2 ps-0.5 text-xs font-bold text-white shadow-sm"
-          style={levelStyle}
-          aria-label={`المستوى ${level}`}
-          title={`المستوى ${level}`}
-        >
-          <WealthEmblem level={level} className="size-4" />
-          {level}
-        </li>
-      ) : null}
-      {earned.map((badge) => (
-        <li
-          key={badge.id}
-          title={badge.name}
-          aria-label={badge.name}
-          className="flex size-9 shrink-0 items-center justify-center bg-transparent"
-        >
-          {badge.url ? (
-            <img
-              src={badge.url}
-              alt={badge.name}
-              loading="lazy"
-              decoding="async"
-              className="size-8 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]"
-            />
-          ) : null}
-        </li>
-      ))}
+    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى">
+      <li
+        className="flex h-6 items-center gap-1 rounded-full px-1.5 text-sm font-bold text-white shadow-sm"
+        style={levelStyle}
+        aria-label={`المستوى ${level}`}
+        title={`المستوى ${level}`}
+      >
+        <WealthEmblem level={level} className="size-5" />
+        <span>{level}</span>
+      </li>
     </ul>
   );
 }
