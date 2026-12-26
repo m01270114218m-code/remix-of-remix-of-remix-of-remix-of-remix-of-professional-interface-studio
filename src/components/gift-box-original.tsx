@@ -141,8 +141,10 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
       <span className="reference-handle" aria-hidden="true" />
       <div className="reference-recipients">
         <span>إرسال :</span>
-        <div className="recipient-slots" aria-label="مستلمو الهدية">
-          {recipients.map((recipient) => (
+        <div className="recipient-slots" aria-label="مستلمو الهدية" aria-live="polite">
+          {recipients.length === 0 ? (
+            <span className="recipient-empty">لا يوجد أعضاء متاحون للإهداء الآن</span>
+          ) : recipients.map((recipient) => (
             <button
               key={recipient.id}
               type="button"
