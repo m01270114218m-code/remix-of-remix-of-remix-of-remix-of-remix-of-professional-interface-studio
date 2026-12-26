@@ -264,8 +264,6 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
   };
   useEffect(() => {
     setAllowed(true);
-    const id = window.setInterval(() => advanceTurnRef.current(), 5000);
-    return () => window.clearInterval(id);
   }, []);
   const giftCategory = own?.category ?? (own?.lucky ? "luck" : "all");
   const luckyGiftTurn = giftCategory === "luck";
@@ -275,9 +273,22 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
     ? giftBarConfig.lucky_enabled !== false && giftBarConfig.lucky_bar_enabled !== false
     : famousGiftTurn ? giftBarConfig.famous_bar_enabled !== false : giftBarConfig.luxury_bar_enabled !== false;
   const giftTurn = !!own && luxury && giftTurnEnabled;
+  useEffect(() => {
+    if (giftTurn) return;
+    const pendingGift = !!own && luxury;
+    const pendingWinner = !!wins && !!winner;
+    if (!pendingGift && !pendingWinner) return;
+    const prefix = pendingGift
+      ? luckyGiftTurn ? "lucky_bar" : famousGiftTurn ? "famous_bar" : "luxury_bar"
+      : winner?.game === "عجلة المزرعة" ? "farm_wheel_win_bar" : "roulette_win_bar";
+    const configured = Number(giftBarConfig[prefix + "_duration_seconds"]);
+    const duration = Math.max(1, Math.min(60, Number.isFinite(configured) && configured > 0 ? configured : pendingGift ? 7 : 5));
+    const timer = window.setTimeout(() => advanceTurnRef.current(), pendingGift ? 250 : duration * 1000);
+    return () => window.clearTimeout(timer);
+  }, [giftTurn, own?.id, luxury, wins, winner?.id, giftBarConfig, luckyGiftTurn, famousGiftTurn]);
+  if (own && luxury) lastTurn.current = "gift";
   if (giftTurn) {
     const selectedStripUrl = luckyGiftTurn ? giftStripUrl : famousGiftTurn ? famousStripUrl : roomStripUrl;
-    lastTurn.current = "gift";
     return <WorldGiftBanner
       key={own.id}
       item={own}
