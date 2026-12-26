@@ -8,6 +8,7 @@ import mask from "@/assets/mask.webp";
 import { FamilyLogo } from "@/components/rooms/bits";
 import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { HallPanel, HallScreen, hallInput } from "@/components/rooms/hall-screen";
+import { AgencyPublishedContent } from "@/components/rooms/agency-published-content";
 import { icon3d } from "@/components/rooms/icons3d";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +18,7 @@ import {
   fetchAgencyHosts,
   fetchAgencyRequests,
   fetchMyAgency,
+  fetchPublishedAgencyEvents,
   keys,
   removeAgencyHost,
   removeAgencyRequest,
@@ -39,6 +41,7 @@ const date = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Afri
 
 function Center({ userId }: { userId: string }) {
   const mine = useQuery({ queryKey: keys.myAgency(userId), queryFn: () => fetchMyAgency(userId) });
+  const publishedEvents = useQuery({ queryKey: ["published-agency-events"], queryFn: fetchPublishedAgencyEvents, staleTime: 30_000, refetchInterval: 30_000 });
   if (mine.isPending) return loadingText;
   if (mine.isError) return <p role="alert" className="py-10 text-center text-sm">تعذّر التحميل، أعد المحاولة لاحقًا.</p>;
   if (!mine.data)
@@ -52,9 +55,9 @@ function Center({ userId }: { userId: string }) {
       </HallPanel>
     );
   return mine.data.role === "owner" ? (
-    <Owner userId={userId} agency={mine.data.agency} />
+    <Owner userId={userId} agency={mine.data.agency} events={publishedEvents.data ?? []} eventsLoading={publishedEvents.isPending} />
   ) : (
-    <Host userId={userId} agency={mine.data.agency} joinedAt={mine.data.joinedAt} />
+    <Host userId={userId} agency={mine.data.agency} joinedAt={mine.data.joinedAt} events={publishedEvents.data ?? []} eventsLoading={publishedEvents.isPending} />
   );
 }
 
@@ -120,7 +123,7 @@ function Stats({ items }: { items: { label: string; value: string | number; icon
   );
 }
 
-function Owner({ userId, agency }: { userId: string; agency: Agency }) {
+function Owner({ userId, agency, events, eventsLoading }: { userId: string; agency: Agency; events: Awaited<ReturnType<typeof fetchPublishedAgencyEvents>>; eventsLoading: boolean }) {
   const queryClient = useQueryClient();
   const [days, setDays] = useState(7);
   const [statsOpen, setStatsOpen] = useState(false);
@@ -149,6 +152,7 @@ function Owner({ userId, agency }: { userId: string; agency: Agency }) {
   return (
     <>
       <AgencyCard agency={agency} />
+      <AgencyPublishedContent events={events} eventsLoading={eventsLoading} />
       <button type="button" onClick={() => setEditing(true)} className="btn-gold flex h-11 w-full items-center justify-center gap-2 rounded-full text-base">
         <img src={icon3d.pen} alt="" className="size-7 object-contain" />
         تعديل اسم وصورة الوكالة
@@ -331,7 +335,7 @@ function EditAgency({ open, onOpenChange, userId, agency }: { open: boolean; onO
   );
 }
 
-function Host({ userId, agency, joinedAt }: { userId: string; agency: Agency; joinedAt: string }) {
+function Host({ userId, agency, joinedAt, events, eventsLoading }: { userId: string; agency: Agency; joinedAt: string; events: Awaited<ReturnType<typeof fetchPublishedAgencyEvents>>; eventsLoading: boolean }) {
   const queryClient = useQueryClient();
   const [days, setDays] = useState(7);
   const [leaving, setLeaving] = useState(false);
@@ -347,6 +351,7 @@ function Host({ userId, agency, joinedAt }: { userId: string; agency: Agency; jo
   return (
     <>
       <AgencyCard agency={agency} />
+      <AgencyPublishedContent events={events} eventsLoading={eventsLoading} />
       <p className="text-center text-sm text-on-media/80">أنت مضيف في هذه الوكالة منذ {date(joinedAt)}</p>
       <PeriodTabs days={days} onChange={setDays} />
       <Stats
