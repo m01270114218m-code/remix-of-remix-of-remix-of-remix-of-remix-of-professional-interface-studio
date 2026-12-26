@@ -81,35 +81,29 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
     <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="شارات الحساب">
       {level > 0 ? (
         <li
-          className="flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-bold text-white ring-1 ring-white/30 shadow-sm"
+          className="flex size-9 items-center justify-center bg-transparent"
           aria-label={`المستوى ${level}`}
-          style={{
-            background: [
-              "linear-gradient(135deg,#64748b,#334155)",
-              "linear-gradient(135deg,#0ea5e9,#075985)",
-              "linear-gradient(135deg,#10b981,#065f46)",
-              "linear-gradient(135deg,#8b5cf6,#5b21b6)",
-              "linear-gradient(135deg,#ec4899,#9d174d)",
-              "linear-gradient(135deg,#f97316,#9a3412)",
-              "linear-gradient(135deg,#eab308,#854d0e)",
-              "linear-gradient(135deg,#06b6d4,#155e75)",
-              "linear-gradient(135deg,#6366f1,#312e81)",
-              "linear-gradient(135deg,#ef4444,#991b1b)",
-            ][(Math.max(1, level) - 1) % 10],
-          }}
+          title={`المستوى ${level}`}
         >
-          <WealthEmblem level={level} className="size-4" />
-          {level}
+          <WealthEmblem level={level} className="size-8 drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]" />
         </li>
       ) : null}
       {earned.map((badge) => (
-        <li key={badge.id} title={badge.name} className="flex h-6 max-w-full items-center gap-1 rounded-full bg-white/10 px-2 text-[10px] font-semibold text-on-media ring-1 ring-white/20 backdrop-blur-sm">
+        <li
+          key={badge.id}
+          title={badge.name}
+          aria-label={badge.name}
+          className="flex size-9 shrink-0 items-center justify-center bg-transparent"
+        >
           {badge.url ? (
-            <img src={badge.url} alt="" loading="lazy" decoding="async" className="size-4 shrink-0 object-contain" />
-          ) : (
-            <span aria-hidden="true" className="text-gold-light">★</span>
-          )}
-          <span className="max-w-24 truncate">{badge.name}</span>
+            <img
+              src={badge.url}
+              alt={badge.name}
+              loading="lazy"
+              decoding="async"
+              className="size-8 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]"
+            />
+          ) : null}
         </li>
       ))}
     </ul>
