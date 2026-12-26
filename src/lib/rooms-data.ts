@@ -1476,12 +1476,12 @@ export async function fetchMyRechargeAgency(userId: string) {
 }
 
 export async function fetchRechargeAgencyAgents(agencyId: string) {
-  const rows = unwrap(await supabase.from("recharge_agents")
-    .select("id,user_id,agent_number,display_name,contact_phone,status,available_coins,commission_balance_coins,profile:profiles!recharge_agents_user_id_fkey(display_name,avatar_url,uid)")
-    .eq("agency_id", agencyId).order("created_at", { ascending: true }).limit(100)) ?? [];
+  const rows = unwrap(await supabase.rpc("get_my_recharge_agency_agents", { p_agency_id: agencyId })) ?? [];
   return rows.map((row: any) => ({
     ...row,
-    profile: row.profile ? { ...row.profile, public_id: row.profile.uid } : null,
+    profile: row.profile_name || row.profile_avatar || row.profile_uid
+      ? { display_name: row.profile_name, avatar_url: row.profile_avatar, public_id: row.profile_uid }
+      : null,
   }));
 }
 
