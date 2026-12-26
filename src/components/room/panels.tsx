@@ -260,7 +260,7 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
 export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; fast: boolean; qty?: number; onFinished?: () => void }) {
   const mime = gift.mediaType?.toLowerCase() ?? "";
   const animatedGift = mime.includes("svga") || mime.startsWith("video/") || mime.startsWith("audio/");
-  const [phase, setPhase] = useState<"show" | "spray">(animatedGift ? "show" : "spray");
+  const [phase, setPhase] = useState<"show" | "spray">("show");
   const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number }[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<"show" | "spray">("show");
@@ -290,12 +290,12 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
   };
 
   useEffect(() => {
-    if (!animatedGift) { beginSpray(); return; }
     const declared = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 0;
     const fallback = fast ? 900 : 3200;
-    const timer = window.setTimeout(beginSpray, fast ? fallback : declared ? Math.min(Math.max(declared, 900), 4200) : fallback);
+    const duration = fast ? fallback : declared ? Math.min(Math.max(declared, 900), 4200) : fallback;
+    const timer = window.setTimeout(beginSpray, duration);
     return () => window.clearTimeout(timer);
-  }, [gift.id, gift.durationMs, gift.mediaType, fast, targets, animatedGift]);
+  }, [gift.id, gift.durationMs, fast, targets]);
 
   useEffect(() => {
     if (phase !== "spray") return;
