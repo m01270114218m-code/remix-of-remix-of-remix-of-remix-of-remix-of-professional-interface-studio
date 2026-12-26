@@ -276,7 +276,7 @@ function RoomGamesSettings({ d, busy, save, refresh }: P) {
     const mime = String(asset.mime || asset.mime_type || '').toLowerCase();
     return asset.is_active !== false && (mime.startsWith('image/') || mime.startsWith('video/') || mime.includes('svga'));
   });
-  const preview = imagesOnly.find(asset => asset.id === imageId);
+  const preview = imagesOnly.find(asset => asset.id === (rouletteImageId || imageId));
   const background = imagesOnly.find(asset => asset.id === backgroundId);
   const selectedGameStrip = gameStripAssets.find(asset => asset.id === gameStripAssetId);
   const persist = () => save(() => db.from('app_settings').upsert({
