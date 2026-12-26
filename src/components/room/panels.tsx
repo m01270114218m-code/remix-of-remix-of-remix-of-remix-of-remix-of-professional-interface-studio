@@ -323,51 +323,49 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
 }
 
 /** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
-export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barStartNumber = 1, barFields = ["gift_image", "sender", "gift_count"], senderAvatar = IMG.avatar, senderName = ME.name, luckyPercent = gift.luckyPercent ?? 0, coinRain = true }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barStartNumber?: number; barFields?: string[]; senderAvatar?: string; senderName?: string; luckyPercent?: number; coinRain?: boolean }) {
+export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barStartNumber = 1, senderAvatar = IMG.avatar, senderName = ME.name, luckyPercent = gift.luckyPercent ?? 0, coinRain = true }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barStartNumber?: number; senderAvatar?: string; senderName?: string; luckyPercent?: number; coinRain?: boolean }) {
   const first = to[0];
   if (!first) return null;
-  const toLabel = to.length === 1 ? first.name : `${to.length} أشخاص`;
+  const toLabel = to.length === 1 ? first.name : to.length === 2 ? first.name + " وآخر" : first.name + " +" + (to.length - 1);
   const tier = GIFT_STRIP_TIERS.filter((threshold) => total >= threshold).length;
+  const lucky = gift.catalogType === "lucky";
   return (
     <div
       role="status"
       aria-label={`${senderName} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
-      className="pointer-events-none absolute start-2 z-30 flex animate-banner-in items-center"
+      className="pointer-events-none absolute left-1/2 z-30 flex -translate-x-1/2 animate-banner-in items-center"
       style={{
         top: barPosition === "top" ? "8%" : barPosition === "bottom" ? "72%" : "47%",
         width: `min(${Math.max(120, Math.min(420, barWidth))}px, calc(100vw - 1rem))`,
         animationDuration: `${Math.max(0.25, 0.7 / Math.max(0.25, barSpeed))}s`,
       }}
     >
-      <div key={tier} data-tier={tier} style={{ height: `${Math.max(36, Math.min(260, barHeight))}px`, boxSizing: "border-box" }} className="relative flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-2xl py-1 pe-2 ps-1">
+      <div key={tier} data-tier={tier} style={{ height: `${Math.max(36, Math.min(260, barHeight))}px`, boxSizing: "border-box" }} className="relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-2xl px-2 py-1" dir="rtl">
         {stripUrl ? (stripMime.toLowerCase().includes("svga")
           ? <SvgaAssetPlayer src={stripUrl} className="pointer-events-none absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
           : stripMime.toLowerCase().startsWith("video/")
             ? <video src={stripUrl} autoPlay muted loop playsInline preload="metadata" className="pointer-events-none absolute inset-0 size-full object-fill" />
             : <img src={stripUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" />) : null}
-        {gift.catalogType === "lucky" && coinRain ? <span className="lucky-strip-coins pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <span key={index} className="absolute top-0" style={{ left: `${(index * 31 + 5) % 98}%`, animationDelay: `${(index % 7) * 0.16}s`, animationDuration: `${1.1 + (index % 4) * 0.24}s` }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.65)]" /></span>)}</span> : null}
-        {gift.catalogType === "lucky" && Number.isFinite(luckyPercent) && luckyPercent > 0 ? <span className="lucky-strip-percent absolute end-2 top-1 z-20 rounded-full px-2 py-0.5 text-[10px] font-black" dir="ltr">{luckyPercent}% حظ</span> : null}
-        {barFields.includes("sender") ? <span className="gold-ring relative z-10 shrink-0 rounded-full p-[1.5px]">
-          <img src={senderAvatar} alt="" className="size-6 rounded-full object-cover" />
-        </span> : null}
-        {barFields.includes("sender") ? <span className="relative z-10 min-w-0 max-w-[min(28vw,92px)] flex-1 overflow-hidden rounded-md bg-black/35 px-1 leading-tight">
-          <UserDisplayName name={senderName} className="block max-w-full truncate text-[10px] leading-[13px]" />
-          <span className="gift-banner-sub block truncate text-[10px] leading-[13px]">أرسل إلى {toLabel}</span>
-        </span> : null}
-        {barFields.includes("sender") ? <span className="relative z-10 flex max-w-[66px] shrink-0 overflow-hidden -space-x-2.5 rtl:space-x-reverse">
-          {to.slice(0, 3).map((r) => (
-            <span key={r.no} className="gold-ring rounded-full p-[1.5px]">
-              <img src={r.img} alt="" className="size-7 rounded-full object-cover" />
-            </span>
-          ))}
-          {to.length > 3 && (
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-panel text-[9px] font-bold ring-1 ring-gold" dir="ltr">
-              +{to.length - 3}
-            </span>
-          )}
-        </span> : null}
-        {barFields.includes("gift_image") ? <GiftVisual gift={gift} className="gift-glow size-9 max-h-9 max-w-9 shrink-0 text-3xl" /> : null}
-        {barFields.includes("gift_count") ? <span key={total} dir="ltr" className={cn("combo-number max-w-8 shrink-0 animate-combo-pop truncate font-black italic leading-none", tier >= 2 ? "text-2xl" : "text-xl", tier === 3 && "combo-number-fire")}>×{Math.max(0, Math.floor(barStartNumber) - 1 + total)}</span> : null}
+        {lucky && coinRain ? <span className="lucky-strip-coins pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <span key={index} className="absolute top-0" style={{ left: `${(index * 31 + 5) % 98}%`, animationDelay: `${(index % 7) * 0.16}s`, animationDuration: `${1.1 + (index % 4) * 0.24}s` }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.65)]" /></span>)}</span> : null}
+        <span className="relative z-10 flex min-w-0 items-center gap-1.5">
+          <img src={senderAvatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
+          <span className="min-w-0 overflow-hidden text-right leading-tight">
+            <UserDisplayName name={senderName} className="block truncate text-[10px] font-black" />
+            <span className="block truncate text-[9px] text-white/85">المرسل</span>
+          </span>
+        </span>
+        <span className="relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center">
+          <GiftVisual gift={gift} className="gift-glow size-9 max-h-9 max-w-9 shrink-0 text-3xl" />
+          <span key={total} dir="ltr" className={cn("combo-number max-w-16 truncate animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-xl" : "text-lg", tier === 3 && "combo-number-fire")}>×{Math.max(0, Math.floor(barStartNumber) - 1 + total)}</span>
+          {lucky && luckyPercent > 0 ? <span className="rounded-full bg-black/35 px-1.5 text-[8px] font-black text-amber-100" dir="ltr">{luckyPercent}% حظ</span> : null}
+        </span>
+        <span className="relative z-10 flex min-w-0 items-center justify-end gap-1.5">
+          <span className="min-w-0 overflow-hidden text-left leading-tight">
+            <span className="block truncate text-[10px] font-black">{toLabel}</span>
+            <span className="block truncate text-[9px] text-white/85">المستلم</span>
+          </span>
+          <img src={first.img || IMG.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-emerald-300/80" />
+        </span>
       </div>
     </div>
   );
@@ -395,7 +393,8 @@ export function ComboButton({
           type="button"
           aria-label={`إرسال ${gift.name} مجدداً ×${count + 1}`}
           onClick={onSend}
-          className="combo-button pointer-events-auto translate-y-[15vh]"
+          className="combo-button pointer-events-auto"
+          style={{ position: "absolute", left: "50%", bottom: "calc(env(safe-area-inset-bottom, 0px) + 82px)", transform: "translateX(-50%)" }}
         >
           <svg viewBox="0 0 88 88" aria-hidden className="combo-ring">
             <circle cx="44" cy="44" r="33" stroke="currentColor" opacity=".28" />
