@@ -1683,8 +1683,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   if (roomSync.passwordRequired) {
     return (
-      <main className="relative mx-auto flex h-dvh w-full max-w-[430px] items-center justify-center bg-background px-6 text-foreground">
-        <RoomEntryPasswordDialog error={roomSync.passwordError} onSubmit={setEntryPassword} onCancel={onExitRoom} />
+      <main className="relative isolate mx-auto flex h-dvh w-full max-w-[430px] items-center justify-center overflow-hidden bg-[#090b10] px-5 text-white">
+        {currentCoverUrl ? <img src={currentCoverUrl} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full scale-110 object-cover blur-[2px]" /> : null}
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-black/65" />
+        <RoomEntryPasswordDialog
+          roomName={roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || "غرفة خاصة"}
+          coverUrl={currentCoverUrl}
+          error={roomSync.passwordError}
+          onSubmit={setEntryPassword}
+          onCancel={onExitRoom}
+        />
       </main>
     );
   }
