@@ -10,7 +10,7 @@ import mask from "@/assets/mask.webp";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useFrame } from "@/hooks/use-wallet";
-import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchProfile, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
+import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchMyRechargeAgency, fetchProfile, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
 import { AvatarFrame, UserBadges, UserDisplayName } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
@@ -82,6 +82,14 @@ export function MeTab() {
   const agent = useQuery({
     queryKey: keys.agent(userId),
     queryFn: () => fetchAgent(userId),
+    enabled: !!user,
+    staleTime: 0,
+    refetchInterval: user ? 10_000 : false,
+    refetchOnWindowFocus: true,
+  });
+  const rechargeAgency = useQuery({
+    queryKey: keys.myRechargeAgency(userId),
+    queryFn: () => fetchMyRechargeAgency(userId),
     enabled: !!user,
     staleTime: 0,
     refetchInterval: user ? 10_000 : false,
@@ -266,10 +274,10 @@ export function MeTab() {
               </Link>
             </li>
           ) : null}
-          {user && agent.data?.active ? (
+          {user && (agent.data?.active || rechargeAgency.data) ? (
             <li>
               <Link to="/agent" className={shortcutClass}>
-                <Shortcut label="وكيل الشحن" icon={icon3d.agent} />
+                <Shortcut label={rechargeAgency.data && !agent.data?.active ? "وكالة الشحن" : "وكيل الشحن"} icon={icon3d.agent} />
               </Link>
             </li>
           ) : null}
