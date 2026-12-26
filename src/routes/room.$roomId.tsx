@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Room } from "@/components/room/Room";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchCoinBalance, fetchProfile, fetchSentGiftWealth } from "@/lib/rooms-data";
@@ -13,12 +13,17 @@ export const Route = createFileRoute("/room/$roomId")({ component: VoiceRoomRout
 function VoiceRoomRoute() {
   const { roomId } = Route.useParams();
   const [minimized, setMinimized] = useState(false);
+  const [miniPosition, setMiniPosition] = useState({ x: 12, y: 12 });
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number } | null>(null);
+  useEffect(() => {
+    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 196), y: Math.max(8, window.innerHeight - 214) });
+  }, [minimized]);
   const navigate = useNavigate();
   const { user, loading } = useAuthUser();
   const room = useQuery({
     queryKey: ["voice-room-record", roomId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("rooms").select("id,name,owner_id").eq("id", roomId).single();
+      const { data, error } = await supabase.from("rooms").select("id,name,title,owner_id,cover_url,cover,room_type").eq("id", roomId).single();
       if (error) throw error;
       return data;
     },
@@ -32,7 +37,7 @@ function VoiceRoomRoute() {
     return <div className="flex h-dvh items-center justify-center bg-stage text-ink">جارٍ فتح الغرفة…</div>;
   }
   if (!user) return <div className="flex h-dvh items-center justify-center bg-stage text-ink"><Link to="/auth" className="btn-gold rounded-full px-6 py-3">سجّل الدخول لدخول الغرفة</Link></div>;
-  if (room.isError || !room.data || !profile.data) return <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-stage text-ink"><p>الغرفة غير متاحة أو لم يعد لديك إذن بدخولها.</p><Link to="/" className="btn-gold rounded-full px-6 py-3">العودة للغرف</Link></div>;
+  if (room.isError || !room.data || !profile.data) return <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-stage text-ink"><p>تعذّر تحميل بيانات الغرفة. أعد المحاولة أو ارجع إلى قائمة الغرف.</p><Link to="/" className="btn-gold rounded-full px-6 py-3">العودة للغرف</Link></div>;
 
   const identity: RoomIdentity = {
     name: profile.data.display_name ?? profile.data.name ?? "مستخدم",
@@ -47,5 +52,43 @@ function VoiceRoomRoute() {
     coins: wallet.data ?? 0,
     roomName: room.data.name,
   };
-  return <div className={minimized ? "fixed bottom-[calc(env(safe-area-inset-bottom)+12px)] right-3 z-[300] h-[150px] w-[184px] overflow-hidden rounded-2xl border-2 border-amber-400 shadow-2xl" : "voice-room min-h-dvh"}><Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} onMinimize={() => setMinimized(true)} onExitRoom={() => void navigate({ to: "/" })} />{minimized && <button type="button" aria-label="تكبير الغرفة" onClick={() => setMinimized(false)} className="absolute inset-0 z-[301] flex items-start justify-end p-2"><span className="rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white">تكبير الغرفة</span></button>}</div>;
+  const exitRoom = () => { setMinimized(false); void navigate({ to: "/" }); };
+  return (
+    <div
+      className={minimized ? "fixed z-[300] h-[190px] w-[176px] overflow-hidden rounded-2xl border-2 border-amber-400 bg-black shadow-2xl" : "voice-room min-h-dvh"}
+      style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
+    >
+      <Room roomId={roomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} onMinimize={() => setMinimized(true)} onExitRoom={exitRoom} />
+      {minimized ? (
+        <>
+          <div
+            className="absolute inset-x-0 top-0 z-[303] flex h-9 items-center gap-1.5 bg-black/85 px-2 text-white"
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: miniPosition.x, top: miniPosition.y };
+            }}
+            onPointerMove={(event) => {
+              const drag = dragRef.current;
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              setMiniPosition({
+                x: Math.max(4, Math.min(window.innerWidth - 180, drag.left + event.clientX - drag.startX)),
+                y: Math.max(4, Math.min(window.innerHeight - 194, drag.top + event.clientY - drag.startY)),
+              });
+            }}
+            onPointerUp={(event) => { if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null; }}
+            onPointerCancel={() => { dragRef.current = null; }}
+          >
+            <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-md bg-white/10">
+              {room.data.cover_url || room.data.cover ? <img src={room.data.cover_url || room.data.cover || ""} alt="" className="size-full object-cover" /> : "🎙️"}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[11px] font-bold">{room.data.name || room.data.title || "الغرفة"}{room.data.room_type === "private" ? " 🔒" : ""}</span>
+            <button type="button" aria-label="تكبير الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={() => setMinimized(false)} className="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sm">↗</button>
+            <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={exitRoom} className="grid size-7 shrink-0 place-items-center rounded-full bg-red-500/80 text-base font-bold">×</button>
+          </div>
+          <button type="button" aria-label="تكبير الغرفة" onClick={() => setMinimized(false)} className="absolute inset-x-0 bottom-0 top-9 z-[301] bg-transparent" />
+        </>
+      ) : null}
+    </div>
+  );
 }
