@@ -1144,22 +1144,37 @@ export async function fetchFamilyRequests(familyId: string) {
 }
 
 export async function createFamily(userId: string, values: { name: string; badge: string; approvalRequired: boolean; logo: File | null }) {
-  let logo_url: string | null = null;
-  if (values.logo) {
-    const path = await uploadProfileImage(userId, values.logo);
-    const signed = await supabase.storage.from(PROFILE_BUCKET).createSignedUrl(path, AVATAR_LINK_SECONDS);
-    if (signed.error) throw new Error(signed.error.message);
-    logo_url = signed.data.signedUrl;
+  const name = values.name.trim();
+  const badge = values.badge.trim();
+  if (!canCreateFamily(name, badge)) throw new Error("اكتب اسم العائلة والملصق ضمن الحدود المسموحة");
+  if (values.logo && !values.logo.type.startsWith("image/")) throw new Error("شعار العائلة يجب أن يكون صورة");
+  if (values.logo && values.logo.size > 5 * 1024 * 1024) throw new Error("حجم شعار العائلة يجب ألا يتجاوز 5 ميجابايت");
+
+  let uploadedPath: string | null = null;
+  try {
+    let logo_url: string | null = null;
+    if (values.logo) {
+      uploadedPath = await uploadProfileImage(userId, values.logo);
+      const signed = await supabase.storage.from(PROFILE_BUCKET).createSignedUrl(uploadedPath, AVATAR_LINK_SECONDS);
+      if (signed.error) throw new Error(signed.error.message);
+      logo_url = signed.data.signedUrl;
+    }
+    const row = unwrap(
+      await supabase
+        .from("families")
+        .insert({ owner_id: userId, name, badge, approval_required: values.approvalRequired, logo_url })
+        .select("id")
+        .single(),
+    );
+    if (!row?.id) throw new Error("لم يتم إرجاع معرّف العائلة بعد الإنشاء");
+    return row.id;
+  } catch (error) {
+    if (uploadedPath) {
+      const cleanup = await supabase.storage.from(PROFILE_BUCKET).remove([uploadedPath]);
+      if (cleanup.error) console.warn("Family logo cleanup failed", cleanup.error.message);
+    }
+    throw error;
   }
-  const row = unwrap(
-    await supabase
-      .from("families")
-      .insert({ owner_id: userId, name: values.name.trim(), badge: values.badge.trim(), approval_required: values.approvalRequired, logo_url })
-      .select("id")
-      .single(),
-  );
-  if (!row) throw new Error("family was not created");
-  return row.id;
 }
 
 type FamilyEdit = { name: string; badge: string; statement: string; announcement: string; approvalRequired: boolean; logo: File | null };
