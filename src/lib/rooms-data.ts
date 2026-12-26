@@ -766,7 +766,7 @@ export async function fetchMyRewardRecords(userId: string) {
   const db = supabase as any;
   const [gifts, claims] = await Promise.all([
     db.from("gift_reward_ledger")
-      .select("id,gift_name,quantity,points,reward_percent,category,created_at,gift_asset_id")
+      .select("id,gift_name,quantity,points,reward_percent,category,created_at,gift_asset_id,catalog_id")
       .eq("receiver_id", userId)
       .is("reversed_at", null)
       .order("created_at", { ascending: false })
@@ -779,29 +779,44 @@ export async function fetchMyRewardRecords(userId: string) {
   ]);
   const giftRows = unwrap(gifts) ?? [];
   const claimRows = unwrap(claims) ?? [];
-  const assetIds = [...new Set(giftRows.map((row: any) => row.gift_asset_id).filter(Boolean))];
+  const catalogIds = [...new Set(giftRows.map((row: any) => row.catalog_id).filter(Boolean))];
+  const catalog = catalogIds.length
+    ? unwrap(await db.from("app_catalog").select("id,asset_id").in("id", catalogIds)) ?? []
+    : [];
+  const assetIds = [...new Set([
+    ...giftRows.map((row: any) => row.gift_asset_id),
+    ...catalog.map((row: any) => row.asset_id),
+  ].filter(Boolean))];
   const assets = assetIds.length
     ? unwrap(await db.from("app_assets").select("id,storage_path,path,mime_type,mime").in("id", assetIds).eq("is_active", true)) ?? []
     : [];
-  const signedResult = assets.length
-    ? await supabase.storage.from("app-assets").createSignedUrls(
-        assets.map((asset: any) => asset.storage_path ?? asset.path).filter(Boolean), 60 * 60,
-      )
-    : { data: [], error: null };
-  if (signedResult.error) throw signedResult.error;
-  const urlByAssetId = new Map(
-    assets.map((asset: any) => [
-      asset.id,
-      signedResult.data?.find((file: any) => file.path === (asset.storage_path ?? asset.path))?.signedUrl ?? null,
-    ]),
-  );
-  const mimeByAssetId = new Map(assets.map((asset: any) => [asset.id, asset.mime_type ?? asset.mime ?? ""]));
+  const paths = [...new Set(assets.map((asset: any) => asset.storage_path ?? asset.path).filter(Boolean))] as string[];
+  const signed = paths.length
+    ? unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? []
+    : [];
+  const urlByPath = new Map(signed.filter((file: any) => !!file.signedUrl).map((file: any) => [file.path, file.signedUrl]));
+  const missingPaths = paths.filter((path) => !urlByPath.has(path));
+  if (missingPaths.length) {
+    const fallbackUrls = await Promise.all(missingPaths.map(async (path) => {
+      const result = await supabase.storage.from("app-assets").createSignedUrl(path, 3600);
+      return result.error || !result.data?.signedUrl ? null : [path, result.data.signedUrl] as const;
+    }));
+    for (const entry of fallbackUrls) if (entry) urlByPath.set(entry[0], entry[1]);
+  }
+  const catalogAssetById = new Map(catalog.map((row: any) => [row.id, row.asset_id]));
+  const assetById = new Map(assets.map((asset: any) => [asset.id, asset]));
+  const resolvedAssetId = (row: any) => row.gift_asset_id ?? catalogAssetById.get(row.catalog_id) ?? null;
   return {
-    gifts: giftRows.map((row: any) => ({
-      ...row,
-      assetUrl: row.gift_asset_id ? urlByAssetId.get(row.gift_asset_id) ?? null : null,
-      assetMimeType: row.gift_asset_id ? mimeByAssetId.get(row.gift_asset_id) ?? "" : "",
-    })),
+    gifts: giftRows.map((row: any) => {
+      const assetId = resolvedAssetId(row);
+      const asset: any = assetId ? assetById.get(assetId) : null;
+      const path = asset?.storage_path ?? asset?.path;
+      return {
+        ...row,
+        assetUrl: path ? urlByPath.get(path) ?? null : null,
+        assetMimeType: asset?.mime_type ?? asset?.mime ?? "",
+      };
+    }),
     claims: claimRows,
   };
 }
