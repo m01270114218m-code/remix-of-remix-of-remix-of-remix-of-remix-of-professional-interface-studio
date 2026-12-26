@@ -57,7 +57,7 @@ function Info({ userId }: { userId: string }) {
           const label = SLOT_LABEL[slot];
           const name = label ?? `صورة إضافية ${slot - 2}`;
           return (
-            <li key={slot} className={`relative aspect-square overflow-hidden rounded-xl bg-surface ${slot === 0 ? "col-span-2 row-span-2" : ""}`}>
+            <li key={slot} className={`relative overflow-hidden rounded-xl bg-surface ${slot === 0 ? "col-span-3 aspect-[16/9]" : "aspect-square"}`}>
               <label className={`grid size-full place-items-center ${busy ? "opacity-60" : "cursor-pointer"}`}>
                 <input
                   type="file"
