@@ -59,10 +59,17 @@ function ChatPage() {
 
   const isBlocked = blocked.includes(person.id);
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    sendMessage(person.id, text, nowTime());
+    const message = text;
+    if (!message.trim()) return;
     setText("");
+    try {
+      await sendMessage(person.id, message, nowTime());
+    } catch (error) {
+      setText(message);
+      toast.error(error instanceof Error ? error.message : "تعذّر إرسال الرسالة");
+    }
   };
 
   return (
