@@ -258,8 +258,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   if (giftTurn) return <WorldGiftBanner
     key={own.id}
     item={own}
-    bannerUrl={(luckyGiftTurn ? giftStripUrl : roomStripUrl ?? giftStripUrl) ?? undefined}
-    bannerMime={luckyGiftTurn ? giftStripMime : roomStripUrl ? roomStripMime : giftStripMime}
+    bannerUrl={(luckyGiftTurn ? giftStripUrl : roomStripUrl) ?? undefined}
+    bannerMime={luckyGiftTurn ? giftStripMime : roomStripMime}
     soundUrl={luckyGiftTurn && own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
     width={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_width" : "luxury_bar_width"]) || 340}
     height={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_height" : "luxury_bar_height"]) || 80}
@@ -278,8 +278,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
   if (winner.amount < minimum) return null;
   const configuredUrl = farm ? farmWinStripUrl : rouletteWinStripUrl;
   const configuredMime = farm ? farmWinStripMime : rouletteWinStripMime;
-  const winnerUrl = configuredUrl ?? gameStripUrl ?? roomStripUrl;
-  const winnerMime = configuredUrl ? configuredMime : gameStripUrl ? gameStripMime : roomStripMime;
+  const winnerUrl = configuredUrl ?? (!farm && winner.game !== "روليت 77" ? gameStripUrl : null);
+  const winnerMime = configuredUrl ? configuredMime : gameStripMime;
   const width = Number(giftBarConfig[farm ? "farm_wheel_win_bar_width" : "roulette_win_bar_width"]) || gameStripWidth;
   const height = Number(giftBarConfig[farm ? "farm_wheel_win_bar_height" : "roulette_win_bar_height"]) || gameStripHeight;
   const speed = Number(giftBarConfig[farm ? "farm_wheel_win_bar_speed" : "roulette_win_bar_speed"]) || 1;
