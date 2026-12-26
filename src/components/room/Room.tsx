@@ -247,19 +247,22 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
     const id = window.setInterval(() => setTick((t) => t + 1), 5000);
     return () => window.clearInterval(id);
   }, []);
-  const giftTurn = !!own && luxury && (own.lucky ? giftBarConfig.lucky_enabled !== false : giftBarConfig.luxury_bar_enabled !== false) && (!wins || tick % 2 === 0);
+  const luckyGiftTurn = !!own?.lucky;
+  const giftTurn = !!own && luxury && (luckyGiftTurn
+    ? giftBarConfig.lucky_enabled !== false && giftBarConfig.lucky_bar_enabled !== false
+    : giftBarConfig.luxury_bar_enabled !== false) && (!wins || tick % 2 === 0);
   if (giftTurn) return <WorldGiftBanner
     key={own.id}
     item={own}
-    bannerUrl={(own.lucky ? giftStripUrl : roomStripUrl ?? giftStripUrl) ?? undefined}
-    bannerMime={own.lucky ? giftStripMime : roomStripUrl ? roomStripMime : giftStripMime}
-    width={Number(giftBarConfig.luxury_bar_width) || 340}
-    height={Number(giftBarConfig.luxury_bar_height) || 80}
-    speed={Number(giftBarConfig.luxury_bar_speed) || 1}
-    durationSeconds={Number(giftBarConfig.luxury_bar_duration_seconds) || 10}
-    position={String(giftBarConfig.luxury_bar_position || "top")}
-    startNumber={Number(giftBarConfig.luxury_bar_start_number) || 1}
-    fields={Array.isArray(giftBarConfig.luxury_bar_fields) ? giftBarConfig.luxury_bar_fields.filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]}
+    bannerUrl={(luckyGiftTurn ? giftStripUrl : roomStripUrl ?? giftStripUrl) ?? undefined}
+    bannerMime={luckyGiftTurn ? giftStripMime : roomStripUrl ? roomStripMime : giftStripMime}
+    width={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_width" : "luxury_bar_width"]) || 340}
+    height={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_height" : "luxury_bar_height"]) || 80}
+    speed={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_speed" : "luxury_bar_speed"]) || 1}
+    durationSeconds={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_duration_seconds" : "luxury_bar_duration_seconds"]) || 10}
+    position={String(giftBarConfig[luckyGiftTurn ? "lucky_bar_position" : "luxury_bar_position"] || "top")}
+    startNumber={Number(giftBarConfig[luckyGiftTurn ? "lucky_bar_start_number" : "luxury_bar_start_number"]) || 1}
+    fields={Array.isArray(giftBarConfig[luckyGiftTurn ? "lucky_bar_fields" : "luxury_bar_fields"]) ? (giftBarConfig[luckyGiftTurn ? "lucky_bar_fields" : "luxury_bar_fields"] as unknown[]).filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]}
     onSwipe={() => setTick((value) => value + 1)}
   />;
   if (!allowed || !wins || !winner) return null;
