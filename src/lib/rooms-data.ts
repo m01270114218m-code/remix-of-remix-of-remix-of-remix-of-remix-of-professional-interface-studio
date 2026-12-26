@@ -1339,7 +1339,7 @@ const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, pub
 async function toAgency(row: any) {
   const path = String(row.logo_url ?? "");
   let logo_url = path;
-  if (path && !/^https?:\\/\\//i.test(path)) {
+  if (path && !/^https?:\/\//i.test(path)) {
     const signed = await supabase.storage.from("app-assets").createSignedUrl(path, AVATAR_LINK_SECONDS);
     logo_url = signed.error ? null : signed.data?.signedUrl ?? null;
   }
