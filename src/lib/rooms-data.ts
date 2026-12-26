@@ -710,15 +710,25 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
     : { data: [], error: null };
   const allAssets = unwrap(assetsResult) ?? [];
   const assets = kinds.length === 1 && kinds[0] === "badge"
-    ? allAssets.filter((asset: any) => asset.section === "badge")
+    ? allAssets.filter((asset: any) => ["badge", "badges"].includes(String(asset.section ?? "").toLowerCase()))
     : allAssets;
-  const paths = [...new Set(assets.map((row: any) => row.storage_path ?? row.path).filter(Boolean))];
+  const validAssets = assets.filter((asset: any) => !!(asset.storage_path ?? asset.path));
+  const paths = [...new Set(validAssets.map((asset: any) => asset.storage_path ?? asset.path))] as string[];
   const signed = paths.length
     ? (unwrap(await supabase.storage.from("app-assets").createSignedUrls(paths, 3600)) ?? [])
     : [];
+  const urlByPath = new Map(signed.filter((row: any) => !!row.signedUrl).map((row: any) => [row.path, row.signedUrl]));
+  // A failed item in a batch must not suppress the remaining valid owned artwork.
+  const missingPaths = paths.filter((path) => !urlByPath.has(path));
+  if (missingPaths.length) {
+    const fallbackUrls = await Promise.all(missingPaths.map(async (path) => {
+      const result = await supabase.storage.from("app-assets").createSignedUrl(path, 3600);
+      return result.error || !result.data?.signedUrl ? null : [path, result.data.signedUrl] as const;
+    }));
+    for (const entry of fallbackUrls) if (entry) urlByPath.set(entry[0], entry[1]);
+  }
   const catalogById = new Map(catalog.map((row: any) => [row.id, row]));
-  const assetById = new Map(assets.map((row: any) => [row.id, row]));
-  const urlByPath = new Map(signed.map((row: any) => [row.path, row.signedUrl]));
+  const assetById = new Map(validAssets.map((row: any) => [row.id, row]));
   return owned.flatMap((ownedRow: any) => {
     const item: any = catalogById.get(ownedRow.catalog_id);
     if (!item) return [];
