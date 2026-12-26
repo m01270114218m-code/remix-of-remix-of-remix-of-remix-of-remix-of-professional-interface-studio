@@ -78,32 +78,37 @@ const dialogButtons = (onClose: () => void, confirm: string, disabled = false) =
 );
 
 /** Password gate shown before a visitor is admitted to a private room. */
-export function RoomEntryPasswordDialog({ error, onSubmit, onCancel }: { error: string | null; onSubmit: (password: string) => void; onCancel: () => void }) {
+export function RoomEntryPasswordDialog({ roomName, coverUrl, error, onSubmit, onCancel }: { roomName: string; coverUrl?: string | null; error: string | null; onSubmit: (password: string) => void; onCancel: () => void }) {
   const [value, setValue] = useState("");
   return (
-    <div className="w-full max-w-sm rounded-3xl border border-sheet-line bg-sheet px-6 py-7 text-sheet-foreground shadow-2xl">
-      <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-primary/10">
-        <Lock className="size-8 text-primary" aria-hidden />
+    <section className="relative w-full max-w-[350px] overflow-hidden rounded-[28px] border border-white/15 bg-black/35 px-6 pb-6 pt-7 text-white shadow-[0_24px_80px_rgba(0,0,0,.48)] backdrop-blur-xl">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/80 to-transparent" />
+      <div className="mx-auto mb-4 size-[76px] overflow-hidden rounded-2xl border border-white/25 bg-white/5 shadow-lg">
+        {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" /> : <div className="grid size-full place-items-center"><Lock className="size-8 text-amber-200" aria-hidden /></div>}
       </div>
-      <h1 className="mt-4 text-center text-xl font-bold">غرفة خاصة</h1>
-      <p className="mt-2 text-center text-sm text-sheet-muted">هذه الغرفة محمية بكلمة مرور. أدخل الرمز للمتابعة.</p>
+      <p className="text-center text-[11px] font-semibold tracking-[.18em] text-amber-100/75">غرفة محمية</p>
+      <h1 className="mt-2 truncate text-center text-xl font-extrabold">{roomName}</h1>
+      <p className="mt-2 text-center text-sm leading-6 text-white/70">أدخل كلمة المرور للمتابعة والدخول إلى الغرفة</p>
       <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (isValidPassword(value)) onSubmit(value); }}>
+        <label className="block text-center text-xs font-medium text-white/65" htmlFor="room-entry-password">كلمة مرور الغرفة</label>
         <input
+          id="room-entry-password"
           autoFocus
           inputMode="numeric"
           autoComplete="off"
           maxLength={4}
           dir="ltr"
           value={value}
-          onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          onChange={(e) => setValue(e.target.value.replace(/\\D/g, "").slice(0, 4))}
           aria-label="كلمة مرور الغرفة"
-          className="w-full rounded-xl border border-sheet-line bg-sheet-line/40 px-4 py-3 text-center text-2xl font-bold tracking-[0.6em] outline-hidden focus:border-primary"
+          placeholder="••••"
+          className="w-full border-0 border-b border-white/35 bg-transparent px-2 py-3 text-center text-3xl font-bold tracking-[0.7em] text-white outline-none placeholder:text-white/35 focus:border-amber-200"
         />
-        {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
-        <button type="submit" disabled={!isValidPassword(value)} className="w-full rounded-full bg-primary py-3 font-bold text-primary-foreground disabled:opacity-45">دخول الغرفة</button>
-        <button type="button" onClick={onCancel} className="w-full py-2 text-sm text-sheet-muted">رجوع</button>
+        {error && <p role="alert" className="text-center text-xs leading-5 text-rose-300">{error}</p>}
+        <button type="submit" disabled={!isValidPassword(value)} className="w-full rounded-full border border-amber-100/35 bg-gradient-to-b from-amber-200 to-amber-500 py-3 font-bold text-[#241707] shadow-[0_8px_24px_rgba(217,160,55,.2)] transition disabled:cursor-not-allowed disabled:opacity-40">دخول الغرفة</button>
+        <button type="button" onClick={onCancel} className="w-full py-2 text-sm font-medium text-white/65 transition hover:text-white">رجوع</button>
       </form>
-    </div>
+    </section>
   );
 }
 
