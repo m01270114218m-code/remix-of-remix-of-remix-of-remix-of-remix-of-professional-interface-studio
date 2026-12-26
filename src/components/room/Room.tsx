@@ -291,18 +291,26 @@ function WinBanner({ wins, luxury, own, winner, onHide, giftStripUrl, giftStripM
       {...swipeProps}
       aria-label={farm ? "شريط مكاسب عجلة المزرعة" : "شريط مكاسب روليت 77"}
       style={{ width: `min(${width}px, calc(100vw - 2rem))`, height: `${height}px`, left: "50%", transform: "translateX(-50%)", animationDuration: `${Math.max(.25, 8 / speed)}s` }}
-      className={cn("absolute top-0 z-20 flex items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
+      className={cn("absolute top-0 z-20 flex items-center justify-center overflow-hidden rounded-xl px-2 text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
     >
       {winnerUrl && winnerMime.includes("svga")
         ? <SvgaAssetPlayer src={winnerUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
         : winnerUrl && winnerMime.startsWith("video/")
           ? <video src={winnerUrl} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 size-full object-fill" />
           : winnerUrl ? <img src={winnerUrl} alt="" className="absolute inset-0 size-full object-fill" /> : null}
-      {luckyCoinRain && <span className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true"><style>{`@keyframes unity-coin-fall{0%{transform:translate3d(0,-24px,0) rotate(0deg);opacity:0}15%{opacity:1}100%{transform:translate3d(0,${Math.max(0, Math.min(700, luckyCoinHeight))}px,0) rotate(420deg);opacity:0}}`}</style>{Array.from({ length: 12 }, (_, index) => <span key={index} className="absolute top-0 block" style={{ left: `${(index * 37 + 7) % 96}%`, animation: `unity-coin-fall ${1.1 + (index % 5) * 0.22}s linear ${(index % 6) * 0.13}s infinite` }}><Coin className="size-5 drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]" /></span>)}</span>}
-      <span className="relative z-10 flex min-w-0 items-center justify-center gap-1.5">
-        {!farm && winner.outcome === "seven" && rouletteSevenImageUrl ? (rouletteSevenImageMime.includes("svga") ? <SvgaAssetPlayer src={rouletteSevenImageUrl} className="size-6 shrink-0" loops={1} muteAudio staticFrame /> : rouletteSevenImageMime.startsWith("video/") ? <video src={rouletteSevenImageUrl} muted playsInline preload="metadata" className="size-6 shrink-0 rounded-md object-contain" /> : <img src={rouletteSevenImageUrl} alt="77" className="size-6 shrink-0 rounded-md object-contain" />) : <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-6 shrink-0 rounded-md ring-1 ring-gold" />}
-        <span className="truncate">
-          <UserDisplayName name={winner.name} className="inline text-[11px]" /> <span className="text-gold">كسب</span> <span className="inline-flex items-center gap-0.5 font-bold text-coin" dir="ltr"><Coin className="size-3.5" />{winner.amount.toLocaleString("en-US")}</span> في {winner.game}
+      {luckyCoinRain && <span className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true"><style>{"@keyframes unity-coin-fall{0%{transform:translate3d(0,-18px,0) rotate(0deg);opacity:0}15%{opacity:1}100%{transform:translate3d(0,100px,0) rotate(420deg);opacity:0}}"}</style>{Array.from({ length: 8 }, (_, index) => <span key={index} className="absolute top-0 block" style={{ left: ((index * 37 + 7) % 96) + "%", animation: "unity-coin-fall " + (1.1 + (index % 4) * 0.2) + "s linear " + ((index % 5) * 0.13) + "s infinite" }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]" /></span>)}</span>}
+      <span className="relative z-10 grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-1" dir="rtl">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <img src={winner.avatar || IMG.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
+          <span className="min-w-0 truncate text-right text-[10px] font-bold"><UserDisplayName name={winner.name} className="inline" /><span className="block text-[9px] text-white/80">الفائز</span></span>
+        </span>
+        <span className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-black/25 px-2 py-1">
+          <span className="inline-flex items-center gap-1 font-black text-amber-100" dir="ltr"><Coin className="size-4" />{winner.amount.toLocaleString("en-US")}</span>
+          <span className="text-[9px] font-bold text-white">مكسب اللعبة</span>
+        </span>
+        <span className="flex min-w-0 items-center justify-end gap-1.5">
+          {!farm && winner.outcome === "seven" && rouletteSevenImageUrl ? (rouletteSevenImageMime.includes("svga") ? <SvgaAssetPlayer src={rouletteSevenImageUrl} className="size-7 shrink-0" loops={1} muteAudio staticFrame /> : rouletteSevenImageMime.startsWith("video/") ? <video src={rouletteSevenImageUrl} muted playsInline preload="metadata" className="size-7 shrink-0 rounded-md object-contain" /> : <img src={rouletteSevenImageUrl} alt="77" className="size-7 shrink-0 rounded-md object-contain" />) : <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-7 shrink-0 rounded-md ring-1 ring-gold" />}
+          <span className="min-w-0 truncate text-left text-[10px] font-black">{winner.game}<span className="block text-[9px] text-white/80">اللعبة</span></span>
         </span>
       </span>
     </button>
