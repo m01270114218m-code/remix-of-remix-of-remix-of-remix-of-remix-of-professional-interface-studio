@@ -1,0 +1,163 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Room } from "@/components/room/Room";
+import { useAuthUser } from "@/hooks/use-auth";
+import { fetchCoinBalance, fetchProfile, fetchSentGiftWealth } from "@/lib/rooms-data";
+import { supabase } from "@/integrations/supabase/client";
+import type { RoomIdentity } from "@/components/room/data";
+import { wealthLevel } from "@/lib/wealth-catalog";
+
+type PersistentRoomState = {
+  activeRoomId: string | null;
+  minimized: boolean;
+  setActiveRoomId: (id: string | null) => void;
+  setMinimized: (value: boolean) => void;
+};
+const PersistentRoomContext = createContext<PersistentRoomState | null>(null);
+
+export function PersistentRoomProvider({ children }: { children: ReactNode }) {
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  const [minimized, setMinimized] = useState(false);
+  return (
+    <PersistentRoomContext.Provider value={{ activeRoomId, minimized, setActiveRoomId, setMinimized }}>
+      {children}
+    </PersistentRoomContext.Provider>
+  );
+}
+
+export function usePersistentRoom() {
+  const value = useContext(PersistentRoomContext);
+  if (!value) throw new Error("usePersistentRoom must be used inside PersistentRoomProvider");
+  return value;
+}
+
+/** Lives above the route outlet so the same Room instance (and its voice connection) survives navigation. */
+export function PersistentRoomHost() {
+  const { activeRoomId, minimized, setActiveRoomId, setMinimized } = usePersistentRoom();
+  const { user, loading } = useAuthUser();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [miniPosition, setMiniPosition] = useState({ x: 12, y: 12 });
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
+  const suppressMiniClick = useRef(false);
+
+  useEffect(() => {
+    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 100), y: Math.max(8, window.innerHeight - 112) });
+  }, [minimized]);
+
+  // Navigating to any app section while a room is open docks the room instead of unmounting it.
+  useEffect(() => {
+    if (!activeRoomId || minimized) return;
+    if (pathname !== "/room/" + activeRoomId) setMinimized(true);
+  }, [activeRoomId, minimized, pathname, setMinimized]);
+
+  const room = useQuery({
+    queryKey: ["voice-room-record", activeRoomId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("rooms")
+        .select("id,name,title,owner_id,cover_url,cover,background_url,room_type,updated_at")
+        .eq("id", activeRoomId!).single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!activeRoomId && !!user,
+    refetchInterval: activeRoomId && user?.id ? 30_000 : false,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  });
+  useEffect(() => {
+    if (!activeRoomId || !user?.id) return;
+    const channel = supabase.channel("persistent-room-cover-sync:" + activeRoomId)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: "id=eq." + activeRoomId }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["voice-room-record", activeRoomId] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [activeRoomId, queryClient, user?.id]);
+
+  const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => fetchProfile(user!.id), enabled: !!activeRoomId && !!user });
+  const wallet = useQuery({ queryKey: ["wallet", user?.id], queryFn: () => fetchCoinBalance(user!.id), enabled: !!activeRoomId && !!user });
+  const sentWealth = useQuery({ queryKey: ["wealth-sent", user?.id], queryFn: () => fetchSentGiftWealth(user!.id), enabled: !!activeRoomId && !!user, refetchInterval: 30_000 });
+
+  if (!activeRoomId || loading || !user || room.isPending || profile.isPending || wallet.isPending || sentWealth.isPending) return null;
+  if (room.isError || !room.data || !profile.data) return null;
+
+  const identity: RoomIdentity = {
+    name: profile.data.display_name ?? profile.data.name ?? "مستخدم",
+    uid: String(profile.data.uid ?? user.id),
+    avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
+    vip: 0,
+    wealth: wealthLevel(Number(profile.data.gift_value ?? 0)),
+    city: profile.data.location ?? profile.data.country ?? "",
+    gifts: Number(sentWealth.data ?? 0),
+    fans: 0,
+    coins: wallet.data ?? 0,
+    roomName: room.data.name,
+  };
+  const closeRoom = () => {
+    setMinimized(false);
+    setActiveRoomId(null);
+    void navigate({ to: "/" });
+  };
+  const minimizeRoom = () => {
+    setMinimized(true);
+    void navigate({ to: "/" });
+  };
+  const restoreRoom = () => {
+    setMinimized(false);
+    void navigate({ to: "/room/$roomId", params: { roomId: activeRoomId } });
+  };
+
+  return (
+    <div
+      className={minimized
+        ? "fixed z-[300] size-[84px] overflow-visible rounded-full bg-transparent"
+        : "voice-room min-h-dvh"}
+      style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
+    >
+      <Room roomId={activeRoomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} onMinimize={minimizeRoom} onExitRoom={closeRoom} />
+      {minimized && (
+        <>
+          <button
+            type="button"
+            aria-label="استعادة الغرفة"
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: miniPosition.x, top: miniPosition.y, moved: false };
+              suppressMiniClick.current = false;
+            }}
+            onPointerMove={(event) => {
+              const drag = dragRef.current;
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 6) drag.moved = true;
+              setMiniPosition({
+                x: Math.max(4, Math.min(window.innerWidth - 88, drag.left + event.clientX - drag.startX)),
+                y: Math.max(4, Math.min(window.innerHeight - 88, drag.top + event.clientY - drag.startY)),
+              });
+            }}
+            onPointerUp={(event) => {
+              if (dragRef.current?.pointerId === event.pointerId) {
+                suppressMiniClick.current = dragRef.current.moved;
+                dragRef.current = null;
+              }
+            }}
+            onClick={() => {
+              if (suppressMiniClick.current) { suppressMiniClick.current = false; return; }
+              restoreRoom();
+            }}
+            onPointerCancel={() => { dragRef.current = null; }}
+            className="absolute inset-0 z-[302] grid size-full place-items-center overflow-hidden rounded-full border border-white/20 bg-transparent p-0 shadow-[0_3px_14px_rgba(0,0,0,.22)]"
+          >
+            {room.data.cover_url || room.data.cover
+              ? <img src={room.data.cover_url || room.data.cover || ""} alt={room.data.name || room.data.title || "الغرفة"} className="size-full rounded-full object-cover" />
+              : <span className="grid size-full place-items-center rounded-full bg-black/10 text-3xl text-white">🎙️</span>}
+          </button>
+          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-1 -top-1 z-[304] grid size-6 place-items-center rounded-full border border-white/30 bg-red-600/90 text-base font-black leading-none text-white shadow-md">×</button>
+        </>
+      )}
+    </div>
+  );
+}
