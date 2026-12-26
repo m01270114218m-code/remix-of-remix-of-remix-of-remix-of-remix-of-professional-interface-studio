@@ -181,11 +181,61 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     })));
   }, [roomId]);
 
+  // Refresh the lightweight room roster periodically so missed Realtime events
+  // cannot leave the gift recipient picker empty or stale.
+  const refreshRoster = useCallback(async () => {
+    const [seatResult, memberResult, recipientResult] = await Promise.all([
+      supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
+      supabase.from("room_members").select("user_id,role,last_seen_at").eq("room_id", roomId),
+      (supabase as any).rpc("get_room_gift_recipient_ids", { p_room_id: roomId }),
+    ]);
+    if (seatResult.error) throw seatResult.error;
+    if (memberResult.error) throw memberResult.error;
+    const seatRows = (seatResult.data ?? []) as SeatRow[];
+    const memberRows = memberResult.data ?? [];
+    const liveRecipientIds = recipientResult.error ? [] : (recipientResult.data ?? []).map((row: { user_id: string }) => row.user_id).filter((id: string) => !!id);
+    const activeMemberIds = memberRows
+      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 3 * 60 * 1000)
+      .map((member) => member.user_id);
+    const occupiedSeatIds = seatRows
+      .filter((seat) => !!seat.user_id && seat.seat_status === "occupied")
+      .map((seat) => seat.user_id as string);
+    const ids = [...new Set([...liveRecipientIds, ...activeMemberIds, ...occupiedSeatIds])].filter((id) => id !== userId);
+    const profileResult = ids.length
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid").in("id", ids)
+      : { data: [], error: null };
+    if (profileResult.error) throw profileResult.error;
+    const profiles = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile]));
+    setGiftRecipientIds(ids);
+    setSeats(seatRows);
+    setMembers((current) => {
+      const previous = new Map(current.map((member) => [member.uid, member]));
+      return ids.map((id) => {
+        const profile = profiles.get(id);
+        const old = previous.get(id);
+        const seat = seatRows.find((row) => row.user_id === id);
+        return {
+          seat: seat ? seat.seat_number + 1 : 0,
+          uid: id,
+          publicId: String(profile?.uid ?? old?.publicId ?? ""),
+          name: profile?.display_name || profile?.name || old?.name || "مستخدم",
+          img: profile?.avatar_url || profile?.avatar || old?.img || "",
+          vip: profile?.vip_until && new Date(profile.vip_until).getTime() > Date.now() ? Number(profile.vip || 0) : old?.vip || 0,
+          wealth: old?.wealth ?? wealthLevel(0),
+          city: old?.city ?? "",
+          gifts: old?.gifts ?? 0,
+          fans: old?.fans ?? 0,
+        };
+      });
+    });
+  }, [roomId, userId]);
+
   useEffect(() => {
     if (!roomId || !userId) return;
     let active = true;
     let joinedRoom = false;
     let heartbeat: number | undefined;
+    let rosterRefreshTimer: number | undefined;
     const channel = supabase.channel(`room-state:${roomId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } if (active) void refresh().catch((e) => setSyncError(e.message)); })
@@ -262,6 +312,9 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         const beat = await supabase.rpc("heartbeat_room", { p_room_id: roomId });
         if (beat.error && active) setSyncError(beat.error.message);
       }, 25000);
+      rosterRefreshTimer = window.setInterval(() => {
+        if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
+      }, 8000);
     })().catch((error) => {
       if (active) {
         const message = error instanceof Error ? error.message : "";
@@ -282,10 +335,11 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     return () => {
       active = false;
       if (heartbeat !== undefined) window.clearInterval(heartbeat);
+      if (rosterRefreshTimer !== undefined) window.clearInterval(rosterRefreshTimer);
       void supabase.removeChannel(channel);
       if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
     };
-  }, [roomId, userId, password, refresh, refreshGiftStats]);
+  }, [roomId, userId, password, refresh, refreshGiftStats, refreshRoster]);
 
   const sendMessage = useCallback(async (text: string) => {
     const clean = text.trim().slice(0, 200);
