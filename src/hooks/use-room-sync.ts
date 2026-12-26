@@ -84,8 +84,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       supabase.from("room_gift_events").select("id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,created_at,metadata").eq("room_id", roomId).order("created_at", { ascending: false }).limit(100),
       (supabase as any).rpc("get_room_gift_recipient_ids", { p_room_id: roomId }),
     ]);
-    if (seatResult.error) throw seatResult.error;
-    if (memberResult.error) throw memberResult.error;
+    if (seatResult.error) console.warn("Room seats unavailable; keeping the member roster independent", seatResult.error.message);
+    if (memberResult.error) console.warn("Room member table is not directly readable; using the guarded recipient RPC", memberResult.error.message);
     if (chatResult.error) throw chatResult.error;
     if (moderatorResult.error) throw moderatorResult.error;
     if (banResult.error) throw banResult.error;
@@ -125,7 +125,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // has no visible result; never use seat-only IDs because gift payment checks
     // room_members membership before charging the sender.
     const roomUserIds = [...new Set([...liveRecipientIds, ...activeMemberIds])]
-      .filter((id) => id && id !== userId);
+      .filter((id) => !!id);
     const profileIds = [...new Set([
       ...roomUserIds,
       ...chatRows.map((message) => message.sender_id),
@@ -134,7 +134,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const profileRows = profileIds.length
       ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,gift_value,uid").in("id", profileIds)
       : { data: [], error: null };
-    if (profileRows.error) throw profileRows.error;
+    if (profileRows.error) console.warn("Room profile details unavailable; showing members with fallback names", profileRows.error.message);
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
     const sentGiftTotals = new Map<string, number>();
     if (profileIds.length) {
@@ -202,8 +202,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       supabase.from("room_members").select("user_id,role,last_seen_at").eq("room_id", roomId),
       (supabase as any).rpc("get_room_gift_recipient_ids", { p_room_id: roomId }),
     ]);
-    if (seatResult.error) throw seatResult.error;
-    if (memberResult.error) throw memberResult.error;
+    if (seatResult.error) console.warn("Room seats unavailable during recipient refresh", seatResult.error.message);
+    if (memberResult.error) console.warn("Room member table is not directly readable; using the guarded recipient RPC", memberResult.error.message);
     const seatRows = (seatResult.data ?? []) as SeatRow[];
     const memberRows = memberResult.data ?? [];
     const liveRecipientIds = recipientResult.error ? [] : (recipientResult.data ?? []).map((row: { user_id: string }) => row.user_id).filter((id: string) => !!id);
@@ -220,7 +220,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const profileResult = ids.length
       ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid").in("id", ids)
       : { data: [], error: null };
-    if (profileResult.error) throw profileResult.error;
+    if (profileResult.error) console.warn("Gift recipient profile details unavailable; retaining recipient identities", profileResult.error.message);
     if (rosterRequest !== rosterRequestSequence.current) return;
     const profiles = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile]));
     setGiftRecipientIds(ids);
