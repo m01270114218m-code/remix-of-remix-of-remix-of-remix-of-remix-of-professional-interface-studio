@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Avatar, GenderBadge, Screen, TopBar } from "@/components/chat-ui";
-import { acceptRequest, nowTime, useChatStore } from "@/lib/chat-store";
+import { Avatar, GenderBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
+import { acceptRequest, nowTime, useChatStore } from "@/lib/messenger-demo-store";
 
 export const Route = createFileRoute("/messages/requests")({
   head: () => ({
