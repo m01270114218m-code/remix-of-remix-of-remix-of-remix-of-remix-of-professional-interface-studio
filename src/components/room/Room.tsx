@@ -1565,7 +1565,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     switch (a) {
       case "messages":
         close();
-        void navigate({ to: "/messages" });
+        toast("قريباً");
         break;
       case "agency":
         close();
