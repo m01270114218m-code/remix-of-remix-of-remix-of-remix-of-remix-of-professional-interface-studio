@@ -23,6 +23,13 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+function normalizeAccountId(value: string): string {
+  return value
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[^0-9]/g, "");
+}
+
 function AuthPage() {
   const { user } = useAuthUser();
   const navigate = useNavigate();
@@ -57,8 +64,13 @@ function AuthPage() {
     try {
       let loginEmail = email.trim().toLowerCase();
       if (mode === "id") {
+        const normalizedId = normalizeAccountId(publicId);
+        if (!normalizedId || normalizedId.length > 20) {
+          setError("أدخل رقم ID صحيحًا بالأرقام فقط.");
+          return;
+        }
         const { data: verifiedEmail, error: verifyError } = await supabase.rpc("verify_id_password", {
-          p_uid: publicId.trim(),
+          p_uid: normalizeAccountId(publicId),
           p_password: password,
         });
         if (verifyError) throw verifyError;
