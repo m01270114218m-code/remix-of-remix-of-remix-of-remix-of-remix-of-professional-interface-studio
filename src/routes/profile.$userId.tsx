@@ -16,7 +16,7 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame } from "@/hooks/use-wallet";
-import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchRecentRooms, fetchFollowingRooms, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, blockUser, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -72,9 +72,6 @@ function ProfilePage() {
   });
   const frame = useFrame(profileId);
   const family = useQuery({ queryKey: keys.myFamily(profileId), queryFn: () => fetchMyFamily(profileId), enabled: profile.isSuccess && !!profileId });
-  const recentRooms = useQuery({ queryKey: ["profile-recent-rooms", profileId], queryFn: () => fetchRecentRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
-  const followedRooms = useQuery({ queryKey: ["profile-followed-rooms", profileId], queryFn: () => fetchFollowingRooms(profileId), enabled: profile.isSuccess && !!profileId, staleTime: 30_000 });
-
   const photos = useQuery({ queryKey: keys.photos(profileId), queryFn: () => fetchProfilePhotos(profileId), enabled: profile.isSuccess && !!profileId });
   const cover = photos.data?.find((ph) => ph.slot === 0)?.url;
   const gallery = photos.data?.filter((ph) => ph.slot !== 0) ?? [];
@@ -404,47 +401,6 @@ function ProfilePage() {
                       </ul>
                     </>
                   ) : null}
-                  <h2 className="pt-2 text-base">الغرف الأخيرة</h2>
-                  {recentRooms.isPending ? (
-                    <p className="py-3 text-center text-xs text-ink-soft">جارٍ تحميل الغرف…</p>
-                  ) : recentRooms.data?.length ? (
-                    <ul className="grid grid-cols-2 gap-2">
-                      {recentRooms.data.map((room) => (
-                        <li key={room.id}>
-                          <Link to="/room/$roomId" params={{ roomId: room.id }} className="flex min-w-0 items-center gap-2 rounded-xl bg-chip/70 p-2">
-                            <span className="size-11 shrink-0 overflow-hidden rounded-lg bg-surface">
-                              {room.cover ? <img src={room.cover} alt="" loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-lg">🎙️</span>}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{room.name}</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <EmptyPanel text="لا توجد غرف زارها هذا الحساب بعد" />
-                  )}
-                  <h2 className="pt-2 text-base">الغرف المتابَعة</h2>
-                  {followedRooms.isPending ? (
-                    <p className="py-3 text-center text-xs text-ink-soft">جارٍ تحميل الغرف المتابَعة…</p>
-                  ) : followedRooms.data?.length ? (
-                    <ul className="grid grid-cols-2 gap-2">
-                      {followedRooms.data.map((room) => (
-                        <li key={room.id}>
-                          <Link to="/room/$roomId" params={{ roomId: room.id }} className="flex min-w-0 items-center gap-2 rounded-xl bg-chip/70 p-2">
-                            <span className="size-11 shrink-0 overflow-hidden rounded-lg bg-surface">
-                              {room.cover ? <img src={room.cover} alt="" loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-lg">🎙️</span>}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-semibold">{room.name}</span>
-                              <span className="block truncate text-[10px] text-ink-soft">{room.ownerName}</span>
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <EmptyPanel text="لا توجد غرف يتابعها هذا الحساب بعد" />
-                  )}
                   <h2 className="pt-2 text-base">العائلة</h2>
                   {family.data ? (
                     <Link to="/family/$familyId" params={{ familyId: family.data.id }} className="grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-amber-300/70 bg-[linear-gradient(110deg,#174e66_0%,#246b68_34%,#744b85_68%,#a76b32_100%)] px-3 shadow-lg shadow-purple-950/20">
@@ -475,7 +431,7 @@ function ProfilePage() {
                         <li key={item.id}>
                           <button type="button" onClick={() => setPreviewEntry(item)} className="grid w-full grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-gold/35 bg-surface p-2.5 text-start shadow-sm">
                             <span className="frame-gold grid aspect-square size-24 place-items-center overflow-hidden rounded-xl p-1 shadow-sm">
-                              {item.mimeType.includes("svga") ? <SvgaAssetPlayer src={item.url} className="size-full" loops={0} staticFrame /> : item.mimeType.startsWith("video/") ? <video src={item.url} muted playsInline preload="metadata" className="size-full object-contain" /> : item.mimeType.startsWith("audio/") ? <span className="text-3xl text-gold">♫</span> : <img src={item.url || defaultAvatar.url} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-sm bg-gold-brown object-contain" />}
+                              {item.mimeType.includes("svga") ? <SvgaAssetPlayer src={item.url} className="size-full" loops={0} staticFrame muteAudio /> : item.mimeType.startsWith("video/") ? <video src={item.url} muted playsInline preload="metadata" className="size-full object-contain" /> : item.mimeType.startsWith("audio/") ? <span className="text-3xl text-gold">♫</span> : <img src={item.url || defaultAvatar.url} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-sm bg-gold-brown object-contain" />}
                             </span>
                             <span className="min-w-0">
                               <span className="block truncate text-sm font-bold text-ink">{item.name}</span>
@@ -496,7 +452,7 @@ function ProfilePage() {
                           <h3 className="min-w-0 truncate text-base font-bold">{previewEntry.name}</h3>
                           <button type="button" onClick={() => setPreviewEntry(null)} aria-label="إغلاق المعاينة" className="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-xl">×</button>
                         </div>
-                        <div className="grid aspect-square max-h-[55dvh] place-items-center overflow-hidden rounded-2xl bg-black/90">
+                        <div className="mx-auto grid aspect-square w-full max-h-[55dvh] place-items-center overflow-hidden rounded-2xl bg-black/90 p-1">
                           {previewEntry.mimeType.includes("svga") ? <SvgaAssetPlayer src={previewEntry.url} className="size-full" loops={1} /> : previewEntry.mimeType.startsWith("video/") ? <video src={previewEntry.url} autoPlay muted controls playsInline className="size-full object-contain" /> : previewEntry.mimeType.startsWith("audio/") ? <audio src={previewEntry.url} controls className="w-full px-4" /> : <img src={previewEntry.url || defaultAvatar.url} alt={previewEntry.name} className="size-full object-contain" />}
                         </div>
                         <Link to={own ? "/bag" : "/store"} search={{ cat: "entry" }} className="mt-3 flex h-11 items-center justify-center rounded-full bg-linear-to-b from-gold to-sun text-sm font-bold text-on-media">فتح الدخولة في المتجر</Link>
