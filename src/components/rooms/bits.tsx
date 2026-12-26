@@ -89,12 +89,12 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
     <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى والشارات">
       {level > 0 ? (
         <li
-          className="flex h-7 items-center gap-0.5 rounded-full px-1.5 text-[13px] font-bold text-white shadow-sm"
+          className="flex h-6 items-center gap-0.5 rounded-full px-1 text-xs font-bold text-white shadow-sm"
           style={levelStyle}
           aria-label={`المستوى ${level}`}
           title={`المستوى ${level}`}
         >
-          <WealthEmblem level={level} className="size-6" />
+          <WealthEmblem level={level} className="size-5" />
           <span>{level}</span>
         </li>
       ) : null}
