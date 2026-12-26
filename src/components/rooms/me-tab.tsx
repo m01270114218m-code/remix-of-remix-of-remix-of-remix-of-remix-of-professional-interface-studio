@@ -231,11 +231,10 @@ export function MeTab() {
             <button
               type="button"
               onClick={() => toast("قريبًا")}
-              className="mx-auto flex min-h-[5.25rem] w-[4.65rem] flex-col items-center justify-center gap-1 rounded-2xl border border-amber-300/80 bg-gradient-to-b from-[#fff0b8] via-[#e8b84e] to-[#9b5b16] px-1.5 py-2 shadow-[0_3px_10px_rgba(120,72,12,.28)] ring-1 ring-inset ring-white/60 active:scale-95"
+              className={shortcutClass}
               aria-label="VIP قريبًا"
             >
-              <img src={icon3d.vip} alt="" className="size-12 object-contain drop-shadow-[0_2px_3px_rgba(70,35,0,.5)]" />
-              <span className="text-[13px] font-black tracking-wide text-[#57300a] drop-shadow-[0_1px_0_rgba(255,255,255,.45)]">VIP</span>
+              <Shortcut label="VIP" icon={icon3d.vip} />
             </button>
           </li>
           <li>
