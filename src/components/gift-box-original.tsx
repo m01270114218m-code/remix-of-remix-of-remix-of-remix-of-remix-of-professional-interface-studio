@@ -199,7 +199,7 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
         {...giftsDrag}
       >
         {pages.map((items, pageIndex) => {
-          if (Math.abs(pageIndex - page) > 1) return null;
+          if (Math.abs(pageIndex - page) > 1) return <div key={pageIndex} className="gift-page" aria-hidden="true" />;
           return (
             <div key={pageIndex} className="gift-page">
               {items.map((gift) => (
