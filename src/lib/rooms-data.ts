@@ -1334,7 +1334,7 @@ export function canRequestAfterExit(leftAt: string | null, now: Date): boolean {
 }
 
 // Map the current agency schema and public numeric profile UID to the room UI shape.
-const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, public_id:agency_code, logo_url:image_path, agency_members(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
+const AGENCY_FIELDS = "id, owner_id, name, announcement:description, status, public_id:agency_code, logo_url:image_path, agency_hosts(count), owner:profiles!agencies_owner_id_fkey(display_name, public_id:uid)";
 
 async function toAgency(row: any) {
   const path = String(row.logo_url ?? "");
@@ -1343,11 +1343,11 @@ async function toAgency(row: any) {
     const signed = await supabase.storage.from("app-assets").createSignedUrl(path, AVATAR_LINK_SECONDS);
     logo_url = signed.error ? null : signed.data?.signedUrl ?? null;
   }
-  return { ...row, logo_url, public_id: row.public_id || row.owner?.public_id || row.id, hosts: row.agency_members?.[0]?.count ?? 0 };
+  return { ...row, logo_url, public_id: row.public_id || row.owner?.public_id || row.id, hosts: row.agency_hosts?.[0]?.count ?? 0 };
 }
 
 export async function fetchAgencies() {
-  const rows = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).order("agency_code", { nullsFirst: false }).limit(100)) ?? [];
+  const rows = unwrap(await supabase.from("agencies").select(AGENCY_FIELDS).in("status", ["active", "approved"]).order("agency_code", { nullsFirst: false }).limit(100)) ?? [];
   return Promise.all(rows.map(toAgency));
 }
 
