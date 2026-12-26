@@ -1419,7 +1419,8 @@ export async function requestAgency(_userId: string, agencyId: string) {
 export async function removeAgencyRequest(userId: string, agencyId: string) {
   const { data: auth } = await supabase.auth.getUser();
   if (auth.user?.id === userId) {
-    unwrap(await supabase.from("agency_join_requests").delete().eq("agency_id", agencyId).eq("user_id", userId).eq("status", "pending"));
+    unwrap(await supabase.from("agency_join_requests").update({ status: "cancelled", reviewed_at: new Date().toISOString() })
+      .eq("agency_id", agencyId).eq("user_id", userId).eq("status", "pending"));
     return;
   }
   const request = unwrap(await supabase.from("agency_join_requests").select("id").eq("agency_id", agencyId).eq("user_id", userId).eq("status", "pending").maybeSingle());
@@ -1433,9 +1434,9 @@ export async function acceptAgencyHost(userId: string, agencyId: string) {
   unwrap(await supabase.rpc("respond_host_agency_join_request", { p_request_id: request.id, p_status: "accepted" }));
 }
 
-/** Owner removal is handled by the agency management service, not direct client table writes. */
-export async function removeAgencyHost(_userId: string) {
-  throw new Error("إزالة المضيف غير متاحة من هذه الشاشة حاليًا");
+/** Remove the host through a permission-checked, transactional database function. */
+export async function removeAgencyHost(userId: string) {
+  unwrap(await supabase.rpc("remove_agency_host", { p_user_id: userId }));
 }
 
 export async function updateAgency(userId: string, agencyId: string, values: { name: string; announcement: string; logo: File | null }) {
