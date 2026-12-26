@@ -5,18 +5,18 @@ export type RoomGameId = "roulette" | "farm";
 
 const GAME_CONFIG: Record<RoomGameId, { url: string; origin: string; fallbackOrigin: string; ready: string; auth: string; authOk: string; walletUpdated: string }> = {
   roulette: {
-    url: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room",
-    origin: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app",
-    fallbackOrigin: "https://vox-royale-roulette-77-ey2w335wx-voice-play.vercel.app",
+    url: "https://vox-royale-roulette-77-ey2w335wx-voice-play.vercel.app/?embed=room",
+    origin: "https://vox-royale-roulette-77-ey2w335wx-voice-play.vercel.app",
+    fallbackOrigin: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app",
     ready: "VOX_ROULETTE_READY",
     auth: "VOX_ROULETTE_AUTH",
     authOk: "VOX_ROULETTE_AUTH_OK",
     walletUpdated: "VOX_ROULETTE_WALLET_UPDATED",
   },
   farm: {
-    url: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room",
-    origin: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app",
-    fallbackOrigin: "https://vox-royale-farm-wheel-cx0f9ftem-voice-play.vercel.app",
+    url: "https://vox-royale-farm-wheel-cx0f9ftem-voice-play.vercel.app/?embed=room",
+    origin: "https://vox-royale-farm-wheel-cx0f9ftem-voice-play.vercel.app",
+    fallbackOrigin: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app",
     ready: "VOX_FARM_WHEEL_READY",
     auth: "VOX_FARM_WHEEL_AUTH",
     authOk: "VOX_FARM_WHEEL_AUTH_OK",
