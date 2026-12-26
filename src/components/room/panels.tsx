@@ -508,14 +508,12 @@ export function LevelPanel({
   onClose,
   hearts,
   level,
-  onGifts,
   onHelp,
 }: {
   onClose: () => void;
   hearts: number;
   /** How many levels the room has already reached. */
   level: number;
-  onGifts: () => void;
   onHelp: () => void;
 }) {
   const [lv, setLv] = useState(Math.min(level, LEVELS.length - 1));
