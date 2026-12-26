@@ -144,29 +144,42 @@ function PublishedBannerCarousel() {
   const banners = useQuery({
     queryKey: ["published-banners"],
     queryFn: async () => {
-      const { data: assignments, error: assignmentError } = await supabase
-        .from("asset_section_assignments")
-        .select("asset_id")
-        .eq("section", "banner");
-      if (assignmentError) throw assignmentError;
-      const ids = [...new Set((assignments ?? []).map((row) => row.asset_id).filter(Boolean))];
+      // The home carousel is driven by the published catalog, not by the
+      // asset-library section assignment. Only banners explicitly published
+      // and enabled for the home screen are eligible for display.
+      const { data: catalogRows, error: catalogError } = await supabase
+        .from("app_catalog")
+        .select("id,asset_id,enabled,home,publish_until,position")
+        .eq("kind", "banner")
+        .eq("enabled", true)
+        .eq("home", true)
+        .order("position", { ascending: true });
+      if (catalogError) throw catalogError;
+      const now = Date.now();
+      const published = (catalogRows ?? []).filter((row) =>
+        !row.publish_until || Date.parse(row.publish_until) > now
+      );
+      const ids = [...new Set(published.map((row) => row.asset_id).filter(Boolean))];
       if (!ids.length) return [] as { id: string; url: string; mime: string }[];
       const { data: assets, error: assetError } = await supabase
         .from("app_assets")
-        .select("id,storage_path,mime_type,sort_order")
+        .select("id,storage_path,mime_type")
         .in("id", ids)
         .eq("category", "banner")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
+        .eq("is_active", true);
       if (assetError) throw assetError;
-      const valid = (assets ?? []).filter((asset) => !!asset.storage_path);
-      if (!valid.length) return [] as { id: string; url: string; mime: string }[];
+      const byId = new Map((assets ?? []).filter((asset) => !!asset.storage_path).map((asset) => [asset.id, asset]));
+      const ordered = published.flatMap((row) => {
+        const asset = byId.get(row.asset_id);
+        return asset ? [asset] : [];
+      });
+      if (!ordered.length) return [] as { id: string; url: string; mime: string }[];
       const { data: signed, error: signedError } = await supabase.storage
         .from("app-assets")
-        .createSignedUrls(valid.map((asset) => asset.storage_path), 3600);
+        .createSignedUrls(ordered.map((asset) => asset.storage_path), 3600);
       if (signedError) throw signedError;
       const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
-      return valid.flatMap((asset) => {
+      return ordered.flatMap((asset) => {
         const url = urlByPath.get(asset.storage_path);
         return url ? [{ id: asset.id, url, mime: asset.mime_type ?? "" }] : [];
       });
