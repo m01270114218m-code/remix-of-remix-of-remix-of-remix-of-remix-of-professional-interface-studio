@@ -14,6 +14,7 @@ export interface Person {
   flag?: string;
   hue: number;
   emoji: string;
+  avatarUrl?: string;
   online: boolean;
   lastSeen?: string;
   room?: string;
@@ -101,6 +102,7 @@ function toPerson(row: any): Person {
     flag: typeof row.country === "string" && row.country.length === 2 ? row.country : undefined,
     hue: Number.isFinite(hue) ? hue : 220,
     emoji: typeof metadata.avatar_emoji === "string" ? metadata.avatar_emoji : "👤",
+    avatarUrl: typeof row?.avatar_url === "string" && row.avatar_url ? row.avatar_url : typeof row?.avatar === "string" && row.avatar ? row.avatar : undefined,
     online,
     lastSeen: online ? undefined : row.last_seen_at ? relativeLastSeen(row.last_seen_at) : "غير متصل",
   };
@@ -135,7 +137,7 @@ async function fetchAccountState(userId: string) {
   const profileIds = [...new Set([...mutualIds, ...requestIds, ...conversationIds])];
 
   const profilesResult = profileIds.length
-    ? await db.from("profiles").select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,updated_at").in("id", profileIds)
+    ? await db.from("profiles").select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,updated_at,last_mic_at,last_app_at").in("id", profileIds)
     : { data: [], error: null };
   if (profilesResult.error) throw profilesResult.error;
   const profiles = new Map((profilesResult.data ?? []).map((row: any) => [row.id, row]));
