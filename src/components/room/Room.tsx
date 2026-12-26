@@ -1939,7 +1939,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         userId={authUserId}
         userName={user.name}
         userAvatar={user.avatarUrl}
-        sevenWinImageUrl={activeGame === "roulette" ? rouletteSevenImageUrl : null}
+        sevenWinImageUrl={activeGame === "roulette" && rouletteSevenImageMime.startsWith("image/") ? rouletteSevenImageUrl : null}
         onClose={() => setActiveGame(null)}
         onWalletUpdated={refreshGameWallet}
       />}
