@@ -429,7 +429,11 @@ function ProfilePage() {
                       <FamilyLogo url={family.data.logo_url} name={family.data.name} className="size-12 rounded-md text-2xl ring-2 ring-amber-200 shadow-md" />
                       <div className="min-w-0 text-center">
                         <p className="truncate text-[15px] font-bold text-white drop-shadow">{family.data.name}</p>
-                        {family.data.badge ? <span className="mt-1 inline-flex max-w-full truncate rounded-full border border-white/60 bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">{family.data.badge}</span> : null}
+                        {family.data.badge?.trim() ? (
+                          <span className="mt-1 inline-flex max-w-full items-center justify-center truncate rounded-full border border-amber-200 bg-[linear-gradient(110deg,#fff1b8_0%,#e7b95b_48%,#fff0b1_100%)] px-2.5 py-0.5 text-[11px] font-extrabold text-[#56370b] shadow-sm">
+                            {family.data.badge.trim()}
+                          </span>
+                        ) : null}
                       </div>
                       <img src={crest} alt="" loading="lazy" className="size-12 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,.45)]" />
                     </Link>
