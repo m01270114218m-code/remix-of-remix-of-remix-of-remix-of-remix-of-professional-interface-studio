@@ -1882,7 +1882,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           barSpeed={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_speed" : "luxury_bar_speed"]) || 1}
           barPosition={String(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_position" : "luxury_bar_position"] || "center")}
           barStartNumber={Number(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_start_number" : "luxury_bar_start_number"]) || 1}
-          barFields={Array.isArray(giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_fields" : "luxury_bar_fields"]) ? (giftBarConfig[banner.gift.catalogType === "lucky" ? "lucky_bar_fields" : "luxury_bar_fields"] as unknown[]).filter((x): x is string => typeof x === "string") : ["gift_image","sender","gift_count"]}
           senderAvatar={banner.senderAvatar}
           senderName={banner.senderName}
           luckyPercent={banner.gift.catalogType === "lucky" ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
