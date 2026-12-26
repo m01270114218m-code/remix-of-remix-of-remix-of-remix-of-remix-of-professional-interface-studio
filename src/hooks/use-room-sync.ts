@@ -73,7 +73,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const refresh = useCallback(async () => {
     const [seatResult, memberResult, chatResult, moderatorResult, banResult, roomResult, giftResult, recipientResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
-      supabase.from("room_members").select("user_id,role").eq("room_id", roomId),
+      supabase.from("room_members").select("user_id,role,last_seen_at").eq("room_id", roomId),
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
       supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
       supabase.from("room_bans").select("user_id").eq("room_id", roomId),
@@ -103,16 +103,19 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     if (bannedProfiles.error) throw bannedProfiles.error;
     setBannedMembers((bannedProfiles.data ?? []).map((profile) => ({ id: profile.id, name: profile.display_name || profile.name || "مستخدم", img: profile.avatar_url || profile.avatar || "" })));
     setRoom(roomResult.data as RoomRow);
-    // The seats table is authoritative for currently seated users. Do not depend on
-    // room_members alone: older/partial membership rows can omit active seat holders.
+    // Build the room roster from both authoritative live membership and occupied seats.
+    // The RPC intentionally filters inactive/stealth accounts; occupied seats cover valid
+    // seated users whose room_members row is missing in older room data.
     const liveRecipientIds = recipientResult.error ? [] : (recipientResult.data ?? []).map((row: { user_id: string }) => row.user_id).filter((id: string) => !!id);
-    if (recipientResult.error) console.warn("Live gift recipient roster unavailable; using room rows", recipientResult.error.message);
-    setGiftRecipientIds([...new Set(recipientResult.error ? memberRows.map((member) => member.user_id) : liveRecipientIds)]);
-    const roomUserIds = [...new Set([
-      ...liveRecipientIds,
-      ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
-      ...(liveRecipientIds.length ? [] : memberRows.map((member) => member.user_id)),
-    ])];
+    if (recipientResult.error) console.warn("Live gift recipient roster unavailable; using active room rows", recipientResult.error.message);
+    const activeMemberIds = memberRows
+      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 3 * 60 * 1000)
+      .map((member) => member.user_id);
+    const occupiedSeatIds = seatRows
+      .filter((seat) => !!seat.user_id && seat.seat_status === "occupied")
+      .map((seat) => seat.user_id as string);
+    const roomUserIds = [...new Set([...liveRecipientIds, ...activeMemberIds, ...occupiedSeatIds])];
+    setGiftRecipientIds(roomUserIds);
     const profileIds = [...new Set([
       ...roomUserIds,
       ...chatRows.map((message) => message.sender_id),
@@ -140,22 +143,21 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       }
     }
 
-    const rows = roomUserIds.flatMap((memberId) => {
+    const rows = roomUserIds.map((memberId) => {
       const p = profiles.get(memberId);
-      if (!p) return [];
       const occupiedSeat = seatRows.find((seat) => seat.user_id === memberId);
-      return [{
+      return {
         seat: occupiedSeat ? occupiedSeat.seat_number + 1 : 0,
         uid: memberId,
-        publicId: String(p.uid ?? ""),
-        name: p.display_name || p.name || "مستخدم",
-        img: p.avatar_url || p.avatar || "",
-        vip: p.vip_until && new Date(p.vip_until).getTime() > Date.now() ? Number(p.vip || 0) : 0,
+        publicId: String(p?.uid ?? ""),
+        name: p?.display_name || p?.name || "مستخدم",
+        img: p?.avatar_url || p?.avatar || "",
+        vip: p?.vip_until && new Date(p.vip_until).getTime() > Date.now() ? Number(p.vip || 0) : 0,
         wealth: wealthLevel(sentGiftTotals.get(memberId) ?? 0),
         city: "",
         gifts: sentGiftTotals.get(memberId) ?? 0,
         fans: 0,
-      }];
+      };
     });
     setSeats(seatRows);
     setMembers(rows);
