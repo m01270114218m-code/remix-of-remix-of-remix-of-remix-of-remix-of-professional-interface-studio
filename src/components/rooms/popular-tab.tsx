@@ -111,7 +111,7 @@ function RoomCard({
           )}
           <span className="absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-scrim to-transparent" />
           <span className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-scrim to-transparent" />
-          <span className="absolute right-2 top-2 z-[5] max-w-[78%] truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
+          <span className="absolute right-2 top-4 right-3 z-[5] max-w-[72%] truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
             {card.owner}
           </span>
           {card.privateRoom ? <Lock className="absolute right-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
