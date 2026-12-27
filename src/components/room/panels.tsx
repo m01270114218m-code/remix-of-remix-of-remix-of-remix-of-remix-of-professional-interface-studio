@@ -237,10 +237,8 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
  * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
  */
 export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
-  const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number; x: number; y: number }[]>([]);
-  const [phase, setPhase] = useState<"display" | "spray" | "landed">("display");
+  const [moves, setMoves] = useState<{ seat: number; dx: number; dy: number }[] | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const finished = useRef(false);
   const finishRef = useRef(onFinished);
   useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
 
@@ -248,68 +246,37 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
     const frame = window.requestAnimationFrame(() => {
       const bounds = containerRef.current?.getBoundingClientRect();
       if (!bounds) return;
-      const box = document.querySelector<HTMLElement>("[data-gift-box-trigger]");
-      const boxRect = box?.getBoundingClientRect();
       const startX = bounds.width / 2;
-      const startY = bounds.height / 2;
-      const next = targets.map((seat, index) => {
-        const node = seat > 0 ? document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`) : null;
+      const startY = fast ? bounds.height - 110 : bounds.height / 2;
+      const next = targets.flatMap((seat) => {
+        const node = document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`);
         const rect = node?.getBoundingClientRect();
-        const x = rect ? rect.left + rect.width / 2 - bounds.left : Math.max(28, Math.min(bounds.width - 28, startX + (index - (targets.length - 1) / 2) * 58));
-        const y = rect ? rect.top + rect.height / 2 - bounds.top : Math.max(40, startY - Math.min(190, bounds.height * 0.28));
-        return { seat, x, y, dx: x - startX, dy: y - startY };
+        if (!rect) return [];
+        return [{ seat, dx: rect.left + rect.width / 2 - bounds.left - startX, dy: rect.top + rect.height / 2 - bounds.top - startY }];
       });
-      setDestinations(next);
+      setMoves(next);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [targets.join(","), recipientAvatars.length, fast]);
 
   useEffect(() => {
-    if (phase !== "display") return;
-    const mediaHasOwnEnd = !!gift.imageUrl && (gift.mediaType?.startsWith("video/") || gift.mediaType?.includes("svga"));
-    const timer = window.setTimeout(() => setPhase("spray"), mediaHasOwnEnd ? 15000 : 1800);
+    if (moves === null) return;
+    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 650 : 2050);
     return () => window.clearTimeout(timer);
-  }, [phase, gift.imageUrl, gift.mediaType]);
+  }, [moves, fast]);
 
-  useEffect(() => {
-    if (phase !== "spray") return;
-    const timer = window.setTimeout(() => setPhase("landed"), 650 + Math.max(0, destinations.length - 1) * 12);
-    return () => window.clearTimeout(timer);
-  }, [phase, destinations.length]);
-
-  useEffect(() => {
-    if (phase !== "landed") return;
-    const timer = window.setTimeout(finishOnce, 2000);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
-
-  const finishOnce = () => {
-    if (finished.current) return;
-    finished.current = true;
-    finishRef.current?.();
-  };
   return (
     <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
-      {phase === "display" && (
-        <div className="absolute left-1/2 top-1/2 size-48 -translate-x-1/2 -translate-y-1/2">
-          <GiftVisual gift={gift} className="gift-glow size-full object-contain" onFinished={() => setPhase("spray")} />
-        </div>
-      )}
-      {phase === "spray" && destinations.map((target) => (
-        <span key={`arrival-${target.seat}`} className="gift-recipient-pulse absolute z-10 block size-14 rounded-full"
-          style={{ left: target.x, top: target.y, marginLeft: -28, marginTop: -28 }} />
-      ))}
-      {phase === "spray" && destinations.map((target, index) => (
-        <span key={`gift-flight-${target.seat}-${index}`}
-          className="animate-gift-spray gift-glow absolute z-20 block size-48"
-          style={{ left: target.x - target.dx, top: target.y - target.dy, marginLeft: -96, marginTop: -96, "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDelay: `${index * 12}ms` } as CSSProperties}>
-          <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
-        </span>
-      ))}
-      {phase === "landed" && destinations.map((target, index) => (
-        <span key={`gift-landed-${target.seat}-${index}`} className="gift-glow absolute z-20 block size-14"
-          style={{ left: target.x, top: target.y, marginLeft: -28, marginTop: -28 }}>
-          <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
+      {moves?.map((move) => (
+        <span
+          key={move.seat}
+          className={cn(
+            "absolute left-1/2 block",
+            fast ? "bottom-[70px] -ml-10 size-20 animate-gift-spray" : "top-1/2 -ml-24 -mt-24 size-48 animate-gift-to-seat",
+          )}
+          style={{ "--dx": `${move.dx}px`, "--dy": `${move.dy}px` } as CSSProperties}
+        >
+          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
         </span>
       ))}
     </div>
