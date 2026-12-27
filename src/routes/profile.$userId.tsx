@@ -10,7 +10,7 @@ import { useGoBack } from "@/hooks/use-back";
 import bg from "@/assets/bg.webp";
 import crest from "@/assets/gift-crest.webp";
 import defaultAvatar from "@/assets/avatar.jpg.asset.json";
-import { AvatarFrame, EmptyPanel, FamilyLogo, Flag, UserBadges, UserDisplayName, type Country } from "@/components/rooms/bits";
+import { AvatarFrame, EmptyPanel, FamilyLogo, Flag, UserBadges, UserDisplayName, countryFlagCode } from "@/components/rooms/bits";
 import { RoomBadge } from "@/components/messenger-demo-ui";
 import { getChatBlockStatus, blockUser as blockChatUser, unblockUser as unblockChatUser } from "@/lib/messenger-demo-store";
 import { MomentFeed } from "@/components/rooms/moment-feed";
@@ -37,8 +37,6 @@ export const Route = createFileRoute("/profile/$userId")({
   }),
   component: ProfilePage,
 });
-
-const PROFILE_COUNTRY_FLAGS: Record<string, Country> = { "مصر": "eg", "الجزائر": "dz", "الإمارات": "ae", "الامارات": "ae", "الأردن": "jo", "اليمن": "ye", "السعودية": "sa", "العراق": "iq", "المغرب": "ma", "البحرين": "bh", "السودان": "sd", "الصومال": "so", "الكويت": "kw", "تركيا": "tr", "تونس": "tn", "جزر القمر": "km", "جيبوتي": "dj", "سوريا": "sy", "عُمان": "om", "عمان": "om", "فلسطين": "ps", "قطر": "qa", "لبنان": "lb", "ليبيا": "ly", "موريتانيا": "mr", "EG": "eg", "DZ": "dz", "AE": "ae", "JO": "jo", "YE": "ye", "SA": "sa", "IQ": "iq", "MA": "ma", "BH": "bh", "SD": "sd", "SO": "so", "KW": "kw", "TR": "tr", "TN": "tn", "KM": "km", "DJ": "dj", "SY": "sy", "OM": "om", "PS": "ps", "QA": "qa", "LB": "lb", "LY": "ly", "MR": "mr" };
 
 const views: { label: string; view?: View }[] = [
   { label: "الملف الشخصي" },
@@ -308,7 +306,7 @@ function ProfilePage() {
             <div className="flex flex-col items-center px-4 text-center">
               <div className="mt-5 flex items-center justify-center gap-2">
                 <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={0} className="text-xl text-ink" />
-                {p.country && PROFILE_COUNTRY_FLAGS[p.country] ? (
+                {p.country && countryFlagCode(p.country) ? (
                   <span className="flex items-center gap-1.5 text-xs text-ink-soft">
                     <Flag country={PROFILE_COUNTRY_FLAGS[p.country]} />
                     {p.country}
