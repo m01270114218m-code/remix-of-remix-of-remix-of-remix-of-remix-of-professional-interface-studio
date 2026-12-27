@@ -1,5 +1,5 @@
 import { Toaster } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -134,6 +134,41 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function BanNotice() {
+  const { user } = useAuthUser();
+  const ban = useQuery({
+    queryKey: ["active-account-ban", user?.id],
+    enabled: !!user?.id,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("user_bans").select("reason,message,duration_minutes,created_at,expires_at").eq("user_id", user!.id).eq("active", true).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (!ban.data) return null;
+  const duration = ban.data.duration_minutes == null ? "حظر دائم" : ban.data.duration_minutes % 1440 === 0 ? (ban.data.duration_minutes / 1440) + " يوم" : ban.data.duration_minutes % 60 === 0 ? (ban.data.duration_minutes / 60) + " ساعة" : ban.data.duration_minutes + " دقيقة";
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" dir="rtl">
+      <section role="alertdialog" aria-modal="true" className="w-full max-w-[420px] overflow-hidden rounded-3xl border border-rose-200/70 bg-white shadow-2xl">
+        <div className="bg-gradient-to-l from-rose-800 to-red-600 px-5 py-5 text-center text-white">
+          <div className="mx-auto grid size-14 place-items-center rounded-full border border-white/40 bg-white/15 text-3xl">⛔</div>
+          <h2 className="mt-3 text-xl font-black">تم إيقاف حسابك من التطبيق</h2>
+          <p className="mt-1 text-sm text-white/85">يرجى مراجعة تفاصيل القرار أدناه</p>
+        </div>
+        <div className="space-y-3 p-5 text-slate-800">
+          <div className="rounded-2xl bg-rose-50 p-3"><p className="text-xs font-bold text-rose-700">سبب الحظر</p><p className="mt-1 whitespace-pre-wrap break-words text-sm font-semibold">{ban.data.reason}</p></div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-slate-100 p-3"><p className="text-xs text-slate-500">المدة</p><p className="mt-1 text-sm font-black">{duration}</p></div>
+            <div className="rounded-xl bg-slate-100 p-3"><p className="text-xs text-slate-500">ينتهي الحظر</p><p className="mt-1 text-sm font-black">{ban.data.expires_at ? new Date(ban.data.expires_at).toLocaleString("ar-EG") : "غير محدد"}</p></div>
+          </div>
+          {ban.data.message ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-bold text-amber-800">رسالة الإدارة</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{ban.data.message}</p></div> : null}
+          <p className="text-center text-xs leading-6 text-slate-500">لن تتمكن من استخدام خدمات التطبيق حتى انتهاء الحظر أو رفعه من الإدارة.</p>
+        </div>
+      </section>
+    </div>
+  );
+}
 function AuthenticatedRoutes() {
   const { user, loading } = useAuthUser();
   const queryClient = useQueryClient();
@@ -179,6 +214,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <PersistentRoomProvider>
         <AuthenticatedRoutes />
+        <BanNotice />
         <PersistentRoomHost />
       </PersistentRoomProvider>
       <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
