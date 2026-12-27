@@ -294,7 +294,7 @@ export async function searchPeople(query: string): Promise<Person[]> {
   let request = db.from("profiles")
     .select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at")
     .limit(30);
-  if (/^\\d+$/.test(value)) {
+  if (/^\d+$/.test(value)) {
     request = request.or(`uid.eq.${value},public_id.eq.${value},display_name.ilike.%${value}%,username.ilike.%${value}%`);
   } else {
     request = request.or(`display_name.ilike.%${value}%,name.ilike.%${value}%,username.ilike.%${value}%`);
