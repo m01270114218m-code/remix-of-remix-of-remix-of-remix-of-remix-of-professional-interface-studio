@@ -187,15 +187,19 @@ export async function loadChat(personId: string) {
   activeChatId = personId;
   const { data, error } = await (supabase as any).rpc("private_chat_messages", { p_other_user_id: personId });
   if (error) notifyError(error);
-  const messages = (data ?? []).slice().reverse().map((row: any): ChatMessage => ({
-    id: String(row.id),
-    from: row.sender_id === userId ? "me" : "them",
-    text: messageBody(row.body),
-    type: ["image", "audio"].includes(String(row.message_type)) ? row.message_type : "text",
-    mediaUrl: typeof row.body === "string" && (row.message_type === "image" || row.message_type === "audio")
+  const messages = await Promise.all((data ?? []).slice().reverse().map(async (row: any): Promise<ChatMessage> => {
+    const type = ["image", "audio"].includes(String(row.message_type)) ? row.message_type as "image" | "audio" : "text";
+    const mediaUrl = type !== "text" && typeof row.body === "string"
       ? (await supabase.storage.from("app-assets").createSignedUrl(row.body, 3600)).data?.signedUrl
-      : undefined,
-    time: formatTime(String(row.created_at)),
+      : undefined;
+    return {
+      id: String(row.id),
+      from: row.sender_id === userId ? "me" : "them",
+      text: messageBody(row.body),
+      type,
+      mediaUrl,
+      time: formatTime(String(row.created_at)),
+    };
   }));
   if (activeUserId === userId && activeChatId === personId) {
     setState({ ...state, chats: { ...state.chats, [personId]: messages } });
