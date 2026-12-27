@@ -472,7 +472,7 @@ export function CloudBridge() {
           .filter(asset => /^image\//i.test(String(asset.mime ?? '')))
           .map(asset => asset.url)
           .filter((value): value is string => typeof value === 'string' && value.includes('/storage/v1/object/'))
-          .slice(0, 120);
+          .slice(0, 16);
         const warmup = () => worker.postMessage({ type: 'VOX_SYNC_ASSETS', urls: warmupUrls, authoritative: false });
         const idleWindow = window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number };
         if (idleWindow.requestIdleCallback) idleWindow.requestIdleCallback(warmup, { timeout: 8000 });
