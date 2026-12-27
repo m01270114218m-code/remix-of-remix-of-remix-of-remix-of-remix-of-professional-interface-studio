@@ -690,7 +690,12 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar: string | null
           avatar_url: string | null
+          country: string | null
+          metadata: Json
+          setup_complete: boolean
+          setup_step: string
           bio: string
           birthday: string | null
           created_at: string
@@ -701,7 +706,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar?: string | null
           avatar_url?: string | null
+          country?: string | null
+          metadata?: Json
+          setup_complete?: boolean
+          setup_step?: string
           bio?: string
           birthday?: string | null
           created_at?: string
