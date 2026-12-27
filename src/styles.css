@@ -1437,3 +1437,11 @@ html, body {
   .auth-theme .text-shimmer,.auth-theme .animate-aurora,.auth-theme .animate-hue,.auth-theme .bg-edge-flow,
   .auth-theme .animate-float,.auth-theme .animate-spin-slow,.auth-theme .animate-eq { animation:none; }
 }
+
+
+/* Prevent accidental selection/copying of interface labels; keep editable fields selectable. */
+html, body, #root, #app { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable="true"], [contenteditable=""], [role="textbox"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
