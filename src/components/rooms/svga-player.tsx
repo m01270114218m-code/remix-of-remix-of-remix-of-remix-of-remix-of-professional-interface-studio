@@ -24,9 +24,11 @@ function loadScript(src: string): Promise<void> {
 function ensurePlayerLibrary() {
   if (!playerLibrary) {
     playerLibrary = (async () => {
-      await loadScript("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");
-      await loadScript("https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js");
-      await loadScript("https://cdn.jsdelivr.net/npm/svgaplayerweb@2.3.2/build/svga.min.js");
+      await Promise.all([
+        loadScript("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"),
+        loadScript("https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"),
+        loadScript("https://cdn.jsdelivr.net/npm/svgaplayerweb@2.3.2/build/svga.min.js"),
+      ]);
     })().catch((error) => {
       playerLibrary = null;
       throw error;
