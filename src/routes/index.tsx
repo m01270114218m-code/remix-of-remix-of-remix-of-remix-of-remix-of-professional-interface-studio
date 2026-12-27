@@ -123,7 +123,8 @@ function Index() {
                 <button type="button" aria-label="مسح البحث" onClick={() => setSearchQuery("")}><X className="size-5 text-muted-foreground" /></button>
               </label>
             </div>
-          ) : null}\n          {popular ? <PopularTab searchQuery={searchQuery} /> : tab === "mine" ? <div className="pt-8"><MineTab /></div> : <div className="pt-8"><MomentsTab topic={topic} /></div>}
+          ) : null}
+          {popular ? <PopularTab searchQuery={searchQuery} /> : tab === "mine" ? <div className="pt-8"><MineTab /></div> : <div className="pt-8"><MomentsTab topic={topic} /></div>}
         </div>
         )}
 
