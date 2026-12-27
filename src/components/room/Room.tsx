@@ -122,6 +122,7 @@ function SeatView({
   speaking,
   staticFrame,
   frame,
+  voiceWave,
   emoji,
   emojiKey,
   showHearts,
@@ -138,6 +139,7 @@ function SeatView({
   speaking: boolean;
   staticFrame: boolean;
   frame?: ProfileCatalogAsset | null;
+  voiceWave?: { url: string; mime: string; width: number; size: number; speed: number } | null;
   emoji: string | null;
   emojiKey: number;
   showHearts: boolean;
@@ -157,12 +159,16 @@ function SeatView({
           compact ? "size-10" : "size-12",
         )}
       >
-        {mine && micOn && speaking && !staticFrame && (
+        {speaking && !staticFrame && voiceWave?.url ? (
+          <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-20 block -translate-x-1/2 -translate-y-1/2" style={{ width: voiceWave.width, height: voiceWave.width, transform: `translate(-50%, -50%) scale(${voiceWave.size})`, animationDuration: `${1 / Math.max(.25, voiceWave.speed)}s` }}>
+            {voiceWave.mime.toLowerCase().includes("svga") ? <SvgaAssetPlayer src={voiceWave.url} className="size-full" loops={0} muteAudio /> : voiceWave.mime.toLowerCase().startsWith("video/") ? <video src={voiceWave.url} autoPlay muted loop playsInline className="size-full object-contain" /> : <img src={voiceWave.url} alt="" className="size-full object-contain" />}
+          </span>
+        ) : speaking && !staticFrame ? (
           <>
-            <span className="absolute inset-0 animate-mic-ripple rounded-full border-2 border-mint" />
-            <span className="absolute inset-0 animate-mic-ripple rounded-full border-2 border-mint [animation-delay:0.5s]" />
+            <span className="absolute -inset-1 animate-mic-ripple rounded-full border-2 border-mint" />
+            <span className="absolute -inset-1 animate-mic-ripple rounded-full border-2 border-mint [animation-delay:0.5s]" />
           </>
-        )}
+        ) : null}
         {mine || guest ? (
           <span className="block size-full scale-[1.08]">
             <SeatPhoto src={mine ? IMG.avatar : (guest?.img || IMG.avatar)} name={mine ? ME.name : (guest?.name ?? "")} frame={frame} />
@@ -491,6 +497,37 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
+  const [voiceWaveConfig, setVoiceWaveConfig] = useState<Record<string, any>>({});
+  const [voiceWaveAsset, setVoiceWaveAsset] = useState<{ url: string; mime: string } | null>(null);
+  useEffect(() => {
+    let active = true;
+    const loadVoiceWave = async () => {
+      const { data: setting, error } = await (supabase as any).from("app_settings").select("value").eq("key", "voice_wave").maybeSingle();
+      if (error) throw error;
+      const config = setting?.value && typeof setting.value === "object" ? setting.value as Record<string, any> : {};
+      if (!active) return;
+      setVoiceWaveConfig(config);
+      const assetId = String(config.asset_id ?? "");
+      if (!assetId) { setVoiceWaveAsset(null); return; }
+      const { data: asset, error: assetError } = await (supabase as any).from("app_assets").select("storage_path,mime_type").eq("id", assetId).eq("is_active", true).maybeSingle();
+      if (assetError) throw assetError;
+      if (!asset?.storage_path) { setVoiceWaveAsset(null); return; }
+      const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+      if (signedError) throw signedError;
+      if (active) setVoiceWaveAsset({ url: signed.signedUrl, mime: String(asset.mime_type ?? "") });
+    };
+    void loadVoiceWave().catch(error => console.warn("[voice-wave] Settings unavailable", error));
+    const channel = supabase.channel("room-voice-wave-settings")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "key=eq.voice_wave" }, () => { void loadVoiceWave().catch(error => console.warn("[voice-wave] Refresh failed", error)); })
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [roomId]);
+  const waveFor = () => voiceWaveAsset ? {
+    ...voiceWaveAsset,
+    width: Math.max(24, Math.min(120, Number(voiceWaveConfig.width) || 42)),
+    size: Math.max(.5, Math.min(2.5, Number(voiceWaveConfig.size) || 1)),
+    speed: Math.max(.25, Math.min(3, Number(voiceWaveConfig.speed) || 1)),
+  } : null;
   const removedExitHandled = useRef(false);
   useEffect(() => {
     if (!roomSync.removedFromRoom || removedExitHandled.current) return;
@@ -1838,9 +1875,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             guestAdmin={admins.includes(guestAt(s.no)?.uid ?? "")}
             guestMuted={micMuted.includes(guestAt(s.no)?.uid ?? "")}
             micOn={room.micOn}
-            speaking={mic.speaking}
+            speaking={s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[guestAt(s.no)?.uid ?? ""]}
             staticFrame={staticFrames}
             frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
+            voiceWave={waveFor()}
             emoji={seatEmoji}
             emojiKey={seatEmojiKey}
             showHearts={showHearts}
