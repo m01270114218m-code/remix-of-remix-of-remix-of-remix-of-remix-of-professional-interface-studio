@@ -181,8 +181,10 @@ function ChatPage() {
           onClick={async () => {
             if (recorderRef.current?.state === "recording") { recorderRef.current.stop(); return; }
             try {
+              if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("التسجيل الصوتي غير مدعوم في هذا المتصفح");
               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-              const recorder = new MediaRecorder(stream);
+              const supportedType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+              const recorder = supportedType ? new MediaRecorder(stream, { mimeType: supportedType }) : new MediaRecorder(stream);
               recorderRef.current = recorder;
               const chunks: BlobPart[] = [];
               recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
@@ -191,13 +193,14 @@ function ChatPage() {
                 stream.getTracks().forEach((track) => track.stop());
                 try {
                   const type = recorder.mimeType || "audio/webm";
-                  const file = new File([new Blob(chunks, { type })], "voice-" + Date.now() + ".webm", { type });
+                  const extension = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
+                  const file = new File([new Blob(chunks, { type })], "voice-" + Date.now() + "." + extension, { type });
                   await sendChatAttachment(person.id, file, "audio");
                 } catch (error) { toast.error(error instanceof Error ? error.message : "تعذّر إرسال التسجيل"); }
               };
               recorder.start();
               setRecording(true);
-            } catch { toast.error("اسمح باستخدام الميكروفون لتسجيل رسالة صوتية"); }
+            } catch (error) { toast.error(error instanceof Error ? error.message : "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية"); }
           }}>
           <Mic className="size-6" />
         </button>
@@ -218,8 +221,8 @@ function ChatPage() {
             aria-label="اكتب رسالة"
             className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground"
           />
-          <button type="button" aria-label="الإيموجي" onClick={() => setEmojiOpen((open) => !open)}><Smile className="size-6 shrink-0 text-foreground" /></button>
         </label>
+        <button type="button" aria-label="الإيموجي" onClick={() => setEmojiOpen((open) => !open)} className={iconButton}><Smile className="size-6 shrink-0 text-foreground" /></button>
         {emojiOpen && (
           <div className="absolute bottom-[calc(100%+0.5rem)] end-3 z-20 grid grid-cols-6 gap-2 rounded-2xl bg-card p-3 shadow-xl">
             {emojis.map((emoji) => <button key={emoji} type="button" className="text-2xl" onClick={() => { setText((value) => value + emoji); setEmojiOpen(false); }}>{emoji}</button>)}
