@@ -141,17 +141,15 @@ export function MineTab() {
         ) : recent.isError ? (
           <p role="alert" className="rounded-xl bg-surface p-3 text-center text-sm text-destructive">تعذّر تحميل الزيارات الأخيرة</p>
         ) : recent.data?.length ? (
-          <ul className="grid grid-cols-2 gap-2">
+          <ul dir="rtl" className="flex w-full max-w-full snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2">
             {recent.data.map((r) => (
-              <li key={r.id}>
-                <Link to="/room/$roomId" params={{ roomId: r.id }} className="flex min-w-0 items-center gap-2 rounded-xl bg-surface p-2 shadow-sm ring-1 ring-gold/35">
-                  <span className="size-11 shrink-0 overflow-hidden rounded-lg bg-chip">
-                    {r.cover ? <img src={r.cover} alt="" loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-lg">🎙️</span>}
+              <li key={r.id} className="w-[116px] shrink-0 snap-start">
+                <Link to="/room/$roomId" params={{ roomId: r.id }} className="flex min-w-0 flex-col items-stretch gap-1.5 rounded-xl bg-surface p-1.5 shadow-sm ring-1 ring-gold/35">
+                  <span className="relative block aspect-square w-full overflow-hidden rounded-lg bg-chip">
+                    {r.cover ? <img src={r.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <span className="grid size-full place-items-center text-3xl">🎙️</span>}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink">{r.name}</span>
-                    <span className="block text-[10px] text-ink-soft">زيارات: {r.visitCount}</span>
-                  </span>
+                  <span className="block truncate px-1 text-center text-xs font-semibold text-ink">{r.name}</span>
+                  <span className="block text-center text-[10px] text-ink-soft">زيارات: {r.visitCount}</span>
                 </Link>
               </li>
             ))}
