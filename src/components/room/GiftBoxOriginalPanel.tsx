@@ -20,7 +20,6 @@ export function GiftBoxOriginalPanel({
   onSendGift: (gift: Gift, quantity: number, recipientIds: string[]) => Promise<boolean>;
 }) {
   const [category, setCategory] = useState("all");
-  const [sending, setSending] = useState(false);
   // Keep the actual Supabase user id as recipient identity; the seat number is only the room display position.
   const recipientItems = useMemo<GiftBoxRecipient[]>(
     () => recipients.map((recipient) => ({ id: recipient.id, seat: recipient.seat, name: recipient.name, avatar: recipient.img })),
@@ -45,13 +44,8 @@ export function GiftBoxOriginalPanel({
   const send = async (item: DemoGift, quantity: number, recipientIds: string[]) => {
     const gift = gifts.find((candidate) => candidate.catalogId === item.id);
     const validRecipientIds = recipientIds.filter((id) => recipients.some((recipient) => recipient.id === id));
-    if (!gift || !validRecipientIds.length || sending) return false;
-    setSending(true);
-    try {
-      return await onSendGift(gift, quantity, validRecipientIds);
-    } finally {
-      setSending(false);
-    }
+    if (!gift || !validRecipientIds.length) return false;
+    return await onSendGift(gift, quantity, validRecipientIds);
   };
 
   return (
