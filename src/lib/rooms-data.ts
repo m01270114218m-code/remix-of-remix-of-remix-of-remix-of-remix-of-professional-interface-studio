@@ -99,7 +99,7 @@ export async function fetchProfileLiveRoom(userId: string) {
 }
 
 export async function fetchMyRoom(userId: string) {
-  return unwrap(await supabase.from("rooms").select("id, name").eq("owner_id", userId).maybeSingle());
+  return unwrap(await supabase.from("rooms").select("id, name, room_uid, cover_url, cover").eq("owner_id", userId).maybeSingle());
 }
 
 export async function createRoom(userId: string, name: string, notice = "", coverFile?: File | null) {
