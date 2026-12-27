@@ -1533,51 +1533,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return true;
   };
 
-  const flushComboTapBatch = async () => {
-    const batch = comboTapBatchRef.current;
-    if (!batch) return;
-    comboTapBatchRef.current = null;
-    if (batch.timer !== null) window.clearTimeout(batch.timer);
-    const flightIds = [...batch.flightIds];
-    let remaining = batch.taps;
-    try {
-      // send_catalog_gift_batch accepts up to 520 units per RPC call.
-      // Keep each combo chunk inside that database limit and send all selected recipients together.
-      const maxTapsPerRequest = Math.max(1, Math.floor(520 / batch.qty));
-      while (remaining > 0) {
-        const take = Math.min(maxTapsPerRequest, remaining);
-        const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
-        if (!paid) throw new Error("تعذر تأكيد دفعة الكومبو؛ راجع رصيدك أو صلاحية المستلمين");
-        remaining -= take;
-      }
-      flightIds.forEach((id) => settleGiftFlight(id, true));
-    } catch (error) {
-      flightIds.forEach((id) => settleGiftFlight(id, false));
-      toast.error(error instanceof Error ? error.message : "تعذر إرسال دفعة الكومبو");
-      void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
-        if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
-      });
-    }
-  };
-
-  // Update the combo and wallet immediately; batch rapid taps into a single payment request.
+  // Every combo tap starts its own payment immediately; gift animation never blocks another tap.
   const onComboSend = () => {
     const requested = combo;
     if (!requested) return;
-    let batch = comboTapBatchRef.current;
-    if (!batch || batch.msgId !== requested.msgId) {
-      if (batch) void flushComboTapBatch();
-      const recipientAvatars = requested.targets.map((seat, index) => {
-        const member = giftBoxRecipients.find((candidate) => candidate.id === requested.recipientIds[index]);
-        return { seat, name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
-      });
-      batch = { msgId: requested.msgId, gift: requested.gift, qty: requested.qty, recipientIds: [...requested.recipientIds], taps: 0, timer: null, flightIds: [] };
-      comboTapBatchRef.current = batch;
-    }
-    // Every combo press gets the same full-size, seven-second flight as a normal send.
+    const recipientAvatars = requested.targets.map((seat, index) => {
+      const member = giftBoxRecipients.find((candidate) => candidate.id === requested.recipientIds[index]);
+      return { seat, name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
+    });
+
     const flight = showGift(requested.gift, requested.targets, false, requested.qty, recipientAvatars);
     pendingGiftFlights.current.add(flight);
-    batch.flightIds.push(flight);
+
     const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
     comboCountsRef.current.set(requested.msgId, count);
     const totalQuantity = requested.qty * count;
@@ -1586,13 +1553,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const text = user.name + " أرسل " + requested.gift.name + " ×" + totalQuantity + " إلى " + to;
     setMsgs((messages) => messages.map((item) => item.id === requested.msgId ? { ...item, text } : item));
     announce(requested.gift, totalQuantity, requested.targets, requested.qty * (count - 1));
+
     const tapCost = requested.gift.price * requested.qty * requested.recipientIds.length;
     setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - tapCost) }));
 
-    batch.taps += 1;
-    if (batch.timer !== null) window.clearTimeout(batch.timer);
-    // Send this press immediately; do not wait for a debounce window.
-    void flushComboTapBatch();
+    // A separate RPC per tap prevents one unfinished animation/payment batch from holding later taps.
+    void payGift(requested.gift, requested.qty, requested.recipientIds, false)
+      .then((paid) => settleGiftFlight(flight, paid))
+      .catch((error) => {
+        settleGiftFlight(flight, false);
+        toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
+      });
   };
 
   const onEmoji = (item: import("@/lib/rooms-data").RoomEmojiAsset) => {
