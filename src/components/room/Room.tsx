@@ -1431,8 +1431,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     setFlights((current) => {
       if (!current.length) return [nextFlight];
       const active = current[0];
-      const pending = [...current.slice(1), nextFlight].sort((a, b) => b.gift.price - a.gift.price || a.id - b.id);
-      return [active, ...pending.slice(0, 15)];
+      const pending = [...current.slice(1), nextFlight].sort((a, b) => a.id - b.id).slice(-15).sort((a, b) => b.gift.price - a.gift.price || a.id - b.id);
+      return [active, ...pending];
     });
     return id;
   };
