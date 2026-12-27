@@ -721,6 +721,11 @@ export type Database = {
           public_id?: number
         }
         Update: {
+          avatar?: string | null
+          country?: string | null
+          metadata?: Json
+          setup_complete?: boolean
+          setup_step?: string
           avatar_url?: string | null
           bio?: string
           birthday?: string | null
