@@ -188,7 +188,7 @@ function AuthenticatedRoutes() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const accountSetup = useQuery({
     queryKey: ["account-setup", user?.id],
-    enabled: !!user && pathname !== "/auth",
+    enabled: !!user,
     staleTime: Infinity,
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("profiles")
@@ -200,13 +200,14 @@ function AuthenticatedRoutes() {
     },
   });
 
-  if (pathname === "/auth") return <Outlet />;
-  if (pathname === "/id-login") return <Navigate to="/auth" replace />;
+  const authEntry = pathname === "/auth" || pathname === "/id-login" || pathname === "/new-user";
   if (loading) return <div className="min-h-dvh bg-stage" />;
-  if (!user) return <Navigate to="/auth" replace />;
+  if (!user) return authEntry ? <Outlet /> : <Navigate to="/auth" replace />;
   if (accountSetup.isPending) return <div className="min-h-dvh bg-stage" />;
-  if (accountSetup.isError || !accountSetup.data?.setup_complete || !accountSetup.data.country) return <Navigate to="/auth" replace />;
-  return <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
+  const setupComplete = !!accountSetup.data?.setup_complete && !!accountSetup.data.country;
+  if (setupComplete) return authEntry ? <Navigate to="/" replace /> : <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
+  if (pathname === "/new-user") return <Outlet />;
+  return <Navigate to="/new-user" replace />;
 }
 
 function RootComponent() {
