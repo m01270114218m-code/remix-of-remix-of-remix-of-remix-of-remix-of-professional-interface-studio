@@ -98,15 +98,24 @@ export function MineTab() {
         ) : room.data ? (
           <Link to="/room/$roomId" params={{ roomId: room.data.id }} className="block">
           <TealCard>
-            <span className="frame-gold shrink-0 rounded-2xl p-[2px]"><LetterTile letter={room.data.name.charAt(0)} className="size-14 rounded-[14px] text-4xl" /></span>
+            <span className="frame-gold shrink-0 overflow-hidden rounded-2xl p-[2px]">
+              {(room.data.cover_url || room.data.cover) ? (
+                <img src={room.data.cover_url || room.data.cover} alt={`صورة غرفة ${room.data.name}`} className="size-14 rounded-[14px] object-cover" loading="lazy" />
+              ) : (
+                <LetterTile letter={room.data.name.charAt(0)} className="size-14 rounded-[14px] text-4xl" />
+              )}
+            </span>
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2">
                 <Flag country="eg" />
-                <span className="truncate text-base font-bold text-on-media">{room.data.name}</span>
+                <span className="truncate text-lg font-black tracking-wide text-gold-light drop-shadow-[0_1px_3px_rgba(0,0,0,.75)]">{room.data.name}</span>
               </p>
-              <p className="mt-1 text-sm text-on-media/80" dir="ltr" style={{ textAlign: "right" }}>
-                ID:{room.data.id.slice(0, 8)}
-              </p>
+              {room.data.room_uid != null ? (
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-gold/40 bg-black/25 px-2.5 py-1 text-[11px] font-bold text-gold-light shadow-sm" dir="ltr">
+                  <span className="text-white/70">ID</span>
+                  <b className="font-mono tracking-widest">{String(room.data.room_uid).replace(/[^0-9]/g, "")}</b>
+                </span>
+              ) : null}
             </div>
             <span className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-on-media" dir="ltr">
               0 <Equalizer />
