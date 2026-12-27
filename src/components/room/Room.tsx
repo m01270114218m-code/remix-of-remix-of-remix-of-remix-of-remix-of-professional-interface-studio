@@ -487,6 +487,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [luckyCoinRain, setLuckyCoinRain] = useState(true);
   const [globalGift, setGlobalGift] = useState<Broadcast[]>([]);
   const giftBroadcastSequence = useRef(0);
+  const pendingGiftBroadcastBatches = useRef(new Map<string, { rows: Map<string, any>; expected: number; timer: number | null }>());
+  const completedGiftBroadcastBatches = useRef(new Set<string>());
   const [globalWinner, setGlobalWinner] = useState<GameWinner[]>([]);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBubbles, setSeatBubbles] = useState<Record<string, ProfileCatalogAsset | null>>({});
@@ -780,47 +782,68 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
   const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; senderName: string; quantity: number; expected: number; timer: number | null }>());
+  const completedIncomingGiftBatches = useRef(new Set<string>());
   useEffect(() => () => { for (const batch of pendingIncomingGiftBatches.current.values()) if (batch.timer !== null) window.clearTimeout(batch.timer); pendingIncomingGiftBatches.current.clear(); }, []);
 
   useEffect(() => {
     if (!catalogGifts.length) return;
     let active = true;
     const db = supabase as any;
-    const resolveGiftBroadcast = async (row: any) => {
-      if (!row || String(row.room_id ?? "") !== roomId || row.is_refunded) return;
-      const gift = catalogGifts.find((item) => item.catalogId === row.catalog_id);
+    const resolveGiftBroadcast = async (rows: any[]) => {
+      const validRows = rows.filter((row) => row && String(row.room_id ?? "") === roomId && !row.is_refunded);
+      const firstRow = validRows[0];
+      if (!firstRow) return;
+      const gift = catalogGifts.find((item) => item.catalogId === firstRow.catalog_id);
       if (!gift) return;
-      const ids = [row.sender_id, row.receiver_id].filter(Boolean);
+      const receiverIds = [...new Set(validRows.map((row) => String(row.receiver_id ?? "")).filter(Boolean))];
+      const ids = [...new Set([firstRow.sender_id, ...receiverIds].filter(Boolean))];
       const [peopleResult, roomResult] = await Promise.all([
         db.from("profiles").select("id,display_name,name,avatar_url,avatar,level").in("id", ids),
-        db.from("rooms").select("id,name").eq("id", row.room_id).maybeSingle(),
+        db.from("rooms").select("id,name").eq("id", roomId).maybeSingle(),
       ]);
       if (peopleResult.error || roomResult.error) throw peopleResult.error ?? roomResult.error;
       if (!active) return;
       const people = new Map((peopleResult.data ?? []).map((person: any) => [person.id, person]));
-      const sender: any = people.get(row.sender_id);
-      const receiver: any = people.get(row.receiver_id);
+      const sender: any = people.get(firstRow.sender_id);
+      const receivers = receiverIds.map((id) => people.get(id)).filter(Boolean) as any[];
+      const receiverNames = receivers.map((person) => String(person.display_name ?? person.name ?? "مستخدم"));
+      const firstReceiver: any = receivers[0];
       const nextGift: Broadcast = {
-        id: (Date.parse(String(row.created_at ?? "")) || Date.now()) * 1000 + (++giftBroadcastSequence.current % 1000),
+        id: (Date.now() * 1000) + (++giftBroadcastSequence.current % 1000),
         from: sender?.display_name ?? sender?.name ?? "مستخدم",
         img: sender?.avatar_url ?? sender?.avatar ?? IMG.avatar,
-        fromId: String(sender?.id ?? row.sender_id ?? ""),
+        fromId: String(sender?.id ?? firstRow.sender_id ?? ""),
         fromLevel: Number(sender?.level ?? 0),
-        to: receiver?.display_name ?? receiver?.name ?? "مستخدم",
-        toImg: receiver?.avatar_url ?? receiver?.avatar ?? IMG.avatar,
-        toId: String(receiver?.id ?? row.receiver_id ?? ""),
-        toLevel: Number(receiver?.level ?? 0),
+        to: receiverNames.length <= 1 ? (receiverNames[0] ?? "مستخدم") : receiverNames.length === 2 ? receiverNames.join(" و") : receiverNames[0] + " وآخرون",
+        toImg: firstReceiver?.avatar_url ?? firstReceiver?.avatar ?? IMG.avatar,
+        toId: String(firstReceiver?.id ?? receiverIds[0] ?? ""),
+        toLevel: Number(firstReceiver?.level ?? 0),
+        recipientIds: receiverIds,
         gift,
-        qty: Math.max(1, Number(row.quantity ?? 1)),
+        qty: Math.max(1, ...validRows.map((row) => Number(row.quantity ?? 1))),
         room: roomResult.data?.name ?? "غرفة",
-        total: Number(row.total_price ?? 0),
-        lucky: Number(row.lucky_win ?? 0) > 0,
+        total: validRows.reduce((sum, row) => sum + Math.max(0, Number(row.total_price ?? 0)), 0),
+        lucky: validRows.some((row) => Number(row.lucky_win ?? 0) > 0),
         category: giftBoxTabForGift(gift),
-        luckyMultiplier: Number(row.lucky_multiplier ?? 0),
-        luckyWin: Number(row.lucky_win ?? 0),
-        sourceRoomId: String(row.room_id ?? ""),
+        luckyMultiplier: Math.max(0, ...validRows.map((row) => Number(row.lucky_multiplier ?? 0))),
+        luckyWin: validRows.reduce((sum, row) => sum + Math.max(0, Number(row.lucky_win ?? 0)), 0),
+        sourceRoomId: roomId,
       };
-      setGlobalGift((current) => [...current.filter((item) => item.id !== nextGift.id), nextGift].slice(-30));
+      setGlobalGift((current) => {
+        const previous = current[0];
+        const sameRecipients = previous?.recipientIds?.length === receiverIds.length
+          && receiverIds.every((id) => previous.recipientIds?.includes(id));
+        const sameCombo = !!previous
+          && previous.fromId === nextGift.fromId
+          && previous.gift.catalogId === nextGift.gift.catalogId
+          && sameRecipients
+          && Date.now() - Math.floor(previous.id / 1000) <= COMBO_SECONDS * 1000;
+        return [{
+          ...nextGift,
+          qty: sameCombo ? previous.qty + nextGift.qty : nextGift.qty,
+          total: sameCombo ? previous.total + nextGift.total : nextGift.total,
+        }];
+      });
     };
     const resolveGameWinner = async (row: any, game: string, icon: number) => {
       if (!row || !active) return;
@@ -851,13 +874,45 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     };
     const channel = supabase.channel(`room-global-banners-${roomId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, (payload) => {
-        if (String(payload.new?.room_id ?? "") !== roomId) return;
-        void resolveGiftBroadcast(payload.new).catch((error) => console.warn("Global gift banner unavailable", error));
+        const row = payload.new as any;
+        if (String(row?.room_id ?? "") !== roomId) return;
+        const batchId = String(row?.metadata?.batch_id ?? "");
+        const expected = Math.max(1, Number(row?.metadata?.batch_total ?? 1) || 1);
+        if (!batchId || expected <= 1) {
+          void resolveGiftBroadcast([row]).catch((error) => console.warn("Global gift banner unavailable", error));
+          return;
+        }
+        if (completedGiftBroadcastBatches.current.has(batchId)) return;
+        let batch = pendingGiftBroadcastBatches.current.get(batchId);
+        if (!batch) {
+          batch = { rows: new Map<string, any>(), expected, timer: null };
+          pendingGiftBroadcastBatches.current.set(batchId, batch);
+        }
+        if (row?.id) batch.rows.set(String(row.id), row);
+        const finish = () => {
+          const pending = pendingGiftBroadcastBatches.current.get(batchId);
+          if (!pending) return;
+          pendingGiftBroadcastBatches.current.delete(batchId);
+          if (pending.timer !== null) window.clearTimeout(pending.timer);
+          completedGiftBroadcastBatches.current.add(batchId);
+          if (completedGiftBroadcastBatches.current.size > 200) {
+            const oldest = completedGiftBroadcastBatches.current.values().next().value;
+            if (oldest) completedGiftBroadcastBatches.current.delete(oldest);
+          }
+          void resolveGiftBroadcast([...pending.rows.values()]).catch((error) => console.warn("Global gift banner unavailable", error));
+        };
+        if (batch.rows.size >= batch.expected) finish();
+        else if (batch.timer === null) batch.timer = window.setTimeout(finish, 450);
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "roulette_win_events" }, (payload) => resolveGameWinner(payload.new, "روليت 77", 0))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "farm_wheel_win_events" }, (payload) => resolveGameWinner(payload.new, "عجلة المزرعة", 5))
       .subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
+    return () => {
+      active = false;
+      for (const batch of pendingGiftBroadcastBatches.current.values()) if (batch.timer !== null) window.clearTimeout(batch.timer);
+      pendingGiftBroadcastBatches.current.clear();
+      void supabase.removeChannel(channel);
+    };
   }, [catalogGifts, roomId]);
 
 
@@ -1283,7 +1338,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   };
 
   /** Pays for the gift; returns false (with a notice) when it cannot be sent. */
-  const payGift = async (gift: Gift, qty: number, recipientIds: string[], refreshRoom = true): Promise<boolean> => {
+  const payGift = async (gift: Gift, qty: number, recipientIds: string[]): Promise<boolean> => {
     const still = [...new Set(recipientIds)].filter((id) => giftBoxRecipients.some((member) => member.id === id));
     if (!still.length) {
       toast("لم يعد المستلمون المحددون موجودين في الغرفة");
@@ -1315,13 +1370,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (Number.isFinite(actualCost) && actualCost !== estimatedCost) {
       setRoom((current) => ({ ...current, coins: Math.max(0, current.coins + estimatedCost - actualCost) }));
     }
-    const walletRefresh = supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
-    const roomRefresh = refreshRoom ? roomSync.refresh().catch((error) => console.warn("Gift room refresh failed", error)) : Promise.resolve();
-    void Promise.all([walletRefresh, roomRefresh]).then(([wallet]) => {
-      if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
-      else if (wallet.error) console.warn("Combo gift sent; wallet refresh failed", wallet.error.message);
-    }).catch((error) => console.warn("Combo gift background refresh failed", error));
-    return true;
+    // The transaction result and optimistic balance are enough for this send;\n    // Realtime keeps the room in sync without a second wallet/roster round-trip.\n    return true;
   };
 
   /** Announces the gift in this room when the amount sent becomes a luxury one. */
@@ -1379,9 +1428,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       const receiverSeat = Number(receiver.seat) > 0 ? Number(receiver.seat) : -(roomSync.guests.findIndex((member) => member.uid === event.receiverId) + 1);
       const batchId = event.batchId;
       if (batchId && event.batchTotal > 1) {
+        if (completedIncomingGiftBatches.current.has(batchId)) continue;
         let batch = pendingIncomingGiftBatches.current.get(batchId);
         if (!batch) {
-          batch = { gift, targets: new Set<number>(), recipients: new Map<number, Recipient>(), senderAvatar: roomSync.guests.find((member) => member.uid === event.senderId)?.img || IMG.avatar, senderName: event.senderName, quantity: event.quantity, expected: event.batchTotal, timer: null };
+          batch = { gift, targets: new Set<number>(), recipients: new Map<number, Recipient>(), senderAvatar: roomSync.guests.find((member) => member.uid === event.senderId)?.img || IMG.avatar, senderName: roomSync.guests.find((member) => member.uid === event.senderId)?.name || "مستخدم", quantity: event.quantity, expected: event.batchTotal, timer: null };
           pendingIncomingGiftBatches.current.set(batchId, batch);
         }
         batch.targets.add(receiverSeat);
@@ -1391,20 +1441,27 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const pending = pendingIncomingGiftBatches.current.get(batchId);
           if (!pending) return;
           pendingIncomingGiftBatches.current.delete(batchId);
-          showGift(pending.gift, [...pending.targets], false, pending.quantity);
-          
+          completedIncomingGiftBatches.current.add(batchId);
+          if (completedIncomingGiftBatches.current.size > 200) {
+            const oldest = completedIncomingGiftBatches.current.values().next().value;
+            if (oldest) completedIncomingGiftBatches.current.delete(oldest);
+          }
+          const batchRecipients = [...pending.recipients.values()];
+          showGift(pending.gift, [...pending.targets], false, pending.quantity, batchRecipients);
+          const names = batchRecipients.map((item) => item.name);
+          addMsg("gift", pending.senderName + " أرسل " + pending.gift.name + " ×" + pending.quantity + " إلى " + (names.length <= 2 ? names.join(" و") : names[0] + " وآخرون"));
         };
         if (batch.targets.size >= batch.expected) {
           if (batch.timer !== null) window.clearTimeout(batch.timer);
           finishBatch();
         } else if (batch.timer === null) {
-          batch.timer = window.setTimeout(finishBatch, 350);
+          batch.timer = window.setTimeout(finishBatch, 450);
         }
       } else {
-        showGift(gift, [receiverSeat], false, event.quantity);
-        
+        showGift(gift, [receiverSeat], false, event.quantity, [{ no: receiverSeat, name: receiver.name, img: receiver.img || IMG.avatar }]);
+        const senderName = roomSync.guests.find((member) => member.uid === event.senderId)?.name || "مستخدم";
+        addMsg("gift", senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + receiver.name);
       }
-      addMsg("gift", event.senderName + " أرسل " + event.giftName + " ×" + event.quantity + " إلى " + event.receiverName);
     }
   }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
 
@@ -1449,13 +1506,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         setRoom((current) => ({ ...current, coins: Math.max(0, current.coins + estimatedCost - actualCost) }));
       }
       if (flight !== null) settleGiftFlight(flight, true);
-      void Promise.all([
-        supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
-        roomSync.refreshRoster().catch((error) => console.warn("Gift sent; roster refresh failed", error)),
-      ]).then(([wallet]) => {
-        if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
-        else if (wallet.error) console.warn("Gift sent; wallet refresh failed", wallet.error.message);
-      }).catch((error) => console.warn("Gift background refresh failed", error));
+      // The single batch RPC succeeded. Keep the optimistic balance and let Realtime\n      // update room data instead of reloading the roster after every gift.
       const names = selected.map((member) => member.name);
       const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
       comboCountsRef.current.set(msgId, 1);
@@ -1485,7 +1536,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       return { seat: requested.targets[index] ?? -(index + 1), name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
     }));
     pendingGiftFlights.current.add(flight);
-    void payGift(requested.gift, requested.qty, requested.recipientIds, false).then((paid) => {
+    void payGift(requested.gift, requested.qty, requested.recipientIds).then((paid) => {
       settleGiftFlight(flight, paid);
       if (!paid) return;
       const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
@@ -1494,7 +1545,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       setMsgs((messages) => messages.map((item) => item.id === requested.msgId ? { ...item, text } : item));
       const seatedTargets = requested.targets.filter((seat) => seat > 0);
       if (seatedTargets.length) announce(requested.gift, requested.qty * count, seatedTargets, requested.qty * (count - 1));
-      setCombo((current) => current?.msgId === requested.msgId ? { ...current, count } : current);
+      setCombo((current) => current?.msgId === requested.msgId ? { ...current, count: Math.max(current.count + 1, count) } : current);
     }).catch((error) => {
       settleGiftFlight(flight, false);
       toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
