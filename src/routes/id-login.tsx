@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Eye, EyeOff, Info, LockKeyhole } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -9,10 +9,10 @@ import {
   BrandName,
   TermsNote,
 } from "@/components/auth/AuthShell";
-import { GoogleButton } from "@/components/auth/GoogleButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/id-login")({
   head: () => ({
@@ -77,13 +77,54 @@ function IdLogin() {
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const ready = userId.length >= MIN_ID_LENGTH && password.length >= MIN_PASSWORD_LENGTH;
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!ready) return;
-    toast("تسجيل الدخول بالمعرّف لسه مش مفعّل");
+    if (!ready || connecting) return;
+    setConnecting(true);
+    setLoginError(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("login-by-id", {
+        body: { userId: userId.trim(), password },
+      });
+      if (error) throw error;
+      if (!data?.session?.access_token || !data?.session?.refresh_token) {
+        throw new Error(data?.error || "المعرّف أو كلمة المرور غير صحيحة.");
+      }
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+      });
+      if (sessionError) throw sessionError;
+      setPassword("");
+      await navigate({ to: "/", replace: true });
+    } catch (cause) {
+      let message = "تعذر تسجيل الدخول الآن. حاول مرة أخرى.";
+      const context = cause && typeof cause === "object" && "context" in cause
+        ? (cause as { context?: unknown }).context
+        : undefined;
+      if (context instanceof Response) {
+        try {
+          const payload = await context.clone().json() as { error?: unknown; message?: unknown };
+          const serverMessage = payload?.error ?? payload?.message;
+          if (typeof serverMessage === "string" && serverMessage.trim()) message = serverMessage;
+          else if (context.status === 400 || context.status === 401) message = "المعرّف أو كلمة المرور غير صحيحة.";
+        } catch {
+          if (context.status === 400 || context.status === 401) message = "المعرّف أو كلمة المرور غير صحيحة.";
+        }
+      } else if (cause instanceof Error && !cause.message.toLowerCase().includes("non-2xx")) {
+        message = cause.message;
+      }
+      setLoginError(message);
+      toast.error(message);
+    } finally {
+      setConnecting(false);
+    }
   };
 
   return (
@@ -164,12 +205,13 @@ function IdLogin() {
             </Field>
           </div>
 
+          {loginError ? <p role="alert" className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">{loginError}</p> : null}
           <Button
             type="submit"
             variant="royal"
             size="auth"
             className="mt-4 short:mt-3 short:h-12"
-            disabled={!ready}
+            disabled={!ready || connecting}
           >
             {ready && (
               <span
@@ -177,7 +219,7 @@ function IdLogin() {
                 className="animate-sheen pointer-events-none absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-foreground/35 to-transparent"
               />
             )}
-            تسجيل الدخول
+            {connecting ? "جارٍ التحقق من الحساب…" : "تسجيل الدخول"}
           </Button>
 
           <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground short:hidden">
@@ -188,15 +230,7 @@ function IdLogin() {
       </div>
 
       <div className="mt-auto shrink-0 pt-3 short:pt-2">
-        <div className="mb-3 flex items-center gap-3 text-xs text-muted-foreground short:mb-2">
-          <span className="h-px flex-1 bg-linear-to-l from-transparent to-border" />
-          أو
-          <span className="h-px flex-1 bg-linear-to-r from-transparent to-border" />
-        </div>
-        <GoogleButton />
-        <div className="mt-3 short:mt-1.5">
-          <TermsNote />
-        </div>
+        <TermsNote />
       </div>
     </AuthShell>
   );
