@@ -398,7 +398,6 @@ function AuthPage() {
           <div className="mt-auto shrink-0 pt-3 short:pt-2">
             <div className="mb-3 flex items-center gap-3 text-xs text-muted-foreground short:mb-2"><span className="h-px flex-1 bg-linear-to-l from-transparent to-border" />أو<span className="h-px flex-1 bg-linear-to-r from-transparent to-border" /></div>
             <GoogleButton onClick={signInWithGoogle} loading={busy} />
-            <button type="button" onClick={() => setMode(mode === "id" ? "email" : "id")} className="mt-3 w-full text-center text-xs text-primary underline">{mode === "id" ? "الدخول بالبريد الإلكتروني" : "الدخول بالمعرّف"}</button>
             <div className="mt-3 short:mt-1.5"><TermsNote /></div>
           </div>
         </div>
