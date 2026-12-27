@@ -122,7 +122,12 @@ function ChatPage() {
     <Screen>
       <TopBar
         title={person.name}
-        subtitle={<Presence person={person} />}
+        subtitle={
+          <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] font-medium text-muted-foreground">
+            <Presence person={person} />
+            {person.room ? <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[12px] font-medium text-primary-strong">الغرفة: <span className="max-w-[130px] truncate">{person.room}</span></span> : null}
+          </span>
+        }
         end={
           <>
             {person.room && <RoomBadge room={person.room} className="me-1.5" />}
@@ -146,7 +151,19 @@ function ChatPage() {
               ) : m.type === "audio" && m.mediaUrl ? (
                 <audio controls preload="none" src={m.mediaUrl} className="max-w-[75%]" />
               ) : (
-                <p style={(m.from === "me" ? myBubble.data : theirBubble.data)?.url ? { backgroundImage: `url(${(m.from === "me" ? myBubble.data : theirBubble.data)!.url})`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" } : undefined} className={cn("max-w-[75%] min-w-[72px] break-words rounded-3xl px-4 py-2.5 text-[16px] leading-[1.7] shadow-soft", (m.from === "me" ? myBubble.data : theirBubble.data)?.url ? "bg-transparent" : m.from === "me" ? "rounded-es-md bg-gradient-primary text-primary-foreground" : "rounded-ss-md bg-card text-foreground")}>{m.text}</p>
+                <div
+                  style={(m.from === "me" ? myBubble.data : theirBubble.data)?.url ? { backgroundImage: `url(${(m.from === "me" ? myBubble.data : theirBubble.data)!.url})`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" } : undefined}
+                  className={cn(
+                    "w-fit min-w-[88px] max-w-[82%] rounded-[22px] border px-4 py-3 text-[15px] font-normal leading-[1.65] shadow-[0_3px_12px_rgba(15,23,42,0.08)] [overflow-wrap:anywhere]",
+                    (m.from === "me" ? myBubble.data : theirBubble.data)?.url
+                      ? "border-transparent bg-transparent"
+                      : m.from === "me"
+                        ? "rounded-es-md border-primary/10 bg-gradient-primary text-primary-foreground"
+                        : "rounded-ss-md border-slate-200/80 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100",
+                  )}
+                >
+                  <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
+                </div>
               )}
               {m.from === "me" ? (
                 <button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" disabled={deletingMessageId === m.id}
