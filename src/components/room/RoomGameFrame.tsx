@@ -63,6 +63,11 @@ export function RoomGameFrame({
         throw new Error("جلسة الحساب غير متطابقة؛ سجّل الدخول مجددًا");
       }
 
+      const { data: profile, error: profileError } = await supabase.from("profiles")
+        .select("uid,public_id,display_name,name,avatar_url,avatar")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profileError) throw profileError;
       const supabaseUrl = supabase.supabaseUrl || "https://pkqcxcfuelubonlkjgoq.supabase.co";
       const publishableKey = supabase.supabaseKey;
       if (!publishableKey) throw new Error("مفتاح اتصال قاعدة البيانات غير مضبوط");
@@ -74,7 +79,12 @@ export function RoomGameFrame({
         refreshToken: session.refresh_token,
         supabaseUrl,
         publishableKey,
-        user: { id: session.user.id, name: userName, avatar: userAvatar },
+        user: {
+          id: session.user.id,
+          uid: String(profile?.uid ?? profile?.public_id ?? ""),
+          name: profile?.display_name || profile?.name || userName,
+          avatar: profile?.avatar_url || profile?.avatar || userAvatar,
+        },
         rouletteSevenImageUrl: game === "roulette" ? sevenWinImageUrl ?? null : null,
       }, frameOriginRef.current || config.origin);
     };
