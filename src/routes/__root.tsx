@@ -192,11 +192,11 @@ function AuthenticatedRoutes() {
     staleTime: Infinity,
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("profiles")
-        .select("country,setup_complete")
+        .select("country,setup_complete,created_at")
         .eq("id", user!.id)
         .maybeSingle();
       if (error) throw error;
-      return data as { country: string | null; setup_complete: boolean } | null;
+      return data as { country: string | null; setup_complete: boolean; created_at: string } | null;
     },
   });
 
@@ -204,7 +204,10 @@ function AuthenticatedRoutes() {
   if (loading) return <div className="min-h-dvh bg-stage" />;
   if (!user) return authEntry ? <Outlet /> : <Navigate to="/auth" replace />;
   if (accountSetup.isPending) return <div className="min-h-dvh bg-stage" />;
-  const setupComplete = !!accountSetup.data?.setup_complete && !!accountSetup.data.country;
+  // Existing accounts predate the new onboarding gate. Preserve their access and all saved data;
+  // only accounts created after this rollout must complete the new profile setup.
+  const legacyAccount = !!accountSetup.data?.created_at && Date.parse(accountSetup.data.created_at) < Date.parse("2026-12-27T00:00:00Z");
+  const setupComplete = legacyAccount || (!!accountSetup.data?.setup_complete && !!accountSetup.data.country);
   if (setupComplete) return authEntry ? <Navigate to="/" replace /> : <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
   if (pathname === "/new-user") return <Outlet />;
   return <Navigate to="/new-user" replace />;
