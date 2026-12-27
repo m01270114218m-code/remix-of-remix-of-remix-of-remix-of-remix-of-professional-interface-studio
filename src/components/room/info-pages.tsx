@@ -77,12 +77,12 @@ const dialogButtons = (onClose: () => void, confirm: string, disabled = false) =
   </div>
 );
 
-/** Password gate shown before a visitor is admitted to a private room. */
+/** Shared four-digit password surface used for both entry and room settings. */
 function SharedRoomPasswordCard({
-  title, roomName, coverUrl, error, actionLabel, onSubmit, onCancel,
+  title, roomName, coverUrl, error, onSubmit, onCancel,
 }: {
   title: string; roomName?: string; coverUrl?: string | null; error?: string | null;
-  actionLabel: string; onSubmit: (password: string) => void; onCancel: () => void;
+  onSubmit: (password: string) => void; onCancel: () => void;
 }) {
   const length = 4;
   const [digits, setDigits] = useState<string[]>(() => Array.from({ length }, () => ""));
@@ -92,7 +92,7 @@ function SharedRoomPasswordCard({
   const normalized = (raw: string) => raw
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/\D/g, "");
+    .replace(/\\D/g, "");
   const fill = (index: number, raw: string) => {
     const incoming = normalized(raw).slice(0, length - index);
     if (!incoming) return;
@@ -104,50 +104,53 @@ function SharedRoomPasswordCard({
     if (!isValidPassword(password)) return;
     onSubmit(password);
     setDigits(Array.from({ length }, () => ""));
+    setAttempt((value) => value + 1);
+    inputs.current[0]?.focus();
   };
+  useEffect(() => {
+    if (complete) submit();
+  }, [complete, digits]);
+  useEffect(() => {
+    if (error) setAttempt((value) => value + 1);
+  }, [error]);
   return (
     <section dir="rtl" className="relative z-10 w-full max-w-sm rounded-[2rem] bg-card px-6 pb-7 pt-8 text-card-foreground shadow-[0_20px_50px_-20px_rgba(0,0,0,.45)]">
       <h2 className="text-center text-xl font-semibold">{title}</h2>
       {roomName ? <p className="mt-1 truncate text-center text-sm text-muted-foreground">{roomName}</p> : null}
       {coverUrl ? <img src={coverUrl} alt="" className="mx-auto mt-4 size-14 rounded-xl object-cover" /> : null}
-      <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
-        <div key={attempt} dir="ltr" className={`mt-7 flex justify-center gap-2.5 ${error ? "animate-shake" : ""}`}>
-          {digits.map((digit, index) => (
-            <input
-              key={index}
-              ref={(element) => { inputs.current[index] = element; }}
-              value={digit}
-              onChange={(event) => fill(index, event.target.value.slice(-1))}
-              onKeyDown={(event) => {
-                if (event.key !== "Backspace") return;
-                event.preventDefault();
-                const target = digit === "" ? index - 1 : index;
-                if (target >= 0) {
-                  setDigits((previous) => previous.map((item, i) => i === target ? "" : item));
-                  inputs.current[target]?.focus();
-                }
-              }}
-              onPaste={(event) => {
-                event.preventDefault();
-                fill(index, event.clipboardData.getData("text"));
-              }}
-              onFocus={(event) => event.currentTarget.select()}
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              autoFocus={index === 0}
-              aria-label={`الرقم ${index + 1}`}
-              aria-invalid={!!error}
-              className="h-14 w-11 min-w-0 rounded-lg bg-muted text-center text-2xl text-foreground caret-primary outline-hidden transition focus:ring-2 focus:ring-primary aria-invalid:bg-destructive/10 aria-invalid:ring-2 aria-invalid:ring-destructive"
-            />
-          ))}
-        </div>
-        {error ? <p role="alert" className="mt-3 text-center text-sm text-destructive">{error}</p> : null}
-        <button type="submit" disabled={!complete} className="mx-auto mt-6 block h-11 min-w-28 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground transition active:scale-95 disabled:bg-muted disabled:text-muted-foreground">
-          {actionLabel}
-        </button>
-        <button type="button" onClick={onCancel} className="mx-auto mt-3 block py-2 text-sm text-muted-foreground">إلغاء والعودة</button>
-      </form>
+      <div key={attempt} dir="ltr" aria-busy={complete} className={`mt-7 flex justify-center gap-2.5 ${error ? "animate-shake" : ""}`}>
+        {digits.map((digit, index) => (
+          <input
+            key={index}
+            ref={(element) => { inputs.current[index] = element; }}
+            value={digit}
+            onChange={(event) => fill(index, event.target.value.slice(-1))}
+            onKeyDown={(event) => {
+              if (event.key !== "Backspace") return;
+              event.preventDefault();
+              const target = digit === "" ? index - 1 : index;
+              if (target >= 0) {
+                setDigits((previous) => previous.map((item, i) => i === target ? "" : item));
+                inputs.current[target]?.focus();
+              }
+            }}
+            onPaste={(event) => {
+              event.preventDefault();
+              fill(index, event.clipboardData.getData("text"));
+            }}
+            onFocus={(event) => event.currentTarget.select()}
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            autoFocus={index === 0}
+            aria-label={`الرقم ${index + 1}`}
+            aria-invalid={!!error}
+            className="h-14 w-11 min-w-0 rounded-lg bg-muted text-center text-2xl text-foreground caret-primary outline-hidden transition focus:ring-2 focus:ring-primary aria-invalid:bg-destructive/10 aria-invalid:ring-2 aria-invalid:ring-destructive"
+          />
+        ))}
+      </div>
+      {error ? <p role="alert" className="mt-3 text-center text-sm text-destructive">{error}</p> : null}
+      <button type="button" onClick={onCancel} className="mx-auto mt-5 block py-2 text-sm text-muted-foreground">إلغاء والعودة</button>
     </section>
   );
 }
@@ -155,16 +158,16 @@ function SharedRoomPasswordCard({
 export function RoomEntryPasswordDialog({ roomName, coverUrl, error, onSubmit, onCancel }: { roomName: string; coverUrl?: string | null; error: string | null; onSubmit: (password: string) => void; onCancel: () => void }) {
   return (
     <div className="fixed inset-0 z-[462] flex items-center justify-center bg-black/[0.12] px-4 py-6 backdrop-blur-[2px]">
-      <SharedRoomPasswordCard title="دخول الغرفة" roomName={roomName} coverUrl={coverUrl} error={error} actionLabel="دخول الغرفة" onSubmit={onSubmit} onCancel={onCancel} />
+      <SharedRoomPasswordCard title="دخول الغرفة" roomName={roomName} coverUrl={coverUrl} error={error} onSubmit={onSubmit} onCancel={onCancel} />
     </div>
   );
 }
 
-/** Uses the same transparent lock screen when the owner sets a room password. */
+/** Uses the same password surface when the owner sets a room password. */
 export function PasswordDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: (password: string) => void }) {
   return (
     <div className="fixed inset-0 z-[460] flex items-center justify-center bg-black/[0.12] px-4 py-6 backdrop-blur-[2px]">
-      <SharedRoomPasswordCard title="تعيين كلمة مرور" actionLabel="قفل الغرفة" onSubmit={onConfirm} onCancel={onClose} />
+      <SharedRoomPasswordCard title="تعيين كلمة مرور" onSubmit={onConfirm} onCancel={onClose} />
     </div>
   );
 }
