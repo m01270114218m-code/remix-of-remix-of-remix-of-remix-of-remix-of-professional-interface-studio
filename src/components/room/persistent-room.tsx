@@ -160,7 +160,7 @@ export function PersistentRoomHost() {
   return (
     <div
       className={minimized
-        ? "fixed z-[300] size-[82px] overflow-visible rounded-full border-[3px] border-white bg-white p-[2px] shadow-[0_8px_26px_rgba(0,0,0,.48),0_0_0_2px_rgba(255,255,255,.38),inset_0_1px_3px_rgba(255,255,255,.98)]"
+        ? "fixed z-[300] size-[76px] overflow-visible rounded-full"
         : entryOverlay ? "pointer-events-none fixed inset-0 z-[460] bg-transparent"
         : "voice-room fixed inset-0 z-[450] h-[100dvh] min-h-0 w-full overflow-hidden overscroll-none bg-black"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
@@ -197,17 +197,13 @@ export function PersistentRoomHost() {
               restoreRoom();
             }}
             onPointerCancel={() => { dragRef.current = null; }}
-            className="absolute inset-[2px] z-[302] grid size-[76px] place-items-center overflow-hidden rounded-full border border-white bg-white p-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,.95),inset_0_5px_12px_rgba(255,255,255,.24),0_5px_18px_rgba(0,0,0,.42)]"
+            className="absolute inset-0 z-[302] grid size-[76px] place-items-center overflow-hidden rounded-full border-0 bg-transparent p-0 shadow-[0_6px_20px_rgba(0,0,0,.38)]"
           >
             {room.data.cover_url || room.data.cover
-              ? <img src={room.data.cover_url || room.data.cover || ""} alt={room.data.name || room.data.title || "الغرفة"} className="size-full rounded-full object-cover" />
-              : <span className="grid size-full place-items-center rounded-full bg-black/20 text-3xl text-white">🎙️</span>}
-            <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 px-2 pb-2 pt-4 text-[10px] font-bold text-white backdrop-blur-sm">
-              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
-              <span className="max-w-[68px] truncate">{room.data.name || "الغرفة"}</span>
-            </span>
+              ? <img src={room.data.cover_url || room.data.cover || ""} alt="استعادة الغرفة" className="size-full rounded-full object-cover" />
+              : <span className="grid size-full place-items-center rounded-full bg-gradient-to-br from-[#4b3a25] to-[#17120d] text-3xl text-white">🎙️</span>}
           </button>
-          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-1 -top-1 z-[304] grid size-5 place-items-center rounded-full border border-white/80 bg-gradient-to-br from-[#fff4c6] via-[#b78a37] to-[#49306f] text-base font-black leading-none text-white shadow-[0_4px_12px_rgba(0,0,0,.55),inset_0_1px_2px_rgba(255,255,255,.7)]">×</button>
+          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-1 -top-1 z-[304] grid size-[22px] place-items-center rounded-full border border-white/90 bg-gradient-to-br from-[#fff4c6] via-[#b78a37] to-[#49306f] text-[17px] font-semibold leading-none text-white shadow-[0_3px_10px_rgba(0,0,0,.55)]">×</button>
         </>
       )}
     </div>
