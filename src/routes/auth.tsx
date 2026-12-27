@@ -29,7 +29,16 @@ function ReferenceSignIn() {
       if (event.origin !== REFERENCE_ORIGIN) return;
       if (event.source !== frameRef.current?.contentWindow) return;
       if (!event.data || typeof event.data !== "object") return;
-      if (busy) return;
+      if (busy) {
+        const responseType = event.data?.type === "ARAB_UNITY_ID_LOGIN"
+          ? "ARAB_UNITY_ID_LOGIN_RESULT"
+          : "ARAB_UNITY_AUTH_RESULT";
+        (event.source as Window | null)?.postMessage(
+          { type: responseType, success: false, message: "هناك طلب تسجيل دخول جارٍ بالفعل. انتظر لحظة ثم أعد المحاولة." },
+          event.origin,
+        );
+        return;
+      }
 
       if (event.data.type === "ARAB_UNITY_AUTH_REQUEST" && event.data.provider === "google") {
         busy = true;
