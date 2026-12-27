@@ -258,7 +258,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
         const node = seat > 0 ? document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`) : null;
         if (node) {
           const rect = node.getBoundingClientRect();
-          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height * 0.5 - centerY, img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: false };
+          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY, img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: false };
         }
         const spacing = Math.min(72, Math.max(42, (bounds.width - 48) / Math.max(1, targets.length)));
         return { seat, dx: (index - (targets.length - 1) / 2) * spacing, dy: Math.min(150, bounds.height * 0.22), img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: true };
@@ -310,13 +310,29 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
       ) : (
         <div className="absolute inset-0">
           {sprayTargets.map((target) => (
-            <span key={target.seat}>
-              
-              <span className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-11 -ms-[22px] -mt-[22px]" style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDelay: "0ms", animationDuration: "650ms" } as CSSProperties}>
+            <span
+              key={target.seat}
+              aria-hidden="true"
+              className="gift-recipient-pulse absolute left-1/2 top-1/2 z-10 block size-14 -ms-7 -mt-7 rounded-full"
+              style={{ transform: `translate(${target.dx}px, ${target.dy}px)` }}
+            />
+          ))}
+          {(() => {
+            const destination = sprayTargets.length === 1
+              ? sprayTargets[0]
+              : {
+                  dx: sprayTargets.reduce((sum, target) => sum + target.dx, 0) / sprayTargets.length,
+                  dy: sprayTargets.reduce((sum, target) => sum + target.dy, 0) / sprayTargets.length,
+                };
+            return (
+              <span
+                className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-14 -ms-7 -mt-7"
+                style={{ "--dx": `${destination.dx}px`, "--dy": `${destination.dy}px`, animationDuration: "650ms" } as CSSProperties}
+              >
                 <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
               </span>
-            </span>
-          ))}
+            );
+          })()}
         </div>
       )}
     </div>
