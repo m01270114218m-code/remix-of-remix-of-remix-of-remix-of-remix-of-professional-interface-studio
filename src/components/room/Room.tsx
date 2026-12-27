@@ -849,23 +849,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       };
       setGlobalWinner((current) => [...current.filter((item) => item.id !== nextWinner.id), nextWinner].slice(-30));
     };
-    const loadLatest = async () => {
-      const since = new Date(Date.now() - 120_000).toISOString();
-      const [giftResult, rouletteResult, farmResult] = await Promise.all([
-        db.from("room_gift_events").select("id,room_id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,is_refunded,lucky_multiplier,lucky_win,created_at")
-          .eq("is_refunded", false) .eq("room_id", roomId).gte("created_at", since).order("created_at", { ascending: false }).limit(1),
-        db.from("roulette_win_events").select("id,user_id,user_name,avatar_url,payout,outcome,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
-        db.from("farm_wheel_win_events").select("id,user_id,user_name,avatar_url,payout,outcome,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1),
-      ]);
-      if (giftResult.error || rouletteResult.error || farmResult.error) throw giftResult.error ?? rouletteResult.error ?? farmResult.error;
-      if (giftResult.data?.[0]) await resolveGiftBroadcast(giftResult.data[0]);
-      const latest = [
-        ...(rouletteResult.data ?? []).map((row: any) => ({ row, game: "روليت 77", icon: 0 })),
-        ...(farmResult.data ?? []).map((row: any) => ({ row, game: "عجلة المزرعة", icon: 5 })),
-      ].sort((a, b) => String(b.row.created_at).localeCompare(String(a.row.created_at)))[0];
-      if (latest) resolveGameWinner(latest.row, latest.game, latest.icon);
-    };
-    void loadLatest().catch((error) => console.warn("Global room banners unavailable", error));
     const channel = supabase.channel(`room-global-banners-${roomId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, (payload) => {
         if (String(payload.new?.room_id ?? "") !== roomId) return;
