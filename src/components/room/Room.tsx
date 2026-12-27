@@ -1396,7 +1396,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         && current.gift.catalogId === gift.catalogId
         && current.recipientIds?.length === recipientIds.length
         && recipientIds.every((id) => current.recipientIds?.includes(id))
-        && Date.now() - current.id < COMBO_SECONDS * 1000;
+        && Date.now() - Math.floor(current.id / 100) < COMBO_SECONDS * 1000;
       const id = sameCombo ? current.id : Date.now() * 100 + (++castSequenceRef.current % 100);
       return { id, from: user.name, img: user.avatarUrl || IMG.avatar, fromId: authUserId, to, toImg: selectedRecipients[0]?.img || IMG.avatar, gift, qty, room: info.name, total: gift.price * qty * n, sourceRoomId: roomId, recipientIds };
     });
@@ -1529,8 +1529,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       const names = selected.map((member) => member.name);
       const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
       comboCountsRef.current.set(msgId, 1);
-      const seatedTargets = targets.filter((seat) => seat > 0);
-      if (seatedTargets.length) announce(gift, qty, seatedTargets, 0);
+      if (targets.length) announce(gift, qty, targets, 0);
       setCombo({
         gift, qty, targets, recipientIds: receiverIds,
         recipientNames: selected.map((member) => member.name),
