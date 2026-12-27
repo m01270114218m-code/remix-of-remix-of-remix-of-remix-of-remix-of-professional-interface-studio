@@ -280,13 +280,13 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
   return (
     <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
       {destinations.map((target, index) => (
-        <span key={`arrival-${target.seat}-${index}`} className="gift-recipient-pulse absolute z-10 block size-14 -ms-7 -mt-7 rounded-full"
-          style={{ left: target.x, top: target.y }} />
+        <span key={`arrival-${target.seat}-${index}`} className="gift-recipient-pulse absolute z-10 block size-14 rounded-full"
+          style={{ left: target.x, top: target.y, marginLeft: -28, marginTop: -28 }} />
       ))}
       {destinations.map((target, index) => (
         <span key={`gift-flight-${target.seat}-${index}`} onAnimationEnd={index === destinations.length - 1 ? finishOnce : undefined}
-          className="animate-gift-spray gift-glow absolute z-20 block size-14 -ms-7 -mt-7"
-          style={{ left: target.x - target.dx, top: target.y - target.dy, "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDuration: "1250ms", animationDelay: `${index * 12}ms` } as CSSProperties}>
+          className="animate-gift-spray gift-glow absolute z-20 block size-14"
+          style={{ left: target.x - target.dx, top: target.y - target.dy, marginLeft: -28, marginTop: -28, "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDuration: "1250ms", animationDelay: `${index * 12}ms` } as CSSProperties}>
           <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
         </span>
       ))}
