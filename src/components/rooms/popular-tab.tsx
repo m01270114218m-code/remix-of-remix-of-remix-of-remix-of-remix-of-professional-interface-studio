@@ -19,11 +19,11 @@ import { useAuthUser } from "@/hooks/use-auth";
 import { usePersistentRoom } from "@/components/room/persistent-room";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, fetchRankBoard, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
-import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName } from "./bits";
+import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName, type Country } from "./bits";
 
 const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب", "اليمن"];
 
-const countryFlags: Record<string, string> = {
+const countryFlags: Record<string, Country> = {
   "الجزائر": "dz", "🇩🇿": "dz", "DZ": "dz",
   "الإمارات": "ae", "الامارات": "ae", "🇦🇪": "ae", "AE": "ae",
   "الأردن": "jo", "الاردن": "jo", "🇯🇴": "jo", "JO": "jo",
@@ -33,7 +33,7 @@ const countryFlags: Record<string, string> = {
   "المغرب": "ma", "🇲🇦": "ma", "MA": "ma",
   "اليمن": "ye", "🇾🇪": "ye", "YE": "ye",
 };
-const countryFlagFor = (value?: string | null) => value ? countryFlags[value.trim()] ?? "eg" : "eg";
+const countryFlagFor = (value?: string | null): Country => value ? countryFlags[value.trim()] ?? "eg" : "eg";
 const countryMatches = (value: string | null | undefined, country: string) => {
   if (!value) return false;
   return countryFlagFor(value) === countryFlagFor(country) && countryFlags[value.trim()] !== undefined;
@@ -114,7 +114,10 @@ function RoomCard({
           <span className="absolute right-2 bottom-7 z-[5] max-w-[72%] truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
             {card.owner}
           </span>
-          {card.privateRoom ? <Lock className="absolute right-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
+          <span className="absolute right-2 top-2 z-10">
+            <Flag country={card.countryFlag ?? "eg"} />
+          </span>
+          {card.privateRoom ? <Lock className="absolute right-10 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
           {card.level !== undefined ? (
             <span className="absolute right-2 top-8 rounded-full bg-scrim px-2 py-px text-xs font-semibold text-on-media backdrop-blur-sm" dir="ltr">
               LV.{card.level}
@@ -147,14 +150,9 @@ function RoomCard({
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
       <div className="mt-1.5 min-w-0 px-1">
-        <div className="flex min-w-0 items-center justify-center gap-1.5">
-          <span className="shrink-0 text-[15px] leading-none" role="img" aria-label="علم دولة الغرفة">
-            {({ dz: "🇩🇿", ae: "🇦🇪", jo: "🇯🇴", eg: "🇪🇬", sa: "🇸🇦", iq: "🇮🇶", ma: "🇲🇦", ye: "🇾🇪" } as Record<string, string>)[card.countryFlag ?? "eg"] ?? "🇪🇬"}
-          </span>
-          <p className="min-w-0 truncate text-center text-[14px] font-extrabold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,.8)]" dir="auto">
-            {card.title}
-          </p>
-        </div>
+        <p className="min-w-0 truncate text-center text-[14px] font-extrabold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,.8)]" dir="auto">
+          {card.title}
+        </p>
       </div>
     </article>
   );
@@ -418,7 +416,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
                   active ? "btn-gold" : "border border-white/40 bg-white/20 text-on-media text-outline-dark"
                 }`}
               >
-                {c === "شائع" ? <span aria-hidden="true">🔥</span> : null}
+                {c === "شائع" ? <span aria-hidden="true">🔥</span> : <Flag country={countryFlagFor(c)} />}
                 {c}
               </button>
             );
