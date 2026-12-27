@@ -3,12 +3,13 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { giftTier } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
+import { ProfileAvatar, UserBadges } from "@/components/rooms/bits";
 
 import { LUXURY_TIERS, type Gift } from "./data";
 import { Coin, GiftVisual } from "./panels";
 
 /** One luxury gift strip rendered only in the room where the gift was sent. */
-export type Broadcast = { id: number; from: string; img: string; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; category?: "all" | "luck" | "famous"; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number; sourceRoomId?: string };
+export type Broadcast = { id: number; from: string; img: string; fromId?: string; fromLevel?: number; toId?: string; toLevel?: number; to: string; toImg?: string; gift: Gift; qty: number; room: string; total: number; category?: "all" | "luck" | "famous"; lucky?: boolean; luckyMultiplier?: number; luckyWin?: number; sourceRoomId?: string };
 
 const DESIGNS = [
   { cls: "", label: "فاخرة" },
@@ -66,10 +67,10 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
         {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute start-1 top-1/2 size-2.5" /><span aria-hidden className="world-banner-gem absolute end-1 top-1/2 size-2.5" /><span className="world-banner-tag absolute start-2 top-1 rounded-full px-2 text-[8px] font-semibold leading-3">{design?.label}</span></>}
         {item.lucky && item.luckyWin ? <><style>{`@keyframes unity-strip-coin-fall{0%{transform:translate3d(0,-18px,0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate3d(0,100px,0) rotate(420deg);opacity:0}}`}</style><span className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <span key={index} className="absolute top-0" style={{ left: ((index * 31 + 5) % 96) + "%", animation: "unity-strip-coin-fall " + (1.1 + (index % 4) * 0.2) + "s linear " + ((index % 5) * 0.13) + "s infinite" }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]" /></span>)}</span></> : null}
         <span className="relative z-10 flex min-w-0 items-center gap-1.5 justify-self-stretch">
-          <img src={item.img} alt="" className="world-banner-photo size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
+          <ProfileAvatar userId={item.fromId} src={item.img} className="world-banner-photo size-8 shrink-0 rounded-full ring-2 ring-amber-300/80" />
           <span className="min-w-0 overflow-hidden text-right leading-tight">
             <span className="block truncate text-[11px] font-medium"><span className="world-banner-name">{item.from}</span></span>
-            <span className="block truncate text-[10px] text-foreground/85">المرسل</span>
+            <span className="block truncate text-[10px] text-foreground/85">المرسل</span><UserBadges userId={item.fromId} level={Number(item.fromLevel ?? 0)} className="mt-0.5 flex-nowrap gap-0.5 [&_li:first-child]:h-4 [&_li:first-child]:px-1 [&_li:first-child]:text-[9px] [&_li:first-child_img]:size-4 [&_li:not(:first-child)]:size-4 [&_li:not(:first-child)_img]:size-4" />
           </span>
         </span>
         <span className="relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center">
@@ -89,9 +90,9 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
         <span className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 justify-self-stretch">
           <span className="min-w-0 overflow-hidden text-left leading-tight">
             <span className="block truncate text-[11px] font-medium"><span className="world-banner-name">{item.to}</span></span>
-            <span className="block truncate text-[10px] text-foreground/85">المستلم</span>
+            <span className="block truncate text-[10px] text-foreground/85">المستلم</span><UserBadges userId={item.toId} level={Number(item.toLevel ?? 0)} className="mt-0.5 flex-nowrap justify-end gap-0.5 [&_li:first-child]:h-4 [&_li:first-child]:px-1 [&_li:first-child]:text-[9px] [&_li:first-child_img]:size-4 [&_li:not(:first-child)]:size-4 [&_li:not(:first-child)_img]:size-4" />
           </span>
-          {item.toImg ? <img src={item.toImg} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-emerald-300/80" /> : <span className="size-8 shrink-0 rounded-full bg-black/25 ring-2 ring-emerald-300/60" />}
+          {item.toImg ? <ProfileAvatar userId={item.toId} src={item.toImg} className="size-8 shrink-0 rounded-full ring-2 ring-emerald-300/80" /> : <span className="size-8 shrink-0 rounded-full bg-black/25 ring-2 ring-emerald-300/60" />}
         </span>
       </div>
       </div>
