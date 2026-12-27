@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, Copy, Eye, EyeOff, Fingerprint, KeyRound, LockKeyhole } from "lucide-react";
+import { Check, ChevronLeft, Copy, Eye, EyeOff, KeyRound, LockKeyhole } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
