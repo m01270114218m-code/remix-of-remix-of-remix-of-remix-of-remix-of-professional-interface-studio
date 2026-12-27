@@ -92,7 +92,6 @@ export function RoomGameFrame({
       sendingRef.current = true;
       void sendAuth().catch((error) => {
         if (alive) {
-          const message = error instanceof Error ? error.message : "تعذر ربط اللعبة بحسابك";
           console.error("Room game authentication failed", error);
         }
       }).finally(() => {
@@ -152,11 +151,6 @@ export function RoomGameFrame({
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-black/45 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
-      {authError ? (
-        <div role="alert" className="pointer-events-none absolute inset-x-3 top-[max(env(safe-area-inset-top),12px)] z-[202] mx-auto max-w-sm rounded-xl bg-black/85 px-3 py-2 text-center text-xs font-semibold text-white shadow-lg">
-          {authError}
-        </div>
-      ) : null}
       <div className="relative z-[201] flex h-[min(76dvh,720px)] max-h-[calc(100dvh-24px)] w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/20 bg-transparent shadow-2xl" onClick={(event) => event.stopPropagation()}>
         <iframe
           ref={frameRef}
@@ -164,7 +158,6 @@ export function RoomGameFrame({
           onLoad={() => {
             authenticatedRef.current = false;
             frameOriginRef.current = null;
-            setAuthError(null);
           }}
           title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
           className="block h-full min-h-0 w-full flex-1 border-0 bg-transparent"
