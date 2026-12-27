@@ -1689,6 +1689,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky");
   });
 
+  // Keep hooks and voice subscriptions mounted, but paint no room rectangle while docked.
+  if (isMinimized) return null;
   if (roomSync.passwordRequired) {
     return (
       <main className={isEntryOverlay
