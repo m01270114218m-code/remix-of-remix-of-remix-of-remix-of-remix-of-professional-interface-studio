@@ -377,6 +377,12 @@ export async function searchPeople(query: string): Promise<Person[]> {
   const value = query.trim();
   if (!value) return [];
   const db = supabase as any;
+  const columns = "id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at";
+  // Escape PostgREST pattern metacharacters so names containing punctuation do not break search.
+  const pattern = value.replace(/[\\%_]/g, "\\export async function searchPeople(query: string): Promise<Person[]> {
+  const value = query.trim();
+  if (!value) return [];
+  const db = supabase as any;
   let request = db.from("profiles")
     .select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at")
     .limit(30);
@@ -388,6 +394,26 @@ export async function searchPeople(query: string): Promise<Person[]> {
   const { data, error } = await request;
   if (error) throw error;
   return (data ?? []).filter((row: any) => String(row.id) !== activeUserId).map(toPerson);
+}");
+  const requests: Promise<any>[] = [
+    db.from("profiles").select(columns).ilike("display_name", `%${pattern}%`).limit(30),
+    db.from("profiles").select(columns).ilike("name", `%${pattern}%`).limit(30),
+    db.from("profiles").select(columns).ilike("username", `%${pattern}%`).limit(30),
+  ];
+  if (/^\\d+$/.test(value)) {
+    requests.push(db.from("profiles").select(columns).eq("uid", Number(value)).limit(10));
+    requests.push(db.from("profiles").select(columns).eq("public_id", value).limit(10));
+  }
+  const results = await Promise.all(requests);
+  const failed = results.find((result) => result.error);
+  if (failed?.error) throw failed.error;
+  const unique = new Map<string, any>();
+  for (const result of results) {
+    for (const row of result.data ?? []) {
+      if (String(row.id) !== activeUserId) unique.set(String(row.id), row);
+    }
+  }
+  return [...unique.values()].map(toPerson).slice(0, 30);
 }
 
 export function searchFriendsById(friends: Person[], query: string) {
