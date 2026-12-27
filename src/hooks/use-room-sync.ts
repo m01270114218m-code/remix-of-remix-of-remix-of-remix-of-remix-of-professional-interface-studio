@@ -310,9 +310,22 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     const channel = supabase.channel(`room-state:${roomId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refreshRoster().catch((e) => console.warn("Room seat roster refresh failed", e)); })
       .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } if (active) void refreshRoster().catch((e) => console.warn("Room presence roster update failed", e)); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, () => { if (active) void refresh().catch((e) => setSyncError(e.message)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, async (payload) => {
+        if (!active) return;
+        if (payload.eventType === "DELETE") {
+          const removedId = String((payload.old as { id?: string })?.id ?? "");
+          if (removedId) setMessages((current) => current.filter((message) => message.id !== removedId));
+          return;
+        }
+        const row = payload.new as ChatRow;
+        if (!row?.id || !row.sender_id) return;
+        const { data: profile } = await supabase.from("profiles").select("display_name,name").eq("id", row.sender_id).maybeSingle();
+        if (!active) return;
+        const message = { id: row.id, senderId: row.sender_id, text: row.body ?? "", senderName: profile?.display_name || profile?.name || "مستخدم", createdAt: row.created_at };
+        setMessages((current) => [...current.filter((item) => item.id !== message.id), message].slice(-100));
+      })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, (payload) => {
         const event = payload.new as GiftStatRow;
         if (event?.id) {
@@ -329,7 +342,30 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
             }
           }
         }
-        if (active) void refresh().catch((e) => setSyncError(e.message));
+        const row = payload.new as GiftEventRow;
+        if (active && row?.id && row.sender_id && row.receiver_id) {
+          void (async () => {
+            const ids = [...new Set([row.sender_id, row.receiver_id])];
+            const { data: people } = await supabase.from("profiles").select("id,display_name,name").in("id", ids);
+            if (!active) return;
+            const byId = new Map((people ?? []).map((person) => [person.id, person]));
+            const event: RoomGiftEvent = {
+              id: row.id,
+              senderId: row.sender_id,
+              receiverId: row.receiver_id,
+              catalogId: row.catalog_id,
+              giftName: row.gift_name,
+              quantity: Number(row.quantity ?? 1),
+              totalPrice: Number(row.total_price ?? 0),
+              createdAt: row.created_at,
+              senderName: byId.get(row.sender_id)?.display_name || byId.get(row.sender_id)?.name || "مستخدم",
+              receiverName: byId.get(row.receiver_id)?.display_name || byId.get(row.receiver_id)?.name || "مستخدم",
+              batchId: String(row.metadata?.batch_id ?? ""),
+              batchTotal: Math.max(1, Number(row.metadata?.batch_total ?? 1) || 1),
+            };
+            setGiftEvents((current) => [...current.filter((item) => item.id !== event.id), event].slice(-100));
+          })().catch((error) => console.warn("Live gift event profile lookup failed", error));
+        }
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => {
         if (!active) return;
@@ -387,7 +423,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       heartbeat = window.setInterval(() => { if (active) void pulseRoom(); }, 15000);
       rosterRefreshTimer = window.setInterval(() => {
         if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
-      }, 5000);
+      }, 15000);
       void (async () => {
         const [visit] = await Promise.all([
           (supabase as any).rpc("record_room_visit", { p_room_id: roomId }),
@@ -430,10 +466,19 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const sendMessage = useCallback(async (text: string) => {
     const clean = text.trim().slice(0, 200);
     if (!clean) return;
-    const { error } = await supabase.from("chat_messages").insert({ room_id: roomId, sender_id: userId, message_type: "text", body: clean });
+    const { data, error } = await supabase.from("chat_messages")
+      .insert({ room_id: roomId, sender_id: userId, message_type: "text", body: clean })
+      .select("id,sender_id,body,created_at").single();
     if (error) throw error;
-    await refresh();
-  }, [roomId, userId, refresh]);
+    const message = {
+      id: data.id,
+      senderId: data.sender_id,
+      text: data.body ?? clean,
+      senderName: members.find((member) => member.uid === userId)?.name ?? "مستخدم",
+      createdAt: data.created_at,
+    };
+    setMessages((current) => [...current.filter((item) => item.id !== message.id), message].slice(-100));
+  }, [roomId, userId, members]);
 
   const take = useCallback(async (seatNumber: number) => {
     const { error } = await supabase.rpc("set_room_seat", { p_room_id: roomId, p_seat_number: seatNumber, p_user_id: userId, p_seat_status: "occupied" });
