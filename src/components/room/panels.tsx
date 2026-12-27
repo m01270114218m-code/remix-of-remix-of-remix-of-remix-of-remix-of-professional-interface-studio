@@ -238,6 +238,7 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
  */
 export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
   const [moves, setMoves] = useState<{ seat: number; dx: number; dy: number }[] | null>(null);
+  const [spraying, setSpraying] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const finishRef = useRef(onFinished);
   useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
@@ -248,12 +249,10 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
       if (!bounds) return;
       const startX = bounds.width / 2;
       const startY = fast ? bounds.height - 110 : bounds.height / 2;
-      const visibleTargets = targets.length ? targets : [0];
+      const visibleTargets = [...new Set(targets.length ? targets : [0])];
       const next = visibleTargets.map((seat, index) => {
         const node = document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`);
         const rect = node?.getBoundingClientRect();
-        // A recipient may be in the room but not on a visible microphone seat.
-        // Never drop the whole gift animation when that seat has no DOM target.
         const spread = (index - (visibleTargets.length - 1) / 2) * 46;
         return rect
           ? { seat, dx: rect.left + rect.width / 2 - bounds.left - startX, dy: rect.top + rect.height / 2 - bounds.top - startY }
@@ -266,18 +265,31 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
 
   useEffect(() => {
     if (moves === null) return;
-    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 650 : 7850);
-    return () => window.clearTimeout(timer);
+    if (fast) {
+      const timer = window.setTimeout(() => finishRef.current?.(), 1250);
+      return () => window.clearTimeout(timer);
+    }
+    const sprayTimer = window.setTimeout(() => setSpraying(true), 5000);
+    const finishTimer = window.setTimeout(() => finishRef.current?.(), 6250);
+    return () => {
+      window.clearTimeout(sprayTimer);
+      window.clearTimeout(finishTimer);
+    };
   }, [moves, fast]);
 
   return (
     <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
-      {moves?.map((move) => (
+      {!fast && !spraying && (
+        <span className="absolute left-1/2 top-1/2 -ml-[288px] -mt-[288px] block size-[576px] will-change-transform">
+          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
+        </span>
+      )}
+      {(fast || spraying) && moves?.map((move) => (
         <span
           key={move.seat}
           className={cn(
-            "absolute left-1/2 block",
-            fast ? "bottom-[70px] -ml-10 size-20 animate-gift-spray" : "top-1/2 -ml-[288px] -mt-[288px] size-[576px] animate-gift-to-seat",
+            "absolute left-1/2 -ml-10 block size-20 will-change-transform",
+            fast ? "bottom-[70px] animate-gift-spray" : "top-1/2 -mt-10 animate-gift-spray",
           )}
           style={{ "--dx": `${move.dx}px`, "--dy": `${move.dy}px` } as CSSProperties}
         >
