@@ -258,7 +258,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
         const node = seat > 0 ? document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`) : null;
         if (node) {
           const rect = node.getBoundingClientRect();
-          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY, img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: false };
+          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height * 0.38 - centerY, img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: false };
         }
         const spacing = Math.min(72, Math.max(42, (bounds.width - 48) / Math.max(1, targets.length)));
         return { seat, dx: (index - (targets.length - 1) / 2) * spacing, dy: Math.min(150, bounds.height * 0.22), img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: true };
@@ -271,7 +271,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
   useEffect(() => {
     const declared = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 0;
     const fallback = fast ? 650 : 1650;
-    const duration = fast ? fallback : declared ? Math.min(Math.max(declared, 650), 2200) : fallback;
+    const duration = fast ? 500 : declared ? Math.min(Math.max(declared, 500), 900) : fallback;
     const timer = window.setTimeout(beginSpray, duration);
     return () => window.clearTimeout(timer);
   }, [gift.id, gift.durationMs, fast, targets]);
@@ -282,7 +282,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
       if (finished.current) return;
       finished.current = true;
       finishRef.current?.();
-    }, 700);
+    }, 1000);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
