@@ -28,6 +28,35 @@ const flagName: Record<Country, string> = {
   ye: "اليمن", sa: "السعودية", iq: "العراق", ma: "المغرب",
   bh: "البحرين", sd: "السودان", so: "الصومال", kw: "الكويت", tr: "تركيا", tn: "تونس", km: "جزر القمر", dj: "جيبوتي", sy: "سوريا", om: "عُمان", ps: "فلسطين", qa: "قطر", lb: "لبنان", ly: "ليبيا", mr: "موريتانيا",
 };
+const countryAliases: Record<string, Country> = {
+  "مصر": "eg", "EG": "eg", "🇪🇬": "eg",
+  "الجزائر": "dz", "DZ": "dz", "🇩🇿": "dz",
+  "الإمارات": "ae", "الامارات": "ae", "الإمارات العربية المتحدة": "ae", "AE": "ae", "🇦🇪": "ae",
+  "الأردن": "jo", "الاردن": "jo", "JO": "jo", "🇯🇴": "jo",
+  "اليمن": "ye", "YE": "ye", "🇾🇪": "ye",
+  "السعودية": "sa", "SA": "sa", "🇸🇦": "sa",
+  "العراق": "iq", "IQ": "iq", "🇮🇶": "iq",
+  "المغرب": "ma", "MA": "ma", "🇲🇦": "ma",
+  "البحرين": "bh", "BH": "bh", "🇧🇭": "bh",
+  "السودان": "sd", "SD": "sd", "🇸🇩": "sd",
+  "الصومال": "so", "SO": "so", "🇸🇴": "so",
+  "الكويت": "kw", "KW": "kw", "🇰🇼": "kw",
+  "تركيا": "tr", "TR": "tr", "🇹🇷": "tr",
+  "تونس": "tn", "TN": "tn", "🇹🇳": "tn",
+  "جزر القمر": "km", "KM": "km", "🇰🇲": "km",
+  "جيبوتي": "dj", "DJ": "dj", "🇩🇯": "dj",
+  "سوريا": "sy", "SY": "sy", "🇸🇾": "sy",
+  "عُمان": "om", "عمان": "om", "OM": "om", "🇴🇲": "om",
+  "فلسطين": "ps", "PS": "ps", "🇵🇸": "ps",
+  "قطر": "qa", "QA": "qa", "🇶🇦": "qa",
+  "لبنان": "lb", "LB": "lb", "🇱🇧": "lb",
+  "ليبيا": "ly", "LY": "ly", "🇱🇾": "ly",
+  "موريتانيا": "mr", "MR": "mr", "🇲🇷": "mr",
+};
+export function countryFlagCode(value?: string | null): Country | null {
+  if (!value) return null;
+  return countryAliases[value.trim()] ?? countryAliases[value.trim().toUpperCase()] ?? null;
+}
 
 /** One fixed-size flag treatment shared by room, country and profile surfaces. */
 export function Flag({ country, className = "" }: { country: Country; className?: string }) {
