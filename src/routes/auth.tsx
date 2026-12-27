@@ -49,11 +49,14 @@ function ReferenceSignIn() {
         try {
           if (Capacitor.isNativePlatform()) {
             if (!GOOGLE_WEB_CLIENT_ID) throw new Error("إعداد Google Web Client ID غير مكتمل.");
-            const credential = await NativeGoogleAuth.signIn({ serverClientId: GOOGLE_WEB_CLIENT_ID });
+            const nonceBytes = crypto.getRandomValues(new Uint8Array(32));
+            const rawNonce = Array.from(nonceBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+            const credential = await NativeGoogleAuth.signIn({ serverClientId: GOOGLE_WEB_CLIENT_ID, nonce: rawNonce });
             if (!credential?.idToken) throw new Error("لم يتم استلام رمز Google.");
             const { error } = await supabase.auth.signInWithIdToken({
               provider: "google",
               token: credential.idToken,
+              nonce: rawNonce,
             });
             if (error) throw error;
           } else {
