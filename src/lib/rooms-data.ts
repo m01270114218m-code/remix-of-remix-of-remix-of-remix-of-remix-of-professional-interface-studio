@@ -452,37 +452,38 @@ export function canBlock(userId: string | null, otherId: string): boolean {
 }
 
 async function fetchBlockedIds(userId: string): Promise<string[]> {
-  const rows = unwrap(await supabase.from("user_blocks").select("blocked_id").eq("blocker_id", userId).limit(1000)) ?? [];
-  return rows.map((r) => r.blocked_id);
+  const rows = unwrap(await supabase.from("blocked_users").select("blocked_user_id").eq("user_id", userId).limit(1000)) ?? [];
+  return rows.map((r) => r.blocked_user_id);
 }
 
 export async function fetchBlocked(userId: string) {
   return (
     unwrap(
       await supabase
-        .from("user_blocks")
-        .select("blocked_id, blocked:profiles!user_blocks_blocked_id_fkey(display_name, avatar_url, public_id)")
-        .eq("blocker_id", userId)
+        .from("blocked_users")
+        .select("blocked_id:blocked_user_id, blocked:profiles!blocked_users_blocked_user_id_fkey(display_name, avatar_url, uid)")
+        .eq("user_id", userId)
         .order("created_at", { ascending: false })
-        .order("blocked_id")
+        .order("blocked_user_id")
         .limit(200),
     ) ?? []
   );
 }
 
 export async function isBlocked(userId: string, otherId: string) {
-  return (
-    count(await supabase.from("user_blocks").select("blocked_id", { count: "exact", head: true }).eq("blocker_id", userId).eq("blocked_id", otherId)) > 0
-  );
+  return count(await supabase.from("blocked_users").select("blocked_user_id", { count: "exact", head: true }).eq("user_id", userId).eq("blocked_user_id", otherId)) > 0;
 }
 
 export async function blockUser(userId: string, otherId: string) {
   if (!canBlock(userId, otherId)) throw new Error("cannot block this account");
-  unwrap(await supabase.from("user_blocks").upsert({ blocker_id: userId, blocked_id: otherId }, { ignoreDuplicates: true }));
+  unwrap(await supabase.from("blocked_users").upsert(
+    { user_id: userId, blocked_user_id: otherId },
+    { onConflict: "user_id,blocked_user_id", ignoreDuplicates: true },
+  ));
 }
 
 export async function unblockUser(userId: string, otherId: string) {
-  unwrap(await supabase.from("user_blocks").delete().eq("blocker_id", userId).eq("blocked_id", otherId));
+  unwrap(await supabase.from("blocked_users").delete().eq("user_id", userId).eq("blocked_user_id", otherId));
 }
 
 export const MAX_SUGGESTION = 280;
