@@ -392,7 +392,7 @@ export function ComboButton({
           aria-label={`إرسال ${gift.name} مجدداً ×${count + 1}`}
           onClick={onSend}
           className="combo-button pointer-events-auto"
-          style={{ position: "absolute", left: "50%", bottom: "calc(env(safe-area-inset-bottom, 0px) + 82px)", transform: "translateX(-50%)" }}
+          style={{ position: "absolute", right: "calc(env(safe-area-inset-right, 0px) + 16px)", left: "auto", bottom: "calc(env(safe-area-inset-bottom, 0px) + 82px)", transform: "none" }}
         >
           <svg viewBox="0 0 88 88" aria-hidden className="combo-ring">
             <circle cx="44" cy="44" r="33" stroke="currentColor" opacity=".28" />
