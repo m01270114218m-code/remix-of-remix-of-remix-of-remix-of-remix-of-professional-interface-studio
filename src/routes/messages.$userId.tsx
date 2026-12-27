@@ -186,7 +186,12 @@ function ChatPage() {
           />
           <button type="button" aria-label="الإيموجي" onClick={() => setEmojiOpen((open) => !open)}><Smile className="size-6 shrink-0 text-foreground" /></button>
         </label>
-        {emojiOpen && (\n          <div className="absolute bottom-[calc(100%+0.5rem)] end-3 z-20 grid grid-cols-6 gap-2 rounded-2xl bg-card p-3 shadow-xl">\n            {emojis.map((emoji) => <button key={emoji} type="button" className="text-2xl" onClick={() => { setText((value) => value + emoji); setEmojiOpen(false); }}>{emoji}</button>)}\n          </div>\n        )}\n        {text.trim() ? (
+        {emojiOpen && (
+          <div className="absolute bottom-[calc(100%+0.5rem)] end-3 z-20 grid grid-cols-6 gap-2 rounded-2xl bg-card p-3 shadow-xl">
+            {emojis.map((emoji) => <button key={emoji} type="button" className="text-2xl" onClick={() => { setText((value) => value + emoji); setEmojiOpen(false); }}>{emoji}</button>)}
+          </div>
+        )}
+        {text.trim() ? (
           <button
             type="submit"
             aria-label="إرسال"
