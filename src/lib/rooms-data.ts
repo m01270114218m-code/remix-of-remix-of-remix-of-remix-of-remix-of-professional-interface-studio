@@ -80,7 +80,10 @@ export async function fetchProfile(userId: string) {
 export async function fetchProfileLiveRoom(userId: string) {
   const { data, error } = await supabase.rpc("get_profile_live_room", { p_user_id: userId });
   if (error) throw error;
-  return Array.isArray(data) ? data[0] ?? null : data ?? null;
+  const live = Array.isArray(data) ? data[0] ?? null : data ?? null;
+  if (!live?.room_id) return null;
+  const room = unwrap(await supabase.from("rooms").select("id,name").eq("id", live.room_id).maybeSingle());
+  return room ? { ...live, room_name: room.name } : live;
 }
 
 export async function fetchMyRoom(userId: string) {
