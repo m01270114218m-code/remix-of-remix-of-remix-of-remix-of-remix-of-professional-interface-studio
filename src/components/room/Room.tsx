@@ -1142,6 +1142,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
     if (data) setRoom((current) => ({ ...current, coins: Number(data.coins ?? 0) }));
   }, [authUserId, roomSync.refresh]);
+  const closeActiveGame = useCallback(() => setActiveGame(null), []);
   const openWalletFromGame = useCallback(() => {
     setActiveGame(null);
     void navigate({ to: "/wallet" });
@@ -2096,7 +2097,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         userName={user.name}
         userAvatar={user.avatarUrl}
         sevenWinImageUrl={activeGame === "roulette" && rouletteSevenImageMime.startsWith("image/") ? rouletteSevenImageUrl : null}
-        onClose={() => setActiveGame(null)}
+        onClose={closeActiveGame}
         onWalletUpdated={refreshGameWallet}
         onOpenWallet={openWalletFromGame}
       />}
