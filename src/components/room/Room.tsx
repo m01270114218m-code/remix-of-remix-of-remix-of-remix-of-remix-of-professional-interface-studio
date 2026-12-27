@@ -499,7 +499,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const castSequenceRef = useRef(0);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
   const comboCountsRef = useRef(new Map<number, number>());
-  const comboTapBatchRef = useRef<{ msgId: number; gift: Gift; qty: number; recipientIds: string[]; taps: number; timer: number | null } | null>(null);
+  const comboTapBatchRef = useRef<{ msgId: number; gift: Gift; qty: number; recipientIds: string[]; taps: number; timer: number | null; flightIds: number[] } | null>(null);
   const [draft, setDraft] = useState("");
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -1560,6 +1560,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     while (remaining > 0) {
       const take = Math.min(5, remaining);
       const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
+      for (const flightId of batch.flightIds.splice(0)) settleGiftFlight(flightId, paid);
       if (!paid) return;
       remaining -= take;
     }
@@ -1588,14 +1589,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
     let batch = comboTapBatchRef.current;
     if (!batch || batch.msgId !== requested.msgId) {
-      if (batch?.timer !== null && batch?.timer !== undefined) window.clearTimeout(batch.timer);
-      batch = { msgId: requested.msgId, gift: requested.gift, qty: requested.qty, recipientIds: [...requested.recipientIds], taps: 0, timer: null };
+      if (batch) void flushComboTapBatch();
+      batch = { msgId: requested.msgId, gift: requested.gift, qty: requested.qty, recipientIds: [...requested.recipientIds], taps: 0, timer: null, flightIds: [] };
       comboTapBatchRef.current = batch;
     }
     batch.taps += 1;
+    batch.flightIds.push(flight);
     if (batch.timer !== null) window.clearTimeout(batch.timer);
     batch.timer = window.setTimeout(() => { void flushComboTapBatch(); }, 300);
-    window.setTimeout(() => settleGiftFlight(flight, true), Math.max(4500, Number(requested.gift.durationMs ?? 2000) + 3500));
   };
 
   const onEmoji = (item: import("@/lib/rooms-data").RoomEmojiAsset) => {
