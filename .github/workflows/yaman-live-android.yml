@@ -55,7 +55,7 @@ jobs:
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
           import re
-          activities = list(re.finditer(r"<activity\\b[^>]*>.*?</activity>", s, re.DOTALL))
+          activities = list(re.finditer(r"<activity\b[^>]*>.*?</activity>", s, re.DOTALL))
           main_activity = next((m for m in activities if "android.intent.action.MAIN" in m.group(0)), None)
           if main_activity is None:
               raise SystemExit("Capacitor launcher Activity with MAIN action not found")
