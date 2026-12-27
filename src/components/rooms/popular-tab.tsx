@@ -23,7 +23,7 @@ import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName, countryFla
 
 const countries = ["الجزائر", "الإمارات", "الأردن", "البحرين", "السعودية", "السودان", "الصومال", "العراق", "الكويت", "المغرب", "اليمن", "تركيا", "تونس", "جزر القمر", "جيبوتي", "سوريا", "عُمان", "فلسطين", "قطر", "لبنان", "ليبيا", "مصر", "موريتانيا"];
 
-const countryFlagFor = (value?: string | null): Country => countryFlagCode(value) ?? "eg";
+const countryFlagFor = (value?: string | null): Country | null => countryFlagCode(value);
 const countryMatches = (value: string | null | undefined, country: string) =>
   !!countryFlagCode(value) && countryFlagCode(value) === countryFlagCode(country);
 
@@ -53,7 +53,7 @@ type Card = {
   ownerId?: string;
   privateRoom?: boolean;
   country?: string | null;
-  countryFlag?: Country;
+  countryFlag?: Country | null;
 };
 
 const sampleRooms: Card[] = [
@@ -149,8 +149,8 @@ function RoomCard({
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
       <button type="button" onClick={onOpen} disabled={!onOpen} className="mt-1.5 flex min-h-6 w-full items-center justify-start gap-1.5 px-1 text-right disabled:cursor-default" dir="rtl">
-        <Flag country={card.countryFlag ?? "eg"} />
-        <span className="min-w-0 truncate text-sm font-extrabold text-gold-shine" dir="auto">{card.title}</span>
+        {card.countryFlag ? <Flag country={card.countryFlag} /> : null}
+        <span className="min-w-0 truncate text-base font-extrabold text-gold-shine" dir="auto">{card.title}</span>
       </button>
     </article>
   );
@@ -332,7 +332,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
       privateRoom: r.room_type === "private",
       count: r.active_count ?? 0,
       country: r.owner?.country ?? r.country ?? null,
-      countryFlag: countryFlagFor(r.country),
+      countryFlag: countryFlagFor(r.owner?.country ?? r.country),
       publicId: Number.isSafeInteger(Number(r.room_uid)) && Number(r.room_uid) > 0 ? Number(r.room_uid) : undefined,
     })),
   ];
