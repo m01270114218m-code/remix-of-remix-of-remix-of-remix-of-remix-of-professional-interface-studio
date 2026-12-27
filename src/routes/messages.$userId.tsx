@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
 import { Avatar, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
-import { fetchChatPerson, getChatBlockStatus, loadChat, nowTime, sendChatAttachment, sendMessage, deleteChatMessage, unblockUser, useChatStore, type ChatBlockStatus, type Person } from "@/lib/messenger-demo-store";
+import { fetchChatPerson, getChatBlockStatus, areMutualFriends, loadChat, nowTime, sendChatAttachment, sendMessage, deleteChatMessage, unblockUser, useChatStore, type ChatBlockStatus, type Person } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/messages/$userId")({
@@ -34,6 +34,8 @@ function ChatPage() {
   const [resolvedPerson, setResolvedPerson] = useState<Person | null>(null);
   const [personLoading, setPersonLoading] = useState(true);
   const [blockStatus, setBlockStatus] = useState<ChatBlockStatus | null>(null);
+  const [isMutualFriend, setIsMutualFriend] = useState(false);
+  const [friendStatusLoaded, setFriendStatusLoaded] = useState(false);
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -52,6 +54,8 @@ function ChatPage() {
     setResolvedPerson(null);
     setPersonLoading(true);
     setBlockStatus(null);
+    setIsMutualFriend(false);
+    setFriendStatusLoaded(false);
     const known = friends.find((friend) => friend.id === id);
     const resolve = async (target: Person | null) => {
       if (!active) return;
@@ -60,6 +64,8 @@ function ChatPage() {
       setPersonLoading(false);
       try { const status = await getChatBlockStatus(target.id); if (active) setBlockStatus(status); }
       catch (error) { if (active) toast.error(error instanceof Error ? error.message : "تعذّر التحقق من حالة الحظر"); }
+      try { const mutual = await areMutualFriends(target.id); if (active) { setIsMutualFriend(mutual); setFriendStatusLoaded(true); } }
+      catch (error) { if (active) { setFriendStatusLoaded(true); toast.error(error instanceof Error ? error.message : "تعذّر التحقق من الصداقة"); } }
       try { await loadChat(target.id); }
       catch (error) { if (active) toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"); }
     };
@@ -138,12 +144,7 @@ function ChatPage() {
               )}
               {m.from === "me" ? (
                 <button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" disabled={deletingMessageId === m.id}
-                  onClick={async () => {
-                    setDeleteConfirmId(m.id);
-                    try { await deleteChatMessage(person.id, m.id); toast.success("تم حذف الرسالة لدى الجميع"); }
-                    catch (error) { toast.error(error instanceof Error ? error.message : "تعذّر حذف الرسالة"); }
-                    finally { setDeletingMessageId(null); }
-                  }}
+                  onClick={() => setDeleteConfirmId(m.id)}
                   className="mt-2 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40">
                   <Trash2 className="size-4" />
                 </button>
@@ -154,6 +155,9 @@ function ChatPage() {
         <div ref={endRef} />
       </main>
 
+      {!isBlocked && friendStatusLoaded && !isMutualFriend ? (
+        <div className="sticky bottom-0 bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"><div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-amber-950 shadow-sm" dir="rtl"><b className="block text-sm">لستما صديقين بعد</b><p className="mt-1 text-xs leading-6">تابع كل منكما الآخر لتتمكنا من بدء الدردشة وإرسال الرسائل والصور والتسجيلات الصوتية.</p></div></div>
+      ) : null}
       {isBlocked ? (
         <div className="sticky bottom-0 flex items-center justify-between gap-3 bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
           <p className="text-[14.5px] text-muted-foreground">{isBlockedByMe ? "لقد حظرت هذا المستخدم." : "لا يمكنك مراسلة هذا المستخدم لأنه قام بحظرك."}</p>
@@ -173,7 +177,7 @@ function ChatPage() {
             إلغاء الحظر
           </button> : null}
         </div>
-      ) : (
+      ) : isMutualFriend ? (
       <form
         onSubmit={onSubmit}
         className="sticky bottom-0 relative flex items-center gap-1 bg-background px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2"
@@ -239,7 +243,7 @@ function ChatPage() {
           </button>
         ) : null}
       </form>
-      )}
+      ) : null}
       <AlertDialog open={!!deleteConfirmId} onOpenChange={(open) => { if (!open) setDeleteConfirmId(null); }}>
         <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-[380px] rounded-[28px] border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl" dir="rtl">
           <AlertDialogHeader className="text-right">
