@@ -1358,7 +1358,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error("هذه الهدية غير مرتبطة بأصل منشور في الخادم ولا يمكن إرسالها");
       return false;
     }
-    const estimatedCost = gift.price * qty * still.length;
+    const estimatedCost = gift.price * qty * recipientIds.length;
     if (applyOptimisticBalance) setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - estimatedCost) }));
     const { data: paymentResult, error } = await (supabase as any).rpc("send_catalog_gift_batch", {
       p_catalog_id: gift.catalogId,
