@@ -231,7 +231,7 @@ function PublishedBannerCarousel() {
   );
 }
 
-export function PopularTab() {
+export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
   const [chip, setChip] = useState("شائع");
   const [playing, setPlaying] = useState(false);
 
@@ -354,7 +354,7 @@ export function PopularTab() {
       </div>
 
       <section className="mt-3 grid grid-cols-2 items-end gap-x-2.5 gap-y-3 px-3" aria-label="الغرف">
-        {cards.map((card, i) => {
+        {visibleCards.map((card, i) => {
           const roomId = card.roomId;
           const canFollow = roomId !== undefined && card.ownerId !== userId;
           const followed = roomId !== undefined && followedIds.has(roomId);
