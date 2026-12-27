@@ -198,11 +198,7 @@ export function RoomGameFrame({
   return (
     <div className="fixed inset-0 z-[200] overflow-hidden bg-transparent" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
       <div
-        className="absolute inset-x-0 bottom-0 z-[201] mx-auto flex w-full max-w-[430px] overflow-hidden bg-transparent"
-        style={{
-          bottom: "env(safe-area-inset-bottom, 0px)",
-          height: "min(50dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))",
-        }}
+        className="absolute inset-0 z-[201] h-full w-full overflow-hidden bg-transparent"
         onClick={(event) => event.stopPropagation()}
       >
         <iframe
