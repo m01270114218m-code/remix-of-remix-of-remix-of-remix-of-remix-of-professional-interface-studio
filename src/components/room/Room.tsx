@@ -1562,10 +1562,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const flightId = batch.flightIds[0];
     let remaining = batch.taps;
     try {
-      if (remaining > 0) {
-        const paid = await payGift(batch.gift, batch.qty * remaining, batch.recipientIds, false);
+      while (remaining > 0) {
+        const take = Math.min(5, remaining);
+        const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
         if (!paid) throw new Error("تعذر تأكيد دفعة الكومبو؛ راجع رصيدك أو صلاحية المستلمين");
-        remaining = 0;
+        remaining -= take;
       }
       if (flightId !== undefined) settleGiftFlight(flightId, true);
     } catch (error) {
