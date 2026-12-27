@@ -104,14 +104,26 @@ export async function fetchMyRoom(userId: string) {
 
 export async function createRoom(userId: string, name: string, notice = "", coverFile?: File | null) {
   if (coverFile && !coverFile.type.startsWith("image/")) throw new Error("اختر ملف صورة صالحًا");
-  const room = unwrap(await supabase.from("rooms").insert({ owner_id: userId, name, title: name, notice }).select("id, name").single());
+  // Use the server-verified Supabase identity for the owner_id RLS check.
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error("انتهت جلسة الدخول. سجّل الدخول ثم حاول إنشاء الغرفة مرة أخرى.");
+  const authenticatedUserId = authData.user.id;
+  if (userId && userId !== authenticatedUserId) {
+    throw new Error("جلسة الحساب تغيّرت. حدّث الصفحة ثم حاول مرة أخرى.");
+  }
+  const room = unwrap(await supabase.from("rooms").insert({
+    owner_id: authenticatedUserId,
+    name,
+    title: name,
+    notice,
+  }).select("id, name").single());
   if (!coverFile) return room;
   const extension = coverFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "img";
-  const path = `room-covers/${room.id}/${userId}/${crypto.randomUUID()}.${extension}`;
+  const path = `room-covers/${room.id}/${authenticatedUserId}/${crypto.randomUUID()}.${extension}`;
   const storage = supabase.storage.from("sada-app-assets");
   const uploaded = await storage.upload(path, coverFile, { contentType: coverFile.type, cacheControl: "3600", upsert: false });
   if (uploaded.error) {
-    await supabase.from("rooms").delete().eq("id", room.id).eq("owner_id", userId);
+    await supabase.from("rooms").delete().eq("id", room.id).eq("owner_id", authenticatedUserId);
     throw new Error(uploaded.error.message);
   }
   const { data } = storage.getPublicUrl(path);
