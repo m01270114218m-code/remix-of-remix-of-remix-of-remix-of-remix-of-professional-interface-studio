@@ -200,7 +200,7 @@ export function MineTab() {
       </section>
 
       {open && (
-        <div role="dialog" aria-modal="true" aria-label="معلومات الغرفة الجديدة" dir="rtl" className="absolute inset-0 z-[520] flex flex-col bg-sheet text-sheet-foreground">
+        <div role="dialog" aria-modal="true" aria-label="معلومات الغرفة الجديدة" dir="rtl" className="absolute inset-0 z-[520] flex flex-col bg-white text-black">
           <header className="relative flex h-14 shrink-0 items-center justify-center">
             <button type="button" aria-label="رجوع" onClick={() => setOpen(false)} className="absolute start-4">
               <ChevronRight className="size-7" />
@@ -215,32 +215,32 @@ export function MineTab() {
               setCoverFile(file);
               setCoverPreview(URL.createObjectURL(file));
             }} />
-            <div className="border-t-8 border-sheet-line first:border-t-0">
+            <div className="border-t-8 border-gray-100 first:border-t-0">
               <button type="button" onClick={() => coverInput.current?.click()} className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-start">
                 <span className="shrink-0 text-lg">غطاء الغرفة</span>
-                <span className="flex min-w-0 items-center gap-2 text-sheet-muted">
+                <span className="flex min-w-0 items-center gap-2 text-gray-500">
                   {coverPreview ? <img src={coverPreview} alt="صورة الغرفة" className="size-12 rounded object-cover" /> : <span className="flex size-12 items-center justify-center rounded bg-cover text-2xl text-primary-foreground"><ImagePlus className="size-6" /></span>}
                   <ChevronLeft className="size-5 shrink-0" />
                 </span>
               </button>
-              <div className="flex min-h-14 items-center justify-between gap-3 border-t border-sheet-line px-5 py-3">
+              <div className="flex min-h-14 items-center justify-between gap-3 border-t border-gray-200 px-5 py-3">
                 <label htmlFor="new-room-name" className="flex shrink-0 items-center gap-2 text-lg">
                   <Flag country="eg" />
                   اسم الغرفة
                 </label>
-                <input id="new-room-name" autoFocus maxLength={30} required value={name} onChange={(event) => setName(event.target.value)} placeholder="اكتب اسم الغرفة" className="min-w-0 flex-1 bg-transparent text-left text-base text-sheet-foreground outline-none placeholder:text-sheet-muted" />
+                <input id="new-room-name" autoFocus maxLength={30} required value={name} onChange={(event) => setName(event.target.value)} placeholder="اكتب اسم الغرفة" className="min-w-0 flex-1 bg-transparent text-left text-base text-black outline-none placeholder:text-gray-400" />
               </div>
             </div>
-            <div className="border-t-8 border-sheet-line">
+            <div className="border-t-8 border-gray-100">
               <div className="px-5 py-4">
                 <label htmlFor="new-room-notice" className="mb-3 block text-lg">إعلان الغرفة</label>
-                <textarea id="new-room-notice" maxLength={160} rows={3} value={notice} onChange={(event) => setNotice(event.target.value)} placeholder="اكتب إعلان الغرفة" className="w-full resize-none border-0 bg-transparent p-0 text-base outline-none placeholder:text-sheet-muted focus:ring-0" />
-                <p className="mt-1 text-left text-xs text-sheet-muted">{notice.length}/160</p>
+                <textarea id="new-room-notice" maxLength={160} rows={3} value={notice} onChange={(event) => setNotice(event.target.value)} placeholder="اكتب إعلان الغرفة" className="w-full resize-none border-0 bg-transparent p-0 text-base text-black outline-none placeholder:text-gray-400 focus:ring-0" />
+                <p className="mt-1 text-left text-xs text-gray-500">{notice.length}/160</p>
               </div>
             </div>
             {create.isError ? <p role="alert" className="mx-5 mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{create.error instanceof Error ? create.error.message : "تعذّر إنشاء الغرفة، حاول مرة أخرى."}</p> : null}
             <div className="px-5 pt-5">
-              <button type="submit" disabled={!name.trim() || create.isPending} className="btn-gold h-12 w-full rounded-full text-base font-bold disabled:opacity-50">
+              <button type="submit" disabled={!name.trim() || create.isPending} className="h-12 w-full rounded-full bg-black text-base font-bold text-white disabled:opacity-50">
                 {create.isPending ? "جارٍ إنشاء الغرفة…" : "إنشاء الغرفة"}
               </button>
             </div>
