@@ -500,3 +500,11 @@
   color: #fff;
   stroke: #fff;
 }
+
+
+@keyframes gift-recipient-pulse {
+  0% { opacity: 0; scale: .55; box-shadow: 0 0 0 0 rgba(255,220,120,0); }
+  35% { opacity: 1; scale: 1; box-shadow: 0 0 0 5px rgba(255,220,120,.8), 0 0 22px 8px rgba(255,190,70,.7); }
+  100% { opacity: .85; scale: 1; box-shadow: 0 0 0 2px rgba(255,220,120,.55), 0 0 12px 4px rgba(255,190,70,.45); }
+}
+.gift-recipient-pulse { animation: gift-recipient-pulse 3s ease-out forwards; border: 2px solid rgba(255,225,150,.9); pointer-events: none; }
