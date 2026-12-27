@@ -134,11 +134,13 @@ function ChatPage() {
       {isBlocked ? (
         <div className="sticky bottom-0 flex items-center justify-between gap-3 bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
           <p className="text-[14.5px] text-muted-foreground">{isBlockedByMe ? "لقد حظرت هذا المستخدم." : "لا يمكنك مراسلة هذا المستخدم لأنه قام بحظرك."}</p>
-          <button
+          {isBlockedByMe ? <button
             type="button"
             onClick={async () => {
               try {
                 await unblockUser(person.id);
+                const status = await getChatBlockStatus(person.id);
+                setBlockStatus(status);
               } catch (error) {
                 toast.error(error instanceof Error ? error.message : "تعذّر إلغاء الحظر");
               }
@@ -146,7 +148,7 @@ function ChatPage() {
             className="h-10 shrink-0 rounded-full bg-card px-5 text-[14.5px] font-bold text-primary-strong shadow-soft"
           >
             إلغاء الحظر
-          </button>
+          </button> : null}
         </div>
       ) : (
       <form
