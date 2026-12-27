@@ -2485,6 +2485,16 @@ function Notify({ d, action, uid, setUid, refresh }: P) {
   const [coins, setCoins] = useState('');
   const user = findProfile(d.profiles, uid);
   const send = async () => { if (await action('notify', { ...(uid ? { uid } : {}), title, body, kind, ...(kind === 'reward' && Number(coins) > 0 ? { coins: Number(coins) } : {}) }, uid ? `تم الإرسال إلى ${user?.name ?? ''}` : 'تم الإرسال للجميع')) { setTitle(''); setBody(''); setCoins(''); } };
+  const removeAll = async () => {
+    const label = kindNames.find(k => k.k === kind)?.n ?? kind;
+    if (!window.confirm(`حذف جميع رسائل قسم ${label} من صناديق المستخدمين؟ لا يمكن التراجع عن هذا الإجراء.`)) return;
+    try {
+      const { error } = await db.from('app_notifications').delete().eq('kind', kind);
+      if (error) throw new Error(error.message);
+      toast.success(`تم حذف جميع رسائل قسم ${label}`);
+      await refresh();
+    } catch (error) { toast(error instanceof Error ? error.message : 'تعذّر حذف الرسائل'); }
+  };
   const remove = async (id: string) => {
     if (!window.confirm('حذف هذه الرسالة من صندوق المستخدم لدى الجميع؟')) return;
     try {
@@ -2501,5 +2511,5 @@ function Notify({ d, action, uid, setUid, refresh }: P) {
     <Field label="نص الرسالة"><textarea className={`${fieldClass} h-24 py-2`} maxLength={600} value={body} onChange={e => setBody(e.target.value)} /></Field>
     {kind === 'reward' && <Field label="عملات مع المكافأة (اختياري)" hint="تُضاف لرصيد المستخدم المحدد فقط."><Input type="number" min="0" inputMode="numeric" className={fieldClass} value={coins} onChange={e => setCoins(e.target.value)} /></Field>}
     <Button disabled={!title.trim() || !body.trim() || (!!uid && !user) || (Number(coins) > 0 && !user)} className="h-11 w-full font-black" onClick={() => void send()}>{uid ? `إرسال إلى ${user?.name ?? '…'}` : 'إرسال للجميع'}</Button></Block>
-    <Block title="المرسلة سابقًا">{d.notifications.map(n => { const to = d.profiles.find(x => x.id === n.user_id); return <div key={n.id} className="border-b border-border/60 py-2 text-[11.5px] last:border-0"><div className="flex items-center gap-1.5"><span className="rounded-full bg-primary/10 px-1.5 text-[9.5px] font-bold text-primary">{kindNames.find(k => k.k === n.kind)?.n ?? 'رسمي'}</span><b className="min-w-0 flex-1 truncate text-navy">{n.title}</b><button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" onClick={() => void remove(n.id)} className="grid size-8 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /></button></div><p className="mt-0.5 text-navy/80">{n.body}</p><p className="text-[10.5px] text-muted-foreground">{n.user_id ? `إلى ${to?.name ?? 'مستخدم'} · ID ${to?.uid ?? ''}` : 'للجميع'} · {when(n.created_at)}</p></div>; })}{!d.notifications.length && <Empty text="لا توجد رسائل مرسلة" />}</Block></>;
+    <Block title="المرسلة سابقًا"><div className="mb-3 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">القسم المحدد: {kindNames.find(k => k.k === kind)?.n}</span><Button variant="outline" size="sm" className="text-destructive" onClick={() => void removeAll()}><Trash2 className="me-1 size-4" />حذف كل رسائل القسم</Button></div>{d.notifications.map(n => { const to = d.profiles.find(x => x.id === n.user_id); return <div key={n.id} className="border-b border-border/60 py-2 text-[11.5px] last:border-0"><div className="flex items-center gap-1.5"><span className="rounded-full bg-primary/10 px-1.5 text-[9.5px] font-bold text-primary">{kindNames.find(k => k.k === n.kind)?.n ?? 'رسمي'}</span><b className="min-w-0 flex-1 truncate text-navy">{n.title}</b><button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" onClick={() => void remove(n.id)} className="grid size-8 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /></button></div><p className="mt-0.5 text-navy/80">{n.body}</p><p className="text-[10.5px] text-muted-foreground">{n.user_id ? `إلى ${to?.name ?? 'مستخدم'} · ID ${to?.uid ?? ''}` : 'للجميع'} · {when(n.created_at)}</p></div>; })}{!d.notifications.length && <Empty text="لا توجد رسائل مرسلة" />}</Block></>;
 }
