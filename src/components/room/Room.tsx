@@ -1359,29 +1359,40 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error("هذه الهدية غير مرتبطة بأصل منشور في الخادم ولا يمكن إرسالها");
       return false;
     }
-    const estimatedCost = gift.price * qty * still.length;
+    const safeQuantity = Math.max(1, Math.floor(Number(qty) || 0));
+    const estimatedCost = gift.price * safeQuantity * still.length;
     if (applyOptimisticBalance) setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - estimatedCost) }));
-    const { data: paymentResult, error } = await (supabase as any).rpc("send_catalog_gift_batch", {
-      p_catalog_id: gift.catalogId,
-      p_receiver_ids: still,
-      p_room_id: roomId,
-      p_quantity: qty,
-      p_batch_id: crypto.randomUUID(),
-    });
-    if (error) {
-      void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
-        if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
+    let actualCost = 0;
+    let remaining = safeQuantity;
+    // The database RPC accepts up to 520 units per call; larger combo or gift-box
+    // quantities are sent as consecutive batches to every selected recipient.
+    while (remaining > 0) {
+      const chunk = Math.min(520, remaining);
+      const { data: paymentResult, error } = await (supabase as any).rpc("send_catalog_gift_batch", {
+        p_catalog_id: gift.catalogId,
+        p_receiver_ids: still,
+        p_room_id: roomId,
+        p_quantity: chunk,
+        p_batch_id: crypto.randomUUID(),
       });
-      toast.error(error.message);
-      return false;
+      if (error) {
+        void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
+          if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
+        });
+        toast.error(error.message);
+        return false;
+      }
+      const chunkEstimate = gift.price * chunk * still.length;
+      actualCost += Array.isArray(paymentResult?.results)
+        ? paymentResult.results.reduce((sum: number, result: any) => sum + Number(result?.total ?? 0), 0)
+        : chunkEstimate;
+      remaining -= chunk;
     }
-    const actualCost = Array.isArray(paymentResult?.results)
-      ? paymentResult.results.reduce((sum: number, result: any) => sum + Number(result?.total ?? 0), 0)
-      : estimatedCost;
     if (Number.isFinite(actualCost) && actualCost !== estimatedCost) {
       setRoom((current) => ({ ...current, coins: Math.max(0, current.coins + estimatedCost - actualCost) }));
     }
-    // The transaction result and optimistic balance are enough for this send;\n    // Realtime keeps the room in sync without a second wallet/roster round-trip.\n    return true;
+    // Realtime keeps the room in sync without a second wallet/roster round-trip.
+    return true;
   };
 
   /** Announces the gift in this room when the amount sent becomes a luxury one. */
@@ -1505,53 +1516,25 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       return false;
     }
     const targets = selected.map((member, index) => Number(member.seat) > 0 ? Number(member.seat) : -(index + 1));
-    const flight = targets.length ? showGift(gift, targets, false, qty, selected.map((member, index) => ({ seat: targets[index], name: member.name, img: member.img || IMG.avatar }))) : null;
-    if (flight !== null) pendingGiftFlights.current.add(flight);
-    // Close the picker immediately: the visual gift flight starts now while the
-    // authoritative wallet transaction continues in the background.
+    const flight = showGift(gift, targets, false, qty, selected.map((member, index) => ({ seat: targets[index], name: member.name, img: member.img || IMG.avatar })));
+    pendingGiftFlights.current.add(flight);
     close();
-    const estimatedCost = gift.price * qty * receiverIds.length;
-    setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - estimatedCost) }));
-    try {
-      const { data: paymentResult, error } = await (supabase as any).rpc("send_catalog_gift_batch", {
-        p_catalog_id: gift.catalogId,
-        p_receiver_ids: receiverIds,
-        p_room_id: roomId,
-        p_quantity: qty,
-        p_batch_id: crypto.randomUUID(),
-      });
-      if (error) {
-        if (flight !== null) settleGiftFlight(flight, false);
-        void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
-          if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
-        });
-        toast.error(error.message);
-        return false;
-      }
-      const actualCost = Array.isArray(paymentResult?.results)
-        ? paymentResult.results.reduce((sum: number, result: any) => sum + Number(result?.total ?? 0), 0)
-        : estimatedCost;
-      if (Number.isFinite(actualCost) && actualCost !== estimatedCost) {
-        setRoom((current) => ({ ...current, coins: Math.max(0, current.coins + estimatedCost - actualCost) }));
-      }
-      if (flight !== null) settleGiftFlight(flight, true);
-      // The single batch RPC succeeded. Keep the optimistic balance and let Realtime\n      // update room data instead of reloading the roster after every gift.
-      const names = selected.map((member) => member.name);
-      const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
-      comboCountsRef.current.set(msgId, 1);
-      if (targets.length) announce(gift, qty, targets, 0);
-      setCombo({
-        gift, qty, targets, recipientIds: receiverIds,
-        recipientNames: selected.map((member) => member.name),
-        count: 1, msgId,
-      });
-      close();
-      return true;
-    } catch (error) {
-      if (flight !== null) settleGiftFlight(flight, false);
-      toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
+    const paid = await payGift(gift, qty, receiverIds, true);
+    if (!paid) {
+      settleGiftFlight(flight, false);
       return false;
     }
+    settleGiftFlight(flight, true);
+    const names = selected.map((member) => member.name);
+    const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
+    comboCountsRef.current.set(msgId, 1);
+    announce(gift, qty, targets, 0);
+    setCombo({
+      gift, qty, targets, recipientIds: receiverIds,
+      recipientNames: names,
+      count: 1, msgId,
+    });
+    return true;
   };
 
   const flushComboTapBatch = async () => {
