@@ -236,7 +236,7 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
 /**
  * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
  */
-export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
+export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
   const [phase, setPhase] = useState<"show" | "spray">("show");
   const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number }[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -252,14 +252,12 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
     if (bounds) {
       const centerX = bounds.left + bounds.width / 2;
       const centerY = bounds.top + bounds.height / 2;
-      const avatarBySeat = new Map(recipientAvatars.map((recipient) => [recipient.seat, recipient]));
       const next = targets.map((seat, index) => {
         const node = seat > 0 ? document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`) : null;
         if (node) {
           const rect = node.getBoundingClientRect();
           return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY };
         }
-        const recipient = avatarBySeat.get(seat);
         const spacing = Math.min(76, Math.max(48, (bounds.width - 48) / Math.max(1, targets.length)));
         return { seat, dx: (index - (targets.length - 1) / 2) * spacing, dy: Math.min(155, bounds.height * 0.24) };
       });
