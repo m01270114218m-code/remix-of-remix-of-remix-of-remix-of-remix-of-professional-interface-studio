@@ -29,6 +29,7 @@ export function RoomGameFrame({
   userId,
   userName,
   userAvatar,
+  balance,
   sevenWinImageUrl,
   onClose,
   onWalletUpdated,
@@ -38,6 +39,7 @@ export function RoomGameFrame({
   userId: string;
   userName: string;
   userAvatar: string;
+  balance: number;
   sevenWinImageUrl?: string | null;
   onClose: () => void;
   onWalletUpdated: () => void;
@@ -90,6 +92,8 @@ export function RoomGameFrame({
           uid: String(profile?.uid ?? profile?.public_id ?? ""),
           name: profile?.display_name || profile?.name || userName,
           avatar: profile?.avatar_url || profile?.avatar || userAvatar,
+          coins: balance,
+          balance,
         },
         rouletteSevenImageUrl: game === "roulette" ? sevenWinImageUrl ?? null : null,
       }, frameOriginRef.current || config.origin);
@@ -185,7 +189,7 @@ export function RoomGameFrame({
       window.removeEventListener("message", receive);
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [config, game, sevenWinImageUrl, userAvatar, userId, userName]);
+  }, [balance, config, game, sevenWinImageUrl, userAvatar, userId, userName]);
 
   return (
     <div className="fixed inset-0 z-[200] overflow-hidden bg-transparent" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
@@ -193,7 +197,7 @@ export function RoomGameFrame({
         className="absolute inset-x-0 bottom-0 z-[201] mx-auto flex w-full max-w-[430px] overflow-hidden bg-transparent"
         style={{
           bottom: "env(safe-area-inset-bottom, 0px)",
-          height: "min(78dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))",
+          height: "min(50dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))",
         }}
         onClick={(event) => event.stopPropagation()}
       >
