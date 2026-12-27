@@ -119,7 +119,7 @@ jobs:
                                   result.put("idToken", googleCredential.getIdToken());
                                   call.resolve(result);
                               } catch (GoogleIdTokenParsingException exception) {
-                                  call.reject("Could not read the Google ID token.", exception);
+                                  call.reject("Could not read the Google ID token: " + exception.getMessage());
                               }
                           }
 
@@ -167,9 +167,9 @@ jobs:
           rules = Path("android/app/proguard-rules.pro")
           rules.parent.mkdir(parents=True, exist_ok=True)
           existing = rules.read_text() if rules.exists() else ""
-          rule = "-if class androidx.credentials.CredentialManager\\n-keep class androidx.credentials.playservices.** { *; }\\n"
+          rule = "-if class androidx.credentials.CredentialManager\n-keep class androidx.credentials.playservices.** { *; }\n"
           if "androidx.credentials.playservices" not in existing:
-              rules.write_text(existing + "\\n" + rule)
+              rules.write_text(existing + "\n" + rule)
           PY
       - name: Configure Play signing when upload key is available
         working-directory: native/android
