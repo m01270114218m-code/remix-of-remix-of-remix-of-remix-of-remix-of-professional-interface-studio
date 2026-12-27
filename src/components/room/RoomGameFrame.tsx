@@ -5,7 +5,7 @@ export type RoomGameId = "roulette" | "farm";
 
 const GAME_CONFIG: Record<RoomGameId, { url: string; origin: string; fallbackOrigin: string; ready: string; auth: string; authOk: string; walletUpdated: string }> = {
   roulette: {
-    url: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room",
+    url: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room&appName=Yaman%20Live&brand=Yaman%20Live",
     origin: "https://vox-royale-roulette-77-git-room-game-fill-2026-12-26-voice-play.vercel.app",
     fallbackOrigin: "https://vox-royale-roulette-77-ey2w335wx-voice-play.vercel.app",
     ready: "VOX_ROULETTE_READY",
@@ -14,7 +14,7 @@ const GAME_CONFIG: Record<RoomGameId, { url: string; origin: string; fallbackOri
     walletUpdated: "VOX_ROULETTE_WALLET_UPDATED",
   },
   farm: {
-    url: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room",
+    url: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room&appName=Yaman%20Live&brand=Yaman%20Live",
     origin: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app",
     fallbackOrigin: "https://vox-royale-farm-wheel-cx0f9ftem-voice-play.vercel.app",
     ready: "VOX_FARM_WHEEL_READY",
@@ -83,12 +83,16 @@ export function RoomGameFrame({
 
       frame.contentWindow.postMessage({
         type: config.auth,
+        appName: "Yaman Live",
+        brand: "Yaman Live",
         accessToken: session.access_token,
         refreshToken: session.refresh_token,
         supabaseUrl,
         publishableKey,
         user: {
           id: session.user.id,
+          appName: "Yaman Live",
+          brand: "Yaman Live",
           uid: String(profile?.uid ?? profile?.public_id ?? ""),
           name: profile?.display_name || profile?.name || userName,
           avatar: profile?.avatar_url || profile?.avatar || userAvatar,
@@ -211,6 +215,15 @@ export function RoomGameFrame({
           allowFullScreen
           referrerPolicy="strict-origin"
         />
+        {balance <= 0 && (
+          <div className="pointer-events-none absolute inset-x-2 bottom-2 z-[202] flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/85 px-3 py-2 text-white shadow-lg">
+            <div className="min-w-0 text-right">
+              <div className="text-xs font-bold">Yaman Live</div>
+              <div className="text-[11px] opacity-90">رصيدك غير كافٍ، اشحن محفظتك للمتابعة</div>
+            </div>
+            <button type="button" className="pointer-events-auto shrink-0 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-black" onClick={onOpenWallet}>+ شحن المحفظة</button>
+          </div>
+        )}
       </div>
     </div>
   );
