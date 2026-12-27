@@ -16,6 +16,12 @@ jobs:
           node-version: 22
       - name: Install wrapper dependencies
         run: npm install
+      - name: Prepare official Yaman Live icon
+        run: |
+          mkdir -p assets
+          curl -fL https://voice-rooms-integration-preview.pages.dev/yaman-live-logo.webp -o assets/source.webp
+          node --input-type=module -e "import sharp from 'sharp'; await sharp('assets/source.webp').resize(1024,1024,{fit:'contain',background:'#101014'}).png().toFile('assets/icon.png'); await sharp('assets/source.webp').resize(1024,1024,{fit:'contain',background:'#101014'}).png().toFile('assets/splash.png');"
+          npx capacitor-assets generate --ios
       - name: Prepare iOS platform
         run: |
           npx cap add ios
