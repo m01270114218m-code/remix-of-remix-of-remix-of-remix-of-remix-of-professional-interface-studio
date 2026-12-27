@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { Search, X, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Search, X } from "lucide-react";
 
 import bg from "@/assets/bg.webp";
 import icSearch from "@/assets/ic-search.webp";
@@ -58,20 +58,6 @@ function Index() {
     try { const room = myRoom.data ?? await fetchMyRoom(user.id); if (room?.id) await navigate({ to: "/room/$roomId", params: { roomId: room.id } }); else await navigate({ to: "/", search: { tab: "mine" } }); }
     catch { await navigate({ to: "/", search: { tab: "mine" } }); }
   };
-  const findUser = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const id = searchId.trim();
-    if (!/^\d{1,20}$/.test(id)) { setSearchError("اكتب ID المستخدم بالأرقام فقط"); return; }
-    setSearching(true); setSearchError("");
-    try {
-      const { data, error } = await supabase.from("profiles").select("id").or("uid.eq." + id + ",public_id.eq." + id).limit(1).maybeSingle();
-      if (error) throw error;
-      if (!data?.id) { setSearchError("لم يتم العثور على حساب بهذا ID"); return; }
-      setSearchOpen(false); setSearchId("");
-      await navigate({ to: "/profile/$userId", params: { userId: data.id } });
-    } catch (error) { setSearchError(error instanceof Error ? error.message : "تعذر البحث الآن"); }
-    finally { setSearching(false); }
-  };
   const popular = tab === undefined;
   const me = tab === "me";
   const nav = me ? ("أنا" as const) : ("الغرفة" as const);
@@ -125,28 +111,16 @@ function Index() {
               <button type="button" aria-label="غرفتي" onClick={() => void openMyRoom()}>
                 <img src={icPalace} alt="" className="h-7 w-auto drop-shadow" />
               </button>
-              <button type="button" aria-label="بحث عن حساب بالـ ID" onClick={() => { setSearchError(""); setSearchOpen(true); }}>
+              <button type="button" aria-label={searchOpen ? "إغلاق البحث عن الغرف" : "البحث عن غرفة"} onClick={() => { setSearchOpen((open) => !open); setSearchQuery(""); }}>
                 <img src={icSearch} alt="" className="h-7 w-auto -scale-x-100 drop-shadow" />
               </button>
             </div>
           </header>
 
-          {popular ? <PopularTab /> : tab === "mine" ? <div className="pt-8"><MineTab /></div> : <div className="pt-8"><MomentsTab topic={topic} /></div>}
+          {searchOpen && popular ? (\n            <div className="px-4 py-2">\n              <label className="flex h-12 items-center gap-2.5 rounded-full bg-white/85 px-4 shadow-soft">\n                <Search className="size-5 shrink-0 text-muted-foreground" />\n                <input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="ابحث عن غرفة أو اسمها" aria-label="ابحث عن غرفة" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground" />\n                <button type="button" aria-label="مسح البحث" onClick={() => setSearchQuery("")}><X className="size-5 text-muted-foreground" /></button>\n              </label>\n            </div>\n          ) : null}\n          {popular ? <PopularTab searchQuery={searchQuery} /> : tab === "mine" ? <div className="pt-8"><MineTab /></div> : <div className="pt-8"><MomentsTab topic={topic} /></div>}
         </div>
         )}
 
-        {searchOpen && (
-          <div className="fixed inset-0 z-[500] flex items-center justify-center bg-black/60 px-5 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="البحث عن حساب">
-            <button type="button" aria-label="إغلاق البحث" onClick={() => setSearchOpen(false)} className="absolute inset-0" />
-            <form onSubmit={findUser} className="relative z-10 w-full max-w-sm rounded-3xl border border-gold/50 bg-[#064f49] p-5 text-white shadow-2xl">
-              <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">البحث عن حساب</h2><button type="button" aria-label="إغلاق" onClick={() => setSearchOpen(false)} className="grid size-9 place-items-center rounded-full bg-white/10"><X className="size-5" /></button></div>
-              <label htmlFor="account-id-search" className="mb-2 block text-sm text-white/80">أدخل ID المستخدم</label>
-              <div className="flex items-center gap-2 rounded-2xl border border-gold/50 bg-black/20 px-3"><Search className="size-5 shrink-0 text-gold" /><input id="account-id-search" inputMode="numeric" dir="ltr" autoFocus value={searchId} onChange={e => setSearchId(e.target.value.replace(/\D/g, "").slice(0,20))} placeholder="مثال: 12345" className="h-12 min-w-0 flex-1 bg-transparent text-left text-base outline-none placeholder:text-white/40" /></div>
-              {searchError && <p role="alert" className="mt-2 text-sm text-rose-200">{searchError}</p>}
-              <button type="submit" disabled={searching || !searchId.trim()} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#ffe68a] to-[#c68a17] font-bold text-[#543300] disabled:opacity-50">{searching ? <><Loader2 className="size-4 animate-spin" /> جارٍ البحث</> : "بحث عن الحساب"}</button>
-            </form>
-          </div>
-        )}
         <BottomNav active={nav} />
       </main>
     </div>
