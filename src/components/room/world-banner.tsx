@@ -17,7 +17,7 @@ const DESIGNS = [
 ];
 
 /** The raised golden strip that crosses the top of every room when a luxury gift is sent; its design follows the gift's value. */
-export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 340, height = 80, speed = 1, durationSeconds = 7, position = "top", startNumber = 1, chancePercent = 0, onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; chancePercent?: number; fields?: string[]; onSwipe?: () => void }) {
+export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 420, height = 96, speed = 1, durationSeconds = 7, position = "top", startNumber = 1, chancePercent = 0, onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; chancePercent?: number; fields?: string[]; onSwipe?: () => void }) {
   const touchStartX = useRef<number | null>(null);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -49,7 +49,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
       data-tier={tier}
       className={cn("pointer-events-auto absolute z-20 touch-pan-y", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
       style={{
-        width: `min(${Math.max(120, Math.min(420, width))}px, calc(100vw - 2.5rem))`,
+        width: `min(${Math.max(120, Math.min(520, width))}px, calc(100vw - 1rem))`,
         top: position === "center" ? "50%" : position === "bottom" ? "auto" : "0",
         bottom: position === "bottom" ? "0" : "auto",
         left: "50%",
@@ -66,28 +66,29 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
         {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" /><span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" /><span className="world-banner-tag absolute -top-2.5 start-1/2 rounded-full px-2.5 text-[9px] font-black leading-4">{design?.label}</span></>}
         {item.lucky && item.luckyWin ? <><style>{`@keyframes unity-strip-coin-fall{0%{transform:translate3d(0,-18px,0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate3d(0,100px,0) rotate(420deg);opacity:0}}`}</style><span className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <span key={index} className="absolute top-0" style={{ left: ((index * 31 + 5) % 96) + "%", animation: "unity-strip-coin-fall " + (1.1 + (index % 4) * 0.2) + "s linear " + ((index % 5) * 0.13) + "s infinite" }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]" /></span>)}</span></> : null}
         <span className="relative z-10 flex min-w-0 items-center gap-1.5 justify-self-stretch">
-          <img src={item.img} alt="" className="world-banner-photo size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
+          <img src={item.img} alt="" className="world-banner-photo size-9 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
           <span className="min-w-0 overflow-hidden text-right leading-tight">
-            <span className="block truncate text-[10px] font-black"><span className="world-banner-name">{item.from}</span></span>
-            <span className="block truncate text-[9px] text-foreground/80">المرسل</span>
+            <span className="block truncate text-[12px] font-medium"><span className="world-banner-name">{item.from}</span></span>
+            <span className="block truncate text-[10px] text-foreground/85">المرسل</span>
           </span>
         </span>
         <span className="relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center">
           {item.lucky ? <>
-            <span className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2 py-0.5 text-[11px] font-black text-amber-100" dir="ltr"><Coin className="size-4" />+{Number(item.luckyWin ?? 0).toLocaleString("en-US")}</span>
-            <span className="text-[9px] font-bold text-white">عملات مستردة {item.luckyMultiplier ? "×" + item.luckyMultiplier : ""}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2 py-0.5 text-[12px] font-semibold text-amber-100" dir="ltr"><Coin className="size-4" />+{Number(item.luckyWin ?? 0).toLocaleString("en-US")}</span>
+            <span className="text-[10px] font-medium text-white">عملات مستردة {item.luckyMultiplier ? "×" + item.luckyMultiplier : ""}</span>
             {chancePercent > 0 ? <span className="rounded-full bg-amber-300/25 px-1.5 text-[8px] font-black text-amber-100" dir="ltr">{chancePercent}% فرصة الفوز</span> : null}
           </> : <>
-            <GiftVisual gift={item.gift} className={cn("gift-glow size-9 max-h-9 max-w-9 shrink-0 text-3xl", tier === 3 && "size-10")} />
-            <span dir="ltr" className="combo-number max-w-16 truncate text-sm font-black italic leading-none">×{Math.max(0, Math.floor(startNumber) - 1 + item.qty)}</span>
+            <GiftVisual gift={item.gift} className={cn("gift-glow size-10 max-h-10 max-w-10 shrink-0 text-3xl", tier === 3 && "size-10")} />
+            <span className="max-w-[104px] truncate text-[10px] font-medium text-white drop-shadow">{item.gift.name}</span>
+            <span dir="ltr" className="combo-number max-w-16 truncate text-base font-semibold italic leading-none">×{Math.max(0, Math.floor(startNumber) - 1 + item.qty)}</span>
           </>}
         </span>
         <span className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 justify-self-stretch">
           <span className="min-w-0 overflow-hidden text-left leading-tight">
-            <span className="block truncate text-[10px] font-black"><span className="world-banner-name">{item.to}</span></span>
-            <span className="block truncate text-[9px] text-foreground/80">المستلم</span>
+            <span className="block truncate text-[12px] font-medium"><span className="world-banner-name">{item.to}</span></span>
+            <span className="block truncate text-[10px] text-foreground/85">المستلم</span>
           </span>
-          {item.toImg ? <img src={item.toImg} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-emerald-300/80" /> : <span className="size-8 shrink-0 rounded-full bg-black/25 ring-2 ring-emerald-300/60" />}
+          {item.toImg ? <img src={item.toImg} alt="" className="size-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-300/80" /> : <span className="size-8 shrink-0 rounded-full bg-black/25 ring-2 ring-emerald-300/60" />}
         </span>
       </div>
       </div>
