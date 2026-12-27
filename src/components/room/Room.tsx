@@ -75,7 +75,7 @@ type Panel =
 type Msg = { id: number; kind: "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
-const COMBO_SECONDS = 3;
+const COMBO_SECONDS = 5;
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "الكل" },
@@ -1560,7 +1560,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
   };
 
-  // Update the combo and wallet immediately; send one debounced request per five taps.
+  // Update the combo and wallet immediately; batch rapid taps into a single payment request.
   const onComboSend = () => {
     const requested = combo;
     if (!requested) return;
