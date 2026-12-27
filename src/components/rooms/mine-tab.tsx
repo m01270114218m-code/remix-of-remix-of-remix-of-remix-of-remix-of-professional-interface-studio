@@ -141,15 +141,19 @@ export function MineTab() {
         ) : recent.isError ? (
           <p role="alert" className="rounded-xl bg-surface p-3 text-center text-sm text-destructive">تعذّر تحميل الزيارات الأخيرة</p>
         ) : recent.data?.length ? (
-          <ul dir="rtl" className="flex w-full max-w-full snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2">
+          <ul dir="rtl" className="flex w-full max-w-full flex-row flex-nowrap snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {recent.data.map((r) => (
-              <li key={r.id} className="w-[116px] shrink-0 snap-start">
-                <Link to="/room/$roomId" params={{ roomId: r.id }} className="flex min-w-0 flex-col items-stretch gap-1.5 rounded-xl bg-surface p-1.5 shadow-sm ring-1 ring-gold/35">
-                  <span className="relative block aspect-square w-full overflow-hidden rounded-lg bg-chip">
-                    {r.cover ? <img src={r.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <span className="grid size-full place-items-center text-3xl">🎙️</span>}
+              <li key={r.id} className="w-[116px] min-w-[116px] max-w-[116px] shrink-0 snap-start">
+                <Link to="/room/$roomId" params={{ roomId: r.id }} aria-label={`دخول غرفة ${r.name}`} className="group relative block aspect-square w-full overflow-hidden rounded-xl bg-chip shadow-sm ring-1 ring-gold/45">
+                  {r.cover ? (
+                    <img src={r.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-200 group-active:scale-[1.03]" />
+                  ) : (
+                    <span className="absolute inset-0 grid place-items-center text-4xl">🎙️</span>
+                  )}
+                  <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/45 to-transparent px-2 pb-2 pt-7 text-center">
+                    <span className="block truncate text-xs font-bold text-white drop-shadow">{r.name}</span>
+                    <span className="mt-0.5 block text-[10px] text-white/80">زيارات: {r.visitCount}</span>
                   </span>
-                  <span className="block truncate px-1 text-center text-xs font-semibold text-ink">{r.name}</span>
-                  <span className="block text-center text-[10px] text-ink-soft">زيارات: {r.visitCount}</span>
                 </Link>
               </li>
             ))}
