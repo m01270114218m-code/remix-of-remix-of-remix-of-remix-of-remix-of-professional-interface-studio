@@ -96,7 +96,7 @@ function MessagesPage() {
             }}
             className="flex size-10 items-center justify-center rounded-full active:bg-muted"
           >
-            {searching ? (
+            {searchOpen ? (
               <X className="size-6" strokeWidth={2.4} />
             ) : (
               <Search className="size-6" strokeWidth={2.4} />
