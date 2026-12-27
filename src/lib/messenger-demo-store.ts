@@ -199,7 +199,7 @@ export async function loadChat(personId: string) {
   const userId = activeUserId;
   if (!userId) return;
   activeChatId = personId;
-  const { data, error } = await (supabase as any).rpc("private_chat_messages_with_media", { p_other_user_id: personId });
+  const { data, error } = await (supabase as any).rpc("private_chat_messages", { p_other_user_id: personId });
   if (error) notifyError(error);
   const messages = await Promise.all((data ?? []).slice().reverse().map(async (row: any): Promise<ChatMessage> => {
     const type = ["image", "audio"].includes(String(row.message_type)) ? row.message_type as "image" | "audio" : "text";
@@ -332,7 +332,7 @@ export async function unblockUser(personId: string) {
 
 export async function fetchChatPerson(personId: string): Promise<Person | null> {
   const db = supabase as any;
-  const columns = "id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at";
+  const columns = "*";
   const value = personId.trim();
   if (!value) return null;
   const lookup = async (column: string, candidate: string | number) => {
