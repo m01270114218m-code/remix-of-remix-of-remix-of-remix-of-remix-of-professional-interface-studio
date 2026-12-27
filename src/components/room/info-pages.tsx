@@ -78,69 +78,55 @@ const dialogButtons = (onClose: () => void, confirm: string, disabled = false) =
 );
 
 /** Password gate shown before a visitor is admitted to a private room. */
-export function RoomEntryPasswordDialog({ roomName, coverUrl, error, onSubmit, onCancel }: { roomName: string; coverUrl?: string | null; error: string | null; onSubmit: (password: string) => void; onCancel: () => void }) {
+function SharedRoomPasswordCard({
+  title, roomName, coverUrl, error, actionLabel, onSubmit, onCancel,
+}: {
+  title: string; roomName?: string; coverUrl?: string | null; error?: string | null;
+  actionLabel: string; onSubmit: (password: string) => void; onCancel: () => void;
+}) {
   const [value, setValue] = useState("");
   return (
-    <section className="relative w-full max-w-[342px] overflow-hidden rounded-[30px] border border-white/25 bg-slate-950/[0.10] px-6 pb-6 pt-7 text-white shadow-[0_24px_90px_rgba(0,0,0,.24)] backdrop-blur-[22px]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[30px] bg-gradient-to-br from-white/[0.12] via-transparent to-white/[0.025]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-amber-100/90 to-transparent" />
-      <div className="relative mx-auto mb-4 size-[68px] overflow-hidden rounded-[21px] border border-white/35 bg-white/[0.06] shadow-[0_8px_28px_rgba(0,0,0,.2)]">
-        {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" /> : <div className="grid size-full place-items-center"><Lock className="size-7 text-amber-100" aria-hidden /></div>}
+    <section dir="rtl" className="relative z-10 w-full max-w-[350px] overflow-hidden rounded-[30px] border border-white/35 bg-slate-950/[0.13] px-6 pb-6 pt-7 text-white shadow-[0_24px_90px_rgba(0,0,0,.28)] backdrop-blur-[24px]">
+      <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[30px] bg-gradient-to-br from-white/[0.16] via-white/[0.035] to-black/[0.08]" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-amber-100 to-transparent" />
+      <div className="relative mx-auto mb-4 grid size-[72px] place-items-center overflow-hidden rounded-[22px] border border-white/45 bg-white/[0.09] shadow-[0_8px_28px_rgba(0,0,0,.22)]">
+        {coverUrl ? <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover opacity-75" /> : null}
+        <span className="relative grid size-12 place-items-center rounded-full border border-amber-100/55 bg-black/20 shadow-lg"><Lock className="size-6 text-amber-100" aria-hidden /></span>
       </div>
-      <p className="relative text-center text-[10px] font-bold tracking-[.22em] text-amber-100/90">غرفة خاصة</p>
-      <h1 className="relative mt-2 truncate text-center text-xl font-black drop-shadow">{roomName}</h1>
-      <p className="relative mt-2 text-center text-[13px] leading-6 text-white/85">هذه الغرفة محمية. أدخل كلمة المرور الصحيحة للانضمام.</p>
+      <p className="relative text-center text-[10px] font-bold tracking-[.2em] text-amber-100/90">غرفة محمية</p>
+      <h2 className="relative mt-2 truncate text-center text-xl font-black drop-shadow">{title}</h2>
+      {roomName ? <p className="relative mt-1 truncate text-center text-xs text-white/80">{roomName}</p> : null}
+      <p className="relative mt-3 text-center text-[13px] leading-6 text-white/85">أدخل كلمة المرور للمتابعة</p>
       <form className="relative mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); if (isValidPassword(value)) { onSubmit(value); setValue(""); } }}>
-        <label className="block text-center text-xs font-semibold text-white/85" htmlFor="room-entry-password">كلمة مرور الغرفة</label>
+        <label className="block text-center text-xs font-semibold text-white/90" htmlFor="room-password-shared">كلمة مرور الغرفة</label>
         <input
-          id="room-entry-password"
-          autoFocus
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={4}
-          dir="ltr"
-          value={value}
-          onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          aria-label="كلمة مرور الغرفة"
-          placeholder="••••"
-          className="w-full rounded-none border-0 border-b border-white/55 bg-transparent px-2 py-3 text-center text-[32px] font-black tracking-[0.72em] text-white outline-none placeholder:text-white/55 focus:border-amber-100 focus:shadow-[0_8px_16px_-14px_rgba(255,230,170,.9)]"
+          id="room-password-shared" autoFocus inputMode="numeric" autoComplete="off" maxLength={4} dir="ltr"
+          value={value} onChange={(e) => setValue(e.target.value.replace(/\\D/g, "").slice(0, 4))}
+          aria-label="كلمة مرور الغرفة" placeholder="••••"
+          className="w-full rounded-none border-0 border-b border-white/60 bg-transparent px-2 py-3 text-center text-[32px] font-black tracking-[.72em] text-white outline-none placeholder:text-white/55 focus:border-amber-100"
         />
-        {error && <p role="alert" className="rounded-xl border border-rose-200/25 bg-rose-950/15 px-3 py-2 text-center text-xs font-semibold leading-5 text-rose-100">{error}</p>}
-        <button type="submit" disabled={!isValidPassword(value)} className="w-full rounded-full border border-amber-100/55 bg-gradient-to-b from-amber-100/95 to-amber-400/95 py-3 font-black text-[#2a1b08] shadow-[0_8px_24px_rgba(217,160,55,.22)] transition active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-45">دخول الغرفة</button>
-        <button type="button" onClick={onCancel} className="w-full py-2 text-sm font-semibold text-white/85 transition hover:text-white">إلغاء والعودة لقائمة الغرف</button>
+        {error ? <p role="alert" className="rounded-xl border border-rose-200/30 bg-rose-950/20 px-3 py-2 text-center text-xs font-semibold leading-5 text-rose-100">{error}</p> : null}
+        <button type="submit" disabled={!isValidPassword(value)} className="w-full rounded-full border border-amber-100/65 bg-gradient-to-b from-amber-100 to-amber-400 py-3 font-black text-[#2a1b08] shadow-[0_8px_24px_rgba(217,160,55,.25)] transition active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-45">{actionLabel}</button>
+        <button type="button" onClick={onCancel} className="w-full py-2 text-sm font-semibold text-white/90 transition hover:text-white">إلغاء والعودة</button>
       </form>
     </section>
   );
 }
 
-/** Asks for the four-digit password that locks the room. */
-export function PasswordDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: (password: string) => void }) {
-  const [value, setValue] = useState("");
+export function RoomEntryPasswordDialog({ roomName, coverUrl, error, onSubmit, onCancel }: { roomName: string; coverUrl?: string | null; error: string | null; onSubmit: (password: string) => void; onCancel: () => void }) {
   return (
-    <Dialog label="كلمة مرور الغرفة" onClose={onClose}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (isValidPassword(value)) onConfirm(value);
-        }}
-      >
-        <Lock className="mx-auto size-9 text-primary" aria-hidden />
-        <label htmlFor="room-password" className="mt-2 block text-center text-base font-bold">كلمة مرور الغرفة</label>
-        <p className="mt-1 text-center text-xs text-sheet-muted">اكتب 4 أرقام. لن يدخل الغرفة إلا من يعرفها.</p>
-        <input
-          id="room-password"
-          autoFocus
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={4}
-          dir="ltr"
-          value={value}
-          onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          className="mt-4 w-full rounded-lg border border-sheet-line bg-sheet py-2.5 text-center text-2xl font-bold tracking-[0.5em] outline-hidden focus:border-primary"
-        />
-        {dialogButtons(onClose, "قفل الغرفة", !isValidPassword(value))}
-      </form>
-    </Dialog>
+    <div className="fixed inset-0 z-[462] flex items-center justify-center bg-black/[0.12] px-4 py-6 backdrop-blur-[2px]">
+      <SharedRoomPasswordCard title="دخول الغرفة" roomName={roomName} coverUrl={coverUrl} error={error} actionLabel="دخول الغرفة" onSubmit={onSubmit} onCancel={onCancel} />
+    </div>
+  );
+}
+
+/** Uses the same transparent lock screen when the owner sets a room password. */
+export function PasswordDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: (password: string) => void }) {
+  return (
+    <div className="fixed inset-0 z-[460] flex items-center justify-center bg-black/[0.12] px-4 py-6 backdrop-blur-[2px]">
+      <SharedRoomPasswordCard title="تعيين كلمة مرور" actionLabel="قفل الغرفة" onSubmit={onConfirm} onCancel={onClose} />
+    </div>
   );
 }
 
