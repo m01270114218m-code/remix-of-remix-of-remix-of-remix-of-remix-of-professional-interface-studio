@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, Copy, Fingerprint, KeyRound, LockKeyhole, ShieldCheck } from "lucide-react";
+import { Check, ChevronLeft, Copy, Eye, EyeOff, Fingerprint, KeyRound, LockKeyhole } from "lucide-react";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
@@ -20,6 +23,37 @@ export const Route = createFileRoute("/settings/account")({
     </SettingsScreen>
   ),
 });
+
+const accountInputClass =
+  "h-14 rounded-2xl border-royal-light/25 bg-background/60 pr-[4.25rem] pl-4 text-right text-base font-medium placeholder:font-normal placeholder:text-muted-foreground/80 focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 md:text-base";
+
+function AccountField({
+  id,
+  label,
+  icon,
+  trailing,
+  children,
+}: {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  trailing?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <Label htmlFor={id} className="sr-only">{label}</Label>
+      <div className="group relative">
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center gap-3 text-royal-light/80 transition-colors group-focus-within:text-foreground">
+          <span className="flex w-6 justify-center text-sm font-extrabold tracking-wider [&_svg]:size-[1.125rem]">{icon}</span>
+          <span className="h-5 w-px bg-royal-light/35" />
+        </span>
+        {children}
+        {trailing}
+      </div>
+    </div>
+  );
+}
 
 function providerName(provider: string): string {
   if (provider === "google") return "Google";
@@ -46,6 +80,7 @@ function Account({ userId }: { userId: string }) {
   const [saving, setSaving] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
+  const [showPasswords, setShowPasswords] = useState(false);
   const used = [...new Set((user?.identities ?? []).map((i) => i.provider))];
   const main = user?.app_metadata.provider;
   const providers = used.length > 0 ? used : main ? [main] : [];
@@ -131,56 +166,139 @@ function Account({ userId }: { userId: string }) {
         </ul>
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-chip-border/70 bg-surface shadow-[var(--shadow-card)]" aria-label="إعداد الدخول بالمعرّف">
-        <div className="flex items-center gap-3 border-b border-chip-border/60 bg-teal-deep px-4 py-4 text-gold-light">
-          <span className="grid size-11 place-items-center rounded-2xl bg-white/10"><Fingerprint className="size-6" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-base font-semibold">تسجيل الدخول بالمعرّف</span>
-            <span className="block text-xs font-normal text-white/80">{hasPassword ? "يمكنك تغيير كلمة المرور بعد تأكيد القديمة" : "عيّن كلمة مرور لأول مرة لاستخدام رقم ID في الدخول"}</span>
-          </span>
-          <ShieldCheck className="size-5 text-gold" />
-        </div>
-
-        <form onSubmit={saveIdPassword} className="space-y-3.5 p-4">
-          <div className="flex items-center gap-3 rounded-2xl border border-teal/15 bg-page/70 px-3 py-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal/10 text-teal"><Fingerprint className="size-5" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs text-ink-soft">رقم ID الخاص بحسابك</span>
-              <span className="mt-1 block truncate text-lg font-semibold tracking-wider text-teal" dir="ltr">{profile.data?.uid ?? "جارٍ تحميل الرقم…"}</span>
-            </span>
-            <button type="button" disabled={!profile.data?.uid} onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(String(profile.data?.uid ?? ""));
-                setCopiedId(true);
-                window.setTimeout(() => setCopiedId(false), 1800);
-                toast.success("تم نسخ رقم ID");
-              } catch { toast.error("تعذّر نسخ الرقم على هذا الجهاز"); }
-            }} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-teal/25 px-3 text-xs font-semibold text-teal disabled:opacity-40">
-              {copiedId ? <Check className="size-4" /> : <Copy className="size-4" />}{copiedId ? "تم النسخ" : "نسخ"}
-            </button>
+      <section className="animate-rise mt-4 rounded-3xl bg-edge-flow p-px shadow-panel" aria-label="إعداد الدخول بالمعرّف">
+        <form
+          onSubmit={saveIdPassword}
+          noValidate
+          className="rounded-[calc(var(--radius-3xl)-1px)] bg-card/95 p-5 backdrop-blur-xl"
+        >
+          <div className="mb-4 text-center">
+            <h2 className="text-lg font-extrabold leading-tight">تسجيل الدخول بالمعرّف</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {hasPassword ? "أدخل كلمة المرور القديمة ثم عيّن كلمة مرور جديدة" : "عيّن كلمة مرور لحسابك لتسجيل الدخول باستخدام رقم ID"}
+            </p>
           </div>
 
-          {hasPassword ? (
-            <label className="block space-y-1.5">
-              <span className="flex items-center gap-2 text-sm font-medium text-ink"><LockKeyhole className="size-4 text-teal" />كلمة المرور القديمة</span>
-              <Input type="password" dir="ltr" autoComplete="current-password" maxLength={72} required value={oldPassword} onChange={(event) => setOldPassword(event.target.value)} placeholder="أدخل كلمة المرور الحالية" className="h-12 rounded-2xl border-chip-border bg-page px-4 text-base placeholder:text-end" />
-            </label>
-          ) : null}
+          <div className="space-y-3">
+            <AccountField id="account-id" label="المعرّف (ID)" icon="ID" trailing={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-lg"
+                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full text-muted-foreground"
+                aria-label="نسخ رقم ID"
+                disabled={!profile.data?.uid}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(String(profile.data?.uid ?? ""));
+                    setCopiedId(true);
+                    window.setTimeout(() => setCopiedId(false), 1800);
+                    toast.success("تم نسخ رقم ID");
+                  } catch { toast.error("تعذّر نسخ الرقم على هذا الجهاز"); }
+                }}
+              >
+                {copiedId ? <Check className="size-5" /> : <Copy className="size-5" />}
+              </Button>
+            }>
+              <Input
+                id="account-id"
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="username"
+                readOnly
+                value={profile.data?.uid ?? ""}
+                placeholder="جارٍ تحميل رقم ID"
+                className={accountInputClass + " tracking-widest"}
+              />
+            </AccountField>
 
-          <label className="block space-y-1.5">
-            <span className="flex items-center gap-2 text-sm font-medium text-ink"><KeyRound className="size-4 text-teal" />{hasPassword ? "كلمة المرور الجديدة" : "تعيين كلمة المرور"}</span>
-            <Input type="password" dir="ltr" autoComplete="new-password" minLength={8} maxLength={72} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="8 أحرف على الأقل" className="h-12 rounded-2xl border-chip-border bg-page px-4 text-base placeholder:text-end" />
-          </label>
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium text-ink">تأكيد كلمة المرور الجديدة</span>
-            <Input type="password" dir="ltr" autoComplete="new-password" minLength={8} maxLength={72} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="أعد كتابة كلمة المرور" className="h-12 rounded-2xl border-chip-border bg-page px-4 text-base placeholder:text-end" />
-          </label>
-          {passwordError ? <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{passwordError}</p> : null}
-          <button type="submit" disabled={saving || passwordStatus.isLoading || !profile.data?.uid} className="btn-gold flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-base font-semibold disabled:opacity-50">
-            <KeyRound className="size-4" />
+            {hasPassword ? (
+              <AccountField id="account-old-password" label="كلمة المرور القديمة" icon={<LockKeyhole />} trailing={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-lg"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full text-muted-foreground"
+                  aria-label={showPasswords ? "إخفاء كلمات المرور" : "إظهار كلمات المرور"}
+                  onClick={() => setShowPasswords((value) => !value)}
+                >
+                  {showPasswords ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                </Button>
+              }>
+                <Input
+                  id="account-old-password"
+                  dir="ltr"
+                  type={showPasswords ? "text" : "password"}
+                  autoComplete="current-password"
+                  maxLength={72}
+                  required
+                  value={oldPassword}
+                  onChange={(event) => setOldPassword(event.target.value)}
+                  placeholder="أدخل كلمة المرور القديمة"
+                  className={accountInputClass + " pl-14"}
+                />
+              </AccountField>
+            ) : null}
+
+            <AccountField id="account-new-password" label={hasPassword ? "كلمة المرور الجديدة" : "كلمة المرور"} icon={<LockKeyhole />} trailing={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-lg"
+                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full text-muted-foreground"
+                aria-label={showPasswords ? "إخفاء كلمات المرور" : "إظهار كلمات المرور"}
+                onClick={() => setShowPasswords((value) => !value)}
+              >
+                {showPasswords ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+              </Button>
+            }>
+              <Input
+                id="account-new-password"
+                dir="ltr"
+                type={showPasswords ? "text" : "password"}
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="8 أحرف على الأقل"
+                className={accountInputClass + " pl-14"}
+              />
+            </AccountField>
+
+            <AccountField id="account-confirm-password" label="تأكيد كلمة المرور الجديدة" icon={<LockKeyhole />}>
+              <Input
+                id="account-confirm-password"
+                dir="ltr"
+                type={showPasswords ? "text" : "password"}
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                required
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                placeholder="أعد كتابة كلمة المرور"
+                className={accountInputClass}
+              />
+            </AccountField>
+          </div>
+
+          {passwordError ? <p role="alert" className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">{passwordError}</p> : null}
+
+          <Button
+            type="submit"
+            variant="royal"
+            size="auth"
+            className="mt-4"
+            disabled={saving || passwordStatus.isLoading || !profile.data?.uid || (hasPassword && !oldPassword) || password.length < 8 || password !== confirmPassword}
+          >
             {saving ? "جارٍ الحفظ…" : hasPassword ? "تأكيد وتغيير كلمة المرور" : "تعيين كلمة المرور"}
-          </button>
-          <p className="text-center text-xs leading-5 text-ink-soft">تُستخدم كلمة المرور هذه للدخول إلى حسابك نفسه برقم ID. لا تؤثر على كلمة مرور Google أو البريد الإلكتروني.</p>
+          </Button>
+
+          <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
+            {hasPassword ? "تغيير كلمة مرور ID لا يغيّر كلمة مرور Google أو البريد الإلكتروني." : "بعد التعيين يمكنك تسجيل الدخول إلى الحساب نفسه باستخدام رقم ID وكلمة المرور."}
+          </p>
         </form>
       </section>
     </div>
