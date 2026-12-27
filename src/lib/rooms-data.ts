@@ -2047,9 +2047,13 @@ export async function fetchEvents() {
     const metadata = row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
       ? row.metadata as Record<string, unknown>
       : {};
+    const catalogTitle = String(row.name ?? "").replace(/[\\p{M}\\u200f\\u200e]/gu, "").replace(/\\s+/g, " ").trim();
+    const metadataTitle = String(metadata.title ?? metadata.event_name ?? metadata.name ?? "").replace(/[\\p{M}\\u200f\\u200e]/gu, "").trim();
+    const descriptionTitle = String(row.description ?? "").split(/\\r?\\n/, 1)[0].trim();
+    const title = (catalogTitle || metadataTitle || descriptionTitle || "فعالية").slice(0, 90);
     return [{
       id: row.id,
-      title: row.name,
+      title,
       art,
       description: row.description ?? "",
       link: row.link ?? "",
