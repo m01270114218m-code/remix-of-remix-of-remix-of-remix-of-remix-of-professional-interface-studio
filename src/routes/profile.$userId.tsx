@@ -38,7 +38,7 @@ export const Route = createFileRoute("/profile/$userId")({
   component: ProfilePage,
 });
 
-const PROFILE_COUNTRY_FLAGS: Record<string, Country> = { "مصر": "eg", "الجزائر": "dz", "الإمارات": "ae", "الامارات": "ae", "الأردن": "jo", "الأردن": "jo", "اليمن": "ye", "السعودية": "sa", "العراق": "iq", "المغرب": "ma", "البحرين": "bh", "السودان": "sd", "الصومال": "so", "الكويت": "kw", "تركيا": "tr", "تونس": "tn", "جزر القمر": "km", "جيبوتي": "dj", "سوريا": "sy", "عُمان": "om", "عمان": "om", "فلسطين": "ps", "قطر": "qa", "لبنان": "lb", "ليبيا": "ly", "موريتانيا": "mr" };
+const PROFILE_COUNTRY_FLAGS: Record<string, Country> = { "مصر": "eg", "الجزائر": "dz", "الإمارات": "ae", "الامارات": "ae", "الأردن": "jo", "اليمن": "ye", "السعودية": "sa", "العراق": "iq", "المغرب": "ma", "البحرين": "bh", "السودان": "sd", "الصومال": "so", "الكويت": "kw", "تركيا": "tr", "تونس": "tn", "جزر القمر": "km", "جيبوتي": "dj", "سوريا": "sy", "عُمان": "om", "عمان": "om", "فلسطين": "ps", "قطر": "qa", "لبنان": "lb", "ليبيا": "ly", "موريتانيا": "mr", "EG": "eg", "DZ": "dz", "AE": "ae", "JO": "jo", "YE": "ye", "SA": "sa", "IQ": "iq", "MA": "ma", "BH": "bh", "SD": "sd", "SO": "so", "KW": "kw", "TR": "tr", "TN": "tn", "KM": "km", "DJ": "dj", "SY": "sy", "OM": "om", "PS": "ps", "QA": "qa", "LB": "lb", "LY": "ly", "MR": "mr" };
 
 const views: { label: string; view?: View }[] = [
   { label: "الملف الشخصي" },
