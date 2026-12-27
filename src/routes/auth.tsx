@@ -1,14 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { Capacitor } from "@capacitor/core";
+import { Browser } from "@capacitor/browser";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Reference UI runs in a cross-origin iframe. It may request an auth action,
- * but the app validates the exact frame origin/source and owns the Supabase
- * OAuth flow. No access token is posted across the frame boundary.
+ * The sign-in screen is hosted in a separate trusted frame. The app owns the
+ * Supabase OAuth flow; tokens never cross the frame boundary.
  */
 const REFERENCE_ORIGIN = "https://google-id-sign-in.pages.dev";
+const NATIVE_REDIRECT = "com.yamanlive.app://auth/callback";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -44,14 +46,22 @@ function ReferenceSignIn() {
       if (event.data.type === "ARAB_UNITY_AUTH_REQUEST" && event.data.provider === "google") {
         busy = true;
         try {
-          const { error } = await supabase.auth.signInWithOAuth({
+          const native = Capacitor.isNativePlatform();
+          const { data, error } = await supabase.auth.signInWithOAuth({
             provider: "google",
             options: {
-              redirectTo: window.location.origin,
+              redirectTo: native ? NATIVE_REDIRECT : window.location.origin,
+              skipBrowserRedirect: native,
               queryParams: { prompt: "select_account" },
             },
           });
           if (error) throw error;
+          if (native) {
+            if (!data.url) throw new Error("تعذر إنشاء رابط تسجيل الدخول باستخدام Google.");
+            await Browser.open({ url: data.url, presentationStyle: "popover" });
+          }
+          // On web Supabase performs the normal redirect. On Android the native
+          // browser returns through the app deep link and RootComponent exchanges the code.
         } catch (error) {
           busy = false;
           console.error("[auth] Google OAuth could not start", error);
@@ -97,7 +107,6 @@ function ReferenceSignIn() {
         } catch (error) {
           console.error("[auth] ID login failed", error);
           let message = "تعذر تسجيل الدخول الآن. حاول مرة أخرى.";
-          // Read the Edge Function JSON body to avoid exposing the raw SDK non-2xx error.
           const context = error && typeof error === "object" && "context" in error
             ? (error as { context?: unknown }).context
             : undefined;
@@ -136,8 +145,6 @@ function ReferenceSignIn() {
       allow="camera; microphone; clipboard-read; clipboard-write"
       allowFullScreen
       onLoad={() => {
-        // Retry briefly so the iframe's React listeners are mounted before the
-        // bridge origin is announced; this also survives slow mobile hydration.
         [0, 250, 900].forEach((delay) => {
           window.setTimeout(() => {
             frameRef.current?.contentWindow?.postMessage(
