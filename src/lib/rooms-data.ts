@@ -111,12 +111,15 @@ export async function createRoom(userId: string, name: string, notice = "", cove
   if (userId && userId !== authenticatedUserId) {
     throw new Error("جلسة الحساب تغيّرت. حدّث الصفحة ثم حاول مرة أخرى.");
   }
-  const room = unwrap(await supabase.from("rooms").insert({
-    owner_id: authenticatedUserId,
-    name,
-    title: name,
-    notice,
-  }).select("id, name").single());
+  // The database derives owner_id from auth.uid() inside a narrowly scoped RPC.
+  // This avoids client-supplied ownership values being rejected by rooms RLS.
+  const { data: created, error: createError } = await supabase.rpc("create_room_for_current_user", {
+    p_name: name,
+    p_notice: notice,
+  });
+  if (createError) throw createError;
+  const room = (Array.isArray(created) ? created[0] : created) as { id: string; name: string } | null;
+  if (!room?.id) throw new Error("تعذر تأكيد إنشاء الغرفة");
   if (!coverFile) return room;
   const extension = coverFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "img";
   const path = `room-covers/${room.id}/${authenticatedUserId}/${crypto.randomUUID()}.${extension}`;
