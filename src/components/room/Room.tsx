@@ -500,7 +500,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const castLastTapRef = useRef(0);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
   const comboCountsRef = useRef(new Map<number, number>());
-  const comboTapBatchRef = useRef<{ msgId: number; gift: Gift; qty: number; recipientIds: string[]; taps: number; timer: number | null; flightIds: number[] } | null>(null);
   const [draft, setDraft] = useState("");
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
