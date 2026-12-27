@@ -289,15 +289,14 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           } else if (active) setSyncError(joinFailure || "تعذر إعادة دخول الغرفة.");
           return;
         }
-        if (active && previousSeat) {
-          const status = previousSeat.seat_status === "muted" ? "muted" : "occupied";
+        if (active && previousSeat?.seat_status === "occupied") {
           const restored = await supabase.rpc("set_room_seat", {
             p_room_id: roomId, p_seat_number: previousSeat.seat_number,
-            p_user_id: userId, p_seat_status: status,
+            p_user_id: userId, p_seat_status: "occupied",
           });
           if (restored.error) {
             console.warn("Could not restore the previous room mic seat after heartbeat recovery", restored.error.message);
-          } else if (previousSeat.mic_enabled && status === "occupied") {
+          } else if (previousSeat.mic_enabled) {
             const micRestored = await supabase.rpc("set_room_seat_mic", { p_room_id: roomId, p_enabled: true });
             if (micRestored.error) console.warn("Could not restore microphone state after heartbeat recovery", micRestored.error.message);
           }
