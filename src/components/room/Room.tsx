@@ -1559,9 +1559,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     let remaining = batch.taps;
     while (remaining > 0) {
       const take = Math.min(5, remaining);
+      const flightIds = batch.flightIds.splice(0, take);
       const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
-      for (const flightId of batch.flightIds.splice(0)) settleGiftFlight(flightId, paid);
-      if (!paid) return;
+      for (const flightId of flightIds) settleGiftFlight(flightId, paid);
+      if (!paid) {
+        for (const flightId of batch.flightIds.splice(0)) settleGiftFlight(flightId, false);
+        return;
+      }
       remaining -= take;
     }
   };
