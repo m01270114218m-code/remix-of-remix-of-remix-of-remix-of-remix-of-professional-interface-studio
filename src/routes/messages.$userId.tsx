@@ -117,25 +117,30 @@ function ChatPage() {
         </p>
         {messages.map((m) =>
           m.from === "note" ? (
-            <p key={m.id} className="px-6 py-2 text-center text-[13.5px] leading-relaxed text-muted-foreground">
-              {m.text}
-            </p>
+            <p key={m.id} className="px-6 py-2 text-center text-[13.5px] leading-relaxed text-muted-foreground">{m.text}</p>
           ) : (
-            <div
-              key={m.id}
-              className={cn("flex items-start gap-2", m.from === "me" && "flex-row-reverse")}
-            >
-              {m.from === "them" && <Avatar person={person} className="size-10 text-lg" />}
+            <div key={m.id} className={cn("flex items-start gap-2", m.from === "me" && "flex-row-reverse")}>
+              {m.from === "them" && <Avatar person={person} className="size-10 text-lg" /> }
               {m.type === "image" && m.mediaUrl ? (
                 <img src={m.mediaUrl} alt="صورة مرسلة" loading="lazy" className="max-h-72 max-w-[75%] rounded-2xl object-contain shadow-soft" />
               ) : m.type === "audio" && m.mediaUrl ? (
                 <audio controls preload="none" src={m.mediaUrl} className="max-w-[75%]" />
               ) : (
-                <p className={cn(
-                  "max-w-[75%] break-words rounded-3xl px-4 py-2.5 text-[16px] leading-[1.7] shadow-soft",
-                  m.from === "me" ? "rounded-es-md bg-gradient-primary text-primary-foreground" : "rounded-ss-md bg-card text-foreground",
-                )}>{m.text}</p>
+                <p className={cn("max-w-[75%] break-words rounded-3xl px-4 py-2.5 text-[16px] leading-[1.7] shadow-soft", m.from === "me" ? "rounded-es-md bg-gradient-primary text-primary-foreground" : "rounded-ss-md bg-card text-foreground")}>{m.text}</p>
               )}
+              {m.from === "me" ? (
+                <button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" disabled={deletingMessageId === m.id}
+                  onClick={async () => {
+                    if (!window.confirm("حذف هذه الرسالة من المحادثة لدى الطرفين؟")) return;
+                    setDeletingMessageId(m.id);
+                    try { await deleteChatMessage(person.id, m.id); toast.success("تم حذف الرسالة لدى الجميع"); }
+                    catch (error) { toast.error(error instanceof Error ? error.message : "تعذّر حذف الرسالة"); }
+                    finally { setDeletingMessageId(null); }
+                  }}
+                  className="mt-2 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40">
+                  <Trash2 className="size-4" />
+                </button>
+              ) : null}
             </div>
           ),
         )}
