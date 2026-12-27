@@ -104,6 +104,7 @@ function relativeLastSeen(value: string) {
 function messageBody(value: unknown): string {
   if (typeof value === "string") {
     const trimmed = value.trim();
+    if (trimmed === "[object Object]" || trimmed === "object Object") return "رسالة";
     if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
       try { const parsed = JSON.parse(trimmed); if (parsed && typeof parsed === "object") return messageBody(parsed); } catch { /* ordinary message text */ }
     }
@@ -114,7 +115,7 @@ function messageBody(value: unknown): string {
     for (const key of ["text", "content", "message", "body", "url", "path"]) {
       if (typeof row[key] === "string") return row[key] as string;
     }
-    try { return JSON.stringify(value); } catch { return ""; }
+    return "";
   }
   return value == null ? "" : String(value);
 }
