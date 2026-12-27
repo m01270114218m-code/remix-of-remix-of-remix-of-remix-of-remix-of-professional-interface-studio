@@ -1440,8 +1440,9 @@ html, body {
 
 
 /* Prevent accidental selection/copying of interface labels; keep editable fields selectable. */
-html, body, #root, #app { -webkit-user-select: none; user-select: none; }
+html, body, #root, #app { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"], [contenteditable=""], [role="textbox"] {
   -webkit-user-select: text !important;
   user-select: text !important;
+  -webkit-touch-callout: default;
 }
