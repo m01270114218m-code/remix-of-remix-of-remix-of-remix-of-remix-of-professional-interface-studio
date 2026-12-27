@@ -288,22 +288,15 @@ function ProfilePage() {
         ) : (
           <>
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
-              <div className="flex items-center gap-2">
-                {liveRoom.data?.room_id ? (
-                  <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" className="grid place-items-center">
-                    <RoomBadge room={liveRoom.data.room_name ?? "غرفة"} />
-                  </Link>
-                ) : null}
-                {!own ? (
-                  <button type="button" aria-label={isFollowing.data ? "إلغاء المتابعة" : "متابعة المستخدم"} disabled={toggleFollow.isPending || (followable && isFollowing.isPending)} onClick={() => (followable ? toggleFollow.mutate(!isFollowing.data) : void navigate({ to: "/auth" }))} className="grid size-10 place-items-center rounded-full border border-amber-300 bg-white/90 text-amber-700 shadow-md">
-                    {isFollowing.data ? <Check className="size-5" strokeWidth={3} /> : <Plus className="size-5" strokeWidth={3} />}
-                  </button>
-                ) : null}
-              </div>
+              <span aria-hidden="true" />
               <span className="relative block size-[5.5rem] shrink-0">
                 <img src={p.avatar_url || p.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-full object-cover shadow-md" />
                 <AvatarFrame asset={frame} />
-                <span className="absolute bottom-1 left-1 size-3.5 rounded-full bg-online ring-2 ring-surface" aria-hidden="true" />
+                {liveRoom.data?.room_id ? (
+                  <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" title={`دخول غرفة ${liveRoom.data.room_name ?? "المستخدم"}`} className="absolute -right-10 top-1/2 z-10 -translate-y-1/2">
+                    <RoomBadge room={liveRoom.data.room_name ?? "غرفة"} />
+                  </Link>
+                ) : null}
               </span>
               {cpNode}
             </div>
@@ -499,11 +492,20 @@ function ProfilePage() {
               )}
             </div>
             {!own ? (
-              <div className="fixed inset-x-0 bottom-0 z-20 mx-auto grid w-full max-w-[480px] grid-cols-1 gap-3 bg-linear-to-t from-surface from-60% to-transparent px-3.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4">
+              <div className="fixed inset-x-0 bottom-0 z-20 mx-auto grid w-full max-w-[480px] grid-cols-2 gap-3 bg-linear-to-t from-surface from-60% to-transparent px-3.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4">
+                <button
+                  type="button"
+                  disabled={toggleFollow.isPending || (followable && isFollowing.isPending)}
+                  onClick={() => (followable ? toggleFollow.mutate(!isFollowing.data) : void navigate({ to: "/auth" }))}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-linear-to-b from-gold to-sun text-[15px] font-bold text-on-media shadow-md disabled:opacity-60"
+                >
+                  {isFollowing.data ? <Check className="size-5" strokeWidth={3} /> : <Plus className="size-5" strokeWidth={3} />}
+                  {isFollowing.data ? "تمت المتابعة" : "متابعة"}
+                </button>
                 {blocked.isPending ? (
-                  <div className="flex h-11 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground">جارٍ التحقق من حالة الحظر…</div>
+                  <div className="flex h-11 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground">جارٍ التحقق من الحظر…</div>
                 ) : blocked.data?.blockedByThem ? (
-                  <div className="flex h-11 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">لا يمكنك مراسلة هذا المستخدم لأنه قام بحظرك</div>
+                  <div className="flex h-11 items-center justify-center rounded-full bg-muted px-2 text-center text-xs font-semibold text-muted-foreground">لا يمكنك مراسلة هذا المستخدم لأنه قام بحظرك</div>
                 ) : blocked.data?.blockedByMe ? (
                   <button type="button" onClick={() => toggleBlock.mutate(false)} disabled={toggleBlock.isPending} className="flex h-11 items-center justify-center rounded-full bg-muted text-sm font-bold text-foreground">إلغاء الحظر لإرسال رسالة</button>
                 ) : (
