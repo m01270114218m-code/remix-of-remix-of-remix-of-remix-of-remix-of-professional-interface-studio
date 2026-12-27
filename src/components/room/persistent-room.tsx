@@ -168,7 +168,7 @@ export function PersistentRoomHost() {
               ? <img src={room.data.cover_url || room.data.cover || ""} alt={room.data.name || room.data.title || "الغرفة"} className="size-full rounded-full object-cover" />
               : <span className="grid size-full place-items-center rounded-full bg-black/10 text-3xl text-white">🎙️</span>}
           </button>
-          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-1 -top-1 z-[304] grid size-6 place-items-center rounded-full border border-white/30 bg-red-600/90 text-base font-black leading-none text-white shadow-md">×</button>
+          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-1 -top-1 z-[304] grid size-6 place-items-center rounded-full border border-white/45 bg-black/30 text-base font-black leading-none text-white shadow-md backdrop-blur-md">×</button>
         </>
       )}
     </div>
