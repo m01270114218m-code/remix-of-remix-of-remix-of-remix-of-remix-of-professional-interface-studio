@@ -241,7 +241,9 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
   const [svgaDurationMs, setSvgaDurationMs] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const finishRef = useRef(onFinished);
+  const didFinishRef = useRef(false);
   useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
+  const finishOnce = () => { if (didFinishRef.current) return; didFinishRef.current = true; finishRef.current?.(); };
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -267,7 +269,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
     if (moves === null) return;
     const fallbackDuration = Math.max(1000, Math.min(60000, Number(gift.durationMs) || 7800));
     const displayDuration = Math.max(1000, Math.min(60000, svgaDurationMs || fallbackDuration));
-    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 1250 : displayDuration);
+    const timer = window.setTimeout(finishOnce, fast ? 1250 : displayDuration);
     return () => window.clearTimeout(timer);
   }, [moves, fast, gift.durationMs, svgaDurationMs]);
 
@@ -286,7 +288,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
             animationDuration: `${Math.max(1000, Math.min(60000, svgaDurationMs || Number(gift.durationMs) || 7800)) / 1000}s`,
           } as CSSProperties}
         >
-          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" onDuration={setSvgaDurationMs} />
+          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" onDuration={setSvgaDurationMs} onFinished={finishOnce} />
         </span>
       ))}
     </div>
