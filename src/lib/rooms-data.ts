@@ -66,7 +66,7 @@ function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
 export async function fetchProfile(userId: string) {
   // Room member cards expose the public numeric UID, while internal routes use the auth UUID.
   // Resolve both forms here so every profile entry point reaches the same profile row.
-  const profileSelect = "id, display_name, name, avatar_url, avatar, uid, bio, vip, vip_until, gift_value, role, account_status, setup_complete, level, coins, diamonds, country, location";
+  const profileSelect = "id, display_name, name, avatar_url, avatar, uid, bio, vip, vip_until, gift_value, gift_received_points, role, account_status, setup_complete, level, coins, diamonds, country, location";
   const value = userId.trim();
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
     return unwrap(await supabase.from("profiles").select(profileSelect).eq("id", value).maybeSingle());
@@ -630,17 +630,30 @@ export function canBan(isAdmin: boolean, adminId: string | null, otherId: string
 
 /** Readable for the account itself and for managers. */
 export async function fetchIsBanned(userId: string) {
-  return count(await supabase.from("user_bans").select("user_id", { count: "exact", head: true }).eq("user_id", userId)) > 0;
+  const row = unwrap(await supabase.from("profiles").select("banned").eq("id", userId).maybeSingle());
+  return row?.banned === true;
 }
 
-export async function banUser(_adminId: string, userId: string) {
+export async function banUser(_adminId: string, userId: string, reason: string, durationMinutes: number | null, message: string) {
   const db = supabase as any;
-  unwrap(await db.rpc("admin_set_user_ban", { p_user_id: userId, p_banned: true, p_reason: "حظر من لوحة الإدارة" }));
+  unwrap(await db.rpc("admin_set_user_ban", {
+    p_user_id: userId,
+    p_banned: true,
+    p_reason: reason,
+    p_duration_minutes: durationMinutes,
+    p_message: message,
+  }));
 }
 
 export async function unbanUser(userId: string) {
   const db = supabase as any;
-  unwrap(await db.rpc("admin_set_user_ban", { p_user_id: userId, p_banned: false, p_reason: "فك الحظر من لوحة الإدارة" }));
+  unwrap(await db.rpc("admin_set_user_ban", {
+    p_user_id: userId,
+    p_banned: false,
+    p_reason: "فك الحظر من لوحة الإدارة",
+    p_duration_minutes: null,
+    p_message: "",
+  }));
 }
 
 export async function fetchBans() {
