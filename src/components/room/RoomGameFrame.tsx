@@ -105,6 +105,20 @@ export function RoomGameFrame({
       });
     };
 
+    const frame = frameRef.current;
+    let authKickTimer: number | null = null;
+    const kickAuthAfterLoad = () => {
+      if (authKickTimer !== null) window.clearTimeout(authKickTimer);
+      authKickTimer = window.setTimeout(requestAuth, 400);
+    };
+    const onFrameLoad = () => {
+      authenticatedRef.current = false;
+      frameOriginRef.current = null;
+      kickAuthAfterLoad();
+    };
+    frame?.addEventListener("load", onFrameLoad);
+    if (frame?.contentDocument?.readyState === "complete") kickAuthAfterLoad();
+
     const receive = (event: MessageEvent) => {
       const trustedOrigins = [config.origin, config.fallbackOrigin];
       if (!trustedOrigins.includes(event.origin) || event.source !== frameRef.current?.contentWindow) return;
@@ -148,6 +162,8 @@ export function RoomGameFrame({
     window.addEventListener("keydown", closeOnEscape);
     return () => {
       alive = false;
+      if (authKickTimer !== null) window.clearTimeout(authKickTimer);
+      frame?.removeEventListener("load", onFrameLoad);
       subscription.unsubscribe();
       void supabase.removeChannel(profileChannel);
       window.removeEventListener("message", receive);
@@ -161,10 +177,6 @@ export function RoomGameFrame({
         <iframe
           ref={frameRef}
           src={config.url}
-          onLoad={() => {
-            authenticatedRef.current = false;
-            frameOriginRef.current = null;
-          }}
           title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
           className="block h-full min-h-0 w-full flex-1 border-0 bg-transparent"
           style={{ backgroundColor: "transparent", colorScheme: "dark", display: "block" }}
