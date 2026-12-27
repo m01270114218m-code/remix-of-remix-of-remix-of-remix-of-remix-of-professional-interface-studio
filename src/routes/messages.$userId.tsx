@@ -31,6 +31,7 @@ function ChatPage() {
   const { friends, chats, blocked } = useChatStore();
   const [text, setText] = useState("");
   const [resolvedPerson, setResolvedPerson] = useState<Person | null>(null);
+  const [personLoading, setPersonLoading] = useState(true);
   const [blockStatus, setBlockStatus] = useState<ChatBlockStatus | null>(null);
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -47,19 +48,21 @@ function ChatPage() {
   useEffect(() => {
     let active = true;
     setResolvedPerson(null);
+    setPersonLoading(true);
     setBlockStatus(null);
     const known = friends.find((friend) => friend.id === id);
     const resolve = async (target: Person | null) => {
       if (!active) return;
-      if (!target) { toast.error("تعذّر العثور على بيانات المستخدم"); return; }
+      if (!target) { toast.error("تعذّر العثور على بيانات المستخدم"); setPersonLoading(false); return; }
       setResolvedPerson(target);
+      setPersonLoading(false);
       try { const status = await getChatBlockStatus(target.id); if (active) setBlockStatus(status); }
       catch (error) { if (active) toast.error(error instanceof Error ? error.message : "تعذّر التحقق من حالة الحظر"); }
       try { await loadChat(target.id); }
       catch (error) { if (active) toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"); }
     };
     if (known) void resolve(known);
-    else void fetchChatPerson(id).then(resolve).catch((error) => { if (active) toast.error(error instanceof Error ? error.message : "تعذّر تحميل بيانات المستخدم"); });
+    else void fetchChatPerson(id).then(resolve).catch((error) => { if (active) { setPersonLoading(false); toast.error(error instanceof Error ? error.message : "تعذّر تحميل بيانات المستخدم"); } });
     return () => { active = false; };
   }, [id, friends]);
 
@@ -67,6 +70,9 @@ function ChatPage() {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [count]);
 
+  if (!person && personLoading) {
+    return <Screen><TopBar title="محادثة" /><div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">جارٍ تحميل بيانات المستخدم…</div></Screen>;
+  }
   if (!person) {
     return (
       <Screen>
