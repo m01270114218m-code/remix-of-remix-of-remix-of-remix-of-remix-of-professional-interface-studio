@@ -490,6 +490,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const pendingGiftBroadcastBatches = useRef(new Map<string, { rows: Map<string, any>; expected: number; timer: number | null }>());
   const completedGiftBroadcastBatches = useRef(new Set<string>());
   const [globalWinner, setGlobalWinner] = useState<GameWinner[]>([]);
+  const seenGameWinnerIds = useRef(new Set<string>());
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBubbles, setSeatBubbles] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const entryTimer = useRef<number | null>(null);
@@ -789,8 +790,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (!catalogGifts.length) return;
     let active = true;
     const db = supabase as any;
+    const seenGiftBroadcastRowIds = new Set<string>();
     const resolveGiftBroadcast = async (rows: any[]) => {
-      const validRows = rows.filter((row) => row && String(row.room_id ?? "") === roomId && !row.is_refunded);
+      const validRows = rows.filter((row) => {
+        const id = String(row?.id ?? "");
+        if (!id || seenGiftBroadcastRowIds.has(id) || String(row?.room_id ?? "") !== roomId || row.is_refunded) return false;
+        seenGiftBroadcastRowIds.add(id);
+        return true;
+      });
       const firstRow = validRows[0];
       if (!firstRow) return;
       const gift = catalogGifts.find((item) => item.catalogId === firstRow.catalog_id);
@@ -846,7 +853,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       });
     };
     const resolveGameWinner = async (row: any, game: string, icon: number) => {
-      if (!row || !active) return;
+      const eventId = String(row?.id ?? "");
+      if (!row || !eventId || !active || seenGameWinnerIds.current.has(eventId)) return;
+      seenGameWinnerIds.current.add(eventId);
       let winnerName = String(row.user_name ?? "").trim();
       let winnerAvatar = String(row.avatar_url ?? "").trim();
       const winnerId = String(row.user_id ?? "");
@@ -870,7 +879,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         icon,
         outcome: String(row.outcome ?? ""),
       };
-      setGlobalWinner((current) => [...current.filter((item) => item.id !== nextWinner.id), nextWinner].slice(-30));
+      // One visible game strip at a time; the newest result replaces the previous one.
+      setGlobalWinner([nextWinner]);
     };
     const channel = supabase.channel(`room-global-banners-${roomId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, (payload) => {
