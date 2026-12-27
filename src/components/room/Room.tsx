@@ -215,7 +215,7 @@ function SeatView({
 type GameWinner = { id: string; name: string; avatar?: string; amount: number; game: string; icon: number; outcome?: string };
 
  /** The same-size room strip, driven by live Supabase gift and game events. */
-function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone, giftStripUrl, giftStripMime, giftBarSoundUrl, currentRoomId, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, famousStripUrl, famousStripMime, rouletteWinStripUrl, rouletteWinStripMime, rouletteSevenImageUrl, rouletteSevenImageMime, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
+function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone, giftStripUrl, giftStripMime, giftBarSoundUrl, currentRoomId, giftBarConfig, gameStripUrl, gameStripMime, roomStripUrl, roomStripMime, famousStripUrl, famousStripMime, rouletteWinStripUrl, rouletteWinStripMime, rouletteSevenImageUrl, rouletteSevenImageMime, rouletteGameImageUrl, farmGameImageUrl, farmWinStripUrl, farmWinStripMime, gameStripWidth, gameStripHeight, luckyCoinRain, luckyCoinHeight }: {
   wins: boolean;
   luxury: boolean;
   own: Broadcast | null;
@@ -238,6 +238,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
   rouletteWinStripMime: string;
   rouletteSevenImageUrl: string | null;
   rouletteSevenImageMime: string;
+  rouletteGameImageUrl: string | null;
+  farmGameImageUrl: string | null;
   farmWinStripUrl: string | null;
   farmWinStripMime: string;
   gameStripWidth: number;
@@ -302,8 +304,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       bannerUrl={selectedStripUrl ?? undefined}
       bannerMime={luckyGiftTurn ? giftStripMime : famousGiftTurn ? famousStripMime : roomStripMime}
       soundUrl={luckyGiftTurn && own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
-      width={Number(giftBarConfig[barPrefix + "_width"]) || 340}
-      height={Number(giftBarConfig[barPrefix + "_height"]) || 80}
+      width={Number(giftBarConfig[barPrefix + "_width"]) || 420}
+      height={Number(giftBarConfig[barPrefix + "_height"]) || 96}
       speed={Number(giftBarConfig[barPrefix + "_speed"]) || 1}
       durationSeconds={Math.max(1, Math.min(60, Number(giftBarConfig[barPrefix + "_duration_seconds"]) || 7))}
       position={String(giftBarConfig[barPrefix + "_position"] || "top")}
@@ -337,8 +339,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       onClick={() => { lastTurn.current = null; onHide(); }}
       {...swipeProps}
       aria-label={farm ? "شريط مكاسب عجلة المزرعة" : "شريط مكاسب روليت 77"}
-      style={{ width: `min(${width}px, calc(100vw - 2rem))`, height: `${height}px`, left: "50%", transform: "translateX(-50%)", animationDuration: `${Math.max(.25, 8 / speed)}s` }}
-      className={cn("absolute top-0 z-20 flex items-center justify-center overflow-hidden rounded-xl px-2 text-[11px] font-bold drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
+      style={{ width: `min(${Math.min(520, width)}px, calc(100vw - 1rem))`, height: `${height}px`, left: "50%", transform: "translateX(-50%)", animationDuration: `${Math.max(.25, 8 / speed)}s` }}
+      className={cn("absolute top-0 z-20 flex items-center justify-center overflow-hidden rounded-xl px-3 text-[12px] font-medium drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
     >
       {winnerUrl && winnerMime.includes("svga")
         ? <SvgaAssetPlayer src={winnerUrl} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
@@ -349,15 +351,15 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       <span className="relative z-10 grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-1" dir="rtl">
         <span className="flex min-w-0 items-center gap-1.5">
           <img src={winner.avatar || IMG.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
-          <span className="min-w-0 truncate text-right text-[10px] font-bold"><UserDisplayName name={winner.name} className="inline" /><span className="block text-[9px] text-white/80">الفائز</span></span>
+          <span className="min-w-0 truncate text-right text-[12px] font-medium"><UserDisplayName name={winner.name} className="inline" /><span className="block text-[10px] font-normal text-white/85">الفائز</span></span>
         </span>
         <span className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-black/25 px-2 py-1">
-          <span className="inline-flex items-center gap-1 font-black text-amber-100" dir="ltr"><Coin className="size-4" />{winner.amount.toLocaleString("en-US")}</span>
-          <span className="text-[9px] font-bold text-white">مكسب اللعبة</span>
+          <span className="inline-flex items-center gap-1 font-semibold text-amber-100" dir="ltr"><Coin className="size-4" />{winner.amount.toLocaleString("en-US")}</span>
+          <span className="text-[10px] font-medium text-white">مكسب اللعبة</span>
         </span>
         <span className="flex min-w-0 items-center justify-end gap-1.5">
-          {!farm && winner.outcome === "seven" && rouletteSevenImageUrl ? (rouletteSevenImageMime.includes("svga") ? <SvgaAssetPlayer src={rouletteSevenImageUrl} className="size-7 shrink-0" loops={1} muteAudio staticFrame /> : rouletteSevenImageMime.startsWith("video/") ? <video src={rouletteSevenImageUrl} muted playsInline preload="metadata" className="size-7 shrink-0 rounded-md object-contain" /> : <img src={rouletteSevenImageUrl} alt="77" className="size-7 shrink-0 rounded-md object-contain" />) : <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-7 shrink-0 rounded-md ring-1 ring-gold" />}
-          <span className="min-w-0 truncate text-left text-[10px] font-black">{winner.game}<span className="block text-[9px] text-white/80">اللعبة</span>{winChancePercent > 0 ? <span className="block text-[8px] font-bold text-amber-100" dir="ltr">{winChancePercent}% نسبة الفوز</span> : null}</span>
+          {!farm && winner.outcome === "seven" && rouletteSevenImageUrl ? (rouletteSevenImageMime.includes("svga") ? <SvgaAssetPlayer src={rouletteSevenImageUrl} className="size-8 shrink-0" loops={1} muteAudio staticFrame /> : rouletteSevenImageMime.startsWith("video/") ? <video src={rouletteSevenImageUrl} muted playsInline preload="metadata" className="size-8 shrink-0 rounded-md object-contain" /> : <img src={rouletteSevenImageUrl} alt="77" className="size-8 shrink-0 rounded-md object-contain" />) : (farm ? farmGameImageUrl : rouletteGameImageUrl) ? <img src={(farm ? farmGameImageUrl : rouletteGameImageUrl)!} alt={winner.game} className="size-8 shrink-0 rounded-md object-contain ring-1 ring-gold" /> : <Sprite url={IMG.games} cols={4} rows={4} index={winner.icon} className="size-8 shrink-0 rounded-md ring-1 ring-gold" />}
+          <span className="min-w-0 truncate text-left text-[12px] font-medium">{winner.game}<span className="block text-[10px] font-normal text-white/85">اللعبة</span>{winChancePercent > 0 ? <span className="block text-[9px] font-medium text-amber-100" dir="ltr">{winChancePercent}% نسبة الفوز</span> : null}</span>
         </span>
       </span>
     </button>
@@ -1843,7 +1845,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift[0] ?? cast} winner={globalWinner[0] ?? null} onHide={() => setGlobalWinner((current) => current.slice(1))} onGiftDone={() => setGlobalGift((current) => current.slice(1))} onWinnerDone={() => setGlobalWinner((current) => current.slice(1))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
+      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift[0] ?? cast} winner={globalWinner[0] ?? null} onHide={() => setGlobalWinner((current) => current.slice(1))} onGiftDone={() => setGlobalGift((current) => current.slice(1))} onWinnerDone={() => setGlobalWinner((current) => current.slice(1))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} rouletteGameImageUrl={rouletteGameImageUrl} farmGameImageUrl={farmGameImageUrl} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
