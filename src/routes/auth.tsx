@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/auth")({
 
 function ReferenceSignIn() {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let busy = false;
@@ -92,6 +93,7 @@ function ReferenceSignIn() {
             { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: true },
             event.origin,
           );
+          await navigate({ to: "/", replace: true });
         } catch (error) {
           console.error("[auth] ID login failed", error);
           let message = "تعذر تسجيل الدخول الآن. حاول مرة أخرى.";
@@ -123,7 +125,7 @@ function ReferenceSignIn() {
 
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [navigate]);
 
   return (
     <iframe
