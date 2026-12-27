@@ -7,9 +7,9 @@ const config: CapacitorConfig = {
   server: {
     // Keep the existing web application and its backend untouched.
     // Production builds load the same deployed Yaman Live application.
-    url: 'https://voice-rooms-integration-preview.pages.dev',
+    url: 'https://yaman-live-native-packaging.voice-rooms-integration-preview.pages.dev',
     cleartext: false,
-    allowNavigation: ['voice-rooms-integration-preview.pages.dev', '*.supabase.co'],
+    allowNavigation: ['yaman-live-native-packaging.voice-rooms-integration-preview.pages.dev', 'voice-rooms-integration-preview.pages.dev', '*.supabase.co'],
   },
   android: {
     allowMixedContent: false,
