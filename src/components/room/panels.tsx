@@ -266,7 +266,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
 
   useEffect(() => {
     if (moves === null) return;
-    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 650 : 2050);
+    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 650 : 4050);
     return () => window.clearTimeout(timer);
   }, [moves, fast]);
 
