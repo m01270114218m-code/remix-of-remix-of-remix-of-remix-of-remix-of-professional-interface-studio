@@ -195,8 +195,11 @@ export async function loadChat(personId: string) {
   if (error) notifyError(error);
   const messages = await Promise.all((data ?? []).slice().reverse().map(async (row: any): Promise<ChatMessage> => {
     const type = ["image", "audio"].includes(String(row.message_type)) ? row.message_type as "image" | "audio" : "text";
-    const mediaUrl = type !== "text" && typeof row.body === "string"
-      ? (await supabase.storage.from("app-assets").createSignedUrl(row.body, 3600)).data?.signedUrl
+    const mediaPath = typeof row.media_url === "string" ? row.media_url : "";
+    const mediaUrl = type !== "text" && mediaPath
+      ? (mediaPath.startsWith("http")
+          ? mediaPath
+          : (await supabase.storage.from("private-chat-media").createSignedUrl(mediaPath, 3600)).data?.signedUrl)
       : undefined;
     return {
       id: String(row.id),
@@ -257,8 +260,8 @@ export async function sendChatAttachment(personId: string, file: File, kind: "im
   const maxSize = kind === "image" ? 12 * 1024 * 1024 : 25 * 1024 * 1024;
   if (file.size > maxSize) throw new Error(kind === "image" ? "حجم الصورة أكبر من 12 ميجابايت" : "حجم الصوت أكبر من 25 ميجابايت");
   const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || (kind === "image" ? "jpg" : "webm");
-  const path = `private-messages/${activeUserId}/${crypto.randomUUID()}.${extension}`;
-  const bucket = supabase.storage.from("app-assets");
+  const path = `${activeUserId}/${crypto.randomUUID()}.${extension}`;
+  const bucket = supabase.storage.from("private-chat-media");
   const uploaded = await bucket.upload(path, file, { contentType: file.type || (kind === "audio" ? "audio/webm" : "image/jpeg"), cacheControl: "3600", upsert: false });
   if (uploaded.error) throw uploaded.error;
   try {
@@ -266,7 +269,11 @@ export async function sendChatAttachment(personId: string, file: File, kind: "im
     if (conversationError) throw conversationError;
     if (!conversationId) throw new Error("تعذّر فتح المحادثة");
     const { error } = await (supabase as any).from("private_messages").insert({
-      conversation_id: conversationId, sender_id: activeUserId, body: path, message_type: kind,
+      conversation_id: conversationId,
+      sender_id: activeUserId,
+      body: kind === "image" ? "صورة" : "رسالة صوتية",
+      media_url: path,
+      message_type: kind,
     });
     if (error) throw error;
     await Promise.all([loadChat(personId), refreshAccount()]);
