@@ -1083,3 +1083,247 @@ html, body {
 .animate-sound-bar { animation: messenger-demo-sound-bar .9s ease-in-out infinite; }
 .animate-room-pulse { animation: messenger-demo-room-pulse 1.8s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .animate-sound-bar,.animate-room-pulse { animation:none !important; } }
+
+
+/* Exact sign-in theme copied from google-id-sign-in; isolated from the app's other screens. */
+/* Yaman Live: one dark royal theme (deep violet night + gold), taken from the logo. */
+.auth-theme {
+  color-scheme: dark;
+  --radius: 1rem;
+  --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground); --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground); --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring); --color-chart-3: var(--chart-3); --color-chart-4: var(--chart-4); --color-gold-light: var(--gold-light); --color-gold-deep: var(--gold-deep); --color-royal-light: var(--royal-light); --font-display: "Lalezar", "Tajawal", system-ui, sans-serif; --font-sans: "Tajawal", ui-sans-serif, system-ui, sans-serif;
+  --background: oklch(0.13 0.05 292);
+  --foreground: oklch(0.97 0.015 90);
+  --card: oklch(0.2 0.075 292);
+  --card-foreground: oklch(0.97 0.015 90);
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  --primary: oklch(0.83 0.15 86);
+  --primary-foreground: oklch(0.2 0.07 300);
+  --secondary: oklch(0.27 0.09 292);
+  --secondary-foreground: oklch(0.97 0.015 90);
+  --muted: oklch(0.24 0.07 292);
+  --muted-foreground: oklch(0.76 0.045 295);
+  --accent: oklch(0.42 0.19 295);
+  --accent-foreground: oklch(0.98 0.01 90);
+  --destructive: oklch(0.68 0.2 22);
+  --destructive-foreground: oklch(0.98 0.003 247);
+  --border: oklch(0.83 0.15 86 / 22%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.83 0.15 86);
+  --chart-1: oklch(0.83 0.15 86);
+  --chart-2: oklch(0.55 0.22 295);
+  --chart-3: oklch(0.62 0.2 255);
+  --chart-4: oklch(0.63 0.23 22);
+  --chart-5: oklch(0.9 0.1 95);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--secondary-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  /* Brand extras */
+  --gold-light: oklch(0.93 0.11 95);
+  --gold-deep: oklch(0.66 0.14 70);
+  --royal: oklch(0.36 0.19 292);
+  --royal-light: oklch(0.74 0.17 305);
+  --sky: oklch(0.82 0.11 232);
+  --sky-foreground: oklch(0.22 0.07 265);
+  /* Main buttons: light blue, the user's choice. */
+  --gradient-sky: linear-gradient(135deg, oklch(0.9 0.08 215) 0%, oklch(0.82 0.11 232) 50%, oklch(0.72 0.14 250) 100%);
+  --shadow-sky: 0 14px 40px -12px oklch(0.72 0.14 250 / 0.7), inset 0 1px 0 oklch(1 0 0 / 0.55);
+  --night: oklch(0.09 0.04 285);
+  /* Main action colour: royal violet with a magenta lift, like the banner in the logo. */
+  --gradient-royal: linear-gradient(135deg, oklch(0.6 0.25 322) 0%, oklch(0.5 0.26 298) 48%, oklch(0.42 0.22 272) 100%);
+  --shadow-royal: 0 14px 40px -12px oklch(0.5 0.26 298 / 0.75), inset 0 1px 0 oklch(1 0 0 / 0.35);
+  --gradient-gold: linear-gradient(180deg, var(--gold-light) 0%, var(--primary) 45%, var(--gold-deep) 100%);
+  --gradient-night:
+    radial-gradient(90% 55% at 50% 18%, oklch(0.42 0.2 292 / 0.6) 0%, transparent 70%),
+    radial-gradient(70% 40% at 50% 105%, oklch(0.5 0.16 80 / 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, var(--night) 0%, var(--background) 45%, oklch(0.16 0.08 295) 100%);
+  --shadow-gold: 0 14px 40px -12px oklch(0.83 0.15 86 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.55);
+  --shadow-panel: 0 30px 80px -30px oklch(0 0 0 / 0.8);
+
+  /* Google sign-in button, dark theme per Google's branding rules */
+  --google-bg: oklch(0.185 0.003 286);
+  --google-border: oklch(0.65 0.005 150);
+  --google-foreground: oklch(0.915 0 0);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+@utility bg-night {
+  background-image: var(--gradient-night);
+}
+
+@utility bg-gold {
+  background-image: var(--gradient-gold);
+}
+
+@utility bg-royal-gradient {
+  background-image: var(--gradient-royal);
+}
+
+@utility shadow-royal {
+  box-shadow: var(--shadow-royal);
+}
+
+@utility bg-sky-gradient {
+  background-image: var(--gradient-sky);
+}
+
+@utility shadow-sky {
+  box-shadow: var(--shadow-sky);
+}
+
+@utility text-gold {
+  background-image: var(--gradient-gold);
+  background-clip: text;
+  color: transparent;
+}
+
+@utility shadow-gold {
+  box-shadow: var(--shadow-gold);
+}
+
+@utility shadow-panel {
+  box-shadow: var(--shadow-panel);
+}
+
+@utility text-shimmer {
+  /* Gold lettering with a band of light that keeps sweeping across it. */
+  background-image: linear-gradient(
+    100deg,
+    var(--gold-deep) 0%,
+    var(--primary) 25%,
+    var(--foreground) 50%,
+    var(--primary) 75%,
+    var(--gold-deep) 100%
+  );
+  background-size: 220% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 3.8s linear infinite;
+}
+
+@utility bg-edge-flow {
+  /* Violet-to-magenta edge light that keeps travelling around a card. */
+  background-image: linear-gradient(
+    120deg,
+    var(--accent) 0%,
+    var(--royal-light) 30%,
+    var(--foreground) 50%,
+    var(--royal-light) 70%,
+    var(--accent) 100%
+  );
+  background-size: 300% 300%;
+  animation: flow 7s ease-in-out infinite alternate;
+}
+
+@utility animate-aurora {
+  animation: aurora 16s ease-in-out infinite alternate;
+}
+
+@utility animate-hue {
+  animation: hue 14s ease-in-out infinite alternate;
+}
+
+@utility animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+@utility animate-spin-slow {
+  animation: spin 14s linear infinite;
+}
+
+@utility animate-eq {
+  transform-origin: bottom;
+  animation: eq 1.1s ease-in-out infinite;
+}
+
+@utility animate-halo {
+  animation: halo 4.5s ease-in-out infinite;
+}
+
+@utility animate-twinkle {
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+@utility animate-rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@utility animate-sheen {
+  animation: sheen 3.6s ease-in-out infinite;
+}
+
+@keyframes halo {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.08); }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -20% 0; }
+}
+
+@keyframes flow {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+
+@keyframes aurora {
+  0% { transform: translate3d(-12%, -6%, 0) scale(1); }
+  50% { transform: translate3d(14%, 8%, 0) scale(1.25); }
+  100% { transform: translate3d(-6%, 14%, 0) scale(0.95); }
+}
+
+@keyframes hue {
+  0% { filter: hue-rotate(-35deg); }
+  50% { filter: hue-rotate(25deg); }
+  100% { filter: hue-rotate(70deg); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5%); }
+}
+
+@keyframes eq {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes sheen {
+  0%, 55% { transform: translateX(-160%) skewX(-20deg); }
+  100% { transform: translateX(260%) skewX(-20deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-halo, .animate-twinkle, .animate-rise, .animate-sheen, .text-shimmer,
+  .animate-aurora, .animate-hue, .bg-edge-flow, .animate-float, .animate-spin-slow, .animate-eq {
+    animation: none;
+  }
+}
