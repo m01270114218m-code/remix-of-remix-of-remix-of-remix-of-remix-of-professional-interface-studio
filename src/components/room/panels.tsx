@@ -276,7 +276,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
   useEffect(() => {
     // SVGA/video/audio completion starts the flight; this timer only protects against stalled media.
     const declared = Number(gift.durationMs ?? 2000);
-    const fallback = Math.max(1000, Math.min(12000, declared || 2000)) + 1000;
+    const fallback = Math.max(1000, Math.min(60000, declared || 2000)) + 1000;
     const timer = window.setTimeout(beginSpray, fallback);
     return () => window.clearTimeout(timer);
   }, [gift.id, gift.durationMs]);
