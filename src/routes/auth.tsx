@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Camera, Check, ChevronRight, Gift, Globe2, Info, LoaderCircle, LockKeyhole, Mars, Mic, Search, UserRound, Venus, X } from "lucide-react";
 
@@ -70,6 +70,13 @@ type ProfileRecord = {
   metadata: Record<string, unknown> | null;
 };
 
+
+const authInputClass = "h-14 rounded-2xl border-royal-light/25 bg-background/60 pr-[4.25rem] pl-4 text-right text-base font-medium placeholder:font-normal placeholder:text-muted-foreground/80 focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 md:text-base short:h-12";
+
+function AuthField({ id, label, icon, trailing, children }: { id: string; label: string; icon: ReactNode; trailing?: ReactNode; children: ReactNode }) {
+  return <div><Label htmlFor={id} className="sr-only">{label}</Label><div className="group relative"><span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center gap-3 text-royal-light/80 transition-colors group-focus-within:text-foreground"><span className="flex w-6 justify-center text-sm font-extrabold tracking-wider [&_svg]:size-[1.125rem]">{icon}</span><span className="h-5 w-px bg-royal-light/35" /></span>{children}{trailing}</div></div>;
+}
+
 function AuthPage() {
   const { user, loading } = useAuthUser();
   const navigate = useNavigate();
@@ -78,6 +85,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [accountId, setAccountId] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
@@ -338,34 +346,32 @@ function AuthPage() {
       ) : mode !== "google" ? (
         <div className="flex flex-1 flex-col">
           <header className="flex h-10 shrink-0 items-center short:h-8">
-            <Button type="button" variant="ghost" size="icon-lg" className="rounded-full" aria-label="رجوع" onClick={() => { setMode("google"); setError(""); }}>
-              <ChevronRight className="size-6" />
-            </Button>
+            <Button type="button" variant="ghost" size="icon-lg" className="rounded-full" aria-label="رجوع" onClick={() => { setMode("google"); setError(""); }}><ChevronRight className="size-6" /></Button>
           </header>
           <div className="shrink-0 text-center">
             <BrandLogo className="animate-rise h-[min(20dvh,11rem)] short:h-[15dvh]" />
             <h1 className="mt-1 text-2xl font-extrabold short:text-xl">أهلاً بك في <BrandName className="text-3xl tracking-wide short:text-2xl" /></h1>
           </div>
-          <div className="bg-edge-flow shadow-panel mt-5 shrink-0 rounded-3xl p-px short:mt-2.5">
+          <div className="bg-edge-flow shadow-panel mt-5 shrink-0 rounded-3xl p-px short:mt-2.5" style={{ animationDelay: "150ms" }}>
             <form onSubmit={signInWithPassword} noValidate className="rounded-[calc(var(--radius-3xl)-1px)] bg-card/95 p-5 backdrop-blur-xl short:p-3.5">
-              <div className="mb-4 text-center short:mb-2.5"><h2 className="text-lg font-extrabold">{mode === "id" ? "تسجيل الدخول بالمعرّف" : "تسجيل الدخول بالبريد"}</h2><p className="mt-1 text-xs text-muted-foreground short:hidden">ادخل بيانات الدخول الخاصة بحسابك</p></div>
+              <div className="mb-4 text-center short:mb-2.5"><h2 className="text-lg leading-tight font-extrabold short:text-base">{mode === "id" ? "تسجيل الدخول بالمعرّف" : "تسجيل الدخول بالبريد"}</h2><p className="mt-1 text-xs text-muted-foreground short:hidden">ادخل المعرّف وكلمة المرور الخاصة بحسابك</p></div>
               <div className="space-y-3 short:space-y-2.5">
-                {mode === "email" ? (
-                  <input type="email" required dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="البريد الإلكتروني" className="h-14 w-full rounded-2xl border border-royal-light/25 bg-background/60 px-4 text-left outline-none focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 short:h-12" />
-                ) : (
-                  <div className="relative"><span className="absolute inset-y-0 right-4 flex items-center text-sm font-extrabold tracking-wider text-royal-light">ID</span><input required dir="ltr" inputMode="numeric" autoComplete="username" value={accountId} onChange={(e) => setAccountId(normalizeAccountId(e.target.value))} placeholder="أدخل المعرّف" className="h-14 w-full rounded-2xl border border-royal-light/25 bg-background/60 pr-[4.25rem] pl-4 text-right outline-none focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 short:h-12" /></div>
-                )}
-                <div className="relative"><span className="absolute inset-y-0 right-4 flex items-center text-royal-light"><LockKeyhole className="size-[1.125rem]" /></span><input type="password" required dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="أدخل كلمة المرور" className="h-14 w-full rounded-2xl border border-royal-light/25 bg-background/60 pr-[4.25rem] pl-4 text-left outline-none focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 short:h-12" /></div>
+                <AuthField id={mode === "id" ? "user-id" : "user-email"} label={mode === "id" ? "المعرّف (ID)" : "البريد الإلكتروني"} icon={mode === "id" ? "ID" : <Mail />}>
+                  {mode === "id" ? <input id="user-id" dir="ltr" inputMode="numeric" autoComplete="username" placeholder="أدخل المعرّف" value={accountId} onChange={(e) => setAccountId(normalizeAccountId(e.target.value))} className={`${authInputClass} tracking-widest placeholder:tracking-normal`} /> : <input id="user-email" type="email" dir="ltr" autoComplete="email" placeholder="البريد الإلكتروني" value={email} onChange={(e) => setEmail(e.target.value)} className={`${authInputClass} text-left`} />}
+                </AuthField>
+                <AuthField id="password" label="كلمة المرور" icon={<LockKeyhole />} trailing={<Button type="button" variant="ghost" size="icon-lg" className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full text-muted-foreground" aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} onClick={() => setShowPassword((v) => !v)}>{showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}</Button>}>
+                  <input id="password" dir="ltr" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="أدخل كلمة المرور" value={password} onChange={(e) => setPassword(e.target.value)} className={`${authInputClass} pl-14 text-left`} />
+                </AuthField>
               </div>
               <Button type="submit" variant="royal" size="auth" className="mt-4 short:mt-3 short:h-12" disabled={busy}>{busy ? "جارٍ التحقق…" : "تسجيل الدخول"}</Button>
               {error ? <p role="alert" className="mt-3 text-center text-sm text-destructive">{error}</p> : null}
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground short:hidden"><Info className="size-3.5 text-royal-light" />المعرّف أرقام فقط، وكلمة المرور 6 أحرف على الأقل</p>
-              <button type="button" onClick={() => setMode(mode === "id" ? "email" : "id")} className="mt-3 w-full text-center text-sm text-primary underline">{mode === "id" ? "الدخول بالبريد الإلكتروني" : "الدخول بالمعرّف"}</button>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground short:hidden"><Info className="size-3.5 text-royal-light" />{mode === "id" ? "المعرّف أرقام فقط، وكلمة المرور 6 أحرف على الأقل" : "استخدم البريد الإلكتروني وكلمة المرور"}</p>
             </form>
           </div>
           <div className="mt-auto shrink-0 pt-3 short:pt-2">
-            <div className="mb-3 flex items-center gap-3 text-xs text-muted-foreground short:mb-2"><span className="h-px flex-1 bg-gradient-to-l from-transparent to-border" />أو<span className="h-px flex-1 bg-gradient-to-r from-transparent to-border" /></div>
+            <div className="mb-3 flex items-center gap-3 text-xs text-muted-foreground short:mb-2"><span className="h-px flex-1 bg-linear-to-l from-transparent to-border" />أو<span className="h-px flex-1 bg-linear-to-r from-transparent to-border" /></div>
             <GoogleButton onClick={signInWithGoogle} loading={busy} />
+            <button type="button" onClick={() => setMode(mode === "id" ? "email" : "id")} className="mt-3 w-full text-center text-xs text-primary underline">{mode === "id" ? "الدخول بالبريد الإلكتروني" : "الدخول بالمعرّف"}</button>
             <div className="mt-3 short:mt-1.5"><TermsNote /></div>
           </div>
         </div>
