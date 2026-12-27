@@ -23,6 +23,22 @@ import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName } from "./b
 
 const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب", "اليمن"];
 
+const countryFlags: Record<string, string> = {
+  "الجزائر": "dz", "🇩🇿": "dz", "DZ": "dz",
+  "الإمارات": "ae", "الامارات": "ae", "🇦🇪": "ae", "AE": "ae",
+  "الأردن": "jo", "الاردن": "jo", "🇯🇴": "jo", "JO": "jo",
+  "مصر": "eg", "🇪🇬": "eg", "EG": "eg",
+  "السعودية": "sa", "🇸🇦": "sa", "SA": "sa",
+  "العراق": "iq", "🇮🇶": "iq", "IQ": "iq",
+  "المغرب": "ma", "🇲🇦": "ma", "MA": "ma",
+  "اليمن": "ye", "🇾🇪": "ye", "YE": "ye",
+};
+const countryFlagFor = (value?: string | null) => value ? countryFlags[value.trim()] ?? "eg" : "eg";
+const countryMatches = (value: string | null | undefined, country: string) => {
+  if (!value) return false;
+  return countryFlagFor(value) === countryFlagFor(country) && countryFlags[value.trim()] !== undefined;
+};
+
 const categories = [
   { key: "charisma" as const, title: "الكاريزما", art: catBlue, search: {} },
   { key: "gifts" as const, title: "ارسال الهدايا", art: catGold, search: { type: "gifts" } },
@@ -48,6 +64,8 @@ type Card = {
   roomId?: string;
   ownerId?: string;
   privateRoom?: boolean;
+  country?: string | null;
+  countryFlag?: string;
 };
 
 const sampleRooms: Card[] = [
@@ -126,14 +144,14 @@ function RoomCard({
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
       <div className="mt-1.5 flex min-w-0 flex-col gap-1 px-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 rounded-full ring-1 ring-gold" />
+          <Flag country={card.countryFlag ?? "eg"} />
+          <UserDisplayName name={card.owner} className="min-w-0 text-start text-[13px] text-outline-dark" />
+        </div>
         <p className="truncate text-start text-[13px] font-bold text-on-media text-outline-dark" dir="auto">
           {card.title}
         </p>
-        <div className="flex min-w-0 items-center gap-1.5">
-          <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 rounded-full ring-1 ring-gold" />
-          <Flag country="eg" />
-          <UserDisplayName name={card.owner} className="min-w-0 text-start text-[13px] text-outline-dark" />
-        </div>
       </div>
     </article>
   );
@@ -259,6 +277,19 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
   const navigate = useNavigate();
 
   const rooms = useQuery({ queryKey: keys.rooms, queryFn: fetchRooms });
+  const roomDisplay = useQuery({
+    queryKey: ["room-display-order"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("app_settings").select("value").eq("key", "room_display_order").maybeSingle();
+      if (error) throw error;
+      const value = data?.value && typeof data.value === "object" ? data.value as Record<string, unknown> : {};
+      return {
+        pinned: Array.isArray(value.pinned) ? value.pinned.filter((id): id is string => typeof id === "string") : [],
+        order: Array.isArray(value.order) ? value.order.filter((id): id is string => typeof id === "string") : [],
+      };
+    },
+    staleTime: 10_000,
+  });
   const following = useQuery({ queryKey: keys.following(userId), queryFn: () => fetchFollowing(userId), enabled: !!user });
   const charismaTop = useQuery({ queryKey: ["ranking-preview", "charisma"], queryFn: () => fetchRankBoard("charisma"), refetchInterval: 30_000, staleTime: 0 });
   const giftsTop = useQuery({ queryKey: ["ranking-preview", "gifts"], queryFn: () => fetchRankBoard("gifts"), refetchInterval: 30_000, staleTime: 0 });
@@ -272,6 +303,12 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
         void queryClient.invalidateQueries({ queryKey: keys.rooms });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_members" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.rooms });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["room-display-order"] });
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
@@ -293,17 +330,31 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
       roomId: r.id,
       ownerId: r.owner_id,
       privateRoom: r.room_type === "private",
+      count: r.active_count ?? 0,
+      country: r.country ?? null,
+      countryFlag: countryFlagFor(r.country),
     })),
   ];
 
   const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
+  const displayOrder = roomDisplay.data ?? { pinned: [], order: [] };
+  const countryCards = chip === "شائع" ? cards : cards.filter(card => countryMatches(card.country, chip));
+  const sortedCards = [...countryCards].sort((a, b) => {
+    const aPinned = displayOrder.pinned.includes(a.key) ? 1 : 0;
+    const bPinned = displayOrder.pinned.includes(b.key) ? 1 : 0;
+    if (aPinned !== bPinned) return bPinned - aPinned;
+    const aOrder = displayOrder.order.indexOf(a.key);
+    const bOrder = displayOrder.order.indexOf(b.key);
+    if (aPinned && bPinned && aOrder !== bOrder) return (aOrder < 0 ? Number.MAX_SAFE_INTEGER : aOrder) - (bOrder < 0 ? Number.MAX_SAFE_INTEGER : bOrder);
+    return (b.count ?? 0) - (a.count ?? 0);
+  });
   const visibleCards = normalizedSearch
-    ? cards.filter((card) =>
+    ? sortedCards.filter((card) =>
         card.title.toLocaleLowerCase().includes(normalizedSearch) ||
         card.owner.toLocaleLowerCase().includes(normalizedSearch) ||
         String(card.publicId ?? "").includes(normalizedSearch)
       )
-    : cards;
+    : sortedCards;
 
   return (
     <>
