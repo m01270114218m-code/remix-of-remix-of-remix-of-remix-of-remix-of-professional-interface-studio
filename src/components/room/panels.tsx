@@ -248,11 +248,16 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
       if (!bounds) return;
       const startX = bounds.width / 2;
       const startY = fast ? bounds.height - 110 : bounds.height / 2;
-      const next = targets.flatMap((seat) => {
+      const visibleTargets = targets.length ? targets : [0];
+      const next = visibleTargets.map((seat, index) => {
         const node = document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`);
         const rect = node?.getBoundingClientRect();
-        if (!rect) return [];
-        return [{ seat, dx: rect.left + rect.width / 2 - bounds.left - startX, dy: rect.top + rect.height / 2 - bounds.top - startY }];
+        // A recipient may be in the room but not on a visible microphone seat.
+        // Never drop the whole gift animation when that seat has no DOM target.
+        const spread = (index - (visibleTargets.length - 1) / 2) * 46;
+        return rect
+          ? { seat, dx: rect.left + rect.width / 2 - bounds.left - startX, dy: rect.top + rect.height / 2 - bounds.top - startY }
+          : { seat, dx: spread, dy: fast ? -Math.max(24, index * 8) : spread * 0.45 };
       });
       setMoves(next);
     });
