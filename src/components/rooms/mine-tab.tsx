@@ -1,13 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Plus, Mic } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Mic, ImagePlus, X } from "lucide-react";
 
 import plaque from "@/assets/plaque.webp";
 
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAuthUser } from "@/hooks/use-auth";
 import { createRoom, fetchFollowing, fetchMyRoom, fetchRecentRooms, keys, unfollowRoom } from "@/lib/rooms-data";
 import { EmptyPanel, Equalizer, Flag, LetterTile, SectionTitle, UserDisplayName } from "./bits";
@@ -33,6 +30,10 @@ export function MineTab() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [notice, setNotice] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
   const userId = user?.id ?? "";
 
   const room = useQuery({ queryKey: keys.myRoom(userId), queryFn: () => fetchMyRoom(userId), enabled: !!user });
@@ -40,10 +41,13 @@ export function MineTab() {
   const recent = useQuery({ queryKey: ["mine-recent-rooms", userId], queryFn: () => fetchRecentRooms(userId), enabled: !!user, staleTime: 0, refetchOnMount: "always" });
 
   const create = useMutation({
-    mutationFn: (roomName: string) => createRoom(userId, roomName),
+    mutationFn: (values: { name: string; notice: string; cover: File | null }) => createRoom(userId, values.name, values.notice, values.cover),
     onSuccess: async () => {
       setOpen(false);
       setName("");
+      setNotice("");
+      setCoverFile(null);
+      setCoverPreview(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.myRoom(userId) }),
         queryClient.invalidateQueries({ queryKey: keys.rooms }),
@@ -59,7 +63,7 @@ export function MineTab() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
-    if (trimmed) create.mutate(trimmed);
+    if (trimmed) create.mutate({ name: trimmed, notice: notice.trim(), cover: coverFile });
   };
 
   const followed = (following.data ?? []).flatMap((f) => (f.room ? [f.room] : []));
@@ -195,30 +199,54 @@ export function MineTab() {
         )}
       </section>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] rounded-2xl sm:max-w-sm">
-          <form onSubmit={submit} className="space-y-4">
-            <DialogHeader className="text-start">
-              <DialogTitle>إنشاء غرفة</DialogTitle>
-              <DialogDescription>اختر اسمًا لغرفتك. لكل حساب غرفة واحدة.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label htmlFor="room-name">اسم الغرفة</Label>
-              <Input id="room-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="مثال: مجلس الأصدقاء" autoFocus />
-            </div>
-            {create.isError ? (
-              <p role="alert" className="text-sm text-destructive">
-                تعذّر إنشاء الغرفة، حاول مرة أخرى.
-              </p>
-            ) : null}
-            <DialogFooter>
-              <button type="submit" disabled={!name.trim() || create.isPending} className="btn-gold h-11 w-full rounded-full text-base disabled:opacity-50">
-                إنشاء
+      {open && (
+        <div role="dialog" aria-modal="true" aria-label="معلومات الغرفة الجديدة" dir="rtl" className="fixed inset-0 z-[520] flex flex-col bg-sheet text-sheet-foreground">
+          <header className="relative flex h-14 shrink-0 items-center justify-center border-b border-sheet-line">
+            <button type="button" aria-label="رجوع" onClick={() => setOpen(false)} className="absolute right-4 grid size-9 place-items-center rounded-full">
+              <ChevronRight className="size-6" />
+            </button>
+            <h2 className="text-xl font-bold">معلومات الغرفة</h2>
+            <button type="button" aria-label="إغلاق" onClick={() => setOpen(false)} className="absolute left-4 grid size-9 place-items-center rounded-full text-sheet-muted">
+              <X className="size-5" />
+            </button>
+          </header>
+          <form onSubmit={submit} className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+            <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              event.target.value = "";
+              if (!file) return;
+              if (!file.type.startsWith("image/")) return;
+              setCoverFile(file);
+              setCoverPreview(URL.createObjectURL(file));
+            }} />
+            <section className="border-t-8 border-sheet-line first:border-t-0">
+              <button type="button" onClick={() => coverInput.current?.click()} className="flex min-h-[5.5rem] w-full items-center justify-between gap-4 px-5 py-3 text-start">
+                <span className="text-lg">صورة الغرفة</span>
+                <span className="flex items-center gap-2 text-sheet-muted">
+                  {coverPreview ? <img src={coverPreview} alt="معاينة صورة الغرفة" className="size-14 rounded-lg object-cover" /> : <span className="grid size-14 place-items-center rounded-lg bg-sheet-line"><ImagePlus className="size-7" /></span>}
+                  <ChevronLeft className="size-5" />
+                </span>
               </button>
-            </DialogFooter>
+              <div className="flex min-h-16 items-center justify-between gap-4 border-t border-sheet-line px-5 py-3">
+                <label htmlFor="new-room-name" className="shrink-0 text-lg">اسم الغرفة</label>
+                <input id="new-room-name" autoFocus maxLength={30} required value={name} onChange={(event) => setName(event.target.value)} placeholder="اكتب اسم الغرفة" className="min-w-0 flex-1 bg-transparent text-left text-base text-sheet-foreground outline-none placeholder:text-sheet-muted" />
+              </div>
+              <div className="border-t border-sheet-line px-5 py-4">
+                <label htmlFor="new-room-notice" className="mb-3 block text-lg">إعلان الغرفة</label>
+                <textarea id="new-room-notice" maxLength={160} rows={3} value={notice} onChange={(event) => setNotice(event.target.value)} placeholder="اكتب إعلانًا يظهر للزوار داخل الغرفة" className="w-full resize-none rounded-xl border border-sheet-line bg-sheet px-3 py-3 text-base outline-none focus:border-primary" />
+                <p className="mt-1 text-left text-xs text-sheet-muted">{notice.length}/160</p>
+              </div>
+            </section>
+            <p className="px-5 py-4 text-sm text-sheet-muted">لكل حساب غرفة واحدة. يمكنك تعديل معلومات الغرفة وصورتها لاحقًا من الإعدادات.</p>
+            {create.isError ? <p role="alert" className="mx-5 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{create.error instanceof Error ? create.error.message : "تعذّر إنشاء الغرفة، حاول مرة أخرى."}</p> : null}
+            <div className="px-5 pt-3">
+              <button type="submit" disabled={!name.trim() || create.isPending} className="btn-gold h-12 w-full rounded-full text-base font-bold disabled:opacity-50">
+                {create.isPending ? "جارٍ إنشاء الغرفة…" : "إنشاء الغرفة"}
+              </button>
+            </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </div>
+      )}
     </div>
   );
 }
