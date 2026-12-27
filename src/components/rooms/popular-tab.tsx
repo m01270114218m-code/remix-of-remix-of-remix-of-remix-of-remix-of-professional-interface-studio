@@ -111,7 +111,7 @@ function RoomCard({
           )}
           <span className="absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-scrim to-transparent" />
           <span className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-scrim to-transparent" />
-          <span className="absolute right-2 top-4 right-3 z-[5] max-w-[72%] truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
+          <span className="absolute right-2 bottom-7 z-[5] max-w-[72%] truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
             {card.owner}
           </span>
           {card.privateRoom ? <Lock className="absolute right-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
@@ -147,9 +147,14 @@ function RoomCard({
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
       <div className="mt-1.5 min-w-0 px-1">
-        <p className="truncate text-center text-[14px] font-extrabold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,.8)]" dir="auto">
-          {card.title}
-        </p>
+        <div className="flex min-w-0 items-center justify-center gap-1.5">
+          <p className="min-w-0 truncate text-center text-[14px] font-extrabold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,.8)]" dir="auto">
+            {card.title}
+          </p>
+          <span className="shrink-0 text-[15px] leading-none" role="img" aria-label="علم دولة الغرفة">
+            {({ dz: "🇩🇿", ae: "🇦🇪", jo: "🇯🇴", eg: "🇪🇬", sa: "🇸🇦", iq: "🇮🇶", ma: "🇲🇦", ye: "🇾🇪" } as Record<string, string>)[card.countryFlag ?? "eg"] ?? "🇪🇬"}
+          </span>
+        </div>
       </div>
     </article>
   );
