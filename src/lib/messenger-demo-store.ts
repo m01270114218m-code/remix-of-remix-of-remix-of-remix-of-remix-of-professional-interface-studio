@@ -204,11 +204,15 @@ export async function loadChat(personId: string) {
   const messages = await Promise.all((data ?? []).slice().reverse().map(async (row: any): Promise<ChatMessage> => {
     const type = ["image", "audio"].includes(String(row.message_type)) ? row.message_type as "image" | "audio" : "text";
     const mediaPath = typeof row.media_url === "string" ? row.media_url : "";
-    const mediaUrl = type !== "text" && mediaPath
-      ? (mediaPath.startsWith("http")
-          ? mediaPath
-          : (await supabase.storage.from("private-chat-media").createSignedUrl(mediaPath, 3600)).data?.signedUrl)
-      : undefined;
+    let mediaUrl: string | undefined;
+    if (type !== "text" && mediaPath) {
+      if (/^https?:\/\//i.test(mediaPath)) mediaUrl = mediaPath;
+      else {
+        const signed = await supabase.storage.from("private-chat-media").createSignedUrl(mediaPath, 3600);
+        if (signed.error) throw signed.error;
+        mediaUrl = signed.data.signedUrl;
+      }
+    }
     return {
       id: String(row.id),
       from: row.sender_id === userId ? "me" : "them",
@@ -289,7 +293,10 @@ export async function sendChatAttachment(personId: string, file: File, kind: "im
   await assertChatAllowed(personId);
   const maxSize = kind === "image" ? 12 * 1024 * 1024 : 25 * 1024 * 1024;
   if (file.size > maxSize) throw new Error(kind === "image" ? "حجم الصورة أكبر من 12 ميجابايت" : "حجم الصوت أكبر من 25 ميجابايت");
-  const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || (kind === "image" ? "jpg" : "webm");
+  const mime = (file.type || "").toLowerCase().split(";")[0].trim();
+  const mimeExtension: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4", "audio/mpeg": "mp3", "audio/aac": "aac", "audio/wav": "wav" };
+  const extension = mimeExtension[mime] ?? file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ?? (kind === "image" ? "jpg" : "webm");
+  if (kind === "audio" && mime && !mime.startsWith("audio/")) throw new Error("صيغة التسجيل الصوتي غير مدعومة");
   const path = `${activeUserId}/${crypto.randomUUID()}.${extension}`;
   const bucket = supabase.storage.from("private-chat-media");
   const uploaded = await bucket.upload(path, file, { contentType: file.type || (kind === "audio" ? "audio/webm" : "image/jpeg"), cacheControl: "3600", upsert: false });
