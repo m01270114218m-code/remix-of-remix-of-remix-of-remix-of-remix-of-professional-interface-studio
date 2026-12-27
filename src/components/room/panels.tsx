@@ -238,7 +238,7 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
  */
 export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
   const [destinations, setDestinations] = useState<{ seat: number; dx: number; dy: number; x: number; y: number }[]>([]);
-  const [phase, setPhase] = useState<"display" | "spray">("display");
+  const [phase, setPhase] = useState<"display" | "spray" | "landed">("display");
   const containerRef = useRef<HTMLDivElement>(null);
   const finished = useRef(false);
   const finishRef = useRef(onFinished);
@@ -271,6 +271,18 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
     return () => window.clearTimeout(timer);
   }, [phase, gift.imageUrl, gift.mediaType]);
 
+  useEffect(() => {
+    if (phase !== "spray") return;
+    const timer = window.setTimeout(() => setPhase("landed"), 650 + Math.max(0, destinations.length - 1) * 12);
+    return () => window.clearTimeout(timer);
+  }, [phase, destinations.length]);
+
+  useEffect(() => {
+    if (phase !== "landed") return;
+    const timer = window.setTimeout(finishOnce, 2000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
   const finishOnce = () => {
     if (finished.current) return;
     finished.current = true;
@@ -279,7 +291,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
   return (
     <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
       {phase === "display" && (
-        <div className="absolute left-1/2 top-1/2 size-64 -translate-x-1/2 -translate-y-1/2">
+        <div className="absolute left-1/2 top-1/2 size-48 -translate-x-1/2 -translate-y-1/2">
           <GiftVisual gift={gift} className="gift-glow size-full object-contain" onFinished={() => setPhase("spray")} />
         </div>
       )}
@@ -288,9 +300,15 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
           style={{ left: target.x, top: target.y, marginLeft: -28, marginTop: -28 }} />
       ))}
       {phase === "spray" && destinations.map((target, index) => (
-        <span key={`gift-flight-${target.seat}-${index}`} onAnimationEnd={index === destinations.length - 1 ? finishOnce : undefined}
-          className="animate-gift-spray gift-glow absolute z-20 block size-16"
-          style={{ left: target.x - target.dx, top: target.y - target.dy, marginLeft: -32, marginTop: -32, "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDuration: "2s", animationDelay: `${index * 12}ms` } as CSSProperties}>
+        <span key={`gift-flight-${target.seat}-${index}`}
+          className="animate-gift-spray gift-glow absolute z-20 block size-48"
+          style={{ left: target.x - target.dx, top: target.y - target.dy, marginLeft: -96, marginTop: -96, "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDelay: `${index * 12}ms` } as CSSProperties}>
+          <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
+        </span>
+      ))}
+      {phase === "landed" && destinations.map((target, index) => (
+        <span key={`gift-landed-${target.seat}-${index}`} className="gift-glow absolute z-20 block size-14"
+          style={{ left: target.x, top: target.y, marginLeft: -28, marginTop: -28 }}>
           <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
         </span>
       ))}
