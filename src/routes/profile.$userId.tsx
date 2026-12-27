@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Ban, ChevronLeft, ChevronRight, Copy, Check, Gem, Heart, MessageCircle, Plus, ShieldBan, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -90,6 +91,7 @@ function ProfilePage() {
 
   const viewerId = user?.id ?? "";
   const [banDialogOpen, setBanDialogOpen] = useState(false);
+  const [blockConfirmOpen, setBlockConfirmOpen] = useState(false);
   const [banDuration, setBanDuration] = useState("1440");
   const [banReason, setBanReason] = useState("");
   const [banMessage, setBanMessage] = useState("");
@@ -265,7 +267,7 @@ function ProfilePage() {
               <button
                 type="button"
                 disabled={toggleBlock.isPending}
-                onClick={() => toggleBlock.mutate(!blocked.data.blockedByMe)}
+                onClick={() => blocked.data?.blockedByMe ? toggleBlock.mutate(false) : setBlockConfirmOpen(true)}
                 className="flex h-9 items-center gap-1.5 rounded-full bg-scrim px-3 text-sm"
               >
                 <Ban className="size-4" />
@@ -508,26 +510,39 @@ function ProfilePage() {
           </>
         )}
       </main>
+      <AlertDialog open={blockConfirmOpen} onOpenChange={setBlockConfirmOpen}>
+        <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-[380px] rounded-[28px] border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl" dir="rtl">
+          <AlertDialogHeader className="text-right">
+            <div className="mb-2 grid size-12 place-items-center rounded-2xl bg-rose-50 text-rose-600"><Ban className="size-6" /></div>
+            <AlertDialogTitle className="text-lg font-black text-slate-900">تأكيد حظر المستخدم</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-6 text-slate-600">هل توافق على حظر هذا المستخدم؟ لن يتمكن أي منكما من مراسلة الآخر حتى إلغاء الحظر.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-5 flex-row gap-2 sm:space-x-0">
+            <AlertDialogCancel className="mt-0 h-11 flex-1 rounded-full border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200">إلغاء</AlertDialogCancel>
+            <AlertDialogAction className="h-11 flex-1 rounded-full bg-rose-600 text-white hover:bg-rose-700" onClick={() => toggleBlock.mutate(true)}>تأكيد الحظر</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {banDialogOpen ? (
         <div className="fixed inset-0 z-[900] flex items-end justify-center bg-black/60 p-3 sm:items-center">
-          <section role="dialog" aria-modal="true" aria-labelledby="ban-dialog-title" className="w-full max-w-[440px] rounded-t-3xl bg-surface p-5 shadow-2xl sm:rounded-3xl">
-            <h2 id="ban-dialog-title" className="text-lg font-black text-ink">حظر الحساب من التطبيق</h2>
-            <p className="mt-1 text-sm text-ink-soft">سيصل للمستخدم إشعار يوضح سبب الحظر ومدته ورسالة الإدارة.</p>
-            <label className="mt-4 block text-sm font-bold text-ink">مدة الحظر</label>
-            <select value={banDuration} onChange={event => setBanDuration(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-chip-border bg-surface px-3 text-sm">
+          <section role="dialog" aria-modal="true" aria-labelledby="ban-dialog-title" className="w-full max-w-[440px] rounded-[28px] border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl">
+            <h2 id="ban-dialog-title" className="text-lg font-black text-slate-900">حظر الحساب من التطبيق</h2>
+            <p className="mt-1 text-sm text-slate-600">سيصل للمستخدم إشعار يوضح سبب الحظر ومدته ورسالة الإدارة.</p>
+            <label className="mt-4 block text-sm font-bold text-slate-800">مدة الحظر</label>
+            <select value={banDuration} onChange={event => setBanDuration(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900">
               <option value="60">ساعة واحدة</option>
               <option value="1440">24 ساعة</option>
               <option value="10080">7 أيام</option>
               <option value="43200">30 يومًا</option>
               <option value="permanent">دائم</option>
             </select>
-            <label className="mt-3 block text-sm font-bold text-ink">سبب الحظر (إلزامي)</label>
-            <textarea value={banReason} onChange={event => setBanReason(event.target.value)} maxLength={300} rows={3} placeholder="اكتب سبب إيقاف الحساب" className="mt-1 w-full rounded-xl border border-chip-border bg-surface p-3 text-sm text-ink" />
+            <label className="mt-3 block text-sm font-bold text-slate-800">سبب الحظر (إلزامي)</label>
+            <textarea value={banReason} onChange={event => setBanReason(event.target.value)} maxLength={300} rows={3} placeholder="اكتب سبب إيقاف الحساب" className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900" />
             <label className="mt-3 block text-sm font-bold text-ink">رسالة للمستخدم</label>
             <textarea value={banMessage} onChange={event => setBanMessage(event.target.value)} maxLength={600} rows={2} placeholder="رسالة توضيحية (اختياري)" className="mt-1 w-full rounded-xl border border-chip-border bg-surface p-3 text-sm text-ink" />
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setBanDialogOpen(false)} className="h-11 rounded-full bg-chip text-sm font-bold text-ink">إلغاء</button>
-              <button type="button" disabled={!banReason.trim() || toggleBan.isPending} onClick={() => toggleBan.mutate({ banned: true, reason: banReason.trim(), durationMinutes: banDuration === "permanent" ? null : Number(banDuration), message: banMessage.trim() })} className="h-11 rounded-full bg-destructive text-sm font-bold text-white disabled:opacity-50">
+              <button type="button" onClick={() => setBanDialogOpen(false)} className="h-11 rounded-full bg-slate-100 text-sm font-bold text-slate-700">إلغاء</button>
+              <button type="button" disabled={!banReason.trim() || toggleBan.isPending} onClick={() => toggleBan.mutate({ banned: true, reason: banReason.trim(), durationMinutes: banDuration === "permanent" ? null : Number(banDuration), message: banMessage.trim() })} className="h-11 rounded-full bg-rose-600 text-sm font-bold text-white disabled:opacity-50">
                 {toggleBan.isPending ? "جارٍ التنفيذ…" : "تأكيد الحظر"}
               </button>
             </div>
