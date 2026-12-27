@@ -133,6 +133,12 @@ export function RoomGameFrame({
         console.warn("Room game session ended; sign-in is required");
       }
     });
+    const profileChannel = supabase.channel(`room-game-profile-${userId}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` }, () => {
+        authenticatedRef.current = false;
+        requestAuth();
+      })
+      .subscribe();
 
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -142,6 +148,7 @@ export function RoomGameFrame({
     return () => {
       alive = false;
       subscription.unsubscribe();
+      void supabase.removeChannel(profileChannel);
       window.removeEventListener("message", receive);
       window.removeEventListener("keydown", closeOnEscape);
     };
