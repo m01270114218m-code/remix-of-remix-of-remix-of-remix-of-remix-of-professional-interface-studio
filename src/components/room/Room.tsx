@@ -1871,7 +1871,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
       {(!fx.lucky || !fx.gift) && (
         <>
-          {[...globalGift, ...(cast && !globalGift.some((item) => item.id === cast.id) ? [cast] : [])].reverse().map((item, index) => {
+          {[...globalGift, ...(cast && !globalGift.some((item) => item.id === cast.id) ? [cast] : [])].slice(0, 1).map((item) => {
             const category = item.category ?? (item.lucky ? "luck" : "all");
             const lucky = category === "luck";
             const famous = category === "famous";
@@ -1891,7 +1891,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
               speed={Number(giftBarConfig[prefix + "_speed"]) || 1}
               durationSeconds={Math.max(1, Math.min(60, Number(giftBarConfig[prefix + "_duration_seconds"]) || 7))}
               position={String(giftBarConfig[prefix + "_position"] || "top")}
-              stackIndex={index}
+              stackIndex={0}
               startNumber={Number(giftBarConfig[prefix + "_start_number"]) || 1}
               chancePercent={lucky ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
               onSwipe={() => {
@@ -1900,7 +1900,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
               }}
             />;
           })}
-          <WinBanner wins={!fx.lucky} luxury={false} own={null} winner={globalWinner[0] ?? null} onHide={() => setGlobalWinner((current) => current.slice(1))} onGiftDone={() => undefined} onWinnerDone={() => setGlobalWinner((current) => current.slice(1))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} rouletteGameImageUrl={rouletteGameImageUrl} farmGameImageUrl={farmGameImageUrl} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />
+          <WinBanner wins={!fx.lucky && globalGift.length === 0 && !cast} luxury={false} own={null} winner={globalWinner[0] ?? null} onHide={() => setGlobalWinner((current) => current.slice(1))} onGiftDone={() => undefined} onWinnerDone={() => setGlobalWinner((current) => current.slice(1))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} rouletteGameImageUrl={rouletteGameImageUrl} farmGameImageUrl={farmGameImageUrl} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />
         </>
       )}
 
