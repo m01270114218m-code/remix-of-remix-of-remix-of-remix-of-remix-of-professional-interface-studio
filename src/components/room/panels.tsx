@@ -238,7 +238,6 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
  */
 export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
   const [moves, setMoves] = useState<{ seat: number; dx: number; dy: number }[] | null>(null);
-  const [spraying, setSpraying] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const finishRef = useRef(onFinished);
   useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
@@ -265,31 +264,18 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
 
   useEffect(() => {
     if (moves === null) return;
-    if (fast) {
-      const timer = window.setTimeout(() => finishRef.current?.(), 1250);
-      return () => window.clearTimeout(timer);
-    }
-    const sprayTimer = window.setTimeout(() => setSpraying(true), 5000);
-    const finishTimer = window.setTimeout(() => finishRef.current?.(), 7000);
-    return () => {
-      window.clearTimeout(sprayTimer);
-      window.clearTimeout(finishTimer);
-    };
+    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 1250 : 7800);
+    return () => window.clearTimeout(timer);
   }, [moves, fast]);
 
   return (
     <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
-      {!fast && !spraying && (
-        <span className="absolute left-1/2 top-1/2 -ml-[288px] -mt-[288px] block size-[576px] will-change-transform">
-          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
-        </span>
-      )}
-      {(fast || spraying) && moves?.map((move) => (
+      {moves?.map((move) => (
         <span
           key={move.seat}
           className={cn(
             "absolute left-1/2 -ml-[288px] block size-[576px] will-change-transform",
-            fast ? "bottom-[70px] animate-gift-to-seat-large" : "top-1/2 -mt-[288px] animate-gift-to-seat-large",
+            fast ? "bottom-[70px] animate-gift-to-seat" : "top-1/2 -mt-[288px] animate-gift-to-seat",
           )}
           style={{ "--dx": `${move.dx}px`, "--dy": `${move.dy}px` } as CSSProperties}
         >
