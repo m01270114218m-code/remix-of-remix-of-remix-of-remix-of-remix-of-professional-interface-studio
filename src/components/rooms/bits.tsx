@@ -10,7 +10,7 @@ import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/roo
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma";
+export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma" | "bh" | "sd" | "so" | "kw" | "tr" | "tn" | "km" | "dj" | "sy" | "om" | "ps" | "qa" | "lb" | "ly" | "mr";
 
 const flagEmoji: Record<Country, string> = {
   eg: "🇪🇬",
@@ -21,10 +21,12 @@ const flagEmoji: Record<Country, string> = {
   sa: "🇸🇦",
   iq: "🇮🇶",
   ma: "🇲🇦",
+  bh: "🇧🇭", sd: "🇸🇩", so: "🇸🇴", kw: "🇰🇼", tr: "🇹🇷", tn: "🇹🇳", km: "🇰🇲", dj: "🇩🇯", sy: "🇸🇾", om: "🇴🇲", ps: "🇵🇸", qa: "🇶🇦", lb: "🇱🇧", ly: "🇱🇾", mr: "🇲🇷",
 };
 const flagName: Record<Country, string> = {
   eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن",
   ye: "اليمن", sa: "السعودية", iq: "العراق", ma: "المغرب",
+  bh: "البحرين", sd: "السودان", so: "الصومال", kw: "الكويت", tr: "تركيا", tn: "تونس", km: "جزر القمر", dj: "جيبوتي", sy: "سوريا", om: "عُمان", ps: "فلسطين", qa: "قطر", lb: "لبنان", ly: "ليبيا", mr: "موريتانيا",
 };
 
 /** One fixed-size flag treatment shared by room, country and profile surfaces. */
