@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, Copy, Eye, EyeOff, KeyRound, LockKeyhole } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, Copy, Eye, EyeOff, KeyRound, LockKeyhole } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -80,6 +80,7 @@ function Account({ userId }: { userId: string }) {
   const [saving, setSaving] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
+  const [idPasswordOpen, setIdPasswordOpen] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
   const used = [...new Set((user?.identities ?? []).map((i) => i.provider))];
   const main = user?.app_metadata.provider;
@@ -171,7 +172,15 @@ function Account({ userId }: { userId: string }) {
         </ul>
       </section>
 
-      <section className="animate-rise mt-4 rounded-3xl bg-edge-flow p-px shadow-panel" aria-label="إعداد الدخول بالمعرّف">
+      <section className="mt-4 overflow-hidden rounded-3xl bg-edge-flow p-px shadow-panel" aria-label="إعداد الدخول بالمعرّف">
+        <button type="button" aria-expanded={idPasswordOpen} onClick={() => setIdPasswordOpen((open) => !open)} className="flex min-h-14 w-full items-center justify-between rounded-[calc(var(--radius-3xl)-1px)] bg-card/95 px-5 py-3 text-right backdrop-blur-xl">
+          <span className="min-w-0">
+            <span className="block text-base font-semibold">تسجيل الدخول بالمعرّف وكلمة المرور</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{hasPassword ? "كلمة مرور ID مفعّلة — اضغط للتغيير" : "اضغط لتعيين كلمة مرور لحسابك"}</span>
+          </span>
+          <ChevronDown className={`size-5 shrink-0 transition-transform ${idPasswordOpen ? "rotate-180" : ""}`} />
+        </button>
+        {idPasswordOpen ? <div className="animate-rise border-t border-white/10 bg-card/95 p-5 backdrop-blur-xl">
         <form
           onSubmit={saveIdPassword}
           noValidate
@@ -306,6 +315,7 @@ function Account({ userId }: { userId: string }) {
             {hasPassword ? "تغيير كلمة مرور ID لا يغيّر كلمة مرور Google أو البريد الإلكتروني." : "بعد التعيين يمكنك تسجيل الدخول إلى الحساب نفسه باستخدام رقم ID وكلمة المرور."}
           </p>
         </form>
+        </div> : null}
       </section>
     </div>
   );
