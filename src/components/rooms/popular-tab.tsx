@@ -322,7 +322,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
 
   const cards: Card[] = [
     ...(rooms.data ?? []).map((r) => ({
-      key: r.id,
+      key: String(r.room_uid ?? r.id),
       title: r.name,
       owner: r.owner?.display_name ?? "",
       avatar: r.owner?.avatar_url ?? mask,
