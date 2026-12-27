@@ -14,9 +14,9 @@ const GAME_CONFIG: Record<RoomGameId, { url: string; origin: string; fallbackOri
     walletUpdated: "VOX_ROULETTE_WALLET_UPDATED",
   },
   farm: {
-    url: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app/?embed=room&appName=Yaman%20Live&brand=Yaman%20Live",
-    origin: "https://vox-royale-farm-wheel-git-room-game-fill-2026-12-26-voice-play.vercel.app",
-    fallbackOrigin: "https://vox-royale-farm-wheel-cx0f9ftem-voice-play.vercel.app",
+    url: "https://yaman-farm-wheel.pages.dev/?embed=room&appName=Yaman%20Live&brand=Yaman%20Live",
+    origin: "https://yaman-farm-wheel.pages.dev",
+    fallbackOrigin: "https://2d200d2f.yaman-farm-wheel.pages.dev",
     ready: "VOX_FARM_WHEEL_READY",
     auth: "VOX_FARM_WHEEL_AUTH",
     authOk: "VOX_FARM_WHEEL_AUTH_OK",
