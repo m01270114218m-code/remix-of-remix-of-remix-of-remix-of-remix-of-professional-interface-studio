@@ -378,22 +378,25 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       }
       setPasswordRequired(false);
       setPasswordError(null);
-      // Capture the server-confirmed room entry boundary once per successful join.
+      // The join RPC is the authoritative password check. Open the room immediately
+      // after it succeeds; presence, visit history and the heavier room snapshot
+      // must never hold the user on the password screen.
       setJoinedAt(new Date().toISOString());
       joinedRoom = true;
-      const visit = await (supabase as any).rpc("record_room_visit", { p_room_id: roomId });
-      if (visit.error) console.warn("Room visit history could not be recorded", visit.error);
-      // Write the first heartbeat before loading recipients so the server-side
-      // 3-minute eligibility rule sees the member as live immediately.
-      await pulseRoom();
-      await refresh();
-      await refreshGiftStats().catch((error) => console.warn("Room gift totals could not be loaded", error));
-      if (!active) return;
       setReady(true);
-      heartbeat = window.setInterval(() => { void pulseRoom(); }, 15000);
+      heartbeat = window.setInterval(() => { if (active) void pulseRoom(); }, 15000);
       rosterRefreshTimer = window.setInterval(() => {
         if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
       }, 5000);
+      void (async () => {
+        const [visit] = await Promise.all([
+          (supabase as any).rpc("record_room_visit", { p_room_id: roomId }),
+          pulseRoom(),
+          refresh(),
+          refreshGiftStats().catch((error) => console.warn("Room gift totals could not be loaded", error)),
+        ]);
+        if (visit?.error) console.warn("Room visit history could not be recorded", visit.error);
+      })().catch((error) => console.warn("Room background initialization failed", error));
     })().catch((error) => {
       if (active) {
         const message = error instanceof Error ? error.message : "";
