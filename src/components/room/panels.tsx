@@ -312,7 +312,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
           {sprayTargets.map((target) => (
             <span key={target.seat}>
               
-              <span className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-11 -ms-[22px] -mt-[22px]" style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDelay: "0ms", animationDuration: "650ms" } as CSSProperties}>
+              <span className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-11 -ms-[22px] -mt-[22px]" style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDelay: "0ms", animationDuration: "2650ms" } as CSSProperties}>
                 <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
               </span>
             </span>
