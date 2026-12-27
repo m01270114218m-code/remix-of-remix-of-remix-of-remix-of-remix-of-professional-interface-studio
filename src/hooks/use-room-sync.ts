@@ -273,6 +273,12 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       // Rejoin through the normal guarded RPC (which still enforces bans/passwords)
       // instead of silently remaining in a room UI with no gift-eligible identity.
       if (beat.data === false) {
+        // The heartbeat row can expire while the app is backgrounded. Snapshot
+        // the current mic seat before the guarded rejoin, because join_room may
+        // clear a stale seat while recreating room membership.
+        const { data: previousSeat } = await supabase.from("room_seats")
+          .select("seat_number,seat_status,mic_enabled")
+          .eq("room_id", roomId).eq("user_id", userId).maybeSingle();
         const joined = await supabase.rpc("join_room", { p_room_id: roomId, p_password: password });
         const joinPayload = joined.data as { ok?: boolean; error?: string } | null;
         const joinFailure = joined.error?.message ?? String(joinPayload?.error ?? "");
@@ -282,6 +288,19 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
             setPasswordError(joinFailure.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : joinFailure.includes("ROOM_PASSWORD_RATE_LIMIT") ? "تم إيقاف المحاولات 5 دقائق بعد 5 كلمات مرور خاطئة." : null);
           } else if (active) setSyncError(joinFailure || "تعذر إعادة دخول الغرفة.");
           return;
+        }
+        if (active && previousSeat) {
+          const status = previousSeat.seat_status === "muted" ? "muted" : "occupied";
+          const restored = await supabase.rpc("set_room_seat", {
+            p_room_id: roomId, p_seat_number: previousSeat.seat_number,
+            p_user_id: userId, p_seat_status: status,
+          });
+          if (restored.error) {
+            console.warn("Could not restore the previous room mic seat after heartbeat recovery", restored.error.message);
+          } else if (previousSeat.mic_enabled && status === "occupied") {
+            const micRestored = await supabase.rpc("set_room_seat_mic", { p_room_id: roomId, p_enabled: true });
+            if (micRestored.error) console.warn("Could not restore microphone state after heartbeat recovery", micRestored.error.message);
+          }
         }
       }
       if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
