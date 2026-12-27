@@ -1122,7 +1122,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }, [panel, roomSync.ready, roomSync.refreshRoster]);
 
   const refreshGameWallet = useCallback(async () => {
-    await roomSync.refresh();
     const { data, error } = await supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
     if (error) {
       console.warn("Game wallet refresh failed", error.message);
@@ -1452,7 +1451,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       if (flight !== null) settleGiftFlight(flight, true);
       void Promise.all([
         supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle(),
-        roomSync.refresh().catch((error) => console.warn("Gift sent; room refresh failed", error)),
+        roomSync.refreshRoster().catch((error) => console.warn("Gift sent; roster refresh failed", error)),
       ]).then(([wallet]) => {
         if (!wallet.error && wallet.data) setRoom((current) => ({ ...current, coins: Number(wallet.data.coins ?? 0) }));
         else if (wallet.error) console.warn("Gift sent; wallet refresh failed", wallet.error.message);
