@@ -160,7 +160,7 @@ function SeatView({
         )}
       >
         {speaking && !staticFrame && voiceWave?.url ? (
-          <span aria-hidden="true" className="pointer-events-none absolute left-[calc(50%+22px)] top-[calc(50%+9px)] z-20 block -translate-x-1/2 -translate-y-1/2" style={{ width: voiceWave.width, height: voiceWave.width, transform: `translate(-50%, -50%) scale(${voiceWave.size})`, animationDuration: `${1 / Math.max(.25, voiceWave.speed)}s` }}>
+          <span aria-hidden="true" className="pointer-events-none absolute left-[calc(50%+22px)] top-[calc(50%+15px)] z-20 block -translate-x-1/2 -translate-y-1/2" style={{ width: voiceWave.width, height: voiceWave.width, transform: `translate(-50%, -50%) scale(${voiceWave.size})`, animationDuration: `${1 / Math.max(.25, voiceWave.speed)}s` }}>
             {voiceWave.mime.toLowerCase().includes("svga") ? <SvgaAssetPlayer src={voiceWave.url} className="size-full" loops={0} muteAudio /> : voiceWave.mime.toLowerCase().startsWith("video/") ? <video src={voiceWave.url} autoPlay muted loop playsInline className="size-full object-contain" /> : <img src={voiceWave.url} alt="" className="size-full object-contain" />}
           </span>
         ) : speaking && !staticFrame ? (
@@ -524,8 +524,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }, [roomId]);
   const waveFor = () => voiceWaveAsset ? {
     ...voiceWaveAsset,
-    width: Math.max(24, Math.min(120, Number(voiceWaveConfig.width) || 42)),
-    size: Math.max(.5, Math.min(2.5, Number(voiceWaveConfig.size) || 1)),
+    width: Math.max(20, Math.min(96, Number(voiceWaveConfig.width) || 34)),
+    size: Math.max(.45, Math.min(2, Number(voiceWaveConfig.size) || .82)),
     speed: Math.max(.25, Math.min(3, Number(voiceWaveConfig.speed) || 1)),
   } : null;
   const removedExitHandled = useRef(false);
