@@ -84,30 +84,69 @@ function SharedRoomPasswordCard({
   title: string; roomName?: string; coverUrl?: string | null; error?: string | null;
   actionLabel: string; onSubmit: (password: string) => void; onCancel: () => void;
 }) {
-  const [value, setValue] = useState("");
+  const length = 4;
+  const [digits, setDigits] = useState<string[]>(() => Array.from({ length }, () => ""));
+  const [attempt, setAttempt] = useState(0);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const complete = digits.every(Boolean);
+  const normalized = (raw: string) => raw
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\\D/g, "");
+  const fill = (index: number, raw: string) => {
+    const incoming = normalized(raw).slice(0, length - index);
+    if (!incoming) return;
+    setDigits((previous) => previous.map((digit, i) => incoming[i - index] ?? digit));
+    inputs.current[Math.min(index + incoming.length, length - 1)]?.focus();
+  };
+  const submit = () => {
+    const password = digits.join("");
+    if (!isValidPassword(password)) return;
+    onSubmit(password);
+    setDigits(Array.from({ length }, () => ""));
+  };
   return (
-    <section dir="rtl" className="relative z-10 w-full max-w-[350px] overflow-hidden rounded-[30px] border border-white/35 bg-slate-950/[0.13] px-6 pb-6 pt-7 text-white shadow-[0_24px_90px_rgba(0,0,0,.28)] backdrop-blur-[24px]">
-      <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[30px] bg-gradient-to-br from-white/[0.16] via-white/[0.035] to-black/[0.08]" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-amber-100 to-transparent" />
-      <div className="relative mx-auto mb-4 grid size-[72px] place-items-center overflow-hidden rounded-[22px] border border-white/45 bg-white/[0.09] shadow-[0_8px_28px_rgba(0,0,0,.22)]">
-        {coverUrl ? <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover opacity-75" /> : null}
-        <span className="relative grid size-12 place-items-center rounded-full border border-amber-100/55 bg-black/20 shadow-lg"><Lock className="size-6 text-amber-100" aria-hidden /></span>
-      </div>
-      <p className="relative text-center text-[10px] font-bold tracking-[.2em] text-amber-100/90">غرفة محمية</p>
-      <h2 className="relative mt-2 truncate text-center text-xl font-black drop-shadow">{title}</h2>
-      {roomName ? <p className="relative mt-1 truncate text-center text-xs text-white/80">{roomName}</p> : null}
-      <p className="relative mt-3 text-center text-[13px] leading-6 text-white/85">أدخل كلمة المرور للمتابعة</p>
-      <form className="relative mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); if (isValidPassword(value)) { onSubmit(value); setValue(""); } }}>
-        <label className="block text-center text-xs font-semibold text-white/90" htmlFor="room-password-shared">كلمة مرور الغرفة</label>
-        <input
-          id="room-password-shared" autoFocus inputMode="numeric" autoComplete="off" maxLength={4} dir="ltr"
-          value={value} onChange={(e) => setValue(e.target.value.replace(/\\D/g, "").slice(0, 4))}
-          aria-label="كلمة مرور الغرفة" placeholder="••••"
-          className="w-full rounded-none border-0 border-b border-white/60 bg-transparent px-2 py-3 text-center text-[32px] font-black tracking-[.72em] text-white outline-none placeholder:text-white/55 focus:border-amber-100"
-        />
-        {error ? <p role="alert" className="rounded-xl border border-rose-200/30 bg-rose-950/20 px-3 py-2 text-center text-xs font-semibold leading-5 text-rose-100">{error}</p> : null}
-        <button type="submit" disabled={!isValidPassword(value)} className="w-full rounded-full border border-amber-100/65 bg-gradient-to-b from-amber-100 to-amber-400 py-3 font-black text-[#2a1b08] shadow-[0_8px_24px_rgba(217,160,55,.25)] transition active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-45">{actionLabel}</button>
-        <button type="button" onClick={onCancel} className="w-full py-2 text-sm font-semibold text-white/90 transition hover:text-white">إلغاء والعودة</button>
+    <section dir="rtl" className="relative z-10 w-full max-w-sm rounded-[2rem] bg-card px-6 pb-7 pt-8 text-card-foreground shadow-[0_20px_50px_-20px_rgba(0,0,0,.45)]">
+      <h2 className="text-center text-xl font-semibold">{title}</h2>
+      {roomName ? <p className="mt-1 truncate text-center text-sm text-muted-foreground">{roomName}</p> : null}
+      {coverUrl ? <img src={coverUrl} alt="" className="mx-auto mt-4 size-14 rounded-xl object-cover" /> : null}
+      <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
+        <div key={attempt} dir="ltr" className={`mt-7 flex justify-center gap-2.5 ${error ? "animate-shake" : ""}`}>
+          {digits.map((digit, index) => (
+            <input
+              key={index}
+              ref={(element) => { inputs.current[index] = element; }}
+              value={digit}
+              onChange={(event) => fill(index, event.target.value.slice(-1))}
+              onKeyDown={(event) => {
+                if (event.key !== "Backspace") return;
+                event.preventDefault();
+                const target = digit === "" ? index - 1 : index;
+                if (target >= 0) {
+                  setDigits((previous) => previous.map((item, i) => i === target ? "" : item));
+                  inputs.current[target]?.focus();
+                }
+              }}
+              onPaste={(event) => {
+                event.preventDefault();
+                fill(index, event.clipboardData.getData("text"));
+              }}
+              onFocus={(event) => event.currentTarget.select()}
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus={index === 0}
+              aria-label={`الرقم ${index + 1}`}
+              aria-invalid={!!error}
+              className="h-14 w-11 min-w-0 rounded-lg bg-muted text-center text-2xl text-foreground caret-primary outline-hidden transition focus:ring-2 focus:ring-primary aria-invalid:bg-destructive/10 aria-invalid:ring-2 aria-invalid:ring-destructive"
+            />
+          ))}
+        </div>
+        {error ? <p role="alert" className="mt-3 text-center text-sm text-destructive">{error}</p> : null}
+        <button type="submit" disabled={!complete} className="mx-auto mt-6 block h-11 min-w-28 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground transition active:scale-95 disabled:bg-muted disabled:text-muted-foreground">
+          {actionLabel}
+        </button>
+        <button type="button" onClick={onCancel} className="mx-auto mt-3 block py-2 text-sm text-muted-foreground">إلغاء والعودة</button>
       </form>
     </section>
   );
