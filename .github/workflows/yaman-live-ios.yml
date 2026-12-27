@@ -1,0 +1,25 @@
+name: Yaman Live iOS validation
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios-simulator-build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install wrapper dependencies
+        run: npm install
+      - name: Prepare iOS platform
+        run: |
+          npx cap add ios
+          npx cap sync ios
+      - name: Build for simulator
+        working-directory: native/ios/App
+        run: xcodebuild -workspace App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO
