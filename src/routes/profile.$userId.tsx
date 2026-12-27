@@ -333,17 +333,6 @@ function ProfilePage() {
                 ))}
               </dl>
 
-              {!own && followable ? (
-                <button
-                  type="button"
-                  disabled={isFollowing.isPending || toggleFollow.isPending}
-                  onClick={() => toggleFollow.mutate(!isFollowing.data)}
-                  className={`mt-3 flex h-9 min-w-32 items-center justify-center rounded-full border px-5 text-sm font-bold transition-colors disabled:opacity-50 ${isFollowing.data ? "border-teal bg-teal/10 text-teal" : "border-teal text-teal"}`}
-                >
-                  {toggleFollow.isPending ? "جارٍ التحديث…" : isFollowing.data ? "تتابعه · إلغاء" : "متابعة"}
-                </button>
-              ) : null}
-
               {p.bio ? (
                 <p className="mt-3 w-full whitespace-pre-wrap break-words text-start text-[15px] leading-6 text-ink-soft">{p.bio}</p>
               ) : own ? (
