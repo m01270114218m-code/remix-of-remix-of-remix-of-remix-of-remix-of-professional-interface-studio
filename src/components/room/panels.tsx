@@ -264,7 +264,8 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
 
   useEffect(() => {
     if (moves === null) return;
-    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 1250 : 7800);
+    const displayDuration = Math.max(1000, Math.min(60000, Number(gift.durationMs) || 7800));
+    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 1250 : displayDuration);
     return () => window.clearTimeout(timer);
   }, [moves, fast]);
 
@@ -277,7 +278,11 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
             "absolute left-1/2 -ml-[288px] block size-[576px] will-change-transform",
             fast ? "bottom-[70px] animate-gift-to-seat-large" : "top-1/2 -mt-[288px] animate-gift-to-seat",
           )}
-          style={{ "--dx": `${move.dx}px`, "--dy": `${move.dy}px` } as CSSProperties}
+          style={{
+            "--dx": `${move.dx}px`,
+            "--dy": `${move.dy}px`,
+            animationDuration: `${Math.max(1000, Math.min(60000, Number(gift.durationMs) || 7800)) / 1000}s`,
+          } as CSSProperties}
         >
           <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
         </span>
