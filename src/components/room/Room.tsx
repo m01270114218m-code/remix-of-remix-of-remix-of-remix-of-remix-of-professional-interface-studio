@@ -196,10 +196,6 @@ function SeatView({
       </button>
       <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[12px] font-medium" : "mt-1.5 text-[12px] font-medium")}>
         <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={0} className="text-[12px] font-medium" />
-        {(() => {
-          const publicId = String(mine ? ME.uid : guest?.publicId ?? "").trim();
-          return /^\d+$/.test(publicId) ? <span className="text-[9px] font-medium leading-none text-white/70" dir="ltr">ID:{publicId}</span> : null;
-        })()}
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
             مشرف
