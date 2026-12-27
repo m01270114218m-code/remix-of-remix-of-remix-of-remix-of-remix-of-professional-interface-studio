@@ -1376,8 +1376,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   /** Announces the gift in this room when the amount sent becomes a luxury one. */
   const announce = (gift: Gift, qty: number, targets: number[], before: number) => {
     const n = targets.length;
-    if (!isLuxuryGift(gift.price, qty, n, LUXURY_GIFT_MIN)) return;
-    if (giftTier(gift.price * qty * n, LUXURY_TIERS) <= giftTier(gift.price * before * n, LUXURY_TIERS)) return;
+    if (!n) return;
     const selectedRecipients = recipients.filter((r) => targets.includes(r.no));
     const names = selectedRecipients.map((r) => r.name);
     const to = names.length === recipients.length && names.length > 1 ? "الجميع" : names.join("، ");
@@ -1404,7 +1403,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1, recipientAvatars?: { seat: number; name: string; img: string }[]) => {
     flightId.current += 1;
     const id = flightId.current;
-    setFlights((current) => [...current, { id, gift, targets, fast, qty, recipientAvatars }]);
+    // A newer send replaces the previous visual instead of stacking gift layers.
+    setFlights([{ id, gift, targets, fast, qty, recipientAvatars }]);
     return id;
   };
 
@@ -1526,28 +1526,22 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
   };
 
-  // Every tap creates its own payment request and visual gift flight. The database
-  // debits each unique batch atomically, so rapid taps are never discarded.
+  // Combo taps update the existing strip counter; they do not replay another
+  // full-screen gift animation or create another strip for the same combo.
   const onComboSend = () => {
     const requested = combo;
     if (!requested) return;
-    const flight = showGift(requested.gift, requested.targets, true, requested.qty, requested.recipientIds.map((id, index) => {
-      const member = giftBoxRecipients.find((candidate) => candidate.id === id);
-      return { seat: requested.targets[index] ?? -(index + 1), name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
-    }));
-    pendingGiftFlights.current.add(flight);
     void payGift(requested.gift, requested.qty, requested.recipientIds).then((paid) => {
-      settleGiftFlight(flight, paid);
       if (!paid) return;
       const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
       comboCountsRef.current.set(requested.msgId, count);
-      const text = `${user.name} أرسل ${requested.gift.name} ×${requested.qty * count} إلى ${requested.recipientIds.length === giftBoxRecipients.length && requested.recipientNames.length > 1 ? "الجميع" : requested.recipientNames.join("، ")}`;
+      const totalQuantity = requested.qty * count;
+      const text = `${user.name} أرسل ${requested.gift.name} ×${totalQuantity} إلى ${requested.recipientIds.length === giftBoxRecipients.length && requested.recipientNames.length > 1 ? "الجميع" : requested.recipientNames.join("، ")}`;
       setMsgs((messages) => messages.map((item) => item.id === requested.msgId ? { ...item, text } : item));
       const seatedTargets = requested.targets.filter((seat) => seat > 0);
-      if (seatedTargets.length) announce(requested.gift, requested.qty * count, seatedTargets, requested.qty * (count - 1));
+      if (seatedTargets.length) announce(requested.gift, totalQuantity, seatedTargets, requested.qty * (count - 1));
       setCombo((current) => current?.msgId === requested.msgId ? { ...current, count: Math.max(current.count + 1, count) } : current);
     }).catch((error) => {
-      settleGiftFlight(flight, false);
       toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
     });
   };
