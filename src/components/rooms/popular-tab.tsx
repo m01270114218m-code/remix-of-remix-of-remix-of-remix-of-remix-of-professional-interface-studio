@@ -93,7 +93,7 @@ function RoomCard({
           style={frame ? { left: `${inset[0]}%`, top: `${inset[1]}%`, right: `${inset[2]}%`, bottom: `${inset[3]}%` } : undefined}
         >
           {card.cover ? (
-            <img src={card.cover} alt="" loading="lazy" className="size-full object-cover" />
+            <img src={card.cover} alt="" loading={rank !== null ? "eager" : "lazy"} fetchPriority={rank !== null ? "high" : "auto"} decoding="async" className="size-full object-cover" />
           ) : (
             <LetterTile letter={card.title.charAt(0)} className="size-full text-6xl" />
           )}
