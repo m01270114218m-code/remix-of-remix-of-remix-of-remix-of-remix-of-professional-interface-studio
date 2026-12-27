@@ -60,10 +60,11 @@ function ensurePlayerLibrary() {
   return playerLibrary;
 }
 
-export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFit", naturalSize = false, onFinished }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; naturalSize?: boolean; onFinished?: () => void }) {
+export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFit", naturalSize = false, onFinished, onDuration }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; naturalSize?: boolean; onFinished?: () => void; onDuration?: (durationMs: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const onFinishedRef = useRef(onFinished);
-  useEffect(() => { onFinishedRef.current = onFinished; }, [onFinished]);
+  const onDurationRef = useRef(onDuration);
+  useEffect(() => { onFinishedRef.current = onFinished; onDurationRef.current = onDuration; }, [onFinished, onDuration]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,6 +92,9 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       const videoItem = await loadVideoItem(src, host.current, SVGA);
       if (cancelled || !host.current) return;
       player.setVideoItem(videoItem);
+      const frameCount = Number(videoItem?.frames ?? videoItem?.framesCount ?? 0);
+      const frameRate = Number(videoItem?.FPS ?? videoItem?.fps ?? videoItem?.frameRate ?? 20);
+      if (frameCount > 0 && frameRate > 0) onDurationRef.current?.((frameCount / frameRate) * 1000);
       if (naturalSize) {
         const size = videoItem?.videoSize ?? videoItem?.size;
         const width = Number(size?.width ?? size?.[0] ?? 0);
