@@ -518,7 +518,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
           );
         })}
       </section>
-      {normalizedSearch && !exactIdSearch.isPending && !exactUser && visibleCards.length === 0 ? <p className="px-4 py-10 text-center text-sm text-on-media/80">{idSearchMatch ? "لا يوجد مستخدم أو غرفة بهذا المعرّف" : "لا توجد غرف مطابقة للبحث"}</p> : null}
+      {normalizedSearch && (!idSearchMatch || !exactIdSearch.isPending) && !exactUser && visibleCards.length === 0 ? <p className="px-4 py-10 text-center text-sm text-on-media/80">{idSearchMatch ? "لا يوجد مستخدم أو غرفة بهذا المعرّف" : "لا توجد غرف مطابقة للبحث"}</p> : null}
     </>
   );
 }
