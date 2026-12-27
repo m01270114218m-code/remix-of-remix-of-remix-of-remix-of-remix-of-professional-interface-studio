@@ -22,8 +22,6 @@ import { useMic } from "@/hooks/use-mic";
 import { useRoomSync } from "@/hooks/use-room-sync";
 import {
   createRoom,
-  isLuxuryGift,
-  giftTier,
   leaveSeat,
   vacateSeat,
   roomLevel,
@@ -38,7 +36,7 @@ import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCat
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
-import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, GUESTS, IMG, LEVELS, LUXURY_GIFT_MIN, LUXURY_TIERS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity, giftBoxTabForGift } from "./data";
+import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, GUESTS, IMG, LEVELS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity, giftBoxTabForGift } from "./data";
 import {
   Coin,
   EmojiPanel,
