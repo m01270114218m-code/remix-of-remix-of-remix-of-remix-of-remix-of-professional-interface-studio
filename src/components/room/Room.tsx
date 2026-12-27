@@ -485,6 +485,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [gameStripSize, setGameStripSize] = useState({ width: 360, height: 76 });
   const [luckyCoinRain, setLuckyCoinRain] = useState(true);
   const [globalGift, setGlobalGift] = useState<Broadcast[]>([]);
+  const giftBroadcastSequence = useRef(0);
   const [globalWinner, setGlobalWinner] = useState<GameWinner[]>([]);
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBubbles, setSeatBubbles] = useState<Record<string, ProfileCatalogAsset | null>>({});
@@ -799,7 +800,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       const sender: any = people.get(row.sender_id);
       const receiver: any = people.get(row.receiver_id);
       const nextGift: Broadcast = {
-        id: Date.parse(String(row.created_at ?? "")) || Date.now(),
+        id: (Date.parse(String(row.created_at ?? "")) || Date.now()) * 1000 + (++giftBroadcastSequence.current % 1000),
         from: sender?.display_name ?? sender?.name ?? "مستخدم",
         img: sender?.avatar_url ?? sender?.avatar ?? IMG.avatar,
         to: receiver?.display_name ?? receiver?.name ?? "مستخدم",
@@ -1865,7 +1866,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
       {(!fx.lucky || !fx.gift) && (
         <>
-          {[...globalGift, ...(cast && !globalGift.some((item) => item.id === cast.id) ? [cast] : [])].map((item, index) => {
+          {[...globalGift, ...(cast && !globalGift.some((item) => item.id === cast.id) ? [cast] : [])].reverse().map((item, index) => {
             const category = item.category ?? (item.lucky ? "luck" : "all");
             const lucky = category === "luck";
             const famous = category === "famous";
