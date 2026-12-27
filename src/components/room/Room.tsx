@@ -496,6 +496,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const playedEntryUsers = useRef<Set<string>>(new Set());
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
+  const castSequenceRef = useRef(0);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
   const comboCountsRef = useRef(new Map<number, number>());
   const [draft, setDraft] = useState("");
@@ -1388,7 +1389,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const selectedRecipients = recipients.filter((r) => targets.includes(r.no));
     const names = selectedRecipients.map((r) => r.name);
     const to = names.length === recipients.length && names.length > 1 ? "الجميع" : names.join("، ");
-    setCast({ id: Date.now(), from: user.name, img: user.avatarUrl || IMG.avatar, to, toImg: selectedRecipients[0]?.img || IMG.avatar, gift, qty, room: info.name, total: gift.price * qty * n, sourceRoomId: roomId });
+    const recipientIds = selectedRecipients.map((recipient) => recipient.id);
+    setCast((current) => {
+      const sameCombo = !!current
+        && current.fromId === authUserId
+        && current.gift.catalogId === gift.catalogId
+        && current.recipientIds?.length === recipientIds.length
+        && recipientIds.every((id) => current.recipientIds?.includes(id))
+        && Date.now() - current.id < COMBO_SECONDS * 1000;
+      const id = sameCombo ? current.id : Date.now() * 100 + (++castSequenceRef.current % 100);
+      return { id, from: user.name, img: user.avatarUrl || IMG.avatar, fromId: authUserId, to, toImg: selectedRecipients[0]?.img || IMG.avatar, gift, qty, room: info.name, total: gift.price * qty * n, sourceRoomId: roomId, recipientIds };
+    });
   };
 
   /** Each incoming gift starts immediately; simultaneous gifts never wait in a serial queue. */
@@ -1534,22 +1545,29 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
   };
 
-  // Combo taps update the existing strip counter; they do not replay another
-  // full-screen gift animation or create another strip for the same combo.
+  // Each tap starts the new gift immediately. The previous animation is replaced,
+  // while the wallet RPC runs independently and the existing combo strip is updated.
   const onComboSend = () => {
     const requested = combo;
     if (!requested) return;
+    const recipientAvatars = requested.targets.map((seat, index) => {
+      const member = giftBoxRecipients.find((candidate) => candidate.id === requested.recipientIds[index]);
+      return { seat, name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
+    });
+    const flight = showGift(requested.gift, requested.targets, true, requested.qty, recipientAvatars);
+    pendingGiftFlights.current.add(flight);
     void payGift(requested.gift, requested.qty, requested.recipientIds).then((paid) => {
+      settleGiftFlight(flight, paid);
       if (!paid) return;
       const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
       comboCountsRef.current.set(requested.msgId, count);
       const totalQuantity = requested.qty * count;
       const text = `${user.name} أرسل ${requested.gift.name} ×${totalQuantity} إلى ${requested.recipientIds.length === giftBoxRecipients.length && requested.recipientNames.length > 1 ? "الجميع" : requested.recipientNames.join("، ")}`;
       setMsgs((messages) => messages.map((item) => item.id === requested.msgId ? { ...item, text } : item));
-      const seatedTargets = requested.targets.filter((seat) => seat > 0);
-      if (seatedTargets.length) announce(requested.gift, totalQuantity, seatedTargets, requested.qty * (count - 1));
+      announce(requested.gift, totalQuantity, requested.targets, requested.qty * (count - 1));
       setCombo((current) => current?.msgId === requested.msgId ? { ...current, count: Math.max(current.count + 1, count) } : current);
     }).catch((error) => {
+      settleGiftFlight(flight, false);
       toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
     });
   };
