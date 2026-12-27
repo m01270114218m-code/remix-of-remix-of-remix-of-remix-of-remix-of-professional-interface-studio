@@ -8,11 +8,10 @@ import { NativeGoogleAuth } from "@/lib/native-google-auth";
 const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || "519549187823-irc9r9rt8g62b5do949dbv74hoj45b0a.apps.googleusercontent.com";
 
 /**
- * The sign-in screen is hosted in a separate trusted frame. The app owns the
- * Supabase OAuth flow; tokens never cross the frame boundary.
+ * The sign-in screen remains visually unchanged. Native Google authentication
+ * is handled by Android Credential Manager; tokens never cross the frame boundary.
  */
 const REFERENCE_ORIGIN = "https://google-id-sign-in.pages.dev";
-const NATIVE_REDIRECT = "com.yamanlive.app://auth/callback";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
