@@ -75,7 +75,7 @@ type Panel =
 type Msg = { id: number; kind: "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
-const COMBO_SECONDS = 5;
+const COMBO_SECONDS = 3;
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "الكل" },
@@ -499,6 +499,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const castSequenceRef = useRef(0);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
   const comboCountsRef = useRef(new Map<number, number>());
+  const comboTapBatchRef = useRef<{ msgId: number; gift: Gift; qty: number; recipientIds: string[]; taps: number; timer: number | null } | null>(null);
   const [draft, setDraft] = useState("");
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -931,7 +932,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const db = supabase as any;
     const loadCatalog = async () => {
       const { data: catalog, error } = await db.from("app_catalog")
-        .select("id,name,price,asset_id,metadata")
+        .select("id,name,price,asset_id,metadata,duration_ms")
         .eq("kind", "gift")
         .eq("enabled", true)
         .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`)
@@ -967,7 +968,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           catalogType: String(item.metadata?.type ?? ""),
           bannerStyle: String(item.metadata?.banner_style ?? ""),
           luckyPercent: Math.max(0, Math.min(100, Number(item.metadata?.lucky_percent ?? item.metadata?.luck_percent ?? item.metadata?.chance_percent ?? 0) || 0)),
-          durationMs: Number(item.metadata?.duration_ms ?? 0),
+          durationMs: Math.max(1000, Number(item.duration_ms ?? item.metadata?.duration_ms ?? 2000) || 2000),
           displayScale: Number(item.metadata?.display_scale ?? 1),
         }];
       });
@@ -1347,7 +1348,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   };
 
   /** Pays for the gift; returns false (with a notice) when it cannot be sent. */
-  const payGift = async (gift: Gift, qty: number, recipientIds: string[]): Promise<boolean> => {
+  const payGift = async (gift: Gift, qty: number, recipientIds: string[], applyOptimisticBalance = true): Promise<boolean> => {
     const still = [...new Set(recipientIds)].filter((id) => giftBoxRecipients.some((member) => member.id === id));
     if (!still.length) {
       toast("لم يعد المستلمون المحددون موجودين في الغرفة");
@@ -1358,7 +1359,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       return false;
     }
     const estimatedCost = gift.price * qty * still.length;
-    setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - estimatedCost) }));
+    if (applyOptimisticBalance) setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - estimatedCost) }));
     const { data: paymentResult, error } = await (supabase as any).rpc("send_catalog_gift_batch", {
       p_catalog_id: gift.catalogId,
       p_receiver_ids: still,
@@ -1376,7 +1377,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const actualCost = Array.isArray(paymentResult?.results)
       ? paymentResult.results.reduce((sum: number, result: any) => sum + Number(result?.total ?? 0), 0)
       : estimatedCost;
-    if (Number.isFinite(actualCost) && actualCost !== estimatedCost) {
+    if (applyOptimisticBalance && Number.isFinite(actualCost) && actualCost !== estimatedCost) {
       setRoom((current) => ({ ...current, coins: Math.max(0, current.coins + estimatedCost - actualCost) }));
     }
     // The transaction result and optimistic balance are enough for this send;\n    // Realtime keeps the room in sync without a second wallet/roster round-trip.\n    return true;
