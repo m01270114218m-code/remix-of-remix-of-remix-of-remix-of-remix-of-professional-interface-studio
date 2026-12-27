@@ -378,29 +378,14 @@ export async function searchPeople(query: string): Promise<Person[]> {
   if (!value) return [];
   const db = supabase as any;
   const columns = "id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at";
-  // Escape PostgREST pattern metacharacters so names containing punctuation do not break search.
-  const pattern = value.replace(/[\\%_]/g, "\\export async function searchPeople(query: string): Promise<Person[]> {
-  const value = query.trim();
-  if (!value) return [];
-  const db = supabase as any;
-  let request = db.from("profiles")
-    .select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at")
-    .limit(30);
-  if (/^\d+$/.test(value)) {
-    request = request.or(`uid.eq.${value},public_id.eq.${value},display_name.ilike.%${value}%,username.ilike.%${value}%`);
-  } else {
-    request = request.or(`display_name.ilike.%${value}%,name.ilike.%${value}%,username.ilike.%${value}%`);
-  }
-  const { data, error } = await request;
-  if (error) throw error;
-  return (data ?? []).filter((row: any) => String(row.id) !== activeUserId).map(toPerson);
-}");
+  // Search each indexed identity field independently so punctuation in names cannot break PostgREST OR syntax.
+  const pattern = value.replace(/[\\%_]/g, "\\$&");
   const requests: Promise<any>[] = [
-    db.from("profiles").select(columns).ilike("display_name", `%${pattern}%`).limit(30),
-    db.from("profiles").select(columns).ilike("name", `%${pattern}%`).limit(30),
-    db.from("profiles").select(columns).ilike("username", `%${pattern}%`).limit(30),
+    db.from("profiles").select(columns).ilike("display_name", \`%\${pattern}%\`).limit(30),
+    db.from("profiles").select(columns).ilike("name", \`%\${pattern}%\`).limit(30),
+    db.from("profiles").select(columns).ilike("username", \`%\${pattern}%\`).limit(30),
   ];
-  if (/^\\d+$/.test(value)) {
+  if (/^\d+$/.test(value)) {
     requests.push(db.from("profiles").select(columns).eq("uid", Number(value)).limit(10));
     requests.push(db.from("profiles").select(columns).eq("public_id", value).limit(10));
   }
@@ -415,7 +400,6 @@ export async function searchPeople(query: string): Promise<Person[]> {
   }
   return [...unique.values()].map(toPerson).slice(0, 30);
 }
-
 export function searchFriendsById(friends: Person[], query: string) {
   const digits = query.replace(/\D/g, "");
   if (!query.trim()) return friends;
