@@ -270,7 +270,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
       return () => window.clearTimeout(timer);
     }
     const sprayTimer = window.setTimeout(() => setSpraying(true), 5000);
-    const finishTimer = window.setTimeout(() => finishRef.current?.(), 6250);
+    const finishTimer = window.setTimeout(() => finishRef.current?.(), 7000);
     return () => {
       window.clearTimeout(sprayTimer);
       window.clearTimeout(finishTimer);
@@ -289,7 +289,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
           key={move.seat}
           className={cn(
             "absolute left-1/2 -ml-[288px] block size-[576px] will-change-transform",
-            fast ? "bottom-[70px] animate-gift-spray" : "top-1/2 -mt-[288px] animate-gift-spray-large",
+            fast ? "bottom-[70px] animate-gift-to-seat-large" : "top-1/2 -mt-[288px] animate-gift-to-seat-large",
           )}
           style={{ "--dx": `${move.dx}px`, "--dy": `${move.dy}px` } as CSSProperties}
         >
