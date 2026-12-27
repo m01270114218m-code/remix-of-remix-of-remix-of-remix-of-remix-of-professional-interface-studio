@@ -344,27 +344,25 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         }
         const row = payload.new as GiftEventRow;
         if (active && row?.id && row.sender_id && row.receiver_id) {
-          void (async () => {
-            const ids = [...new Set([row.sender_id, row.receiver_id])];
-            const { data: people } = await supabase.from("profiles").select("id,display_name,name").in("id", ids);
-            if (!active) return;
-            const byId = new Map((people ?? []).map((person) => [person.id, person]));
-            const event: RoomGiftEvent = {
-              id: row.id,
-              senderId: row.sender_id,
-              receiverId: row.receiver_id,
-              catalogId: row.catalog_id,
-              giftName: row.gift_name,
-              quantity: Number(row.quantity ?? 1),
-              totalPrice: Number(row.total_price ?? 0),
-              createdAt: row.created_at,
-              senderName: byId.get(row.sender_id)?.display_name || byId.get(row.sender_id)?.name || "مستخدم",
-              receiverName: byId.get(row.receiver_id)?.display_name || byId.get(row.receiver_id)?.name || "مستخدم",
-              batchId: String(row.metadata?.batch_id ?? ""),
-              batchTotal: Math.max(1, Number(row.metadata?.batch_total ?? 1) || 1),
-            };
-            setGiftEvents((current) => [...current.filter((item) => item.id !== event.id), event].slice(-100));
-          })().catch((error) => console.warn("Live gift event profile lookup failed", error));
+          // Sender and receiver profiles are already in the live room roster.
+          // Avoid two extra profile reads for every recipient in a batch gift.
+          const event: RoomGiftEvent = {
+            id: row.id,
+            senderId: row.sender_id,
+            receiverId: row.receiver_id,
+            catalogId: row.catalog_id,
+            giftName: row.gift_name,
+            quantity: Number(row.quantity ?? 1),
+            totalPrice: Number(row.total_price ?? 0),
+            createdAt: row.created_at,
+            senderName: "مستخدم",
+            receiverName: "مستخدم",
+            batchId: String(row.metadata?.batch_id ?? ""),
+            batchTotal: Math.max(1, Number(row.metadata?.batch_total ?? 1) || 1),
+          };
+          setGiftEvents((current) => current.some((item) => item.id === event.id)
+            ? current
+            : [...current, event].slice(-100));
         }
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => {
