@@ -54,13 +54,13 @@ jobs:
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
-          activity = '<activity android:name=".MainActivity"'
-          start = s.find(activity)
-          if start < 0:
-              raise SystemExit("Capacitor MainActivity declaration not found")
-          end = s.find("</activity>", start)
-          if end < 0:
-              raise SystemExit("Capacitor MainActivity closing tag not found")
+          import re
+          activities = list(re.finditer(r"<activity\\b[^>]*>.*?</activity>", s, re.DOTALL))
+          main_activity = next((m for m in activities if "android.intent.action.MAIN" in m.group(0)), None)
+          if main_activity is None:
+              raise SystemExit("Capacitor launcher Activity with MAIN action not found")
+          start = main_activity.start()
+          end = main_activity.end() - len("</activity>")
           intent = """
                   <intent-filter>
                       <action android:name="android.intent.action.VIEW" />
