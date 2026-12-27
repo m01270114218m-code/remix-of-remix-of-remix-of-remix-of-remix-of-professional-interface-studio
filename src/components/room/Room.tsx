@@ -1208,7 +1208,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     close();
   };
 
-  const exitRoom = async () => {
+  async function exitRoom() {
     // Stop the physical microphone immediately, then clear the persisted seat/mic state.
     mic.stop();
     setPlaying(null);
@@ -1220,7 +1220,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error(error instanceof Error ? error.message : "تعذر تحرير مقعدك");
     }
     onExitRoom();
-  };
+  }
 
   /** The other account sitting on a seat right now, if any. */
   const guestAt = (no: number) =>
