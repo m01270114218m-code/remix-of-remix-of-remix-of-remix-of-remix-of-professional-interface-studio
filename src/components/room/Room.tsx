@@ -304,8 +304,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       bannerUrl={selectedStripUrl ?? undefined}
       bannerMime={luckyGiftTurn ? giftStripMime : famousGiftTurn ? famousStripMime : roomStripMime}
       soundUrl={luckyGiftTurn && own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
-      width={Number(giftBarConfig[barPrefix + "_width"]) || 420}
-      height={Number(giftBarConfig[barPrefix + "_height"]) || 96}
+      width={Number(giftBarConfig[barPrefix + "_width"]) || 520}
+      height={Number(giftBarConfig[barPrefix + "_height"]) || 116}
       speed={Number(giftBarConfig[barPrefix + "_speed"]) || 1}
       durationSeconds={Math.max(1, Math.min(60, Number(giftBarConfig[barPrefix + "_duration_seconds"]) || 7))}
       position={String(giftBarConfig[barPrefix + "_position"] || "top")}
