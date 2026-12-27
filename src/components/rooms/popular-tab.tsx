@@ -338,7 +338,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
   ];
 
   const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
-  const idSearchMatch = normalizedSearch.match(/^(?:(user|room|uid|id|مستخدم|غرفة)\\s*[:#-]\\s*)?(\\d+)$/i);
+  const idSearchMatch = normalizedSearch.match(/^(?:(user|room|uid|id|مستخدم|غرفة)\s*[:#-]\s*)?(\d+)$/i);
   const idSearchValue = idSearchMatch?.[2] ?? "";
   const idSearchKind = String(idSearchMatch?.[1] ?? "auto").toLowerCase();
   const exactIdSearch = useQuery({
