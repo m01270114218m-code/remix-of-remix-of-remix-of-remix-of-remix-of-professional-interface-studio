@@ -1562,8 +1562,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const flightId = batch.flightIds[0];
     let remaining = batch.taps;
     try {
+      // send_catalog_gift_batch accepts up to 520 units per RPC call.
+      // Keep each combo chunk inside that database limit and send all selected recipients together.
+      const maxTapsPerRequest = Math.max(1, Math.floor(520 / batch.qty));
       while (remaining > 0) {
-        const take = Math.min(5, remaining);
+        const take = Math.min(maxTapsPerRequest, remaining);
         const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
         if (!paid) throw new Error("تعذر تأكيد دفعة الكومبو؛ راجع رصيدك أو صلاحية المستلمين");
         remaining -= take;
