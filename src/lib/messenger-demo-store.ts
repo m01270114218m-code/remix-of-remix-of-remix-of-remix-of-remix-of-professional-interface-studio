@@ -25,6 +25,8 @@ export interface ChatMessage {
   from: "me" | "them" | "note";
   text: string;
   time: string;
+  type?: "text" | "image" | "audio";
+  mediaUrl?: string;
 }
 
 export interface ChatState {
@@ -92,6 +94,18 @@ function relativeLastSeen(value: string) {
   return minutes < 60 ? `منذ ${minutes} دقيقة` : `منذ ${Math.floor(minutes / 60)} ساعة`;
 }
 
+function messageBody(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object") {
+    const row = value as Record<string, unknown>;
+    for (const key of ["text", "content", "message", "body", "url", "path"]) {
+      if (typeof row[key] === "string") return row[key] as string;
+    }
+    try { return JSON.stringify(value); } catch { return ""; }
+  }
+  return value == null ? "" : String(value);
+}
+
 function formatTime(value: string) {
   return new Intl.DateTimeFormat("ar-EG", { hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value));
 }
@@ -131,7 +145,8 @@ async function fetchAccountState(userId: string) {
     chats[otherId] = [{
       id: String((row as any).message_id ?? `latest-${otherId}`),
       from: (row as any).from_me ? "me" : "them",
-      text: String((row as any).body ?? ""),
+      text: (row as any).message_type === "image" ? "📷 صورة" : (row as any).message_type === "audio" ? "🎤 رسالة صوتية" : messageBody((row as any).body),
+      type: ["image", "audio"].includes(String((row as any).message_type)) ? (row as any).message_type : "text",
       time: formatTime(String((row as any).created_at)),
     }];
   }
@@ -175,7 +190,11 @@ export async function loadChat(personId: string) {
   const messages = (data ?? []).slice().reverse().map((row: any): ChatMessage => ({
     id: String(row.id),
     from: row.sender_id === userId ? "me" : "them",
-    text: String(row.body ?? ""),
+    text: messageBody(row.body),
+    type: ["image", "audio"].includes(String(row.message_type)) ? row.message_type : "text",
+    mediaUrl: typeof row.body === "string" && (row.message_type === "image" || row.message_type === "audio")
+      ? (await supabase.storage.from("app-assets").createSignedUrl(row.body, 3600)).data?.signedUrl
+      : undefined,
     time: formatTime(String(row.created_at)),
   }));
   if (activeUserId === userId && activeChatId === personId) {
@@ -220,6 +239,31 @@ export async function sendMessage(personId: string, text: string, _time: string)
   });
   if (error) notifyError(error);
   await Promise.all([loadChat(personId), refreshAccount()]);
+}
+
+export async function sendChatAttachment(personId: string, file: File, kind: "image" | "audio") {
+  if (!activeUserId) throw new Error("سجل الدخول أولاً");
+  if (state.blocked.includes(personId)) throw new Error("لا يمكن إرسال مرفق إلى مستخدم محظور");
+  const maxSize = kind === "image" ? 12 * 1024 * 1024 : 25 * 1024 * 1024;
+  if (file.size > maxSize) throw new Error(kind === "image" ? "حجم الصورة أكبر من 12 ميجابايت" : "حجم الصوت أكبر من 25 ميجابايت");
+  const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || (kind === "image" ? "jpg" : "webm");
+  const path = `private-messages/${activeUserId}/${crypto.randomUUID()}.${extension}`;
+  const bucket = supabase.storage.from("app-assets");
+  const uploaded = await bucket.upload(path, file, { contentType: file.type || (kind === "audio" ? "audio/webm" : "image/jpeg"), cacheControl: "3600", upsert: false });
+  if (uploaded.error) throw uploaded.error;
+  try {
+    const { data: conversationId, error: conversationError } = await (supabase as any).rpc("get_or_create_private_conversation", { p_other_user_id: personId });
+    if (conversationError) throw conversationError;
+    if (!conversationId) throw new Error("تعذّر فتح المحادثة");
+    const { error } = await (supabase as any).from("private_messages").insert({
+      conversation_id: conversationId, sender_id: activeUserId, body: path, message_type: kind,
+    });
+    if (error) throw error;
+    await Promise.all([loadChat(personId), refreshAccount()]);
+  } catch (error) {
+    await bucket.remove([path]);
+    throw error;
+  }
 }
 
 export async function blockUser(personId: string) {
