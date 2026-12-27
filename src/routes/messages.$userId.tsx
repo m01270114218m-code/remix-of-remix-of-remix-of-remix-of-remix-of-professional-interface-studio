@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Image, Mic, SendHorizontal, Smile, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -34,6 +35,7 @@ function ChatPage() {
   const [personLoading, setPersonLoading] = useState(true);
   const [blockStatus, setBlockStatus] = useState<ChatBlockStatus | null>(null);
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -137,8 +139,7 @@ function ChatPage() {
               {m.from === "me" ? (
                 <button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" disabled={deletingMessageId === m.id}
                   onClick={async () => {
-                    if (!window.confirm("حذف هذه الرسالة من المحادثة لدى الطرفين؟")) return;
-                    setDeletingMessageId(m.id);
+                    setDeleteConfirmId(m.id);
                     try { await deleteChatMessage(person.id, m.id); toast.success("تم حذف الرسالة لدى الجميع"); }
                     catch (error) { toast.error(error instanceof Error ? error.message : "تعذّر حذف الرسالة"); }
                     finally { setDeletingMessageId(null); }
@@ -239,6 +240,26 @@ function ChatPage() {
         ) : null}
       </form>
       )}
+      <AlertDialog open={!!deleteConfirmId} onOpenChange={(open) => { if (!open) setDeleteConfirmId(null); }}>
+        <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-[380px] rounded-[28px] border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl" dir="rtl">
+          <AlertDialogHeader className="text-right">
+            <div className="mb-2 grid size-12 place-items-center rounded-2xl bg-rose-50 text-rose-600"><Trash2 className="size-6" /></div>
+            <AlertDialogTitle className="text-lg font-black text-slate-900">حذف الرسالة لدى الطرفين</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-6 text-slate-600">هل توافق على حذف هذه الرسالة نهائيًا من المحادثة عندك وعند الطرف الآخر؟</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-5 flex-row gap-2 sm:space-x-0">
+            <AlertDialogCancel className="mt-0 h-11 flex-1 rounded-full border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200">إلغاء</AlertDialogCancel>
+            <AlertDialogAction disabled={!deleteConfirmId || deletingMessageId === deleteConfirmId} className="h-11 flex-1 rounded-full bg-rose-600 text-white hover:bg-rose-700" onClick={async () => {
+              if (!deleteConfirmId) return;
+              const messageId = deleteConfirmId;
+              setDeletingMessageId(messageId);
+              try { await deleteChatMessage(person.id, messageId); toast.success("تم حذف الرسالة لدى الجميع"); }
+              catch (error) { toast.error(error instanceof Error ? error.message : "تعذّر حذف الرسالة"); }
+              finally { setDeletingMessageId(null); setDeleteConfirmId(null); }
+            }}>تأكيد الحذف</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Screen>
   );
 }
