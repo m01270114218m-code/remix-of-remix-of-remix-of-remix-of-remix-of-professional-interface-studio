@@ -53,7 +53,7 @@ export function PersistentRoomHost() {
   const restoreTargetRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 108), y: Math.max(8, window.innerHeight - 120) });
+    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 120), y: Math.max(8, window.innerHeight - 132) });
   }, [minimized]);
 
   // Navigating to any app section while a room is open docks the room instead of unmounting it.
@@ -81,9 +81,10 @@ export function PersistentRoomHost() {
       return data;
     },
     enabled: !!activeRoomId && !!user,
-    refetchInterval: activeRoomId && user?.id ? 30_000 : false,
-    refetchOnWindowFocus: true,
-    staleTime: 0,
+    // Keep the active room record warm so restoring the floating room is immediate.
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    staleTime: 60_000,
   });
   useEffect(() => {
     if (!activeRoomId || !user?.id) return;
@@ -95,21 +96,41 @@ export function PersistentRoomHost() {
     return () => { void supabase.removeChannel(channel); };
   }, [activeRoomId, queryClient, user?.id]);
 
-  const profile = useQuery({ queryKey: ["profile", user?.id], queryFn: () => fetchProfile(user!.id), enabled: !!activeRoomId && !!user });
-  const wallet = useQuery({ queryKey: ["wallet", user?.id], queryFn: () => fetchCoinBalance(user!.id), enabled: !!activeRoomId && !!user });
-  const sentWealth = useQuery({ queryKey: ["wealth-sent", user?.id], queryFn: () => fetchSentGiftWealth(user!.id), enabled: !!activeRoomId && !!user, refetchInterval: 30_000 });
+  const profile = useQuery({
+    queryKey: ["profile", user?.id],
+    queryFn: () => fetchProfile(user!.id),
+    enabled: !!activeRoomId && !!user,
+    staleTime: 120_000,
+  });
+  const wallet = useQuery({
+    queryKey: ["wallet", user?.id],
+    queryFn: () => fetchCoinBalance(user!.id),
+    enabled: !!activeRoomId && !!user,
+    staleTime: 15_000,
+  });
+  const sentWealth = useQuery({
+    queryKey: ["wealth-sent", user?.id],
+    queryFn: () => fetchSentGiftWealth(user!.id),
+    enabled: !!activeRoomId && !!user,
+    refetchInterval: 30_000,
+    staleTime: 15_000,
+  });
 
-  if (!activeRoomId || loading || !user || room.isPending || profile.isPending || wallet.isPending || sentWealth.isPending) return null;
-  if (room.isError || !room.data || !profile.data) return null;
+  // Only the room record is required to reveal the already-mounted room UI.
+  // Profile, wallet and gift totals hydrate from cache/background without delaying restore.
+  if (!activeRoomId || loading || !user || room.isPending) return null;
+  if (room.isError || !room.data) return null;
+  const profileData = profile.data;
+  const metadata = user.user_metadata ?? {};
 
   const identity: RoomIdentity = {
-    name: profile.data.display_name ?? profile.data.name ?? "مستخدم",
-    uid: String(profile.data.uid ?? user.id),
-    specialId: String(profile.data.special_id ?? ""),
-    avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
+    name: profileData?.display_name ?? profileData?.name ?? String(metadata.display_name ?? metadata.name ?? "مستخدم"),
+    uid: String(profileData?.uid ?? user.id),
+    specialId: String(profileData?.special_id ?? ""),
+    avatarUrl: profileData?.avatar_url ?? profileData?.avatar ?? String(metadata.avatar_url ?? metadata.avatar ?? ""),
     vip: 0,
-    wealth: wealthLevel(Number(profile.data.gift_value ?? 0)),
-    city: profile.data.location ?? profile.data.country ?? "",
+    wealth: wealthLevel(Number(profileData?.gift_value ?? 0)),
+    city: profileData?.location ?? profileData?.country ?? "",
     gifts: Number(sentWealth.data ?? 0),
     fans: 0,
     coins: wallet.data ?? 0,
@@ -127,8 +148,9 @@ export function PersistentRoomHost() {
   const restoreRoom = () => {
     if (!activeRoomId) return;
     restoreTargetRef.current = "/room/" + activeRoomId;
-    void navigate({ to: "/room/$roomId", params: { roomId: activeRoomId } });
+    // Reveal the still-mounted Room immediately; navigation only synchronizes the route.
     setMinimized(false);
+    void navigate({ to: "/room/$roomId", params: { roomId: activeRoomId } });
   };
   const acceptRoomEntryAndNavigate = () => {
     acceptRoomEntry();
@@ -138,7 +160,7 @@ export function PersistentRoomHost() {
   return (
     <div
       className={minimized
-        ? "fixed z-[300] size-[92px] overflow-visible rounded-full border border-white/45 bg-white/10 p-[3px] shadow-[0_8px_28px_rgba(0,0,0,.32)] backdrop-blur-xl"
+        ? "fixed z-[300] size-[104px] overflow-visible rounded-full border border-white/60 bg-linear-to-br from-white/75 via-white/20 to-black/45 p-[4px] shadow-[0_10px_34px_rgba(0,0,0,.42)] backdrop-blur-2xl"
         : entryOverlay ? "pointer-events-none fixed inset-0 z-[460] bg-transparent"
         : "voice-room fixed inset-0 z-[450] h-[100dvh] min-h-0 w-full overflow-hidden overscroll-none bg-black"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
@@ -160,8 +182,8 @@ export function PersistentRoomHost() {
               if (!drag || drag.pointerId !== event.pointerId) return;
               if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 6) drag.moved = true;
               setMiniPosition({
-                x: Math.max(4, Math.min(window.innerWidth - 96, drag.left + event.clientX - drag.startX)),
-                y: Math.max(4, Math.min(window.innerHeight - 96, drag.top + event.clientY - drag.startY)),
+                x: Math.max(4, Math.min(window.innerWidth - 108, drag.left + event.clientX - drag.startX)),
+                y: Math.max(4, Math.min(window.innerHeight - 108, drag.top + event.clientY - drag.startY)),
               });
             }}
             onPointerUp={(event) => {
@@ -175,13 +197,17 @@ export function PersistentRoomHost() {
               restoreRoom();
             }}
             onPointerCancel={() => { dragRef.current = null; }}
-            className="absolute inset-[3px] z-[302] grid size-[86px] place-items-center overflow-hidden rounded-full border border-white/55 bg-black/20 p-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,.16),0_3px_14px_rgba(0,0,0,.22)]"
+            className="absolute inset-[4px] z-[302] grid size-[96px] place-items-center overflow-hidden rounded-full border border-white/70 bg-black/25 p-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,.22),0_4px_18px_rgba(0,0,0,.3)]"
           >
             {room.data.cover_url || room.data.cover
               ? <img src={room.data.cover_url || room.data.cover || ""} alt={room.data.name || room.data.title || "الغرفة"} className="size-full rounded-full object-cover" />
-              : <span className="grid size-full place-items-center rounded-full bg-black/10 text-3xl text-white">🎙️</span>}
+              : <span className="grid size-full place-items-center rounded-full bg-black/20 text-3xl text-white">🎙️</span>}
+            <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 px-2 pb-2 pt-4 text-[10px] font-bold text-white backdrop-blur-sm">
+              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
+              <span className="max-w-[68px] truncate">{room.data.name || "الغرفة"}</span>
+            </span>
           </button>
-          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-1 -top-1 z-[304] grid size-6 place-items-center rounded-full border border-white/45 bg-black/30 text-base font-black leading-none text-white shadow-md backdrop-blur-md">×</button>
+          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-0.5 -top-0.5 z-[304] grid size-6 place-items-center rounded-full border border-white/70 bg-black/65 text-base font-black leading-none text-white shadow-lg backdrop-blur-xl">×</button>
         </>
       )}
     </div>
