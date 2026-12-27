@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Camera, Check, ChevronRight, Gift, Globe2, Info, LoaderCircle, LockKeyhole, Mars, Mic, Search, UserRound, Venus, X } from "lucide-react";
+import { CalendarDays, Camera, Check, ChevronRight, Eye, EyeOff, Gift, Globe2, Info, LoaderCircle, LockKeyhole, Mail, Mars, Mic, Search, UserRound, Venus } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell, BrandLogo, BrandName, TermsNote, VoiceWave } from "@/components/auth/AuthShell";
