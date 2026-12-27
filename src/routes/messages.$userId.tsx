@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
 import { Avatar, Presence, Screen, TopBar } from "@/components/messenger-demo-ui";
-import { loadChat, nowTime, sendChatAttachment, sendMessage, unblockUser, useChatStore } from "@/lib/messenger-demo-store";
+import { fetchChatPerson, loadChat, nowTime, sendChatAttachment, sendMessage, unblockUser, useChatStore, type Person } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/messages/$userId")({
@@ -30,19 +30,24 @@ function ChatPage() {
   const id = userId;
   const { friends, chats, blocked } = useChatStore();
   const [text, setText] = useState("");
+  const [resolvedPerson, setResolvedPerson] = useState<Person | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [recording, setRecording] = useState(false);
-  const person = friends.find((f) => f.id === id);
+  const person = friends.find((f) => f.id === id) ?? resolvedPerson;
   const messages = chats[id] ?? [];
   const count = messages.length;
   const emojis = ["😀", "😂", "😍", "🥰", "😘", "❤️", "🔥", "👏", "😭", "👍", "🎉", "🤍"];
 
   useEffect(() => {
+    setResolvedPerson(null);
+    if (!friends.some((friend) => friend.id === id)) {
+      void fetchChatPerson(id).then(setResolvedPerson).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل بيانات المستخدم"));
+    }
     void loadChat(id).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"));
-  }, [id]);
+  }, [id, friends]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -141,7 +146,7 @@ function ChatPage() {
       ) : (
       <form
         onSubmit={onSubmit}
-        className="sticky bottom-0 flex items-center gap-1 bg-background px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2"
+        className="sticky bottom-0 relative flex items-center gap-1 bg-background px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2"
       >
         <button type="button" aria-label={recording ? "إيقاف التسجيل" : "تسجيل رسالة صوتية"} className={cn(iconButton, recording && "text-destructive")}
           onClick={async () => {
