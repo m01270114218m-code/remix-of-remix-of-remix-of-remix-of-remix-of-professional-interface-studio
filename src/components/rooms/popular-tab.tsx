@@ -168,10 +168,10 @@ function RoomCard({
         </div>
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
-      <div className="mt-1.5 flex min-h-6 items-center justify-start gap-1.5 px-1" dir="rtl">
+      <button type="button" onClick={onOpen} disabled={!onOpen} className="mt-1.5 flex min-h-6 w-full items-center justify-start gap-1.5 px-1 text-right disabled:cursor-default" dir="rtl">
         <Flag country={card.countryFlag ?? "eg"} />
         <span className="min-w-0 truncate text-sm font-extrabold text-gold-shine" dir="auto">{card.title}</span>
-      </div>
+      </button>
     </article>
   );
 }
