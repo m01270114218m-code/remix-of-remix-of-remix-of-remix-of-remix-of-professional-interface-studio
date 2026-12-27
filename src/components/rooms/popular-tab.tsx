@@ -32,6 +32,14 @@ const countryFlags: Record<string, Country> = {
   "العراق": "iq", "🇮🇶": "iq", "IQ": "iq",
   "المغرب": "ma", "🇲🇦": "ma", "MA": "ma",
   "اليمن": "ye", "🇾🇪": "ye", "YE": "ye",
+  "البحرين": "bh", "BH": "bh", "السودان": "sd", "SD": "sd",
+  "الصومال": "so", "SO": "so", "الكويت": "kw", "KW": "kw",
+  "تركيا": "tr", "TR": "tr", "تونس": "tn", "TN": "tn",
+  "جزر القمر": "km", "KM": "km", "جيبوتي": "dj", "DJ": "dj",
+  "سوريا": "sy", "SY": "sy", "عُمان": "om", "عمان": "om", "OM": "om",
+  "فلسطين": "ps", "PS": "ps", "قطر": "qa", "QA": "qa",
+  "لبنان": "lb", "LB": "lb", "ليبيا": "ly", "LY": "ly",
+  "موريتانيا": "mr", "MR": "mr",
 };
 const countryFlagFor = (value?: string | null): Country => value ? countryFlags[value.trim()] ?? "eg" : "eg";
 const countryMatches = (value: string | null | undefined, country: string) => {
