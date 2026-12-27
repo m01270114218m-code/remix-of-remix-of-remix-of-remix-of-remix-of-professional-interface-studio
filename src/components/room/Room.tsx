@@ -968,7 +968,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           catalogType: String(item.metadata?.type ?? ""),
           bannerStyle: String(item.metadata?.banner_style ?? ""),
           luckyPercent: Math.max(0, Math.min(100, Number(item.metadata?.lucky_percent ?? item.metadata?.luck_percent ?? item.metadata?.chance_percent ?? 0) || 0)),
-          durationMs: Math.max(1000, Number(item.duration_ms ?? item.metadata?.duration_ms ?? 2000) || 2000),
+          durationMs: Math.max(1000, Math.min(12000, Number(item.metadata?.duration_ms ?? item.duration_ms ?? 2000) || 2000)),
           displayScale: Number(item.metadata?.display_scale ?? 1),
         }];
       });
