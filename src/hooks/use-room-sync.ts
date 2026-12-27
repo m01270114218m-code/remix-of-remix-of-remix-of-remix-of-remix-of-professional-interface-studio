@@ -133,7 +133,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       ...giftRows.flatMap((event) => [event.sender_id, event.receiver_id]),
     ])];
     const profileRows = profileIds.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,gift_value,uid,special_id").in("id", profileIds)
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,gift_value,uid,public_id,special_id").in("id", profileIds)
       : { data: [], error: null };
     if (profileRows.error) console.warn("Room profile details unavailable; showing members with fallback names", profileRows.error.message);
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
@@ -166,7 +166,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       return {
         seat: occupiedSeat ? occupiedSeat.seat_number + 1 : 0,
         uid: memberId,
-        publicId: String(p?.uid ?? ""),
+        publicId: String(p?.uid ?? p?.public_id ?? ""),
         specialId: String(p?.special_id ?? ""),
         name: p?.display_name || p?.name || "مستخدم",
         img: p?.avatar_url || p?.avatar || "",
@@ -224,7 +224,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const ids = [...new Set([...liveRecipientIds, ...activeMemberIds])]
       .filter((id) => !!id);
     const profileResult = ids.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid,special_id,gift_value").in("id", ids)
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid,public_id,special_id,gift_value").in("id", ids)
       : { data: [], error: null };
     if (profileResult.error) console.warn("Gift recipient profile details unavailable; retaining recipient identities", profileResult.error.message);
     if (rosterRequest !== rosterRequestSequence.current) return;
@@ -240,7 +240,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         return {
           seat: seat ? seat.seat_number + 1 : 0,
           uid: id,
-          publicId: String(profile?.uid ?? old?.publicId ?? ""),
+          publicId: String(profile?.uid ?? profile?.public_id ?? old?.publicId ?? ""),
           specialId: String(profile?.special_id ?? old?.specialId ?? ""),
           name: profile?.display_name || profile?.name || old?.name || "مستخدم",
           img: profile?.avatar_url || profile?.avatar || old?.img || "",
