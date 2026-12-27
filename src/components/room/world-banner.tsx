@@ -63,7 +63,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
     >
       <div style={{ height: `${Math.max(36, Math.min(260, height))}px`, boxSizing: "border-box" }} className={cn("relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-2xl px-2 py-1", !bannerUrl && "world-banner", !bannerUrl && design?.cls)} dir="rtl">
         {artwork}
-        {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute -start-1.5 top-1/2 size-3" /><span aria-hidden className="world-banner-gem absolute -end-1.5 top-1/2 size-3" /><span className="world-banner-tag absolute -top-2.5 start-1/2 rounded-full px-2.5 text-[9px] font-black leading-4">{design?.label}</span></>}
+        {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute start-1 top-1/2 size-2.5" /><span aria-hidden className="world-banner-gem absolute end-1 top-1/2 size-2.5" /><span className="world-banner-tag absolute start-2 top-1 rounded-full px-2 text-[8px] font-semibold leading-3">{design?.label}</span></>}
         {item.lucky && item.luckyWin ? <><style>{`@keyframes unity-strip-coin-fall{0%{transform:translate3d(0,-18px,0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate3d(0,100px,0) rotate(420deg);opacity:0}}`}</style><span className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <span key={index} className="absolute top-0" style={{ left: ((index * 31 + 5) % 96) + "%", animation: "unity-strip-coin-fall " + (1.1 + (index % 4) * 0.2) + "s linear " + ((index % 5) * 0.13) + "s infinite" }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]" /></span>)}</span></> : null}
         <span className="relative z-10 flex min-w-0 items-center gap-1.5 justify-self-stretch">
           <img src={item.img} alt="" className="world-banner-photo size-9 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
@@ -76,10 +76,13 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
           {item.lucky ? <>
             <span className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2 py-0.5 text-[12px] font-semibold text-amber-100" dir="ltr"><Coin className="size-4" />+{Number(item.luckyWin ?? 0).toLocaleString("en-US")}</span>
             <span className="text-[10px] font-medium text-white">عملات مستردة {item.luckyMultiplier ? "×" + item.luckyMultiplier : ""}</span>
+            <span className="max-w-[104px] truncate text-[9px] font-medium text-white/85">{item.gift.name}</span>
+            <span className="max-w-[104px] truncate text-[8px] text-white/75">{item.room}</span>
             {chancePercent > 0 ? <span className="rounded-full bg-amber-300/25 px-1.5 text-[8px] font-black text-amber-100" dir="ltr">{chancePercent}% فرصة الفوز</span> : null}
           </> : <>
             <GiftVisual gift={item.gift} className={cn("gift-glow size-10 max-h-10 max-w-10 shrink-0 text-3xl", tier === 3 && "size-10")} />
             <span className="max-w-[104px] truncate text-[10px] font-medium text-white drop-shadow">{item.gift.name}</span>
+            <span className="max-w-[104px] truncate text-[8px] text-white/75">{item.room}</span>
             <span dir="ltr" className="combo-number max-w-16 truncate text-base font-semibold italic leading-none">×{Math.max(0, Math.floor(startNumber) - 1 + item.qty)}</span>
           </>}
         </span>
