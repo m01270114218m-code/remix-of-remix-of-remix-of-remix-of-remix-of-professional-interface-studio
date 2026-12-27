@@ -128,7 +128,11 @@ function RoomCard({
               {card.owner}
             </span>
           </div>
-          {card.privateRoom ? <Lock className="absolute right-10 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
+          <div className="absolute right-2 top-2 z-[7] flex max-w-[78%] items-center gap-1.5 rounded-full bg-black/35 px-2 py-1 text-white shadow-md backdrop-blur-sm" dir="rtl">
+            <Flag country={card.countryFlag ?? "eg"} />
+            <span className="min-w-0 truncate text-xs font-extrabold drop-shadow" dir="auto">{card.title}</span>
+          </div>
+          {card.privateRoom ? <Lock className="absolute left-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
           {card.level !== undefined ? (
             <span className="absolute right-2 top-8 rounded-full bg-scrim px-2 py-px text-xs font-semibold text-on-media backdrop-blur-sm" dir="ltr">
               LV.{card.level}
@@ -160,12 +164,7 @@ function RoomCard({
         </div>
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
-      <div className="mt-1.5 min-w-0 px-1">
-        <p className="flex min-w-0 items-center justify-center gap-1.5 text-[14px] font-extrabold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,.8)]" dir="rtl">
-          <Flag country={card.countryFlag ?? "eg"} />
-          <span className="min-w-0 truncate" dir="auto">{card.title}</span>
-        </p>
-      </div>
+
     </article>
   );
 }
@@ -347,6 +346,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
       count: r.active_count ?? 0,
       country: r.country ?? null,
       countryFlag: countryFlagFor(r.country),
+      publicId: Number.isSafeInteger(Number(r.room_uid)) && Number(r.room_uid) > 0 ? Number(r.room_uid) : undefined,
     })),
   ];
 
