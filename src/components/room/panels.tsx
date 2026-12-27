@@ -266,7 +266,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
 
   useEffect(() => {
     if (moves === null) return;
-    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 1900 : 5100);
+    const timer = window.setTimeout(() => finishRef.current?.(), fast ? 650 : 2050);
     return () => window.clearTimeout(timer);
   }, [moves, fast]);
 
@@ -277,7 +277,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
           key={move.seat}
           className={cn(
             "absolute left-1/2 block",
-            fast ? "bottom-[70px] -ml-[120px] size-[240px] animate-gift-spray" : "top-1/2 -ml-[288px] -mt-[288px] size-[576px] animate-gift-to-seat",
+            fast ? "bottom-[70px] -ml-10 size-20 animate-gift-spray" : "top-1/2 -ml-24 -mt-24 size-48 animate-gift-to-seat",
           )}
           style={{ "--dx": `${move.dx}px`, "--dy": `${move.dy}px` } as CSSProperties}
         >
