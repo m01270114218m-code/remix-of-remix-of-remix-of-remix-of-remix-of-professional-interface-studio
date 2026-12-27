@@ -455,7 +455,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [seatEmojiKey, setSeatEmojiKey] = useState(0);
   const [flights, setFlights] = useState<{ id: number; gift: Gift; targets: number[]; fast: boolean; qty: number; recipientAvatars?: { seat: number; name: string; img: string }[] }[]>([]);
   const flightId = useRef(0);
-  const giftPaymentPending = useRef(false);
   const pendingGiftFlights = useRef(new Set<number>());
   const finishedGiftFlights = useRef(new Set<number>());
   const [giftStripUrl, setGiftStripUrl] = useState<string | null>(null);
@@ -904,7 +903,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       const next = (catalog ?? []).flatMap((item: any) => {
         const asset: any = byId.get(item.asset_id);
         const imageUrl = asset ? urls.get(asset.storage_path) : null;
-        if (!asset || !imageUrl) return [];
+        if (!asset || !imageUrl || !String(asset.mime_type ?? "").toLowerCase().includes("svga")) return [];
         return [{
           id: item.id,
           catalogId: item.id,
@@ -1411,7 +1410,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }, [roomSync.ready, roomSync.giftEvents, roomSync.guests, catalogGifts, authUserId]);
 
   const onSendGift = async (gift: Gift, qty: number, recipientIds: string[]): Promise<boolean> => {
-    if (giftPaymentPending.current || !gift.catalogId) return false;
+    if (!gift.catalogId) return false;
     const selected = recipientIds
       .map((id) => giftBoxRecipients.find((member) => member.id === id))
       .filter((member): member is (typeof giftBoxRecipients)[number] => !!member);
@@ -1421,8 +1420,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       return false;
     }
     const targets = selected.map((member, index) => Number(member.seat) > 0 ? Number(member.seat) : -(index + 1));
-    if (giftPaymentPending.current) return false;
-    giftPaymentPending.current = true;
     const flight = targets.length ? showGift(gift, targets, false, qty, selected.map((member, index) => ({ seat: targets[index], name: member.name, img: member.img || IMG.avatar }))) : null;
     if (flight !== null) pendingGiftFlights.current.add(flight);
     // Close the picker immediately: the visual gift flight starts now while the
@@ -1465,8 +1462,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       if (flight !== null) settleGiftFlight(flight, false);
       toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
       return false;
-    } finally {
-      giftPaymentPending.current = false;
     }
   };
 
@@ -1846,7 +1841,40 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
 
-      {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift[0] ?? cast} winner={globalWinner[0] ?? null} onHide={() => setGlobalWinner((current) => current.slice(1))} onGiftDone={() => setGlobalGift((current) => current.slice(1))} onWinnerDone={() => setGlobalWinner((current) => current.slice(1))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} rouletteGameImageUrl={rouletteGameImageUrl} farmGameImageUrl={farmGameImageUrl} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
+      {(!fx.lucky || !fx.gift) && (
+        <>
+          {[...globalGift, ...(cast && !globalGift.some((item) => item.id === cast.id) ? [cast] : [])].map((item, index) => {
+            const category = item.category ?? (item.lucky ? "luck" : "all");
+            const lucky = category === "luck";
+            const famous = category === "famous";
+            const prefix = lucky ? "lucky_bar" : famous ? "famous_bar" : "luxury_bar";
+            const enabled = lucky
+              ? giftBarConfig.lucky_enabled !== false && giftBarConfig.lucky_bar_enabled !== false
+              : famous ? giftBarConfig.famous_bar_enabled !== false : giftBarConfig.luxury_bar_enabled !== false;
+            if (!enabled) return null;
+            return <WorldGiftBanner
+              key={item.id}
+              item={item}
+              bannerUrl={(lucky ? giftStripUrl : famous ? famousStripUrl : roomStripUrl) ?? undefined}
+              bannerMime={lucky ? giftStripMime : famous ? famousStripMime : roomStripMime}
+              soundUrl={lucky && item.sourceRoomId === roomId ? giftBarSoundUrl ?? undefined : undefined}
+              width={Number(giftBarConfig[prefix + "_width"]) || 420}
+              height={Number(giftBarConfig[prefix + "_height"]) || 96}
+              speed={Number(giftBarConfig[prefix + "_speed"]) || 1}
+              durationSeconds={Math.max(1, Math.min(60, Number(giftBarConfig[prefix + "_duration_seconds"]) || 7))}
+              position={String(giftBarConfig[prefix + "_position"] || "top")}
+              stackIndex={index}
+              startNumber={Number(giftBarConfig[prefix + "_start_number"]) || 1}
+              chancePercent={lucky ? Number(giftBarConfig.lucky_chance_percent ?? giftBarConfig.lucky_rtp ?? 0) : 0}
+              onSwipe={() => {
+                setGlobalGift((current) => current.filter((entry) => entry.id !== item.id));
+                if (cast?.id === item.id) setCast(null);
+              }}
+            />;
+          })}
+          <WinBanner wins={!fx.lucky} luxury={false} own={null} winner={globalWinner[0] ?? null} onHide={() => setGlobalWinner((current) => current.slice(1))} onGiftDone={() => undefined} onWinnerDone={() => setGlobalWinner((current) => current.slice(1))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} rouletteGameImageUrl={rouletteGameImageUrl} farmGameImageUrl={farmGameImageUrl} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />
+        </>
+      )}
 
       {/* Header */}
       <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
