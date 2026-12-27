@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowDown, ArrowUp, Pin, Armchair, Award, BadgeDollarSign, Bell, Building2, CalendarDays, ChevronLeft, CircleDashed, Coins, Crown, DoorOpen, FlaskConical, FolderUp, Gift, Hash, Image as ImageIcon, MessageCircle, Music2, Volume2, Palette, PartyPopper, Rocket, ScrollText, Search, Send, ShieldCheck, SquareDashed, Trash2, TrendingUp, Upload, Users, Wallet, Wrench, SlidersHorizontal, CheckCircle2, XCircle, Loader2, KeyRound, Smile, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pin, Armchair, Award, BadgeDollarSign, Bell, Building2, CalendarDays, ChevronLeft, CircleDashed, Coins, Crown, DoorOpen, FlaskConical, FolderUp, Gift, Hash, Image as ImageIcon, MessageCircle, Music2, Volume2, Palette, PartyPopper, Rocket, ScrollText, Search, Send, ShieldCheck, SquareDashed, Trash2, TrendingUp, Upload, Users, Wallet, Wrench, SlidersHorizontal, CheckCircle2, XCircle, Loader2, KeyRound, Smile, Activity, type LucideIcon } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
@@ -28,7 +28,7 @@ const groups: { n: string; items: Sec[] }[] = [
   { n: 'الصوت وموجات الحركة', items: [{ k: 'voice_wave', n: 'موجات الصوت', i: Volume2 }, { k: 'music', n: 'أغاني الغرف', i: Music2 }, { k: 'asset_sounds', n: 'أصوات الأصول', i: Volume2 }] },
   { n: 'واجهة التطبيق ومكتبة الأصول', items: [{ k: 'assets', n: 'مكتبة الأصول', i: FolderUp }, { k: 'room_assets', n: 'أصول الغرفة', i: DoorOpen }, { k: 'profile_card', n: 'بطاقة ملف تعريف المستخدم', i: ImageIcon }, { k: 'banner', n: 'البنرات', i: ImageIcon }, { k: 'event', n: 'الفعاليات', i: CalendarDays }, { k: 'welcome', n: 'الترحيب', i: PartyPopper }, { k: 'room_frame', n: 'إطارات الغرف', i: SquareDashed }, { k: 'asset_display', n: 'مظهر الأصول والحركة', i: SlidersHorizontal }, { k: 'typography', n: 'زخرفة الكتابة', i: Palette }, { k: 'rooms', n: 'الغرف', i: DoorOpen }] },
   { n: 'الألعاب', items: [{ k: 'room_games', n: 'بطاقة زر الألعاب وخلفيتها', i: CircleDashed }, { k: 'roulette', n: 'إعدادات روليت 77', i: CircleDashed }, { k: 'farm_wheel', n: 'إعدادات عجلة المزرعة', i: CircleDashed }] },
-  { n: 'النظام', items: [{ k: 'policy', n: 'سياسة التطبيق', i: ShieldCheck }, { k: 'updates', n: 'الصيانة والتحديث', i: Wrench }, { k: 'development', n: 'تشغيل الميزات', i: FlaskConical }, { k: 'audit', n: 'سجل الإدارة', i: ScrollText }] },
+  { n: 'النظام', items: [{ k: 'diagnostics', n: 'فحص التطبيق والأخطاء', i: Activity }, { k: 'policy', n: 'سياسة التطبيق', i: ShieldCheck }, { k: 'updates', n: 'الصيانة والتحديث', i: Wrench }, { k: 'development', n: 'تشغيل الميزات', i: FlaskConical }, { k: 'audit', n: 'سجل الإدارة', i: ScrollText }] },
 ];
 const allSections = groups.flatMap(g => g.items);
 const catalogKinds = ['gift', 'entry', 'frame', 'sid', 'bubble', 'seat', 'badge', 'level', 'welcome', 'banner', 'room_frame', 'event', 'music'];
@@ -130,7 +130,8 @@ export function ControlPanel() {
       {section === 'supervisor_items' && supervisor && supervisorPermissions['send_items'] && <SupervisorPanel mode="items" />}
       {section === 'supervisor_notifications' && supervisor && supervisorPermissions['send_notifications'] && <SupervisorPanel mode="notifications" canSendCoins={!!supervisorPermissions['send_coins']} />}
       {supervisor && supervisorSections.length === 0 && <Block title="صلاحيات المشرف"><Empty text="لم يتم تعيين أي صلاحية إرسال لهذا الحساب بعد." /></Block>}
-      {section === 'assets' && <Assets {...p} />}
+      {section === 'diagnostics' && <Diagnostics />}
+      {section === 'assets' && <Assets {...p} />
       {section === 'room_assets' && <RoomAssetsSettings {...p} />}
       {section === 'room_games' && <RoomGamesSettings {...p} />}
       {section === 'emoji' && <AnimatedEmojiSettings {...p} />}
@@ -2512,4 +2513,41 @@ function Notify({ d, action, uid, setUid, refresh }: P) {
     {kind === 'reward' && <Field label="عملات مع المكافأة (اختياري)" hint="تُضاف لرصيد المستخدم المحدد فقط."><Input type="number" min="0" inputMode="numeric" className={fieldClass} value={coins} onChange={e => setCoins(e.target.value)} /></Field>}
     <Button disabled={!title.trim() || !body.trim() || (!!uid && !user) || (Number(coins) > 0 && !user)} className="h-11 w-full font-black" onClick={() => void send()}>{uid ? `إرسال إلى ${user?.name ?? '…'}` : 'إرسال للجميع'}</Button></Block>
     <Block title="المرسلة سابقًا"><div className="mb-3 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">القسم المحدد: {kindNames.find(k => k.k === kind)?.n}</span><Button variant="outline" size="sm" className="text-destructive" onClick={() => void removeAll()}><Trash2 className="me-1 size-4" />حذف كل رسائل القسم</Button></div>{d.notifications.map(n => { const to = d.profiles.find(x => x.id === n.user_id); return <div key={n.id} className="border-b border-border/60 py-2 text-[11.5px] last:border-0"><div className="flex items-center gap-1.5"><span className="rounded-full bg-primary/10 px-1.5 text-[9.5px] font-bold text-primary">{kindNames.find(k => k.k === n.kind)?.n ?? 'رسمي'}</span><b className="min-w-0 flex-1 truncate text-navy">{n.title}</b><button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" onClick={() => void remove(n.id)} className="grid size-8 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /></button></div><p className="mt-0.5 text-navy/80">{n.body}</p><p className="text-[10.5px] text-muted-foreground">{n.user_id ? `إلى ${to?.name ?? 'مستخدم'} · ID ${to?.uid ?? ''}` : 'للجميع'} · {when(n.created_at)}</p></div>; })}{!d.notifications.length && <Empty text="لا توجد رسائل مرسلة" />}</Block></>;
+}
+
+
+type DiagnosticItem = { name: string; detail: string; state: 'ok' | 'error' | 'checking' };
+function Diagnostics() {
+  const [items, setItems] = useState<DiagnosticItem[]>([]);
+  const [running, setRunning] = useState(false);
+  const [checkedAt, setCheckedAt] = useState('');
+  const run = async () => {
+    setRunning(true);
+    const checks: { name: string; detail: string; test: () => PromiseLike<{ error?: { message?: string } | null }> }[] = [
+      { name: 'حساب تسجيل الدخول', detail: 'جلسة المستخدم واتصال المصادقة', test: () => supabase.auth.getUser().then(({ error }) => ({ error })) },
+      { name: 'ملفات المستخدمين', detail: 'profiles · الأسماء والصور والبيانات', test: () => db.from('profiles').select('id,display_name,avatar_url').limit(1) },
+      { name: 'الغرف', detail: 'rooms · بيانات الغرف وصورها', test: () => db.from('rooms').select('id,name,cover_url').limit(1) },
+      { name: 'المتابعة', detail: 'follows · علاقات المتابعة المتبادلة', test: () => db.from('follows').select('follower_id,following_id').limit(1) },
+      { name: 'الرسائل الخاصة', detail: 'private_messages · إرسال واستقبال المحادثات', test: () => db.from('private_messages').select('id,sender_id,body,message_type,media_url').limit(1) },
+      { name: 'الإشعارات الرسمية والنظام', detail: 'app_notifications · رسائل لوحة التحكم', test: () => db.from('app_notifications').select('id,kind,title').limit(1) },
+      { name: 'مكتبة الأصول', detail: 'app_assets · الهدايا والصور والأصول', test: () => db.from('app_assets').select('id').limit(1) },
+      { name: 'قائمة المحادثات', detail: 'RPC my_conversations', test: () => db.rpc('my_conversations') },
+      { name: 'تخزين مرفقات المحادثة', detail: 'private-chat-media · الصور والتسجيلات الصوتية', test: () => supabase.storage.from('private-chat-media').list('', { limit: 1 }) },
+    ];
+    const results: DiagnosticItem[] = [];
+    for (const check of checks) {
+      try { const result = await check.test(); results.push({ name: check.name, detail: result.error?.message ? String(result.error.message) : check.detail, state: result.error ? 'error' : 'ok' }); }
+      catch (error) { results.push({ name: check.name, detail: error instanceof Error ? error.message : String(error), state: 'error' }); }
+      setItems([...results, ...checks.slice(results.length).map((pending) => ({ name: pending.name, detail: pending.detail, state: 'checking' as const }))]);
+    }
+    setItems(results); setCheckedAt(new Date().toLocaleString('ar-EG')); setRunning(false);
+  };
+  useEffect(() => { void run(); }, []);
+  const failed = items.filter((item) => item.state === 'error').length;
+  return <Block title='فحص ربط التطبيق وقاعدة البيانات'>
+    <p className='mb-3 text-[11px] leading-6 text-muted-foreground'>يفحص اتصال الحساب والجداول الأساسية وواجهات المحادثات وتخزين الصور والصوت. يعرض الجزء الذي فشل ورسالة الخطأ من الخدمة، ولا يجري أي تعديل على البيانات.</p>
+    <div className='mb-3 flex items-center justify-between gap-2 rounded-xl bg-primary/5 p-3'><div><b className='block text-sm text-navy'>{items.length ? (failed ? 'يوجد ' + failed + ' خلل يحتاج مراجعة' : running ? 'الفحص جارٍ…' : 'الفحوصات المكتملة سليمة') : 'لم يبدأ الفحص'}</b><span className='text-[10px] text-muted-foreground'>{checkedAt ? 'آخر فحص: ' + checkedAt : 'فحص اتصال مباشر'}</span></div><Button disabled={running} onClick={() => void run()}>{running ? <Loader2 className='size-4 animate-spin' /> : <Activity className='me-1 size-4' />}إعادة الفحص</Button></div>
+    <div className='space-y-2'>{items.map((item) => <div key={item.name} className='flex items-start gap-2 rounded-xl border border-border/70 bg-card p-3'><span className={item.state === 'ok' ? 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600' : item.state === 'error' ? 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-rose-500/10 text-rose-600' : 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground'}>{item.state === 'ok' ? <CheckCircle2 className='size-4' /> : item.state === 'error' ? <XCircle className='size-4' /> : <Loader2 className='size-4 animate-spin' />}</span><div className='min-w-0 flex-1'><b className='block text-[12px] text-navy'>{item.name}</b><p className={item.state === 'error' ? 'mt-0.5 break-words text-[10.5px] leading-5 text-rose-600' : 'mt-0.5 break-words text-[10.5px] leading-5 text-muted-foreground'}>{item.detail}</p></div><span className={item.state === 'ok' ? 'text-[10px] font-bold text-emerald-600' : item.state === 'error' ? 'text-[10px] font-bold text-rose-600' : 'text-[10px] text-muted-foreground'}>{item.state === 'ok' ? 'سليم' : item.state === 'error' ? 'خلل' : 'يفحص'}</span></div>)}</div>
+    <p className='mt-3 text-[10px] leading-5 text-muted-foreground'>هذا الفحص يختبر الربط المتاح من حساب الإدارة. لا يكشف وحده كل أخطاء العرض على أجهزة المستخدمين أو أخطاء الشبكة المؤقتة.</p>
+  </Block>;
 }
