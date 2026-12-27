@@ -1538,7 +1538,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (!batch) return;
     comboTapBatchRef.current = null;
     if (batch.timer !== null) window.clearTimeout(batch.timer);
-    const flightId = batch.flightIds[0];
+    const flightIds = [...batch.flightIds];
     let remaining = batch.taps;
     try {
       // send_catalog_gift_batch accepts up to 520 units per RPC call.
@@ -1550,9 +1550,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         if (!paid) throw new Error("تعذر تأكيد دفعة الكومبو؛ راجع رصيدك أو صلاحية المستلمين");
         remaining -= take;
       }
-      if (flightId !== undefined) settleGiftFlight(flightId, true);
+      flightIds.forEach((id) => settleGiftFlight(id, true));
     } catch (error) {
-      if (flightId !== undefined) settleGiftFlight(flightId, false);
+      flightIds.forEach((id) => settleGiftFlight(id, false));
       toast.error(error instanceof Error ? error.message : "تعذر إرسال دفعة الكومبو");
       void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
         if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
@@ -1571,11 +1571,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         const member = giftBoxRecipients.find((candidate) => candidate.id === requested.recipientIds[index]);
         return { seat, name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
       });
-      const flight = showGift(requested.gift, requested.targets, true, requested.qty, recipientAvatars);
-      pendingGiftFlights.current.add(flight);
-      batch = { msgId: requested.msgId, gift: requested.gift, qty: requested.qty, recipientIds: [...requested.recipientIds], taps: 0, timer: null, flightIds: [flight] };
+      batch = { msgId: requested.msgId, gift: requested.gift, qty: requested.qty, recipientIds: [...requested.recipientIds], taps: 0, timer: null, flightIds: [] };
       comboTapBatchRef.current = batch;
     }
+    // Every combo press gets the same full-size, seven-second flight as a normal send.
+    const flight = showGift(requested.gift, requested.targets, false, requested.qty, recipientAvatars);
+    pendingGiftFlights.current.add(flight);
+    batch.flightIds.push(flight);
     const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
     comboCountsRef.current.set(requested.msgId, count);
     const totalQuantity = requested.qty * count;
