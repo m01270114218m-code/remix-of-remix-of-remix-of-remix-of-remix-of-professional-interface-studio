@@ -351,7 +351,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       <span className="relative z-10 grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-1" dir="rtl">
         <span className="flex min-w-0 items-center gap-1.5">
           <img src={winner.avatar || IMG.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
-          <span className="min-w-0 truncate text-right text-[12px] font-medium"><UserDisplayName name={winner.name} className="inline" /><span className="block text-[10px] font-normal text-white/85">الفائز</span></span>
+          <span className="min-w-0 truncate text-right text-[12px] font-medium"><UserDisplayName name={winner.name} className="inline text-[12px] font-medium" /><span className="block text-[10px] font-normal text-white/85">الفائز</span></span>
         </span>
         <span className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-black/25 px-2 py-1">
           <span className="inline-flex items-center gap-1 font-semibold text-amber-100" dir="ltr"><Coin className="size-4" />{winner.amount.toLocaleString("en-US")}</span>
@@ -1965,7 +1965,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                   <span className="relative block size-6"><img src={m.senderId === authUserId ? (user.avatarUrl || IMG.avatar) : (roomSync.guests.find((guest) => guest.uid === m.senderId)?.img || IMG.avatar)} alt="" className="size-full rounded-full object-cover" /><AvatarFrame asset={seatFrames[m.senderId ?? ""] ?? null} /></span>
                 </button>
                 <div className="min-w-0">
-                  <UserDisplayName name={m.senderName ?? ME.name} vip={0} className="text-start text-[11px] leading-4 text-white" />
+                  <UserDisplayName name={m.senderName ?? ME.name} vip={0} className="text-start text-[12px] font-medium leading-4 text-white" />
                   <TagBadge tag={tag} />
                   {(() => {
                     const bubble = m.senderId ? seatBubbles[m.senderId] : null;
