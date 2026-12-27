@@ -84,7 +84,6 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
   const [ready, setReady] = useState(false);
-  const [sending, setSending] = useState(false);
   const [page, setPage] = useState(0);
   const scroller = useRef<HTMLDivElement | null>(null);
   const tabsDrag = useDragScroll();
@@ -136,13 +135,8 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
   };
 
   const send = async () => {
-    if (!ready || sending || !selected || !selectedRecipients.length || !enoughBalance) return;
-    setSending(true);
-    try {
-      await onSendGift(selected, quantity, selectedRecipients);
-    } finally {
-      setSending(false);
-    }
+    if (!ready || !selected || !selectedRecipients.length || !enoughBalance) return;
+    await onSendGift(selected, quantity, selectedRecipients);
   };
 
   return (
