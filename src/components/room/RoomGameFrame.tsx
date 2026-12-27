@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type RoomGameId = "roulette" | "farm";
@@ -57,6 +57,8 @@ export function RoomGameFrame({
 
   useEffect(() => {
     let alive = true;
+    let retryTimer: number | null = null;
+    let retryCount = 0;
 
     const sendAuth = async () => {
       const frame = frameRef.current;
@@ -96,10 +98,17 @@ export function RoomGameFrame({
     const requestAuth = () => {
       if (!alive || sendingRef.current || authenticatedRef.current) return;
       sendingRef.current = true;
-      void sendAuth().catch((error) => {
-        if (alive) {
-          console.error("Room game authentication failed", error);
-        }
+      void sendAuth().then(() => {
+        retryCount = 0;
+      }).catch(() => {
+        if (!alive || authenticatedRef.current || retryCount >= 5) return;
+        const delay = Math.min(8000, 500 * (2 ** retryCount));
+        retryCount += 1;
+        if (retryTimer !== null) window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(() => {
+          retryTimer = null;
+          requestAuth();
+        }, delay);
       }).finally(() => {
         sendingRef.current = false;
       });
@@ -114,6 +123,9 @@ export function RoomGameFrame({
     const onFrameLoad = () => {
       authenticatedRef.current = false;
       frameOriginRef.current = null;
+      retryCount = 0;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      retryTimer = null;
       kickAuthAfterLoad();
     };
     frame?.addEventListener("load", onFrameLoad);
@@ -132,6 +144,9 @@ export function RoomGameFrame({
           return;
         }
         authenticatedRef.current = true;
+        retryCount = 0;
+        if (retryTimer !== null) window.clearTimeout(retryTimer);
+        retryTimer = null;
       } else if (type === config.walletUpdated) {
         onWalletUpdatedRef.current();
       } else if (type === "VOX_OPEN_WALLET") {
@@ -163,6 +178,7 @@ export function RoomGameFrame({
     return () => {
       alive = false;
       if (authKickTimer !== null) window.clearTimeout(authKickTimer);
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
       frame?.removeEventListener("load", onFrameLoad);
       subscription.unsubscribe();
       void supabase.removeChannel(profileChannel);
@@ -172,8 +188,15 @@ export function RoomGameFrame({
   }, [config, game, sevenWinImageUrl, userAvatar, userId, userName]);
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-black/45 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
-      <div className="relative z-[201] flex h-[min(76dvh,720px)] max-h-[calc(100dvh-24px)] w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/20 bg-transparent shadow-2xl" onClick={(event) => event.stopPropagation()}>
+    <div className="fixed inset-0 z-[200] overflow-hidden bg-transparent" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
+      <div
+        className="absolute inset-x-0 bottom-0 z-[201] mx-auto flex w-full max-w-[430px] overflow-hidden bg-transparent"
+        style={{
+          bottom: "env(safe-area-inset-bottom, 0px)",
+          height: "min(78dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))",
+        }}
+        onClick={(event) => event.stopPropagation()}
+      >
         <iframe
           ref={frameRef}
           src={config.url}
