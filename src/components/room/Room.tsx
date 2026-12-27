@@ -1377,7 +1377,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const actualCost = Array.isArray(paymentResult?.results)
       ? paymentResult.results.reduce((sum: number, result: any) => sum + Number(result?.total ?? 0), 0)
       : estimatedCost;
-    if (applyOptimisticBalance && Number.isFinite(actualCost) && actualCost !== estimatedCost) {
+    if (Number.isFinite(actualCost) && actualCost !== estimatedCost) {
       setRoom((current) => ({ ...current, coins: Math.max(0, current.coins + estimatedCost - actualCost) }));
     }
     // The transaction result and optimistic balance are enough for this send;\n    // Realtime keeps the room in sync without a second wallet/roster round-trip.\n    return true;
