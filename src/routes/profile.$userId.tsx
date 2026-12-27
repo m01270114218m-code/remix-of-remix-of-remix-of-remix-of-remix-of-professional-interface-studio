@@ -10,6 +10,8 @@ import bg from "@/assets/bg.webp";
 import crest from "@/assets/gift-crest.webp";
 import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { AvatarFrame, EmptyPanel, FamilyLogo, UserBadges, UserDisplayName } from "@/components/rooms/bits";
+import { RoomBadge } from "@/components/messenger-demo-ui";
+import { getChatBlockStatus, blockUser as blockChatUser, unblockUser as unblockChatUser } from "@/lib/messenger-demo-store";
 import { MomentFeed } from "@/components/rooms/moment-feed";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { useIsAdmin } from "@/hooks/use-admin";
@@ -17,7 +19,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame } from "@/hooks/use-wallet";
 import { wealthLevel } from "@/lib/wealth-catalog";
-import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchUserFollowersCount, isBlocked, keys, unbanUser, unblockUser } from "@/lib/rooms-data";
+import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchUserFollowersCount, keys, unbanUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
 
@@ -88,12 +90,12 @@ function ProfilePage() {
 
   const viewerId = user?.id ?? "";
   const blockable = canBlock(user?.id ?? null, profileId);
-  const blocked = useQuery({ queryKey: keys.isBlocked(viewerId, profileId), queryFn: () => isBlocked(viewerId, profileId), enabled: blockable });
+  const blocked = useQuery({ queryKey: ["chat-block-status", viewerId, profileId], queryFn: () => getChatBlockStatus(profileId, viewerId), enabled: blockable });
   const toggleBlock = useMutation({
-    mutationFn: (block: boolean) => (block ? blockUser(viewerId, profileId) : unblockUser(viewerId, profileId)),
+    mutationFn: (block: boolean) => (block ? blockChatUser(profileId) : unblockChatUser(profileId)),
     onSuccess: async (_, block) => {
       toast(block ? "تمت الإضافة إلى القائمة السوداء" : "تم إلغاء الحظر");
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ["blocks"] }), queryClient.invalidateQueries({ queryKey: ["moments"] })]);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["blocks"] }), queryClient.invalidateQueries({ queryKey: ["chat-block-status", viewerId, profileId] }), queryClient.invalidateQueries({ queryKey: ["moments"] })]);
     },
     onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
   });
@@ -249,11 +251,11 @@ function ProfilePage() {
               <button
                 type="button"
                 disabled={toggleBlock.isPending}
-                onClick={() => toggleBlock.mutate(!blocked.data)}
+                onClick={() => toggleBlock.mutate(!blocked.data.blockedByMe)}
                 className="flex h-9 items-center gap-1.5 rounded-full bg-scrim px-3 text-sm"
               >
                 <Ban className="size-4" />
-                {blocked.data ? "إلغاء الحظر" : "حظر"}
+                {blocked.data.blockedByMe ? "إلغاء الحظر" : "حظر"}
               </button>
             ) : null}
           </div>
@@ -274,8 +276,8 @@ function ProfilePage() {
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
               <div className="flex items-center gap-2">
                 {liveRoom.data?.room_id ? (
-                  <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" className="grid size-10 place-items-center rounded-full border border-emerald-500/60 bg-emerald-600 text-white shadow-md">
-                    <Radio className="size-5" />
+                  <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" className="grid place-items-center">
+                    <RoomBadge room={liveRoom.data.room_name ?? "غرفة"} />
                   </Link>
                 ) : null}
                 {!own ? (
@@ -474,14 +476,16 @@ function ProfilePage() {
             </div>
             {!own ? (
               <div className="fixed inset-x-0 bottom-0 z-20 mx-auto grid w-full max-w-[480px] grid-cols-1 gap-3 bg-linear-to-t from-surface from-60% to-transparent px-3.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4">
-                <Link
-                  to="/messages/$userId"
-                  params={{ userId: profileId }}
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-linear-to-b from-leaf to-teal text-[15px] font-bold text-on-media shadow-md"
-                >
-                  <MessageCircle className="size-5" fill="currentColor" />
-                  رسالة خاصة
-                </Link>
+                {blocked.data?.blockedByThem ? (
+                  <div className="flex h-11 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">لا يمكنك مراسلة هذا المستخدم لأنه قام بحظرك</div>
+                ) : blocked.data?.blockedByMe ? (
+                  <button type="button" onClick={() => toggleBlock.mutate(false)} disabled={toggleBlock.isPending} className="flex h-11 items-center justify-center rounded-full bg-muted text-sm font-bold text-foreground">إلغاء الحظر لإرسال رسالة</button>
+                ) : (
+                  <Link to="/messages/$userId" params={{ userId: profileId }} className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-linear-to-b from-leaf to-teal text-[15px] font-bold text-on-media shadow-md">
+                    <MessageCircle className="size-5" fill="currentColor" />
+                    رسالة خاصة
+                  </Link>
+                )}
               </div>
             ) : null}
           </>
