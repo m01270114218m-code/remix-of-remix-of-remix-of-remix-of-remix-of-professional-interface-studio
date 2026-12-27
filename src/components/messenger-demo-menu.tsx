@@ -114,17 +114,17 @@ export function ChatMenu({ person, blocked }: { person: Person; blocked: boolean
       </Sheet>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent className="max-w-[340px] rounded-3xl">
-          <AlertDialogHeader className="text-start sm:text-start">
-            <AlertDialogTitle>حظر {person.name}؟</AlertDialogTitle>
-            <AlertDialogDescription>
+        <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-[380px] rounded-[28px] border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl" dir="rtl">
+          <AlertDialogHeader className="text-right">
+            <AlertDialogTitle className="text-lg font-black text-slate-900">تأكيد حظر المستخدم</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-6 text-slate-600">
               لن تتمكن من مراسلته حتى تلغي الحظر. يمكنك إلغاء الحظر في أي وقت.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row gap-2 sm:space-x-0">
-            <AlertDialogCancel className="mt-0 flex-1 rounded-full">إلغاء</AlertDialogCancel>
+            <AlertDialogCancel className="mt-0 h-11 flex-1 rounded-full border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200">إلغاء</AlertDialogCancel>
             <AlertDialogAction
-              className="flex-1 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="h-11 flex-1 rounded-full bg-rose-600 text-white hover:bg-rose-700"
               onClick={async () => {
                 try {
                   await blockUser(person.id);
