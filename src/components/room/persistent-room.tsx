@@ -50,6 +50,7 @@ export function PersistentRoomHost() {
   const [miniPosition, setMiniPosition] = useState({ x: 12, y: 12 });
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
   const suppressMiniClick = useRef(false);
+  const restoreTargetRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 108), y: Math.max(8, window.innerHeight - 120) });
@@ -57,8 +58,17 @@ export function PersistentRoomHost() {
 
   // Navigating to any app section while a room is open docks the room instead of unmounting it.
   useEffect(() => {
-    if (!activeRoomId || minimized || entryOverlay) return;
-    if (pathname !== "/room/" + activeRoomId) setMinimized(true);
+    if (!activeRoomId || entryOverlay) return;
+    const roomPath = "/room/" + activeRoomId;
+    // A restore navigation and the minimized-state update happen in the same
+    // interaction. Ignore the previous route for that one transition so the
+    // docking effect cannot immediately minimize the room again.
+    if (restoreTargetRef.current) {
+      if (pathname === restoreTargetRef.current) restoreTargetRef.current = null;
+      else return;
+    }
+    if (minimized) return;
+    if (pathname !== roomPath) setMinimized(true);
   }, [activeRoomId, minimized, entryOverlay, pathname, setMinimized]);
 
   const room = useQuery({
@@ -114,8 +124,10 @@ export function PersistentRoomHost() {
     void navigate({ to: "/" });
   };
   const restoreRoom = () => {
-    setMinimized(false);
+    if (!activeRoomId) return;
+    restoreTargetRef.current = "/room/" + activeRoomId;
     void navigate({ to: "/room/$roomId", params: { roomId: activeRoomId } });
+    setMinimized(false);
   };
   const acceptRoomEntryAndNavigate = () => {
     acceptRoomEntry();
