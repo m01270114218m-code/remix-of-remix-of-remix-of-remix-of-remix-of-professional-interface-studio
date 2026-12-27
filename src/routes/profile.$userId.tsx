@@ -272,28 +272,28 @@ function ProfilePage() {
         ) : (
           <>
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
-              <span />
+              {liveRoom.data?.room_id ? (
+                <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" className="grid size-10 place-items-center rounded-full border border-emerald-500/60 bg-emerald-600 text-white shadow-md">
+                  <Radio className="size-5" />
+                </Link>
+              ) : <span />}
               <span className="relative block size-[5.5rem] shrink-0">
                 <img src={p.avatar_url || p.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-full object-cover shadow-md" />
                 <AvatarFrame asset={frame} />
                 <span className="absolute bottom-1 left-1 size-3.5 rounded-full bg-online ring-2 ring-surface" aria-hidden="true" />
               </span>
-              {cpNode}
+              <div className="flex items-center gap-2">
+                {!own ? (
+                  <button type="button" aria-label={isFollowing.data ? "إلغاء المتابعة" : "متابعة المستخدم"} disabled={toggleFollow.isPending || (followable && isFollowing.isPending)} onClick={() => (followable ? toggleFollow.mutate(!isFollowing.data) : void navigate({ to: "/auth" }))} className="grid size-10 place-items-center rounded-full border border-amber-300 bg-white/90 text-amber-700 shadow-md">
+                    {isFollowing.data ? <Check className="size-5" strokeWidth={3} /> : <Plus className="size-5" strokeWidth={3} />}
+                  </button>
+                ) : null}
+                {cpNode}
+              </div>
             </div>
 
             <div className="flex flex-col items-center px-4 text-center">
               <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={0} className="mt-5 text-xl text-ink" />
-              {liveRoom.data?.room_id ? (
-                <Link
-                  to="/room/$roomId"
-                  params={{ roomId: liveRoom.data.room_id }}
-                  className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full border border-emerald-500/60 bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm"
-                  aria-label={liveRoom.data.is_live ? "دخول الغرفة التي يوجد بها المستخدم الآن" : "دخول غرفة المستخدم"}
-                >
-                  <Radio className="size-3.5" />
-                  {liveRoom.data.is_live ? "LIVE" : "دخول غرفته"}
-                </Link>
-              ) : null}
               <div className="mt-2.5 flex flex-col items-center gap-1.5">
                 <button
                   type="button"
@@ -474,15 +474,6 @@ function ProfilePage() {
             </div>
             {!own ? (
               <div className="fixed inset-x-0 bottom-0 z-20 mx-auto grid w-full max-w-[480px] grid-cols-1 gap-3 bg-linear-to-t from-surface from-60% to-transparent px-3.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4">
-                <button
-                  type="button"
-                  disabled={toggleFollow.isPending || (followable && isFollowing.isPending)}
-                  onClick={() => (followable ? toggleFollow.mutate(!isFollowing.data) : void navigate({ to: "/auth" }))}
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-linear-to-b from-gold to-sun text-[15px] font-bold text-on-media shadow-md disabled:opacity-60"
-                >
-                  {isFollowing.data ? <Check className="size-5" strokeWidth={3} /> : <Plus className="size-5" strokeWidth={3} />}
-                  {isFollowing.data ? "تمت المتابعة" : "متابعة"}
-                </button>
                 <Link
                   to="/messages/$userId"
                   params={{ userId: profileId }}
