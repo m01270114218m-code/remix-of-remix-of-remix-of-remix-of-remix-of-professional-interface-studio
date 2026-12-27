@@ -1591,7 +1591,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
     batch.taps += 1;
     if (batch.timer !== null) window.clearTimeout(batch.timer);
-    batch.timer = window.setTimeout(() => { void flushComboTapBatch(); }, 300);
+    // Send this press immediately; do not wait for a debounce window.
+    void flushComboTapBatch();
   };
 
   const onEmoji = (item: import("@/lib/rooms-data").RoomEmojiAsset) => {
@@ -2184,9 +2185,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </nav>
 
       {/* Gift effect */}
-      {flights[0] && (
-        <GiftFlight key={flights[0].id} gift={flights[0].gift} targets={flights[0].targets} recipientAvatars={flights[0].recipientAvatars} fast={flights[0].fast} qty={flights[0].qty} onFinished={() => finishGiftFlight(flights[0].id)} />
-      )}
+      {flights.map((flight) => (
+        <GiftFlight key={flight.id} gift={flight.gift} targets={flight.targets} recipientAvatars={flight.recipientAvatars} fast={flight.fast} qty={flight.qty} onFinished={() => finishGiftFlight(flight.id)} />
+      ))}
 
       {combo && panel === null && (
         <ComboButton gift={combo.gift} count={combo.count} seconds={COMBO_SECONDS} onSend={onComboSend} />
