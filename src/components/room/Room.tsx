@@ -497,6 +497,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
   const castSequenceRef = useRef(0);
+  const castLastTapRef = useRef(0);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
   const comboCountsRef = useRef(new Map<number, number>());
   const comboTapBatchRef = useRef<{ msgId: number; gift: Gift; qty: number; recipientIds: string[]; taps: number; timer: number | null; flightIds: number[] } | null>(null);
@@ -1231,7 +1232,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }, [muted]);
   useEffect(() => {
     if (!cast) return;
-    const t = window.setTimeout(() => setCast(null), 5000);
+    const t = window.setTimeout(() => setCast(null), COMBO_SECONDS * 1000);
     return () => window.clearTimeout(t);
   }, [cast]);
   useEffect(() => {
@@ -1392,13 +1393,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const to = names.length === recipients.length && names.length > 1 ? "الجميع" : names.join("، ");
     const recipientIds = selectedRecipients.map((recipient) => recipient.id);
     setCast((current) => {
+      const now = Date.now();
       const sameCombo = !!current
         && current.fromId === authUserId
         && current.gift.catalogId === gift.catalogId
         && current.recipientIds?.length === recipientIds.length
         && recipientIds.every((id) => current.recipientIds?.includes(id))
-        && Date.now() - Math.floor(current.id / 100) < COMBO_SECONDS * 1000;
-      const id = sameCombo ? current.id : Date.now() * 100 + (++castSequenceRef.current % 100);
+        && now - castLastTapRef.current < COMBO_SECONDS * 1000;
+      castLastTapRef.current = now;
+      const id = sameCombo ? current.id : now * 100 + (++castSequenceRef.current % 100);
       return { id, from: user.name, img: user.avatarUrl || IMG.avatar, fromId: authUserId, to, toImg: selectedRecipients[0]?.img || IMG.avatar, gift, qty, room: info.name, total: gift.price * qty * n, sourceRoomId: roomId, recipientIds };
     });
   };
