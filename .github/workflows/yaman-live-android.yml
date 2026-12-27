@@ -36,6 +36,29 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          activity = '<activity android:name=".MainActivity"'
+          start = s.find(activity)
+          if start < 0:
+              raise SystemExit("Capacitor MainActivity declaration not found")
+          end = s.find("</activity>", start)
+          if end < 0:
+              raise SystemExit("Capacitor MainActivity closing tag not found")
+          intent = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="com.yamanlive.app" android:host="auth" android:path="/callback" />
+                  </intent-filter>
+          """
+          if "com.yamanlive.app" not in s:
+              s = s[:end] + intent + s[end:]
+              p.write_text(s)
+          PY
       - name: Configure Play signing when upload key is available
         working-directory: native/android
         env:
