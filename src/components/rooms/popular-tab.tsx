@@ -19,33 +19,13 @@ import { useAuthUser } from "@/hooks/use-auth";
 import { usePersistentRoom } from "@/components/room/persistent-room";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, fetchRankBoard, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
-import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName, type Country } from "./bits";
+import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName, countryFlagCode, type Country } from "./bits";
 
 const countries = ["الجزائر", "الإمارات", "الأردن", "البحرين", "السعودية", "السودان", "الصومال", "العراق", "الكويت", "المغرب", "اليمن", "تركيا", "تونس", "جزر القمر", "جيبوتي", "سوريا", "عُمان", "فلسطين", "قطر", "لبنان", "ليبيا", "مصر", "موريتانيا"];
 
-const countryFlags: Record<string, Country> = {
-  "الجزائر": "dz", "🇩🇿": "dz", "DZ": "dz",
-  "الإمارات": "ae", "الامارات": "ae", "🇦🇪": "ae", "AE": "ae",
-  "الأردن": "jo", "الاردن": "jo", "🇯🇴": "jo", "JO": "jo",
-  "مصر": "eg", "🇪🇬": "eg", "EG": "eg",
-  "السعودية": "sa", "🇸🇦": "sa", "SA": "sa",
-  "العراق": "iq", "🇮🇶": "iq", "IQ": "iq",
-  "المغرب": "ma", "🇲🇦": "ma", "MA": "ma",
-  "اليمن": "ye", "🇾🇪": "ye", "YE": "ye",
-  "البحرين": "bh", "BH": "bh", "السودان": "sd", "SD": "sd",
-  "الصومال": "so", "SO": "so", "الكويت": "kw", "KW": "kw",
-  "تركيا": "tr", "TR": "tr", "تونس": "tn", "TN": "tn",
-  "جزر القمر": "km", "KM": "km", "جيبوتي": "dj", "DJ": "dj",
-  "سوريا": "sy", "SY": "sy", "عُمان": "om", "عمان": "om", "OM": "om",
-  "فلسطين": "ps", "PS": "ps", "قطر": "qa", "QA": "qa",
-  "لبنان": "lb", "LB": "lb", "ليبيا": "ly", "LY": "ly",
-  "موريتانيا": "mr", "MR": "mr",
-};
-const countryFlagFor = (value?: string | null): Country => value ? countryFlags[value.trim()] ?? "eg" : "eg";
-const countryMatches = (value: string | null | undefined, country: string) => {
-  if (!value) return false;
-  return countryFlagFor(value) === countryFlagFor(country) && countryFlags[value.trim()] !== undefined;
-};
+const countryFlagFor = (value?: string | null): Country => countryFlagCode(value) ?? "eg";
+const countryMatches = (value: string | null | undefined, country: string) =>
+  !!countryFlagCode(value) && countryFlagCode(value) === countryFlagCode(country);
 
 const categories = [
   { key: "charisma" as const, title: "الكاريزما", art: catBlue, search: {} },
