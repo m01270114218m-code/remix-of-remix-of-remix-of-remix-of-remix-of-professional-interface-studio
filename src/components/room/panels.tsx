@@ -222,12 +222,12 @@ function StaticGiftImage({ src, className }: { src: string; className?: string }
   return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="آخر إطار ثابت للهدية" />;
 }
 
-export function GiftVisual({ gift, className, staticPreview = false, playAudio = false, onFinished }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean; onFinished?: () => void }) {
+export function GiftVisual({ gift, className, staticPreview = false, playAudio = false, onFinished, onDuration }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean; onFinished?: () => void; onDuration?: (durationMs: number) => void }) {
   if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={false} muted={!playAudio || staticPreview} playsInline preload="auto" onEnded={(e) => { e.currentTarget.pause(); onFinished?.(); }} onError={onFinished} onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
   if (gift.imageUrl && gift.mediaType === "image/gif" && staticPreview) return <StaticGiftImage src={gift.imageUrl} className={className} />;
   if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading={staticPreview ? "eager" : "lazy"} fetchPriority={staticPreview ? "high" : "auto"} decoding="async" className={cn("object-contain", className)} />;
   if (gift.mediaType?.startsWith("audio/")) return <><Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />{playAudio && gift.imageUrl ? <audio src={gift.imageUrl} autoPlay onEnded={onFinished} onError={onFinished} /> : null}</>;
-  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio={!playAudio || staticPreview} onFinished={onFinished} />;
+  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio={!playAudio || staticPreview} onFinished={onFinished} onDuration={onDuration} />;
   if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
   return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
 }
@@ -238,6 +238,7 @@ export function GiftVisual({ gift, className, staticPreview = false, playAudio =
  */
 export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
   const [moves, setMoves] = useState<{ seat: number; dx: number; dy: number }[] | null>(null);
+  const [svgaDurationMs, setSvgaDurationMs] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const finishRef = useRef(onFinished);
   useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
@@ -264,10 +265,11 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
 
   useEffect(() => {
     if (moves === null) return;
-    const displayDuration = Math.max(1000, Math.min(60000, Number(gift.durationMs) || 7800));
+    const fallbackDuration = Math.max(1000, Math.min(60000, Number(gift.durationMs) || 7800));
+    const displayDuration = Math.max(1000, Math.min(60000, svgaDurationMs || fallbackDuration));
     const timer = window.setTimeout(() => finishRef.current?.(), fast ? 1250 : displayDuration);
     return () => window.clearTimeout(timer);
-  }, [moves, fast]);
+  }, [moves, fast, gift.durationMs, svgaDurationMs]);
 
   return (
     <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
@@ -281,10 +283,10 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
           style={{
             "--dx": `${move.dx}px`,
             "--dy": `${move.dy}px`,
-            animationDuration: `${Math.max(1000, Math.min(60000, Number(gift.durationMs) || 7800)) / 1000}s`,
+            animationDuration: `${Math.max(1000, Math.min(60000, svgaDurationMs || Number(gift.durationMs) || 7800)) / 1000}s`,
           } as CSSProperties}
         >
-          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" />
+          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" onDuration={setSvgaDurationMs} />
         </span>
       ))}
     </div>
