@@ -473,7 +473,7 @@ function ProfilePage() {
               )}
             </div>
             {!own ? (
-              <div className="fixed inset-x-0 bottom-0 z-20 mx-auto grid w-full max-w-[480px] grid-cols-2 gap-3 bg-linear-to-t from-surface from-60% to-transparent px-3.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4">
+              <div className="fixed inset-x-0 bottom-0 z-20 mx-auto grid w-full max-w-[480px] grid-cols-1 gap-3 bg-linear-to-t from-surface from-60% to-transparent px-3.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4">
                 <button
                   type="button"
                   disabled={toggleFollow.isPending || (followable && isFollowing.isPending)}
