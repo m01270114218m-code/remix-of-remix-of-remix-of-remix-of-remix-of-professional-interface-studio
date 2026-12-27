@@ -65,7 +65,7 @@ function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
 
 export async function fetchProfile(userId: string) {
   // Profile links can contain the auth UUID, numeric UID, public ID, or username.
-  const profileSelect = "id, public_id, display_name, name, username, avatar_url, avatar, uid, bio, vip, vip_until, gift_value, gift_received_points, role, account_status, setup_complete, level, coins, diamonds, country, location";
+  const profileSelect = "*";
   const value = userId.trim();
   if (!value) return null;
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
