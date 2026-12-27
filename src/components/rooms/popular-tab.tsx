@@ -150,7 +150,7 @@ function PublishedBannerCarousel() {
       // and enabled for the home screen are eligible for display.
       const { data: catalogRows, error: catalogError } = await supabase
         .from("app_catalog")
-        .select("id,asset_id,enabled,home,publish_until,position")
+        .select("id,asset_id,enabled,home,publish_until,position,link")
         .eq("kind", "banner")
         .eq("enabled", true)
         .eq("home", true)
@@ -161,7 +161,7 @@ function PublishedBannerCarousel() {
         !row.publish_until || Date.parse(row.publish_until) > now
       );
       const ids = [...new Set(published.map((row) => row.asset_id).filter(Boolean))];
-      if (!ids.length) return [] as { id: string; url: string; mime: string }[];
+      if (!ids.length) return [] as { id: string; url: string; mime: string; link: string | null }[];
       const { data: assets, error: assetError } = await supabase
         .from("app_assets")
         .select("id,storage_path,mime_type")
@@ -172,17 +172,17 @@ function PublishedBannerCarousel() {
       const byId = new Map((assets ?? []).filter((asset) => !!asset.storage_path).map((asset) => [asset.id, asset]));
       const ordered = published.flatMap((row) => {
         const asset = byId.get(row.asset_id);
-        return asset ? [asset] : [];
+        return asset ? [{ asset, link: typeof row.link === "string" ? row.link.trim() : "" }] : [];
       });
-      if (!ordered.length) return [] as { id: string; url: string; mime: string }[];
+      if (!ordered.length) return [] as { id: string; url: string; mime: string; link: string | null }[];
       const { data: signed, error: signedError } = await supabase.storage
         .from("app-assets")
-        .createSignedUrls(ordered.map((asset) => asset.storage_path), 3600);
+        .createSignedUrls(ordered.map(({ asset }) => asset.storage_path), 3600);
       if (signedError) throw signedError;
       const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
-      return ordered.flatMap((asset) => {
+      return ordered.flatMap(({ asset, link }) => {
         const url = urlByPath.get(asset.storage_path);
-        return url ? [{ id: asset.id, url, mime: asset.mime_type ?? "" }] : [];
+        return url ? [{ id: asset.id, url, mime: asset.mime_type ?? "", link: link || null }] : [];
       });
     },
     staleTime: 60_000,
@@ -212,7 +212,21 @@ function PublishedBannerCarousel() {
         onPointerUp={(event) => swipe(event.clientX)}
         onPointerCancel={() => { pointerStart.current = null; }}
       >
-        {current.mime.toLowerCase().startsWith("video/") ? (
+        {current.link ? (
+          <a
+            href={current.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="فتح رابط البنر"
+            className="absolute inset-0 z-0 block"
+          >
+            {current.mime.toLowerCase().startsWith("video/") ? (
+              <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
+            ) : (
+              <img key={current.id} src={current.url} alt="" draggable={false} className="size-full select-none object-cover" />
+            )}
+          </a>
+        ) : current.mime.toLowerCase().startsWith("video/") ? (
           <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
         ) : (
           <img key={current.id} src={current.url} alt="" draggable={false} className="size-full select-none object-cover" />
