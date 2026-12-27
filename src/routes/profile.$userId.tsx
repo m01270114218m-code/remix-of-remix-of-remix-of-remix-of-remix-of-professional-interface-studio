@@ -292,13 +292,13 @@ function ProfilePage() {
               <span className="relative block size-[5.5rem] shrink-0">
                 <img src={p.avatar_url || p.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-full object-cover shadow-md" />
                 <AvatarFrame asset={frame} />
-                {liveRoom.data?.room_id ? (
-                  <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" title={`دخول غرفة ${liveRoom.data.room_name ?? "المستخدم"}`} className="absolute -right-10 top-1/2 z-10 -translate-y-1/2">
-                    <RoomBadge room={liveRoom.data.room_name ?? "غرفة"} />
-                  </Link>
-                ) : null}
               </span>
               {cpNode}
+              {liveRoom.data?.room_id ? (
+                <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" title={`دخول غرفة ${liveRoom.data.room_name ?? "المستخدم"}`} className="absolute right-2 top-1/2 z-20 -translate-y-1/2">
+                  <RoomBadge room={liveRoom.data.room_name ?? "غرفة"} />
+                </Link>
+              ) : null}
             </div>
 
             <div className="flex flex-col items-center px-4 text-center">
