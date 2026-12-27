@@ -72,7 +72,9 @@ export async function fetchProfile(userId: string) {
     return unwrap(await supabase.from("profiles").select(profileSelect).eq("id", value).maybeSingle());
   }
   if (/^\d+$/.test(value) && Number.isSafeInteger(Number(value))) {
-    return unwrap(await supabase.from("profiles").select(profileSelect).eq("uid", Number(value)).maybeSingle());
+    const byUid = unwrap(await supabase.from("profiles").select(profileSelect).eq("uid", Number(value)).maybeSingle());
+    if (byUid) return byUid;
+    return unwrap(await supabase.from("profiles").select(profileSelect).eq("public_id", value).maybeSingle());
   }
   return null;
 }
