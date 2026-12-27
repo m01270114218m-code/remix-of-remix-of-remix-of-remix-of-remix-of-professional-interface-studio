@@ -1,7 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { AUTH_KEY } from "@/hooks/use-auth";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Eye, EyeOff, Info, LockKeyhole } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -36,7 +33,6 @@ export const Route = createFileRoute("/id-login")({
 
 const MIN_ID_LENGTH = 4;
 const MIN_PASSWORD_LENGTH = 6;
-const normalizeAccountId = (value: string) => value.replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[^0-9]/g, "");
 
 /** One input row: icon on the leading side, the field, and an optional control on the trailing side. */
 function Field({
@@ -81,34 +77,13 @@ function IdLogin() {
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const signInWithGoogle = async () => {
-    setBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth`, queryParams: { prompt: "select_account" } } });
-    if (error) { toast.error(error.message); setBusy(false); }
-  };
 
   const ready = userId.length >= MIN_ID_LENGTH && password.length >= MIN_PASSWORD_LENGTH;
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!ready || busy) return;
-    setBusy(true);
-    try {
-      const normalizedId = normalizeAccountId(userId);
-      const { data: email, error: verifyError } = await supabase.rpc("verify_id_password", { p_uid: normalizedId, p_password: password });
-      if (verifyError) throw verifyError;
-      if (typeof email !== "string" || !email.trim()) throw new Error("رقم ID أو كلمة المرور غير صحيحة.");
-      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-      if (error) throw error;
-      if (!data.user) throw new Error("لم يتم العثور على الحساب.");
-      queryClient.setQueryData(AUTH_KEY, data.user);
-      await navigate({ to: "/new-user", replace: true });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر تسجيل الدخول.");
-    } finally { setBusy(false); }
+    if (!ready) return;
+    toast("تسجيل الدخول بالمعرّف لسه مش مفعّل");
   };
 
   return (
@@ -194,7 +169,7 @@ function IdLogin() {
             variant="royal"
             size="auth"
             className="mt-4 short:mt-3 short:h-12"
-            disabled={!ready || busy}
+            disabled={!ready}
           >
             {ready && (
               <span
@@ -218,7 +193,7 @@ function IdLogin() {
           أو
           <span className="h-px flex-1 bg-linear-to-r from-transparent to-border" />
         </div>
-        <GoogleButton onClick={signInWithGoogle} loading={busy} />
+        <GoogleButton />
         <div className="mt-3 short:mt-1.5">
           <TermsNote />
         </div>
