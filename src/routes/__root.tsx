@@ -187,10 +187,8 @@ function AuthenticatedRoutes() {
   }, [user?.id, queryClient]);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
-  if (pathname === "/auth") {
-    if (!loading && user) return <Navigate to="/" replace />;
-    return <Outlet />;
-  }
+  if (pathname === "/auth") return <Outlet />;
+  if (pathname === "/id-login") return <Navigate to="/auth" replace />;
   if (loading) return <div className="min-h-dvh bg-stage" />;
   if (!user) return <Navigate to="/auth" replace />;
   return <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
