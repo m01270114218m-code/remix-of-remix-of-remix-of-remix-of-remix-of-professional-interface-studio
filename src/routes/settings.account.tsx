@@ -13,9 +13,9 @@ import { fetchProfile, keys } from "@/lib/rooms-data";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/settings/account")({
-  head: () => screenHead("ربط الحساب", "طرق تسجيل الدخول المربوطة بحسابك."),
+  head: () => screenHead("الحساب وكلمة مرور ID", "إدارة الحسابات المرتبطة وتعيين كلمة مرور للدخول برقم ID."),
   component: () => (
-    <SettingsScreen title="ربط الحساب">
+    <SettingsScreen title="الحساب وكلمة مرور ID">
       <SignInGate>{(userId) => <Account userId={userId} />}</SignInGate>
     </SettingsScreen>
   ),
@@ -57,26 +57,45 @@ function Account({ userId }: { userId: string }) {
     }
     setSaving(true);
     try {
-      // Supabase Auth rejects setting the current password again. That is not a
-      // failed ID-link operation: keep the existing Auth password and still save
-      // the dedicated ID verifier below. Only continue on this exact condition.
-      const { error: authError } = await supabase.auth.updateUser({ password });
-      const samePassword = authError?.message.toLowerCase().includes("new password should be different from the old password");
-      if (authError && !samePassword) throw authError;
+      // ID password is stored in its dedicated verifier only. Do not change the
+      // user's existing Supabase/email/Google password when setting an ID password.
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (sessionData.session?.user.id !== userId) throw new Error("انتهت جلسة الحساب قبل حفظ ربط ID. سجّل الدخول مجدداً.");
       const { data: saved, error: saveError } = await supabase.rpc("save_my_id_password", { p_password: password });
       if (saveError) throw saveError;
-      if (saved !== true) throw new Error("لم تُرجع قاعدة البيانات تأكيد الحفظ.");
-      // save_my_id_password already confirmed the authenticated user's bcrypt verifier was stored.
-      // Keep the email-returning verification RPC private to the server-side login function.
+      const confirmed = (value: unknown): boolean => {
+        if (value === true) return true;
+        if (Array.isArray(value)) return value.some(confirmed);
+        if (value && typeof value === "object") return Object.values(value as Record<string, unknown>).some(confirmed);
+        return false;
+      };
+      if (!confirmed(saved)) throw new Error("قاعدة البيانات لم تؤكد حفظ كلمة مرور ID.");
+      // The database function returns true only after the bcrypt verifier is stored.
       setPassword("");
       setConfirmPassword("");
       toast.success("تم ربط كلمة المرور برقم ID بنجاح");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause ?? "حدث خطأ أثناء حفظ كلمة المرور.");
-      setPasswordError(message.toLowerCase().includes("session") ? "انتهت الجلسة. سجّل الدخول مجدداً ثم حاول." : message.toLowerCase().includes("password must") ? "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا." : "تعذّر تأكيد حفظ كلمة مرور ID: " + message);
+      const errorText = (value: unknown): string => {
+        if (typeof value === "string" && value.trim()) return value.trim();
+        if (value instanceof Error && value.message) return value.message;
+        if (value && typeof value === "object") {
+          const record = value as Record<string, unknown>;
+          for (const key of ["message", "details", "hint", "error"]) {
+            const nested = record[key];
+            if (typeof nested === "string" && nested.trim()) return nested.trim();
+            if (nested && typeof nested === "object") {
+              const nestedText = errorText(nested);
+              if (nestedText) return nestedText;
+            }
+          }
+          if (typeof record.code === "string") return "رمز الخطأ: " + record.code;
+        }
+        return "حدث خطأ غير معروف أثناء الحفظ.";
+      };
+      const message = errorText(cause);
+      const normalized = message.toLowerCase();
+      setPasswordError(normalized.includes("session") || normalized.includes("authentication required") ? "انتهت الجلسة. سجّل الدخول مجدداً ثم حاول." : normalized.includes("password must") ? "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا." : "تعذّر حفظ كلمة مرور ID: " + message);
     } finally {
       setSaving(false);
     }
