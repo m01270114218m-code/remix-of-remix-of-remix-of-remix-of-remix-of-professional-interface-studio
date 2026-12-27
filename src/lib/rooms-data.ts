@@ -64,20 +64,27 @@ function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
 }
 
 export async function fetchProfile(userId: string) {
-  // Room member cards expose the public numeric UID, while internal routes use the auth UUID.
-  // Resolve both forms here so every profile entry point reaches the same profile row.
+  // Profile links can contain the auth UUID, numeric UID, public ID, or username.
   const profileSelect = "id, public_id, display_name, name, username, avatar_url, avatar, uid, bio, vip, vip_until, gift_value, gift_received_points, role, account_status, setup_complete, level, coins, diamonds, country, location";
   const value = userId.trim();
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!value) return null;
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const lookup = async (column: string, candidate: string | number) =>
+    unwrap(await supabase.from("profiles").select(profileSelect).eq(column, candidate).limit(1).maybeSingle());
   if (uuid.test(value)) {
-    return unwrap(await supabase.from("profiles").select(profileSelect).eq("id", value).limit(1).maybeSingle());
+    const byId = await lookup("id", value);
+    if (byId) return byId;
   }
   const numericId = value.match(/^(?:uid\s*[:#-]?\s*)?(\d+)$/i)?.[1];
   if (numericId && Number.isSafeInteger(Number(numericId))) {
-    const byUid = unwrap(await supabase.from("profiles").select(profileSelect).eq("uid", Number(numericId)).limit(1).maybeSingle());
+    const byUid = await lookup("uid", Number(numericId));
     if (byUid) return byUid;
-    const byPublicId = unwrap(await supabase.from("profiles").select(profileSelect).eq("public_id", numericId).limit(1).maybeSingle());
+    const byPublicId = await lookup("public_id", numericId);
     if (byPublicId) return byPublicId;
+  }
+  for (const column of ["public_id", "username", "display_name", "name", "id"]) {
+    const row = await lookup(column, value);
+    if (row) return row;
   }
   return null;
 }
