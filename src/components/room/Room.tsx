@@ -2202,6 +2202,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         userId={authUserId}
         userName={user.name}
         userAvatar={user.avatarUrl}
+        balance={room.coins}
         sevenWinImageUrl={activeGame === "roulette" && rouletteSevenImageMime.startsWith("image/") ? rouletteSevenImageUrl : null}
         onClose={closeActiveGame}
         onWalletUpdated={refreshGameWallet}
