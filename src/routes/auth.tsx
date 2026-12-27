@@ -28,23 +28,66 @@ function ReferenceSignIn() {
     const onMessage = async (event: MessageEvent) => {
       if (event.origin !== REFERENCE_ORIGIN) return;
       if (event.source !== frameRef.current?.contentWindow) return;
-      if (!event.data || event.data.type !== "ARAB_UNITY_AUTH_REQUEST") return;
-      if (event.data.provider !== "google" || busy) return;
+      if (!event.data || typeof event.data !== "object") return;
+      if (busy) return;
 
-      busy = true;
-      try {
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: window.location.origin,
-            queryParams: { prompt: "select_account" },
-          },
-        });
-        if (error) throw error;
-      } catch (error) {
-        busy = false;
-        console.error("[auth] Google OAuth could not start", error);
-        toast.error(error instanceof Error ? error.message : "تعذر بدء تسجيل الدخول باستخدام Google");
+      if (event.data.type === "ARAB_UNITY_AUTH_REQUEST" && event.data.provider === "google") {
+        busy = true;
+        try {
+          const { error } = await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: window.location.origin,
+              queryParams: { prompt: "select_account" },
+            },
+          });
+          if (error) throw error;
+        } catch (error) {
+          busy = false;
+          console.error("[auth] Google OAuth could not start", error);
+          toast.error(error instanceof Error ? error.message : "تعذر بدء تسجيل الدخول باستخدام Google");
+        }
+        return;
+      }
+
+      if (event.data.type === "ARAB_UNITY_ID_LOGIN") {
+        const userId = String(event.data.userId ?? "");
+        const password = String(event.data.password ?? "");
+        if (!/^\\d{4,12}$/.test(userId) || password.length < 6 || password.length > 128) {
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: false, message: "أدخل المعرّف وكلمة المرور بشكل صحيح." },
+            event.origin,
+          );
+          return;
+        }
+
+        busy = true;
+        try {
+          const { data, error } = await supabase.functions.invoke("login-by-id", {
+            body: { userId, password },
+          });
+          if (error) throw error;
+          if (!data?.session?.access_token || !data?.session?.refresh_token) {
+            throw new Error(data?.error || "بيانات تسجيل الدخول غير صحيحة.");
+          }
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: data.session.access_token,
+            refresh_token: data.session.refresh_token,
+          });
+          if (sessionError) throw sessionError;
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: true },
+            event.origin,
+          );
+        } catch (error) {
+          console.error("[auth] ID login failed", error);
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: false, message: error instanceof Error ? error.message : "تعذر تسجيل الدخول." },
+            event.origin,
+          );
+        } finally {
+          busy = false;
+        }
       }
     };
 
