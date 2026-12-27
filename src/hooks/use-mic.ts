@@ -125,12 +125,16 @@ export function useMic(roomId: string, userId: string) {
       streamRef.current = null;
       audioRef.current?.close();
       audioRef.current = null;
-      for (const pc of peersRef.current.values()) pc.close();
+      for (const pc of peersRef.current.values()) {
+        for (const sender of pc.getSenders()) if (sender.track?.kind === "audio") void sender.replaceTrack(null);
+        pc.close();
+      }
       peersRef.current.clear();
       setRemoteStreams({});
       setRemoteSpeaking({});
       for (const analyzer of remoteAnalyzersRef.current.values()) { cancelAnimationFrame(analyzer.frame); void analyzer.context.close(); }
       remoteAnalyzersRef.current.clear();
+      void channel.untrack();
       void supabase.removeChannel(channel);
       channelRef.current = null;
     };
