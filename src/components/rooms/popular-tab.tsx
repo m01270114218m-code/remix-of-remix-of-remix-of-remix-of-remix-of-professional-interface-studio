@@ -111,9 +111,23 @@ function RoomCard({
           )}
           <span className="absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-scrim to-transparent" />
           <span className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-scrim to-transparent" />
-          <span className="absolute right-2 bottom-7 z-[5] max-w-[72%] truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
-            {card.owner}
-          </span>
+          <div className="absolute right-2 bottom-6 z-[6] flex max-w-[82%] items-center gap-1.5" dir="rtl">
+            {card.ownerId ? (
+              <ProfileAvatar
+                userId={card.ownerId}
+                src={card.avatar}
+                className="size-7 rounded-full border border-white/90 bg-black/30 p-[1px] shadow-[0_1px_5px_rgba(0,0,0,.75)]"
+                imageClassName="border border-white/70"
+              />
+            ) : (
+              <span className="size-7 shrink-0 overflow-hidden rounded-full border border-white/90 bg-black/30 p-[1px] shadow-[0_1px_5px_rgba(0,0,0,.75)]">
+                <img src={card.avatar} alt="" className="size-full rounded-full object-cover" />
+              </span>
+            )}
+            <span className="min-w-0 truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
+              {card.owner}
+            </span>
+          </div>
           <span className="absolute right-2 top-2 z-10">
             <Flag country={card.countryFlag ?? "eg"} />
           </span>
