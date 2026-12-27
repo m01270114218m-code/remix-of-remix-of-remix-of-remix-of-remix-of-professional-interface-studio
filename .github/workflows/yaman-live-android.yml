@@ -2,6 +2,9 @@ name: Yaman Live Android package
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - yaman-live-native-packaging
 
 jobs:
   android:
