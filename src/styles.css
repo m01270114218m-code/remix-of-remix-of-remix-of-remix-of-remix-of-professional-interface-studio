@@ -1085,6 +1085,8 @@ html, body {
 @media (prefers-reduced-motion: reduce) { .animate-sound-bar,.animate-room-pulse { animation:none !important; } }
 
 
+@theme inline { --font-display: "Lalezar", "Tajawal", system-ui, sans-serif; }
+
 /* Exact sign-in theme copied from google-id-sign-in; isolated from the app's other screens. */
 /* Yaman Live: one dark royal theme (deep violet night + gold), taken from the logo. */
 .auth-theme {
