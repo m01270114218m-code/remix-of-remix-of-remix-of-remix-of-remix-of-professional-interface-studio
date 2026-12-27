@@ -13,9 +13,9 @@ import { fetchProfile, keys } from "@/lib/rooms-data";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/settings/account")({
-  head: () => screenHead("الحساب وكلمة مرور ID", "إدارة الحسابات المرتبطة وتعيين كلمة مرور للدخول برقم ID."),
+  head: () => screenHead("رقم ID وكلمة المرور", "عرض رقم ID وتعيين أو تغيير كلمة مرور الدخول به."),
   component: () => (
-    <SettingsScreen title="الحساب وكلمة مرور ID">
+    <SettingsScreen title="رقم ID وكلمة المرور">
       <SignInGate>{(userId) => <Account userId={userId} />}</SignInGate>
     </SettingsScreen>
   ),
@@ -70,7 +70,7 @@ function Account({ userId }: { userId: string }) {
         if (value && typeof value === "object") return Object.values(value as Record<string, unknown>).some(confirmed);
         return false;
       };
-      if (!confirmed(saved)) throw new Error("قاعدة البيانات لم تؤكد حفظ كلمة مرور ID.");
+      if (!confirmed(saved)) throw new Error("قاعدة البيانات لم تؤكد حفظ / تغيير كلمة مرور ID.");
       // The database function returns true only after the bcrypt verifier is stored.
       setPassword("");
       setConfirmPassword("");
@@ -143,7 +143,7 @@ function Account({ userId }: { userId: string }) {
           <span className="grid size-11 place-items-center rounded-xl bg-white/10"><Fingerprint className="size-6" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-base font-extrabold">الدخول عبر ID</span>
-            <span className="block text-xs text-white/75">اربط رقم حسابك بكلمة مرور خاصة</span>
+            <span className="block text-xs text-white/75">اعرض رقم ID وعيّن أو غيّر كلمة المرور الخاصة به</span>
           </span>
           <ShieldCheck className="size-5 text-gold" />
         </div>
