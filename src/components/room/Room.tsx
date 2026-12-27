@@ -1423,8 +1423,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const showGift = (gift: Gift, targets: number[], fast: boolean, qty = 1, recipientAvatars?: { seat: number; name: string; img: string }[]) => {
     flightId.current += 1;
     const id = flightId.current;
-    // A newer send replaces the previous visual instead of stacking gift layers.
-    setFlights([{ id, gift, targets, fast, qty, recipientAvatars }]);
+    const nextFlight = { id, gift, targets, fast, qty, recipientAvatars };
+    // Keep one animation active; pending gifts are prioritized by value without changing the room UI.
+    setFlights((current) => {
+      if (!current.length) return [nextFlight];
+      const active = current[0];
+      const pending = [...current.slice(1), nextFlight].sort((a, b) => b.gift.price - a.gift.price || a.id - b.id);
+      return [active, ...pending.slice(0, 15)];
+    });
     return id;
   };
 
@@ -2162,9 +2168,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </nav>
 
       {/* Gift effect */}
-      {flights.map((f) => (
-        <GiftFlight key={f.id} gift={f.gift} targets={f.targets} recipientAvatars={f.recipientAvatars} fast={f.fast} qty={f.qty} onFinished={() => finishGiftFlight(f.id)} />
-      ))}
+      {flights[0] && (
+        <GiftFlight key={flights[0].id} gift={flights[0].gift} targets={flights[0].targets} recipientAvatars={flights[0].recipientAvatars} fast={flights[0].fast} qty={flights[0].qty} onFinished={() => finishGiftFlight(flights[0].id)} />
+      )}
 
       {combo && panel === null && (
         <ComboButton gift={combo.gift} count={combo.count} seconds={COMBO_SECONDS} onSend={onComboSend} />
