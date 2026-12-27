@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AuthShell, BrandLogo, BrandName, TermsNote, VoiceWave } from "@/components/auth/AuthShell";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { ReportButton } from "@/components/auth/ReportButton";
+import { CountryFlag } from "@/components/auth/CountryFlag";
 import { Button } from "@/components/ui/button";
 import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
 import { setAvatar } from "@/lib/rooms-data";
@@ -304,7 +305,7 @@ function AuthPage() {
               <div className="animate-rise mt-3 shrink-0 text-center"><h1 className="text-2xl font-extrabold">اختر دولتك</h1><p className="mt-1 text-sm text-muted-foreground">هنعرّفك على غرف وأصدقاء من بلدك</p></div>
               <div className="animate-rise relative mt-4 shrink-0"><Search className="pointer-events-none absolute right-4 top-1/2 size-4.5 -translate-y-1/2 text-royal-light" /><input value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} placeholder="ابحث عن دولتك" className="h-13 w-full rounded-2xl border border-royal-light/25 bg-background/60 pr-11 pl-4 outline-none focus:border-royal-light" /></div>
               <div className="mt-3 flex shrink-0 items-center justify-between px-1 text-xs font-bold text-muted-foreground"><span>{countrySearch.trim() ? "نتائج البحث" : "كل الدول"}</span><span className="rounded-full bg-royal-light/15 px-2.5 py-0.5 text-royal-light">{filteredCountries.length}</span></div>
-              <ul className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-8">{filteredCountries.map((item) => <li key={item.code}><button type="button" onClick={() => setCountry(item.code)} className={"flex w-full items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-right " + (country === item.code ? "bg-royal-gradient border-royal-light/60" : "border-royal-light/15 bg-card/75")}><span className="text-2xl">{flagEmoji(item.code)}</span><span className="min-w-0 flex-1"><span className="block text-base font-bold">{item.name}</span><span dir="ltr" className="block text-right text-xs text-muted-foreground">{item.en}</span></span>{country === item.code ? <Check className="size-5" /> : null}</button></li>)}</ul>
+              <ul className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-8">{filteredCountries.map((item) => <li key={item.code}><button type="button" onClick={() => setCountry(item.code)} className={"flex w-full items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-right " + (country === item.code ? "bg-royal-gradient border-royal-light/60" : "border-royal-light/15 bg-card/75")}><CountryFlag code={item.code} className="h-7" /><span className="min-w-0 flex-1"><span className="block text-base font-bold">{item.name}</span><span dir="ltr" className="block text-right text-xs text-muted-foreground">{item.en}</span></span>{country === item.code ? <Check className="size-5" /> : null}</button></li>)}</ul>
               <Button type="submit" variant="royal" size="auth" className="shrink-0 short:h-12" disabled={!country || busy}>{busy ? "جارٍ حفظ الحساب…" : "إنهاء"}</Button>
             </div>
           )}
