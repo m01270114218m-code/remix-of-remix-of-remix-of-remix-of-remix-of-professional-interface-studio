@@ -21,7 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchFollowing, fetchRooms, fetchRankBoard, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
 import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName, type Country } from "./bits";
 
-const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب", "اليمن"];
+const countries = ["الجزائر", "الإمارات", "الأردن", "البحرين", "السعودية", "السودان", "الصومال", "العراق", "الكويت", "المغرب", "اليمن", "تركيا", "تونس", "جزر القمر", "جيبوتي", "سوريا", "عُمان", "فلسطين", "قطر", "لبنان", "ليبيا", "مصر", "موريتانيا"];
 
 const countryFlags: Record<string, Country> = {
   "الجزائر": "dz", "🇩🇿": "dz", "DZ": "dz",
