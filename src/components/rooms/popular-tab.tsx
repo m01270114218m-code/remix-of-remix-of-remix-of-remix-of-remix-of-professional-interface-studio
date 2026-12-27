@@ -282,6 +282,15 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
     })),
   ];
 
+  const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
+  const visibleCards = normalizedSearch
+    ? cards.filter((card) =>
+        card.title.toLocaleLowerCase().includes(normalizedSearch) ||
+        card.owner.toLocaleLowerCase().includes(normalizedSearch) ||
+        String(card.publicId ?? "").includes(normalizedSearch)
+      )
+    : cards;
+
   return (
     <>
       <PublishedBannerCarousel />
@@ -380,6 +389,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
           );
         })}
       </section>
+      {normalizedSearch && visibleCards.length === 0 ? <p className="px-4 py-10 text-center text-sm text-on-media/80">لا توجد غرف مطابقة للبحث</p> : null}
     </>
   );
 }
