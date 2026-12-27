@@ -461,7 +461,7 @@ export async function fetchBlocked(userId: string) {
     unwrap(
       await supabase
         .from("blocked_users")
-        .select("blocked_id:blocked_user_id, blocked:profiles!blocked_users_blocked_user_id_fkey(display_name, avatar_url, uid)")
+        .select("blocked_id:blocked_user_id, blocked:profiles!blocked_users_blocked_user_id_fkey(display_name, avatar_url, public_id, uid)")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .order("blocked_user_id")
