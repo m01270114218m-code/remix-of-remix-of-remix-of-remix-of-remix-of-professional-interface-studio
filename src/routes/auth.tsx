@@ -49,7 +49,6 @@ const COUNTRIES: Country[] = [
   { code: "EG", name: "مصر", en: "Egypt" },
   { code: "MR", name: "موريتانيا", en: "Mauritania" },
 ];
-const flagEmoji = (code: string) => String.fromCodePoint(...code.toUpperCase().split("").map((c) => 127397 + c.charCodeAt(0)));
 const fold = (value: string) => value.trim().toLowerCase().replace(/[أإآ]/g, "ا");
 const normalizeAccountId = (value: string) => value
   .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
