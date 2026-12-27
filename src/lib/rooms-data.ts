@@ -1363,7 +1363,7 @@ export async function fetchIsFollowing(userId: string, otherId: string) {
 }
 
 export async function followUser(userId: string, otherId: string) {
-  unwrap(await supabase.from("follows").upsert({ follower_id: userId, following_id: otherId }));
+  unwrap(await supabase.from("follows").upsert({ follower_id: userId, following_id: otherId }, { onConflict: "follower_id,following_id", ignoreDuplicates: true }));
 }
 
 export async function unfollowUser(userId: string, otherId: string) {
