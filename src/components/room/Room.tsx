@@ -1560,10 +1560,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     while (remaining > 0) {
       const take = Math.min(5, remaining);
       const flightIds = batch.flightIds.splice(0, take);
-      const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
+      let paid = false;
+      try {
+        paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "تعذر إرسال دفعة الكومبو");
+      }
       for (const flightId of flightIds) settleGiftFlight(flightId, paid);
       if (!paid) {
         for (const flightId of batch.flightIds.splice(0)) settleGiftFlight(flightId, false);
+        void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
+          if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
+        });
         return;
       }
       remaining -= take;
