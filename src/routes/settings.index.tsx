@@ -19,7 +19,7 @@ const CACHE = "مسح ذاكرة التخزين المؤقت";
 const groups = [
   [{ label: "اشعار الرسالة", to: "/settings/notifications" }],
   [
-    { label: "ربط الحساب", to: "/settings/account" },
+    { label: "تعيين كلمة مرور ID وربط الحساب", to: "/settings/account" },
     { label: "اعداد اللغة", to: "/settings/language" },
   ],
   [
