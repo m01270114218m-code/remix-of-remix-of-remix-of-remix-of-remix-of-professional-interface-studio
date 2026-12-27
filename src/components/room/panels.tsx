@@ -258,7 +258,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
         const node = seat > 0 ? document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`) : null;
         if (node) {
           const rect = node.getBoundingClientRect();
-          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height * 0.38 - centerY, img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: false };
+          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height * 0.5 - centerY, img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: false };
         }
         const spacing = Math.min(72, Math.max(42, (bounds.width - 48) / Math.max(1, targets.length)));
         return { seat, dx: (index - (targets.length - 1) / 2) * spacing, dy: Math.min(150, bounds.height * 0.22), img: recipient?.img ?? "", name: recipient?.name ?? "", fallback: true };
@@ -269,19 +269,21 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
   };
 
   useEffect(() => {
-    const declared = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 0;
-    const duration = fast ? 450 : declared ? Math.min(Math.max(declared, 450), 800) : 650;
+    // Keep the full-screen gift visible for the exact duration configured on its asset.
+    const declared = Number(gift.durationMs ?? 0);
+    const duration = declared > 0 ? declared : 2500;
     const timer = window.setTimeout(beginSpray, duration);
     return () => window.clearTimeout(timer);
-  }, [gift.id, gift.durationMs, fast, targets]);
+  }, [gift.id, gift.durationMs, targets]);
 
   useEffect(() => {
     if (phase !== "spray") return;
+    // The gift reaches the recipient, remains centered on their avatar for 2s, then disappears.
     const timer = window.setTimeout(() => {
       if (finished.current) return;
       finished.current = true;
       finishRef.current?.();
-    }, 1000);
+    }, 2650);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
@@ -292,7 +294,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
         <>
           <div className="absolute inset-0 grid place-items-center bg-black/10">
             <div className="gift-glow h-[72%] w-[84%] max-w-[390px]">
-              <GiftVisual gift={gift} playAudio className="size-full object-contain" onFinished={beginSpray} />
+              <GiftVisual gift={gift} playAudio className="size-full object-contain" />
             </div>
           </div>
           <button
@@ -310,7 +312,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
           {sprayTargets.map((target) => (
             <span key={target.seat}>
               
-              <span className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-11 -ms-[22px] -mt-[22px]" style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDelay: "0ms" } as CSSProperties}>
+              <span className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-11 -ms-[22px] -mt-[22px]" style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDelay: "0ms", animationDuration: "650ms" } as CSSProperties}>
                 <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
               </span>
             </span>
