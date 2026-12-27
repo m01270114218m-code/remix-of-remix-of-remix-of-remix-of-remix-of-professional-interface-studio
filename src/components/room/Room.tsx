@@ -498,7 +498,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
   const [voiceWaveConfig, setVoiceWaveConfig] = useState<Record<string, any>>({});
-  const [voiceWaveAsset, setVoiceWaveAsset] = useState<{ url: string; mime: string } | null>(null);
+  const [voiceWaveAssets, setVoiceWaveAssets] = useState<Record<string, { url: string; mime: string }>>({});
   useEffect(() => {
     let active = true;
     const loadVoiceWave = async () => {
@@ -507,14 +507,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       const config = setting?.value && typeof setting.value === "object" ? setting.value as Record<string, any> : {};
       if (!active) return;
       setVoiceWaveConfig(config);
-      const assetId = String(config.asset_id ?? "");
-      if (!assetId) { setVoiceWaveAsset(null); return; }
-      const { data: asset, error: assetError } = await (supabase as any).from("app_assets").select("storage_path,mime_type").eq("id", assetId).eq("is_active", true).maybeSingle();
+      const byUser = config.by_user && typeof config.by_user === "object" ? config.by_user as Record<string, string> : {};
+      const assetIds = [...new Set([String(config.asset_id ?? ""), ...Object.values(byUser).map(String)].filter(Boolean))];
+      if (!assetIds.length) { setVoiceWaveAssets({}); return; }
+      const { data: assets, error: assetError } = await (supabase as any).from("app_assets")
+        .select("id,storage_path,mime_type").in("id", assetIds).eq("is_active", true);
       if (assetError) throw assetError;
-      if (!asset?.storage_path) { setVoiceWaveAsset(null); return; }
-      const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
-      if (signedError) throw signedError;
-      if (active) setVoiceWaveAsset({ url: signed.signedUrl, mime: String(asset.mime_type ?? "") });
+      const entries = await Promise.all((assets ?? []).map(async (asset: { id: string; storage_path: string; mime_type: string | null }) => {
+        if (!asset.storage_path) return null;
+        const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(asset.storage_path, 3600);
+        if (signedError) throw signedError;
+        return [asset.id, { url: signed.signedUrl, mime: String(asset.mime_type ?? "") }] as const;
+      }));
+      if (active) setVoiceWaveAssets(Object.fromEntries(entries.filter((entry): entry is NonNullable<typeof entry> => !!entry)));
     };
     void loadVoiceWave().catch(error => console.warn("[voice-wave] Settings unavailable", error));
     const channel = supabase.channel("room-voice-wave-settings")
@@ -522,12 +527,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       .subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
   }, [roomId]);
-  const waveFor = () => voiceWaveAsset ? {
-    ...voiceWaveAsset,
-    width: Math.max(20, Math.min(96, Number(voiceWaveConfig.width) || 34)),
-    size: Math.max(.45, Math.min(2, Number(voiceWaveConfig.size) || .82)),
-    speed: Math.max(.25, Math.min(3, Number(voiceWaveConfig.speed) || 1)),
-  } : null;
+  const waveFor = (speakerId: string) => {
+    const byUser = voiceWaveConfig.by_user && typeof voiceWaveConfig.by_user === "object" ? voiceWaveConfig.by_user as Record<string, string> : {};
+    const selectedAssetId = String(byUser[speakerId] || voiceWaveConfig.asset_id || "");
+    const asset = voiceWaveAssets[selectedAssetId];
+    return asset ? {
+      ...asset,
+      width: Math.max(20, Math.min(96, Number(voiceWaveConfig.width) || 34)),
+      size: Math.max(.45, Math.min(2, Number(voiceWaveConfig.size) || .82)),
+      speed: Math.max(.25, Math.min(3, Number(voiceWaveConfig.speed) || 1)),
+    } : null;
+  };
   const removedExitHandled = useRef(false);
   useEffect(() => {
     if (!roomSync.removedFromRoom || removedExitHandled.current) return;
@@ -1196,6 +1206,20 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     setRoom(leaveSeat);
     setCardSeat(null);
     close();
+  };
+
+  const exitRoom = async () => {
+    // Stop the physical microphone immediately, then clear the persisted seat/mic state.
+    mic.stop();
+    setPlaying(null);
+    setRoom((current) => setMic(current, false));
+    try {
+      await roomSync.leaveSeat();
+      setRoom(leaveSeat);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تحرير مقعدك");
+    }
+    onExitRoom();
   };
 
   /** The other account sitting on a seat right now, if any. */
@@ -1878,7 +1902,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             speaking={s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[guestAt(s.no)?.uid ?? ""]}
             staticFrame={staticFrames}
             frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
-            voiceWave={waveFor()}
+            voiceWave={waveFor(s.no === room.mySeat ? authUserId : (guestAt(s.no)?.uid ?? ""))}
             emoji={seatEmoji}
             emojiKey={seatEmojiKey}
             showHearts={showHearts}
@@ -2214,11 +2238,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           onClose={close}
           onMinimize={() => { close(); onMinimize(); }}
           onExit={() => {
-            mic.stop();
-            setPlaying(null);
-            setRoom((r) => setMic(r, false));
             close();
-            onExitRoom();
+            void exitRoom();
           }}
         />
       )}
