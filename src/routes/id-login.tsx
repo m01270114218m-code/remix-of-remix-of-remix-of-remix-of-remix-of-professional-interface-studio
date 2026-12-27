@@ -171,7 +171,7 @@ function IdLogin() {
                 autoComplete="username"
                 placeholder="أدخل المعرّف"
                 value={userId}
-                onChange={(e) => setUserId(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                onChange={(e) => setUserId(e.target.value.replace(/\D/g, "").slice(0, 20))}
                 className={`${inputClass} tracking-widest placeholder:tracking-normal`}
               />
             </Field>
@@ -197,6 +197,7 @@ function IdLogin() {
                 dir="ltr"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
+                maxLength={72}
                 placeholder="أدخل كلمة المرور"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
