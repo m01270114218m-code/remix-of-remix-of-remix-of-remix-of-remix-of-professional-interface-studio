@@ -45,6 +45,10 @@ function ReferenceSignIn() {
         } catch (error) {
           busy = false;
           console.error("[auth] Google OAuth could not start", error);
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_AUTH_RESULT", success: false, message: error instanceof Error ? error.message : "تعذر بدء تسجيل الدخول باستخدام Google" },
+            event.origin,
+          );
           toast.error(error instanceof Error ? error.message : "تعذر بدء تسجيل الدخول باستخدام Google");
         }
         return;
@@ -103,6 +107,12 @@ function ReferenceSignIn() {
       className="fixed inset-0 z-[10000] block h-[100dvh] w-screen border-0 bg-transparent"
       allow="camera; microphone; clipboard-read; clipboard-write"
       allowFullScreen
+      onLoad={() => {
+        frameRef.current?.contentWindow?.postMessage(
+          { type: "ARAB_UNITY_INIT" },
+          REFERENCE_ORIGIN,
+        );
+      }}
     />
   );
 }
