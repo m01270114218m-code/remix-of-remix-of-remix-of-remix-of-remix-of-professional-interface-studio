@@ -32,6 +32,7 @@ export function RoomGameFrame({
   sevenWinImageUrl,
   onClose,
   onWalletUpdated,
+  onOpenWallet,
 }: {
   game: RoomGameId;
   userId: string;
@@ -40,6 +41,7 @@ export function RoomGameFrame({
   sevenWinImageUrl?: string | null;
   onClose: () => void;
   onWalletUpdated: () => void;
+  onOpenWallet: () => void;
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const sendingRef = useRef(false);
@@ -107,6 +109,8 @@ export function RoomGameFrame({
         setAuthError(null);
       } else if (type === config.walletUpdated) {
         onWalletUpdated();
+      } else if (type === "VOX_OPEN_WALLET") {
+        onOpenWallet();
       }
     };
 
@@ -131,7 +135,7 @@ export function RoomGameFrame({
       window.removeEventListener("message", receive);
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [config, game, onClose, onWalletUpdated, sevenWinImageUrl, userAvatar, userId, userName]);
+  }, [config, game, onClose, onWalletUpdated, onOpenWallet, sevenWinImageUrl, userAvatar, userId, userName]);
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-black/45 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
