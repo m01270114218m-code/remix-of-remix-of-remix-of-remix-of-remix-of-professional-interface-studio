@@ -88,9 +88,14 @@ function Events() {
             <ul className="mt-2 space-y-3">
               {visibleEvents.map((e) => (
                 <li key={e.id} className="overflow-hidden rounded-2xl bg-surface shadow-md">
-                  <div className="relative">
-                    <img src={e.art} alt="" loading="lazy" className="aspect-[1024/378] w-full object-cover" />
-                    <p className="absolute inset-y-0 right-3 flex w-1/2 items-center justify-center text-center text-2xl font-bold leading-9 text-on-media text-outline-dark">{e.title}</p>
+                  <div className="relative isolate overflow-hidden">
+                    <img src={e.art} alt={e.title} loading="lazy" className="block aspect-[1024/378] w-full object-cover" />
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-start px-4 pb-4 pt-10">
+                      <h3 className="max-w-full rounded-xl border border-white/25 bg-black/45 px-4 py-2 text-right text-xl font-extrabold leading-8 text-white shadow-[0_3px_14px_rgba(0,0,0,.75)] backdrop-blur-[3px]">
+                        {e.title?.trim() || "فعالية"}
+                      </h3>
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm text-ink-soft">
                     <div className="min-w-0 flex-1">
