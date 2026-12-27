@@ -5,7 +5,7 @@ import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
 import { NativeGoogleAuth } from "@/lib/native-google-auth";
 
-const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || "519549187823-irc9r9rt8g62b5do949dbv74hoj45b0a.apps.googleusercontent.com";
+const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || "452109866920-fr8e0qg3vaf4sqc2n3p2atl3rm678vg0.apps.googleusercontent.com";
 
 /**
  * The sign-in screen remains visually unchanged. Native Google authentication
