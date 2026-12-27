@@ -57,6 +57,7 @@ function MessagesPage() {
   const { data: systemGroups } = useSystemNotices();
   const systemPreview = systemGroups?.[0]?.notices?.[0]?.body ?? "لا توجد إشعارات جديدة";
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<Person[]>([]);
   const [searchError, setSearchError] = useState("");
@@ -87,10 +88,10 @@ function MessagesPage() {
           </Link>
           <button
             type="button"
-            aria-label={searching ? "إغلاق البحث" : "فتح البحث"}
-            aria-expanded={searching}
+            aria-label={searchOpen ? "إغلاق البحث" : "فتح البحث"}
+            aria-expanded={searchOpen}
             onClick={() => {
-              setSearching(!searching);
+              setSearchOpen(!searchOpen);
               setQuery("");
             }}
             className="flex size-10 items-center justify-center rounded-full active:bg-muted"
@@ -104,7 +105,7 @@ function MessagesPage() {
         </div>
       </header>
 
-      {searching && (
+      {searchOpen && (
         <div className="px-4 py-2">
           <label className="flex h-12 items-center gap-2.5 rounded-full bg-surface px-4">
             <Search className="size-5 shrink-0 text-muted-foreground" />
