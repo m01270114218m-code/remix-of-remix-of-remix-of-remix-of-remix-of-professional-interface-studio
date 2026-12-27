@@ -155,7 +155,7 @@ export async function fetchRooms() {
   const ownerIds = [...new Set(rows.map((room) => room.owner_id).filter(Boolean))];
   const [profiles, memberships] = await Promise.all([
     ownerIds.length
-      ? supabase.from("profiles").select("id, display_name, name, avatar_url, avatar").in("id", ownerIds)
+      ? supabase.from("profiles").select("id, display_name, name, avatar_url, avatar, country").in("id", ownerIds)
       : Promise.resolve({ data: [], error: null }),
     roomIds.length
       ? supabase.from("room_members").select("room_id,user_id,last_seen_at").in("room_id", roomIds)
@@ -177,7 +177,7 @@ export async function fetchRooms() {
     return {
       ...room,
       active_count: counts.get(room.id)?.size ?? 0,
-      owner: owner ? { display_name: owner.display_name ?? owner.name, avatar_url: owner.avatar_url ?? owner.avatar } : null,
+      owner: owner ? { display_name: owner.display_name ?? owner.name, avatar_url: owner.avatar_url ?? owner.avatar, country: owner.country ?? null } : null,
     };
   });
 }
