@@ -10,25 +10,33 @@ import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/roo
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Country = "eg" | "dz" | "ae" | "jo" | "ye";
+export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma";
 
-const flagBg: Record<Country, string> = {
-  eg: "linear-gradient(180deg, oklch(0.55 0.22 27) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
-  dz: "linear-gradient(90deg, oklch(1 0 0) 0 50%, oklch(0.5 0.14 150) 50%)",
-  ae: "linear-gradient(90deg, oklch(0.55 0.22 27) 0 28%, transparent 28%), linear-gradient(180deg, oklch(0.5 0.14 150) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.15 0 0) 66.6%)",
-  jo: "linear-gradient(180deg, oklch(0.15 0 0) 0 33.3%, oklch(1 0 0) 33.3% 66.6%, oklch(0.5 0.14 150) 66.6%)",
-  ye: "linear-gradient(180deg, #ce1126 0 33.3%, #ffffff 33.3% 66.6%, #000000 66.6%)",
+const flagEmoji: Record<Country, string> = {
+  eg: "🇪🇬",
+  dz: "🇩🇿",
+  ae: "🇦🇪",
+  jo: "🇯🇴",
+  ye: "🇾🇪",
+  sa: "🇸🇦",
+  iq: "🇮🇶",
+  ma: "🇲🇦",
 };
-const flagName: Record<Country, string> = { eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن", ye: "اليمن" };
+const flagName: Record<Country, string> = {
+  eg: "مصر", dz: "الجزائر", ae: "الإمارات", jo: "الأردن",
+  ye: "اليمن", sa: "السعودية", iq: "العراق", ma: "المغرب",
+};
 
-export function Flag({ country }: { country: Country }) {
+/** One fixed-size flag treatment shared by room, country and profile surfaces. */
+export function Flag({ country, className = "" }: { country: Country; className?: string }) {
   return (
     <span
       role="img"
       aria-label={flagName[country]}
-      className="inline-block h-[16px] w-[24px] shrink-0 overflow-hidden rounded-[3px] shadow-sm ring-1 ring-ink/10"
-      style={{ background: flagBg[country] }}
-    />
+      className={`inline-flex h-4 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[3px] text-[18px] leading-none shadow-sm ring-1 ring-ink/10 ${className}`}
+    >
+      {flagEmoji[country]}
+    </span>
   );
 }
 
