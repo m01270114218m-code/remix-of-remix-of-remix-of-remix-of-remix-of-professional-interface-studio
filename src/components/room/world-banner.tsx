@@ -17,7 +17,7 @@ const DESIGNS = [
 ];
 
 /** The raised golden strip that crosses the top of every room when a luxury gift is sent; its design follows the gift's value. */
-export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 420, height = 96, speed = 1, durationSeconds = 7, position = "top", startNumber = 1, chancePercent = 0, onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; chancePercent?: number; fields?: string[]; onSwipe?: () => void }) {
+export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 420, height = 96, speed = 1, durationSeconds = 7, position = "top", startNumber = 1, chancePercent = 0, stackIndex = 0, onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; chancePercent?: number; stackIndex?: number; fields?: string[]; onSwipe?: () => void }) {
   const touchStartX = useRef<number | null>(null);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -50,8 +50,8 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
       className={cn("pointer-events-auto absolute z-20 touch-pan-y", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
       style={{
         width: `min(${Math.max(120, Math.min(520, width))}px, calc(100vw - 1rem))`,
-        top: position === "center" ? "50%" : position === "bottom" ? "auto" : "0",
-        bottom: position === "bottom" ? "0" : "auto",
+        top: position === "center" ? `calc(50% + ${stackIndex * 100}px)` : position === "bottom" ? "auto" : `${stackIndex * 100}px`,
+        bottom: position === "bottom" ? `${stackIndex * 100}px` : "auto",
         left: "50%",
         transform: position === "center" ? "translate(-50%, -50%)" : "translateX(-50%)",
         "--banner-y": position === "center" ? "-50%" : "0%",
