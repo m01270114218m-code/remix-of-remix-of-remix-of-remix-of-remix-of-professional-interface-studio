@@ -53,7 +53,7 @@ function ReferenceSignIn() {
       if (event.data.type === "ARAB_UNITY_ID_LOGIN") {
         const userId = String(event.data.userId ?? "");
         const password = String(event.data.password ?? "");
-        if (!/^\\d{4,12}$/.test(userId) || password.length < 6 || password.length > 128) {
+        if (!/^\d{4,12}$/.test(userId) || password.length < 6 || password.length > 128) {
           (event.source as Window | null)?.postMessage(
             { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: false, message: "أدخل المعرّف وكلمة المرور بشكل صحيح." },
             event.origin,
