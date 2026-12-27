@@ -129,7 +129,7 @@ function AuthPage() {
     const { error: signInError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth`,
+        redirectTo: window.location.origin,
         queryParams: { prompt: "select_account" },
       },
     });
