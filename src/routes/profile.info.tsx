@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
-import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
+import { Flag, ProfileAvatar, UserDisplayName, countryFlagCode } from "@/components/rooms/bits";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { screenHead } from "@/lib/head";
 import { PROFILE_PHOTO_SLOTS, ageFrom, fetchProfile, fetchProfilePhotos, keys, removeProfilePhoto, setProfilePhoto } from "@/lib/rooms-data";
@@ -102,6 +102,12 @@ function Info({ userId }: { userId: string }) {
             <span className="min-w-0 flex-1">
               <UserDisplayName name={p?.display_name ?? "…"} vip={Number(p?.vip ?? 0)} className="text-start text-base text-ink" />
               {p?.birthday && today ? <span className="ms-2 font-normal">{ageFrom(p.birthday, today)}</span> : null}
+              {p?.country && countryFlagCode(p.country) ? (
+                <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+                  <Flag country={countryFlagCode(p.country)!} />
+                  {p.country}
+                </span>
+              ) : null}
             </span>
           </span>
           <span className="mt-3 block whitespace-pre-wrap break-words text-[15px] leading-6 text-ink-soft">{p?.bio || "لم تكتب توقيعك بعد"}</span>
