@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
-import { Avatar, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
+import { Avatar, Presence, Screen, TopBar } from "@/components/messenger-demo-ui";
 import { loadChat, nowTime, sendChatAttachment, sendMessage, unblockUser, useChatStore } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
 
@@ -30,10 +30,15 @@ function ChatPage() {
   const id = userId;
   const { friends, chats, blocked } = useChatStore();
   const [text, setText] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);\n  const imageInputRef = useRef<HTMLInputElement>(null);\n  const recorderRef = useRef<MediaRecorder | null>(null);\n  const [emojiOpen, setEmojiOpen] = useState(false);\n  const [recording, setRecording] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [recording, setRecording] = useState(false);
   const person = friends.find((f) => f.id === id);
   const messages = chats[id] ?? [];
-  const count = messages.length;\n  const emojis = ["😀", "😂", "😍", "🥰", "😘", "❤️", "🔥", "👏", "😭", "👍", "🎉", "🤍"];
+  const count = messages.length;
+  const emojis = ["😀", "😂", "😍", "🥰", "😘", "❤️", "🔥", "👏", "😭", "👍", "🎉", "🤍"];
 
   useEffect(() => {
     void loadChat(id).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"));
@@ -100,16 +105,16 @@ function ChatPage() {
               className={cn("flex items-start gap-2", m.from === "me" && "flex-row-reverse")}
             >
               {m.from === "them" && <Avatar person={person} className="size-10 text-lg" />}
-              <p
-                className={cn(
+              {m.type === "image" && m.mediaUrl ? (
+                <img src={m.mediaUrl} alt="صورة مرسلة" loading="lazy" className="max-h-72 max-w-[75%] rounded-2xl object-contain shadow-soft" />
+              ) : m.type === "audio" && m.mediaUrl ? (
+                <audio controls preload="none" src={m.mediaUrl} className="max-w-[75%]" />
+              ) : (
+                <p className={cn(
                   "max-w-[75%] break-words rounded-3xl px-4 py-2.5 text-[16px] leading-[1.7] shadow-soft",
-                  m.from === "me"
-                    ? "rounded-es-md bg-gradient-primary text-primary-foreground"
-                    : "rounded-ss-md bg-card text-foreground",
-                )}
-              >
-                {m.text}
-              </p>
+                  m.from === "me" ? "rounded-es-md bg-gradient-primary text-primary-foreground" : "rounded-ss-md bg-card text-foreground",
+                )}>{m.text}</p>
+              )}
             </div>
           ),
         )}
@@ -138,12 +143,39 @@ function ChatPage() {
         onSubmit={onSubmit}
         className="sticky bottom-0 flex items-center gap-1 bg-background px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2"
       >
-        <button type="button" aria-label="رسالة صوتية" className={iconButton}>
+        <button type="button" aria-label={recording ? "إيقاف التسجيل" : "تسجيل رسالة صوتية"} className={cn(iconButton, recording && "text-destructive")}
+          onClick={async () => {
+            if (recorderRef.current?.state === "recording") { recorderRef.current.stop(); return; }
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              const recorder = new MediaRecorder(stream);
+              recorderRef.current = recorder;
+              const chunks: BlobPart[] = [];
+              recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+              recorder.onstop = async () => {
+                setRecording(false);
+                stream.getTracks().forEach((track) => track.stop());
+                try {
+                  const type = recorder.mimeType || "audio/webm";
+                  const file = new File([new Blob(chunks, { type })], "voice-" + Date.now() + ".webm", { type });
+                  await sendChatAttachment(person.id, file, "audio");
+                } catch (error) { toast.error(error instanceof Error ? error.message : "تعذّر إرسال التسجيل"); }
+              };
+              recorder.start();
+              setRecording(true);
+            } catch { toast.error("اسمح باستخدام الميكروفون لتسجيل رسالة صوتية"); }
+          }}>
           <Mic className="size-6" />
         </button>
-        <button type="button" aria-label="إرسال صورة" className={iconButton}>
+        <button type="button" aria-label="إرسال صورة" className={iconButton} onClick={() => imageInputRef.current?.click()}>
           <Image className="size-6" />
         </button>
+        <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={async (event) => {
+          const file = event.target.files?.[0]; event.target.value = "";
+          if (!file) return;
+          try { await sendChatAttachment(person.id, file, "image"); }
+          catch (error) { toast.error(error instanceof Error ? error.message : "تعذّر إرسال الصورة"); }
+        }} />
         <label className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full bg-card ps-4 pe-2 shadow-soft">
           <input
             value={text}
@@ -162,16 +194,7 @@ function ChatPage() {
           >
             <SendHorizontal className="size-5 rtl:-scale-x-100" />
           </button>
-        ) : (
-          <>
-            <button type="button" aria-label="ألعاب" className={iconButton}>
-              <Gamepad2 className="size-6" />
-            </button>
-            <button type="button" aria-label="هدية" className={iconButton}>
-              <Gift className="size-6" />
-            </button>
-          </>
-        )}
+        ) : null}
       </form>
       )}
     </Screen>
