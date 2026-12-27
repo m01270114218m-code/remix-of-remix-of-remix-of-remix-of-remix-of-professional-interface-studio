@@ -105,6 +105,7 @@ export function PersistentRoomHost() {
   const identity: RoomIdentity = {
     name: profile.data.display_name ?? profile.data.name ?? "مستخدم",
     uid: String(profile.data.uid ?? user.id),
+    specialId: String(profile.data.special_id ?? ""),
     avatarUrl: profile.data.avatar_url ?? profile.data.avatar ?? "",
     vip: 0,
     wealth: wealthLevel(Number(profile.data.gift_value ?? 0)),
