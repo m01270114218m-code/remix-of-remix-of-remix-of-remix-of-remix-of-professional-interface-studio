@@ -194,8 +194,8 @@ function SeatView({
         ) : null}
         {mine && emoji && <span key={emojiKey} className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center">{emoji.startsWith("http") ? <img src={emoji} alt="" className="size-10 object-contain drop-shadow-lg" /> : <span className="text-4xl">{emoji}</span>}</span>}
       </button>
-      <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[10px]" : "mt-1.5 text-[10px]")}>
-        <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={0} className="text-[10px]" />
+      <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[12px] font-medium" : "mt-1.5 text-[12px] font-medium")}>
+        <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={0} className="text-[12px] font-medium" />
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
             مشرف
@@ -493,6 +493,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
+  const comboCountsRef = useRef(new Map<number, number>());
   const [draft, setDraft] = useState("");
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -672,7 +673,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const storagePath = asset?.storage_path || asset?.path;
           const mime = String(asset?.mime_type || asset?.mime || "").toLowerCase();
           if (assetError || !storagePath || !mime.startsWith("image/")) return null;
-          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(storagePath, 3600);
+          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(storagePath, 86400);
           return signedError ? null : signed?.signedUrl ?? null;
         };
         const signGameAsset = async (assetId: unknown) => {
@@ -683,11 +684,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const mime = String(asset?.mime_type || asset?.mime || "").toLowerCase();
           const supported = mime.startsWith("image/") || mime.startsWith("video/") || mime.includes("svga");
           if (assetError || !storagePath || !supported) return { url: null, mime: "" };
-          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(storagePath, 3600);
+          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(storagePath, 86400);
           return signedError || !signed?.signedUrl ? { url: null, mime: "" } : { url: signed.signedUrl, mime };
         };
         // Game artwork and the special 77 winning artwork are both selected in the existing admin settings.
-        const rouletteImageId = value.roulette_image_asset_id;
+        const rouletteImageId = value.roulette_image_asset_id ?? value.image_asset_id;
         const farmImageId = farmSettings.image_asset_id ?? value.farm_image_asset_id;
         const [panelBackground, rouletteImage, farmImage, sevenWinAsset] = await Promise.all([
           signImage(value.background_asset_id),
@@ -710,7 +711,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           const mime = String(asset?.mime_type || asset?.mime || "").toLowerCase();
           const supported = mime.startsWith("image/") || mime.startsWith("video/") || mime.includes("svga");
           if (!assetError && supported && assetPath) {
-            const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(assetPath, 3600);
+            const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(assetPath, 86400);
             if (!signedError && signed?.signedUrl && active) { setGameStripUrl(signed.signedUrl); setGameStripMime(mime); }
             else if (active) { setGameStripUrl(null); setGameStripMime(""); }
           } else if (active) { setGameStripUrl(null); setGameStripMime(""); }
@@ -738,7 +739,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           if (error || !assetPath) return null;
           const mime = String(asset.mime_type || asset.mime || "").toLowerCase();
           if (!mime.startsWith("image/") && !mime.startsWith("video/") && !mime.includes("svga")) return null;
-          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(assetPath, 3600);
+          const { data: signed, error: signedError } = await supabase.storage.from("app-assets").createSignedUrl(assetPath, 86400);
           return signedError || !signed?.signedUrl ? null : { url: signed.signedUrl, mime };
         };
         const [luckyBar, luxuryBar, famousBar, rouletteWinBar, farmWinBar, rouletteSeven] = await Promise.all([
@@ -1139,6 +1140,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
     if (data) setRoom((current) => ({ ...current, coins: Number(data.coins ?? 0) }));
   }, [authUserId, roomSync.refresh]);
+  const openWalletFromGame = useCallback(() => {
+    setActiveGame(null);
+    void navigate({ to: "/wallet" });
+  }, [navigate]);
   const closeInvite = useCallback(() => setInviteSeat(null), []);
   const addMsg = (kind: Msg["kind"], text: string) => {
     idRef.current += 1;
@@ -1443,6 +1448,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }).catch((error) => console.warn("Gift background refresh failed", error));
       const names = selected.map((member) => member.name);
       const msgId = addMsg("gift", `${ME.name} أرسل ${gift.name} ×${qty} إلى ${names.join("، ")}`);
+      comboCountsRef.current.set(msgId, 1);
       const seatedTargets = targets.filter((seat) => seat > 0);
       if (seatedTargets.length) announce(gift, qty, seatedTargets, 0);
       setCombo({
@@ -1461,35 +1467,30 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
   };
 
-  const onComboSend = async () => {
-    if (!combo || giftPaymentPending.current) return;
-    giftPaymentPending.current = true;
-    const flight = showGift(combo.gift, combo.targets, true, combo.qty, combo.recipientIds.map((id, index) => { const member = giftBoxRecipients.find((candidate) => candidate.id === id); return { seat: combo.targets[index] ?? -(index + 1), name: member?.name ?? combo.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar }; }));
+  // Every tap creates its own payment request and visual gift flight. The database
+  // debits each unique batch atomically, so rapid taps are never discarded.
+  const onComboSend = () => {
+    const requested = combo;
+    if (!requested) return;
+    const flight = showGift(requested.gift, requested.targets, true, requested.qty, requested.recipientIds.map((id, index) => {
+      const member = giftBoxRecipients.find((candidate) => candidate.id === id);
+      return { seat: requested.targets[index] ?? -(index + 1), name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
+    }));
     pendingGiftFlights.current.add(flight);
-    try {
-      const paid = await payGift(combo.gift, combo.qty, combo.recipientIds, false);
+    void payGift(requested.gift, requested.qty, requested.recipientIds, false).then((paid) => {
       settleGiftFlight(flight, paid);
-      if (!paid) {
-        setCombo(null);
-        return;
-      }
-      const count = combo.count + 1;
-      const text = `${user.name} أرسل ${combo.gift.name} ×${combo.qty * count} إلى ${combo.recipientIds.length === giftBoxRecipients.length && combo.recipientNames.length > 1 ? "الجميع" : combo.recipientNames.join("، ")}`;
-      setMsgs((m) => m.map((x) => (x.id === combo.msgId ? { ...x, text } : x)));
-      const activeRecipients = combo.recipientIds.map((id, index) => {
-        const member = giftBoxRecipients.find((candidate) => candidate.id === id);
-        return { no: combo.targets[index] ?? -(index + 1), name: member?.name ?? combo.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
-      });
-      
-      const seatedTargets = combo.targets.filter((seat) => seat > 0);
-      if (seatedTargets.length) announce(combo.gift, combo.qty * count, seatedTargets, combo.qty * combo.count);
-      setCombo({ ...combo, count });
-    } catch (error) {
+      if (!paid) return;
+      const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
+      comboCountsRef.current.set(requested.msgId, count);
+      const text = `${user.name} أرسل ${requested.gift.name} ×${requested.qty * count} إلى ${requested.recipientIds.length === giftBoxRecipients.length && requested.recipientNames.length > 1 ? "الجميع" : requested.recipientNames.join("، ")}`;
+      setMsgs((messages) => messages.map((item) => item.id === requested.msgId ? { ...item, text } : item));
+      const seatedTargets = requested.targets.filter((seat) => seat > 0);
+      if (seatedTargets.length) announce(requested.gift, requested.qty * count, seatedTargets, requested.qty * (count - 1));
+      setCombo((current) => current?.msgId === requested.msgId ? { ...current, count } : current);
+    }).catch((error) => {
       settleGiftFlight(flight, false);
       toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
-    } finally {
-      giftPaymentPending.current = false;
-    }
+    });
   };
 
   const onEmoji = (item: import("@/lib/rooms-data").RoomEmojiAsset) => {
@@ -1856,7 +1857,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             {currentCoverUrl ? <img src={currentCoverUrl} alt="" decoding="async" fetchPriority="high" className="size-full object-cover object-center" /> : "م"}
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-bold leading-tight">{roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || info.name?.trim() || "غرفة صوتية"}</p>
+            <p className="truncate text-[15px] font-medium leading-tight">{roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || info.name?.trim() || "غرفة صوتية"}</p>
             <p className="flex items-center gap-1 truncate text-[10px] leading-tight text-foreground/85">
               {info.isPrivate && <Lock className="size-2.5 shrink-0 text-gold" aria-label="غرفة خاصة" />}
               <span className="truncate">{info.isPrivate ? "غرفة خاصة" : "غرفة عامة"}</span>
@@ -2095,6 +2096,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         sevenWinImageUrl={activeGame === "roulette" && rouletteSevenImageMime.startsWith("image/") ? rouletteSevenImageUrl : null}
         onClose={() => setActiveGame(null)}
         onWalletUpdated={refreshGameWallet}
+        onOpenWallet={openWalletFromGame}
       />}
       {panel === "mode" && (
         <RoomModeSheet
