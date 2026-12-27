@@ -221,7 +221,7 @@ export function UserDisplayName({ name, vip = 0, className = "" }: { name: strin
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset?.url) return null;
   const mime = String(asset.mimeType ?? "").toLowerCase();
-  const mediaClass = "pointer-events-none absolute -inset-[18%] z-10 size-[136%]";
+  const mediaClass = "pointer-events-none absolute -inset-[24%] z-10 size-[148%] translate-x-[-3px] translate-y-[3px]";
   if (mime.includes("svga") || asset.url.toLowerCase().includes(".svga")) {
     return <SvgaAssetPlayer src={asset.url} className={mediaClass} loops={0} muteAudio contentMode="AspectFit" />;
   }
