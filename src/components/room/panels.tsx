@@ -288,8 +288,8 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
         <span
           key={move.seat}
           className={cn(
-            "absolute left-1/2 -ml-10 block size-20 will-change-transform",
-            fast ? "bottom-[70px] animate-gift-spray" : "top-1/2 -mt-10 animate-gift-spray",
+            "absolute left-1/2 -ml-[288px] block size-[576px] will-change-transform",
+            fast ? "bottom-[70px] animate-gift-spray" : "top-1/2 -mt-[288px] animate-gift-spray-large",
           )}
           style={{ "--dx": `${move.dx}px`, "--dy": `${move.dy}px` } as CSSProperties}
         >
