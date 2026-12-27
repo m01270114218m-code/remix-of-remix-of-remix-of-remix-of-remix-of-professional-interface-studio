@@ -229,15 +229,40 @@ function AuthPage() {
         setup_complete: false,
       }, { onConflict: "id" });
       if (saveError) throw saveError;
-      if (photo) await setAvatar(user.id, photo, profile?.avatar_url || profile?.avatar || null);
+
+      // Complete the account profile independently from the optional avatar upload.
+      // A storage permission/network issue must not discard the user's name and country.
       const { error: completeError } = await db.from("profiles")
         .update({ setup_step: "done", setup_complete: true })
         .eq("id", user.id);
       if (completeError) throw completeError;
+
+      let avatarWarning = "";
+      if (photo) {
+        try {
+          await setAvatar(user.id, photo, profile?.avatar_url || profile?.avatar || null);
+        } catch (avatarError) {
+          const detail = avatarError && typeof avatarError === "object" && "message" in avatarError
+            ? String((avatarError as { message?: unknown }).message || "")
+            : "";
+          console.warn("[Auth] Profile saved, but avatar upload failed:", avatarError);
+          avatarWarning = detail ? ` تم حفظ بيانات الحساب، لكن تعذر رفع الصورة: ${detail}` : " تم حفظ بيانات الحساب، لكن تعذر رفع الصورة.";
+        }
+      }
       await queryClient.invalidateQueries();
       await navigate({ to: "/", replace: true });
+      if (avatarWarning) setError(avatarWarning);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذّر حفظ بيانات الحساب. حاول مرة أخرى.");
+      const details = cause && typeof cause === "object"
+        ? [
+            "message" in cause ? String((cause as { message?: unknown }).message || "") : "",
+            "details" in cause ? String((cause as { details?: unknown }).details || "") : "",
+            "hint" in cause ? String((cause as { hint?: unknown }).hint || "") : "",
+            "code" in cause ? `[${String((cause as { code?: unknown }).code || "")}]` : "",
+          ].filter(Boolean).join(" — ")
+        : typeof cause === "string" ? cause : "";
+      console.error("[Auth] Failed to save account profile:", cause);
+      setError(details ? `تعذّر حفظ بيانات الحساب: ${details}` : "تعذّر حفظ بيانات الحساب. حاول مرة أخرى.");
     } finally {
       setBusy(false);
     }
