@@ -103,20 +103,24 @@ export async function fetchMyRoom(userId: string) {
 }
 
 export async function createRoom(userId: string, name: string, notice = "", coverFile?: File | null) {
+  if (coverFile && !coverFile.type.startsWith("image/")) throw new Error("اختر ملف صورة صالحًا");
   const room = unwrap(await supabase.from("rooms").insert({ owner_id: userId, name, title: name, notice }).select("id, name").single());
   if (!coverFile) return room;
-  if (!coverFile.type.startsWith("image/")) throw new Error("اختر ملف صورة صالحًا");
   const extension = coverFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "img";
   const path = `room-covers/${room.id}/${userId}/${crypto.randomUUID()}.${extension}`;
   const storage = supabase.storage.from("sada-app-assets");
   const uploaded = await storage.upload(path, coverFile, { contentType: coverFile.type, cacheControl: "3600", upsert: false });
-  if (uploaded.error) throw new Error(uploaded.error.message);
+  if (uploaded.error) {
+    await supabase.from("rooms").delete().eq("id", room.id).eq("owner_id", userId);
+    throw new Error(uploaded.error.message);
+  }
   const { data } = storage.getPublicUrl(path);
   const saved = await supabase.from("rooms")
     .update({ cover: data.publicUrl, cover_url: data.publicUrl, updated_at: new Date().toISOString() })
     .eq("id", room.id).eq("owner_id", userId).select("id").maybeSingle();
   if (saved.error || !saved.data) {
     await storage.remove([path]);
+    await supabase.from("rooms").delete().eq("id", room.id).eq("owner_id", userId);
     throw new Error(saved.error?.message || "تعذر حفظ صورة الغرفة");
   }
   return room;
