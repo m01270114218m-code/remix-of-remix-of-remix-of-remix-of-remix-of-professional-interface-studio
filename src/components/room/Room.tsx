@@ -1350,7 +1350,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   /** Pays for the gift; returns false (with a notice) when it cannot be sent. */
   const payGift = async (gift: Gift, qty: number, recipientIds: string[], applyOptimisticBalance = true): Promise<boolean> => {
-    const still = [...new Set(recipientIds)].filter((id) => giftBoxRecipients.some((member) => member.id === id));
+    const still = [...new Set(recipientIds)].filter(Boolean);
     if (!still.length) {
       toast("لم يعد المستلمون المحددون موجودين في الغرفة");
       return false;
@@ -1359,7 +1359,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error("هذه الهدية غير مرتبطة بأصل منشور في الخادم ولا يمكن إرسالها");
       return false;
     }
-    const estimatedCost = gift.price * qty * recipientIds.length;
+    const estimatedCost = gift.price * qty * still.length;
     if (applyOptimisticBalance) setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - estimatedCost) }));
     const { data: paymentResult, error } = await (supabase as any).rpc("send_catalog_gift_batch", {
       p_catalog_id: gift.catalogId,
@@ -1562,11 +1562,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const flightId = batch.flightIds[0];
     let remaining = batch.taps;
     try {
-      while (remaining > 0) {
-        const take = Math.min(5, remaining);
-        const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
-        if (!paid) throw new Error("تعذر تأكيد دفعة الكومبو");
-        remaining -= take;
+      if (remaining > 0) {
+        const paid = await payGift(batch.gift, batch.qty * remaining, batch.recipientIds, false);
+        if (!paid) throw new Error("تعذر تأكيد دفعة الكومبو؛ راجع رصيدك أو صلاحية المستلمين");
+        remaining = 0;
       }
       if (flightId !== undefined) settleGiftFlight(flightId, true);
     } catch (error) {
