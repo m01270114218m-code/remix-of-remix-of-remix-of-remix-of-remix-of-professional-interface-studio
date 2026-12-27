@@ -148,12 +148,12 @@ function RoomCard({
       </div>
       <div className="mt-1.5 min-w-0 px-1">
         <div className="flex min-w-0 items-center justify-center gap-1.5">
-          <p className="min-w-0 truncate text-center text-[14px] font-extrabold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,.8)]" dir="auto">
-            {card.title}
-          </p>
           <span className="shrink-0 text-[15px] leading-none" role="img" aria-label="علم دولة الغرفة">
             {({ dz: "🇩🇿", ae: "🇦🇪", jo: "🇯🇴", eg: "🇪🇬", sa: "🇸🇦", iq: "🇮🇶", ma: "🇲🇦", ye: "🇾🇪" } as Record<string, string>)[card.countryFlag ?? "eg"] ?? "🇪🇬"}
           </span>
+          <p className="min-w-0 truncate text-center text-[14px] font-extrabold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,.8)]" dir="auto">
+            {card.title}
+          </p>
         </div>
       </div>
     </article>
