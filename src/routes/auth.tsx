@@ -2,8 +2,10 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Capacitor } from "@capacitor/core";
-import { Browser } from "@capacitor/browser";
 import { supabase } from "@/integrations/supabase/client";
+import { NativeGoogleAuth } from "@/lib/native-google-auth";
+
+const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || "519549187823-irc9r9rt8g62b5do949dbv74hoj45b0a.apps.googleusercontent.com";
 
 /**
  * The sign-in screen is hosted in a separate trusted frame. The app owns the
@@ -46,30 +48,38 @@ function ReferenceSignIn() {
       if (event.data.type === "ARAB_UNITY_AUTH_REQUEST" && event.data.provider === "google") {
         busy = true;
         try {
-          const native = Capacitor.isNativePlatform();
-          const { data, error } = await supabase.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-              redirectTo: native ? NATIVE_REDIRECT : window.location.origin,
-              skipBrowserRedirect: native,
-              queryParams: { prompt: "select_account" },
-            },
-          });
-          if (error) throw error;
-          if (native) {
-            if (!data.url) throw new Error("تعذر إنشاء رابط تسجيل الدخول باستخدام Google.");
-            await Browser.open({ url: data.url, presentationStyle: "popover" });
+          if (Capacitor.isNativePlatform()) {
+            if (!GOOGLE_WEB_CLIENT_ID) throw new Error("إعداد Google Web Client ID غير مكتمل.");
+            const credential = await NativeGoogleAuth.signIn({ serverClientId: GOOGLE_WEB_CLIENT_ID });
+            if (!credential?.idToken) throw new Error("لم يتم استلام رمز Google.");
+            const { error } = await supabase.auth.signInWithIdToken({
+              provider: "google",
+              token: credential.idToken,
+            });
+            if (error) throw error;
+          } else {
+            const { error } = await supabase.auth.signInWithOAuth({
+              provider: "google",
+              options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
+            });
+            if (error) throw error;
+            return;
           }
-          // On web Supabase performs the normal redirect. On Android the native
-          // browser returns through the app deep link and RootComponent exchanges the code.
-        } catch (error) {
-          busy = false;
-          console.error("[auth] Google OAuth could not start", error);
+
           (event.source as Window | null)?.postMessage(
-            { type: "ARAB_UNITY_AUTH_RESULT", success: false, message: error instanceof Error ? error.message : "تعذر بدء تسجيل الدخول باستخدام Google" },
+            { type: "ARAB_UNITY_AUTH_RESULT", success: true },
             event.origin,
           );
-          toast.error(error instanceof Error ? error.message : "تعذر بدء تسجيل الدخول باستخدام Google");
+          await navigate({ to: "/", replace: true });
+        } catch (error) {
+          busy = false;
+          console.error("[auth] Native Google sign-in failed", error);
+          const message = error instanceof Error ? error.message : "تعذر تسجيل الدخول باستخدام Google";
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_AUTH_RESULT", success: false, message },
+            event.origin,
+          );
+          toast.error(message);
         }
         return;
       }
