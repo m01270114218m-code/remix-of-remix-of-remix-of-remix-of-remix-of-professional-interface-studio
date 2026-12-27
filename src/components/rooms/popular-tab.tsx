@@ -111,6 +111,9 @@ function RoomCard({
           )}
           <span className="absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-scrim to-transparent" />
           <span className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-scrim to-transparent" />
+          <span className="absolute right-2 top-2 z-[5] max-w-[78%] truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
+            {card.owner}
+          </span>
           {card.privateRoom ? <Lock className="absolute right-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
           {card.level !== undefined ? (
             <span className="absolute right-2 top-8 rounded-full bg-scrim px-2 py-px text-xs font-semibold text-on-media backdrop-blur-sm" dir="ltr">
@@ -143,13 +146,8 @@ function RoomCard({
         </div>
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
-      <div className="mt-1.5 flex min-w-0 flex-col gap-1 px-1">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 rounded-full ring-1 ring-gold" />
-          <Flag country={card.countryFlag ?? "eg"} />
-          <UserDisplayName name={card.owner} className="min-w-0 text-start text-[13px] text-outline-dark" />
-        </div>
-        <p className="truncate text-start text-[13px] font-bold text-on-media text-outline-dark" dir="auto">
+      <div className="mt-1.5 min-w-0 px-1">
+        <p className="truncate text-center text-[14px] font-extrabold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,.8)]" dir="auto">
           {card.title}
         </p>
       </div>
@@ -275,6 +273,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
   const userId = user?.id ?? "";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { openRoomEntry } = usePersistentRoom();
 
   const rooms = useQuery({ queryKey: keys.rooms, queryFn: fetchRooms });
   const roomDisplay = useQuery({
@@ -438,6 +437,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
               card={card}
               rank={i < 3 ? i : null}
               onOpen={roomId ? () => {
+                if (!user) { void navigate({ to: "/auth" }); return; }
                 if (card.privateRoom) openRoomEntry(roomId);
                 else void navigate({ to: "/room/$roomId", params: { roomId } });
               } : undefined}
