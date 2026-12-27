@@ -476,7 +476,9 @@ function ProfilePage() {
             </div>
             {!own ? (
               <div className="fixed inset-x-0 bottom-0 z-20 mx-auto grid w-full max-w-[480px] grid-cols-1 gap-3 bg-linear-to-t from-surface from-60% to-transparent px-3.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4">
-                {blocked.isPending ? (\n                  <div className="flex h-11 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground">جارٍ التحقق من حالة الحظر…</div>\n                ) : blocked.data?.blockedByThem ? (
+                {blocked.isPending ? (
+                  <div className="flex h-11 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground">جارٍ التحقق من حالة الحظر…</div>
+                ) : blocked.data?.blockedByThem ? (
                   <div className="flex h-11 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">لا يمكنك مراسلة هذا المستخدم لأنه قام بحظرك</div>
                 ) : blocked.data?.blockedByMe ? (
                   <button type="button" onClick={() => toggleBlock.mutate(false)} disabled={toggleBlock.isPending} className="flex h-11 items-center justify-center rounded-full bg-muted text-sm font-bold text-foreground">إلغاء الحظر لإرسال رسالة</button>
