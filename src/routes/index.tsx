@@ -119,7 +119,7 @@ function Index() {
             <div className="px-4 py-2">
               <label className="flex h-12 items-center gap-2.5 rounded-full bg-white/85 px-4 shadow-soft">
                 <Search className="size-5 shrink-0 text-muted-foreground" />
-                <input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="ابحث عن غرفة أو اسمها" aria-label="ابحث عن غرفة" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground" />
+                <input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="ابحث عن غرفة أو مستخدم أو ID (room:123)" aria-label="ابحث عن غرفة" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground" />
                 <button type="button" aria-label="مسح البحث" onClick={() => setSearchQuery("")}><X className="size-5 text-muted-foreground" /></button>
               </label>
             </div>
