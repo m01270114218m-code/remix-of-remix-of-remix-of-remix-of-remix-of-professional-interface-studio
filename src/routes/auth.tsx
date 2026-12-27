@@ -1,7 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { Gift, Globe2, Mic } from "lucide-react";
 
 import { AuthShell, BrandLogo, BrandName, TermsNote, VoiceWave } from "@/components/auth/AuthShell";
@@ -40,17 +37,6 @@ const HIGHLIGHTS = [
 const TAGLINE = ["عالمك", "الصوتي", "المباشر..", "صوتك", "يوصل", "لكل", "مكان"];
 
 function Welcome() {
-  const [busy, setBusy] = useState(false);
-  const signInWithGoogle = async () => {
-    setBusy(true);
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth`, queryParams: { prompt: "select_account" } } });
-      if (error) throw error;
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر الاتصال بحساب Google.");
-      setBusy(false);
-    }
-  };
   return (
     <AuthShell>
       <ReportButton className="absolute top-[max(1rem,env(safe-area-inset-top))] left-5 z-10 short:top-3 short:left-4" />
@@ -100,7 +86,7 @@ function Welcome() {
             تسجيل الدخول بالمعرّف
           </Link>
         </Button>
-        <GoogleButton onClick={signInWithGoogle} loading={busy} />
+        <GoogleButton />
         <div className="mt-2 short:mt-0.5">
           <TermsNote />
         </div>
