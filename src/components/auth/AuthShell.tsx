@@ -18,7 +18,7 @@ const STARS = [
 /** Living night-sky backdrop shared by every sign-in screen; always exactly one screen tall. */
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="auth-theme relative flex h-dvh justify-center overflow-hidden bg-night">
+    <main className="relative flex h-dvh justify-center overflow-hidden bg-night">
       <div aria-hidden="true" className="animate-hue pointer-events-none absolute inset-0">
         <div className="animate-aurora absolute -top-[18%] -right-[30%] size-[85vmax] rounded-full bg-accent/45 blur-3xl" />
         <div
