@@ -66,15 +66,18 @@ function unwrap<T>(res: { data: T; error: { message: string } | null }): T {
 export async function fetchProfile(userId: string) {
   // Room member cards expose the public numeric UID, while internal routes use the auth UUID.
   // Resolve both forms here so every profile entry point reaches the same profile row.
-  const profileSelect = "id, display_name, name, avatar_url, avatar, uid, bio, vip, vip_until, gift_value, gift_received_points, role, account_status, setup_complete, level, coins, diamonds, country, location";
+  const profileSelect = "id, public_id, display_name, name, username, avatar_url, avatar, uid, bio, vip, vip_until, gift_value, gift_received_points, role, account_status, setup_complete, level, coins, diamonds, country, location";
   const value = userId.trim();
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
-    return unwrap(await supabase.from("profiles").select(profileSelect).eq("id", value).maybeSingle());
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (uuid.test(value)) {
+    return unwrap(await supabase.from("profiles").select(profileSelect).eq("id", value).limit(1).maybeSingle());
   }
-  if (/^\d+$/.test(value) && Number.isSafeInteger(Number(value))) {
-    const byUid = unwrap(await supabase.from("profiles").select(profileSelect).eq("uid", Number(value)).maybeSingle());
+  const numericId = value.match(/^(?:uid\s*[:#-]?\s*)?(\d+)$/i)?.[1];
+  if (numericId && Number.isSafeInteger(Number(numericId))) {
+    const byUid = unwrap(await supabase.from("profiles").select(profileSelect).eq("uid", Number(numericId)).limit(1).maybeSingle());
     if (byUid) return byUid;
-    return unwrap(await supabase.from("profiles").select(profileSelect).eq("public_id", value).maybeSingle());
+    const byPublicId = unwrap(await supabase.from("profiles").select(profileSelect).eq("public_id", numericId).limit(1).maybeSingle());
+    if (byPublicId) return byPublicId;
   }
   return null;
 }
