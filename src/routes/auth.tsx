@@ -92,23 +92,26 @@ function AuthPage() {
     let alive = true;
     setProfileLoading(true);
     void (async () => {
-      const { data, error: readError } = await (supabase as any)
-        .from("profiles")
-        .select("display_name,avatar_url,avatar,country,setup_complete,setup_step,metadata")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (!alive) return;
-      if (readError) {
-        setError("تعذّر تحميل بيانات الحساب: " + readError.message);
-        setProfile(null);
-      } else {
+      try {
+        const { data, error: readError } = await (supabase as any)
+          .from("profiles")
+          .select("display_name,avatar_url,avatar,country,setup_complete,setup_step,metadata")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (!alive) return;
+        if (readError) throw readError;
         const row = data as ProfileRecord | null;
         setProfile(row);
         setName(row?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0] || "");
         setCountry(COUNTRIES.find((c) => fold(c.name) === fold(row?.country ?? ""))?.code ?? "");
         if (row?.setup_complete && row.country) void navigate({ to: "/", replace: true });
+      } catch (cause) {
+        if (!alive) return;
+        setError(cause instanceof Error ? "تعذّر تحميل بيانات الحساب: " + cause.message : "تعذّر تحميل بيانات الحساب.");
+        setProfile(null);
+      } finally {
+        if (alive) setProfileLoading(false);
       }
-      setProfileLoading(false);
     })();
     return () => { alive = false; };
   }, [user?.id, navigate]);
@@ -126,15 +129,17 @@ function AuthPage() {
   const signInWithGoogle = async () => {
     setBusy(true);
     setError("");
-    const { error: signInError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-        queryParams: { prompt: "select_account" },
-      },
-    });
-    if (signInError) {
-      setError("تعذّر تسجيل الدخول بحساب Google: " + signInError.message);
+    try {
+      const { error: signInError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (signInError) throw signInError;
+    } catch (cause) {
+      setError(cause instanceof Error ? "تعذّر تسجيل الدخول بحساب Google: " + cause.message : "تعذّر الاتصال بحساب Google.");
       setBusy(false);
     }
   };
