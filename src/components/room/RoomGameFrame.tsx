@@ -95,7 +95,7 @@ export function RoomGameFrame({
           brand: "Yaman Live",
           uid: String(profile?.uid ?? profile?.public_id ?? ""),
           name: profile?.display_name || profile?.name || userName,
-          avatar: profile?.avatar_url || profile?.avatar || userAvatar,
+          avatar: userAvatar || profile?.avatar_url || profile?.avatar || "",
           coins: balance,
           balance,
         },
