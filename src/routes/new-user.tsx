@@ -27,6 +27,9 @@ import {
 import { daysInMonth } from "@/lib/birthday";
 import { searchCountries } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+import { useAuthUser } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/new-user")({
   head: () => ({
@@ -77,6 +80,8 @@ const triggerClass =
 
 function NewUser() {
   const navigate = useNavigate();
+  const { user } = useAuthUser();
+  const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<Step>("profile");
   const [name, setName] = useState("");
   const [day, setDay] = useState("");
@@ -117,11 +122,77 @@ function NewUser() {
     if (file) setPhoto(URL.createObjectURL(file));
   };
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (step === "profile" && profileReady) setStep("country");
-    // Design preview: the real app opens here; until it is wired in, go back to the start.
-    else if (step === "country" && country) void navigate({ to: "/" });
+    if (step === "profile" && profileReady) {
+      setStep("country");
+      return;
+    }
+    if (step !== "country" || !country || saving) return;
+    if (!user) {
+      toast.error("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.");
+      await navigate({ to: "/auth", replace: true });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      let avatarUrl: string | undefined;
+      const imageFile = fileInput.current?.files?.[0];
+      if (imageFile) {
+        if (!imageFile.type.startsWith("image/") || imageFile.size > 5 * 1024 * 1024) {
+          throw new Error("الصورة يجب أن تكون بصيغة صورة وحجمها لا يتجاوز 5 ميجابايت.");
+        }
+        const extension = imageFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const path = user.id + "/avatar-" + Date.now() + "." + extension;
+        const { error: uploadError } = await supabase.storage
+          .from("imchat-avatars")
+          .upload(path, imageFile, { upsert: true, contentType: imageFile.type });
+        if (uploadError) throw uploadError;
+        avatarUrl = supabase.storage.from("imchat-avatars").getPublicUrl(path).data.publicUrl;
+      }
+
+      const { data: existingProfile, error: readError } = await (supabase as any)
+        .from("profiles")
+        .select("metadata")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (readError) throw readError;
+
+      const metadata = {
+        ...(existingProfile?.metadata && typeof existingProfile.metadata === "object" ? existingProfile.metadata : {}),
+        birthday: year + "-" + month.padStart(2, "0") + "-" + day.padStart(2, "0"),
+        gender,
+      };
+      const profileUpdate: Record<string, unknown> = {
+        display_name: trimmedName,
+        name: trimmedName,
+        country,
+        metadata,
+        setup_step: "complete",
+        setup_complete: true,
+        updated_at: new Date().toISOString(),
+      };
+      if (avatarUrl) {
+        profileUpdate.avatar_url = avatarUrl;
+        profileUpdate.avatar = avatarUrl;
+      }
+
+      const { data: updatedRows, error: updateError } = await (supabase as any)
+        .from("profiles")
+        .update(profileUpdate)
+        .eq("id", user.id)
+        .select("id");
+      if (updateError) throw updateError;
+      if (!updatedRows?.length) throw new Error("لم يتم العثور على ملف المستخدم لحفظ بياناته.");
+
+      await navigate({ to: "/", replace: true });
+    } catch (error) {
+      console.error("[onboarding] Could not save profile", error);
+      toast.error(error instanceof Error ? error.message : "تعذر حفظ بيانات الحساب.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -487,9 +558,9 @@ function NewUser() {
               variant="royal"
               size="auth"
               className="shrink-0 short:h-12"
-              disabled={!country}
+              disabled={!country || saving}
             >
-              إنهاء
+              {saving ? "جارٍ حفظ بياناتك…" : "إنهاء"}
             </Button>
           </div>
         )}
