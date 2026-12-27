@@ -186,11 +186,26 @@ function AuthenticatedRoutes() {
     return () => { void supabase.removeChannel(channel); };
   }, [user?.id, queryClient]);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const accountSetup = useQuery({
+    queryKey: ["account-setup", user?.id],
+    enabled: !!user && pathname !== "/auth",
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("profiles")
+        .select("country,setup_complete")
+        .eq("id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as { country: string | null; setup_complete: boolean } | null;
+    },
+  });
 
   if (pathname === "/auth") return <Outlet />;
   if (pathname === "/id-login") return <Navigate to="/auth" replace />;
   if (loading) return <div className="min-h-dvh bg-stage" />;
   if (!user) return <Navigate to="/auth" replace />;
+  if (accountSetup.isPending) return <div className="min-h-dvh bg-stage" />;
+  if (accountSetup.isError || !accountSetup.data?.setup_complete || !accountSetup.data.country) return <Navigate to="/auth" replace />;
   return <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
 }
 
