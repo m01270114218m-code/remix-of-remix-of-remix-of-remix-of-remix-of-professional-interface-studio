@@ -44,7 +44,7 @@ export function TopBar({
         </Link>
       )}
       <div className="min-w-0 text-center">
-        <h1 className="truncate text-[19px] font-bold leading-snug text-foreground">{title}</h1>
+        <h1 className="truncate text-[18px] font-semibold leading-snug text-foreground">{title}</h1>
         {subtitle && <div className="flex justify-center">{subtitle}</div>}
       </div>
       <div className="flex items-center justify-end">{end}</div>
