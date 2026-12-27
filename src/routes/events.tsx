@@ -88,14 +88,8 @@ function Events() {
             <ul className="mt-2 space-y-3">
               {visibleEvents.map((e) => (
                 <li key={e.id} className="overflow-hidden rounded-2xl bg-surface shadow-md">
-                  <div className="relative overflow-hidden" style={{ isolation: "isolate" }}>
-                    <img src={e.art} alt={e.title || "فعالية"} loading="lazy" className="block aspect-[1024/378] w-full object-cover" />
-                    <div aria-hidden="true" style={{ position: "absolute", inset: "35% 0 0", zIndex: 5, background: "linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,.32), transparent)", pointerEvents: "none" }} />
-                    <div style={{ position: "absolute", zIndex: 20, right: 12, bottom: 12, left: 12, display: "flex", justifyContent: "flex-start", pointerEvents: "none" }}>
-                      <h3 dir="auto" style={{ display: "inline-block", maxWidth: "100%", margin: 0, padding: "8px 14px", border: "1px solid rgba(255,255,255,.55)", borderRadius: 12, background: "rgba(0,0,0,.88)", color: "#fff", fontSize: 20, fontWeight: 900, lineHeight: 1.5, textAlign: "right", textShadow: "0 2px 5px #000", boxShadow: "0 3px 14px rgba(0,0,0,.7)", opacity: 1, visibility: "visible" }}>
-                        {e.title?.trim() || "فعالية جديدة"}
-                      </h3>
-                    </div>
+                  <div className="overflow-hidden">
+                    <img src={e.art} alt={e.title || "صورة الفعالية"} loading="lazy" className="block aspect-[1024/378] w-full object-cover" />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm text-ink-soft">
                     <div className="min-w-0 flex-1">
