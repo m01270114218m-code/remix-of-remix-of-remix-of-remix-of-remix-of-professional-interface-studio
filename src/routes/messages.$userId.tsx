@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
 import { Avatar, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
-import { fetchChatPerson, loadChat, nowTime, sendChatAttachment, sendMessage, unblockUser, useChatStore, type Person } from "@/lib/messenger-demo-store";
+import { fetchChatPerson, getChatBlockStatus, loadChat, nowTime, sendChatAttachment, sendMessage, unblockUser, useChatStore, type ChatBlockStatus, type Person } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/messages/$userId")({
@@ -31,6 +31,7 @@ function ChatPage() {
   const { friends, chats, blocked } = useChatStore();
   const [text, setText] = useState("");
   const [resolvedPerson, setResolvedPerson] = useState<Person | null>(null);
+  const [blockStatus, setBlockStatus] = useState<ChatBlockStatus | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -43,6 +44,8 @@ function ChatPage() {
 
   useEffect(() => {
     setResolvedPerson(null);
+    setBlockStatus(null);
+    void getChatBlockStatus(id).then(setBlockStatus).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر التحقق من حالة الحظر"));
     if (!friends.some((friend) => friend.id === id)) {
       void fetchChatPerson(id).then(setResolvedPerson).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل بيانات المستخدم"));
     }
@@ -67,7 +70,9 @@ function ChatPage() {
     );
   }
 
-  const isBlocked = blocked.includes(person.id);
+  const isBlockedByMe = blocked.includes(person.id) || blockStatus?.blockedByMe === true;
+  const isBlockedByThem = blockStatus?.blockedByThem === true;
+  const isBlocked = isBlockedByMe || isBlockedByThem;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -90,7 +95,7 @@ function ChatPage() {
         end={
           <>
             {person.room && <RoomBadge room={person.room} className="me-1.5" />}
-            <ChatMenu person={person} blocked={isBlocked} />
+            <ChatMenu person={person} blocked={isBlockedByMe} />
           </>
         }
       />
@@ -128,7 +133,7 @@ function ChatPage() {
 
       {isBlocked ? (
         <div className="sticky bottom-0 flex items-center justify-between gap-3 bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-          <p className="text-[14.5px] text-muted-foreground">لقد حظرت هذا المستخدم.</p>
+          <p className="text-[14.5px] text-muted-foreground">{isBlockedByMe ? "لقد حظرت هذا المستخدم." : "لا يمكنك مراسلة هذا المستخدم لأنه قام بحظرك."}</p>
           <button
             type="button"
             onClick={async () => {
