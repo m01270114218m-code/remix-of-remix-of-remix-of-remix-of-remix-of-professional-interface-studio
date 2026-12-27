@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bell, Search, UserPlus, Users, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Avatar, Presence, RoomBadge, Screen } from "@/components/messenger-demo-ui";
+import { Avatar, Screen } from "@/components/messenger-demo-ui";
 import { searchPeople, useChatStore, type Person } from "@/lib/messenger-demo-store";
 import { useSystemNotices } from "@/lib/system-notices";
 
@@ -58,8 +58,20 @@ function MessagesPage() {
   const systemPreview = systemGroups?.[0]?.notices?.[0]?.body ?? "لا توجد إشعارات جديدة";
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState<Person[]>([]);
+  const [searchError, setSearchError] = useState("");
   const q = query.trim();
-  const shownFriends = searchFriendsById(friends, q);
+  useEffect(() => {
+    let active = true;
+    if (!q) { setSearchResults([]); setSearchError(""); return; }
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      void searchPeople(q).then((rows) => { if (active) setSearchResults(rows); })
+        .catch((error) => { if (active) setSearchError(error instanceof Error ? error.message : "تعذّر البحث"); })
+        .finally(() => { if (active) setSearching(false); });
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [q]);
 
   return (
     <Screen className="bg-card">
@@ -98,11 +110,10 @@ function MessagesPage() {
             <Search className="size-5 shrink-0 text-muted-foreground" />
             <input
               autoFocus
-              inputMode="numeric"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث برقم الـ ID"
-              aria-label="ابحث برقم الـ ID"
+              placeholder="ابحث عن المستخدم بالاسم أو ID"
+              aria-label="ابحث عن المستخدم بالاسم أو ID"
               className="h-full min-w-0 flex-1 bg-transparent text-[16px] tabular-nums text-foreground outline-hidden placeholder:text-muted-foreground"
             />
           </label>
@@ -152,7 +163,9 @@ function MessagesPage() {
             </Link>
           );
         })}
-        {q && shownFriends.length === 0 && (
+        {q && searching && <p className="px-4 py-5 text-center text-sm text-muted-foreground">جارٍ البحث…</p>}
+        {q && searchError && <p role="alert" className="px-4 py-5 text-center text-sm text-destructive">{searchError}</p>}
+        {q && !searching && !searchError && searchResults.length === 0 && (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">لا توجد نتائج</p>
         )}
       </main>
