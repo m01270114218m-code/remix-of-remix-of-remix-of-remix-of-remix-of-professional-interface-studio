@@ -88,12 +88,12 @@ function Events() {
             <ul className="mt-2 space-y-3">
               {visibleEvents.map((e) => (
                 <li key={e.id} className="overflow-hidden rounded-2xl bg-surface shadow-md">
-                  <div className="relative isolate overflow-hidden">
-                    <img src={e.art} alt={e.title} loading="lazy" className="block aspect-[1024/378] w-full object-cover" />
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-start px-4 pb-4 pt-10">
-                      <h3 className="max-w-full rounded-xl border border-white/25 bg-black/45 px-4 py-2 text-right text-xl font-extrabold leading-8 text-white shadow-[0_3px_14px_rgba(0,0,0,.75)] backdrop-blur-[3px]">
-                        {e.title?.trim() || "فعالية"}
+                  <div className="relative overflow-hidden" style={{ isolation: "isolate" }}>
+                    <img src={e.art} alt={e.title || "فعالية"} loading="lazy" className="block aspect-[1024/378] w-full object-cover" />
+                    <div aria-hidden="true" style={{ position: "absolute", inset: "35% 0 0", zIndex: 5, background: "linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,.32), transparent)", pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", zIndex: 20, right: 12, bottom: 12, left: 12, display: "flex", justifyContent: "flex-start", pointerEvents: "none" }}>
+                      <h3 dir="auto" style={{ display: "inline-block", maxWidth: "100%", margin: 0, padding: "8px 14px", border: "1px solid rgba(255,255,255,.55)", borderRadius: 12, background: "rgba(0,0,0,.88)", color: "#fff", fontSize: 20, fontWeight: 900, lineHeight: 1.5, textAlign: "right", textShadow: "0 2px 5px #000", boxShadow: "0 3px 14px rgba(0,0,0,.7)", opacity: 1, visibility: "visible" }}>
+                        {e.title?.trim() || "فعالية جديدة"}
                       </h3>
                     </div>
                   </div>
