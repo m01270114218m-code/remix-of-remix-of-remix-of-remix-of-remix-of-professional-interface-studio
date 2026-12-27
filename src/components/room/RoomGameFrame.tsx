@@ -198,23 +198,31 @@ export function RoomGameFrame({
   return (
     <div className="fixed inset-0 z-[200] overflow-hidden bg-transparent" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
       <div
-        className="absolute inset-x-0 bottom-0 z-[201] mx-auto flex w-full max-w-[430px] overflow-hidden bg-transparent"
+        className="absolute inset-x-0 bottom-0 z-[201] mx-auto w-full max-w-[430px] overflow-hidden bg-transparent"
         style={{
           bottom: "env(safe-area-inset-bottom, 0px)",
           height: "min(50dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))",
         }}
         onClick={(event) => event.stopPropagation()}
       >
-        <iframe
-          ref={frameRef}
-          src={config.url}
-          title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
-          className="block h-full min-h-0 w-full flex-1 border-0 bg-transparent"
-          style={{ backgroundColor: "transparent", colorScheme: "dark", display: "block" }}
-          allow="autoplay; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin"
-        />
+        <div
+          className="absolute left-1/2 top-0 h-[142.857%] w-[142.857%]"
+          style={{
+            transform: "translateX(-50%) scale(0.7)",
+            transformOrigin: "top center",
+          }}
+        >
+          <iframe
+            ref={frameRef}
+            src={config.url}
+            title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
+            className="block h-full w-full border-0 bg-transparent"
+            style={{ backgroundColor: "transparent", colorScheme: "dark", display: "block" }}
+            allow="autoplay; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin"
+          />
+        </div>
         {balance <= 0 && (
           <div className="pointer-events-none absolute inset-x-2 bottom-2 z-[202] flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/85 px-3 py-2 text-white shadow-lg">
             <div className="min-w-0 text-right">
