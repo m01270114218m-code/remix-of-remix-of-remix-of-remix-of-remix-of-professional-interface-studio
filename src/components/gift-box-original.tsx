@@ -231,8 +231,8 @@ export function GiftBox({ category = 'all', balance, gifts, recipients, onSendGi
             <button key={amount} type="button" aria-label={'العدد ' + amount} aria-pressed={quantity === amount} className={quantity === amount ? 'active' : ''} onClick={() => setQuantity(amount)}>{amount}</button>
           ))}
         </div>
-        <button type="button" className="reference-send" disabled={!ready || sending || !selected || !selectedRecipients.length || !enoughBalance} onClick={() => void send()}>
-          {sending ? 'جارٍ الإرسال' : 'إهداء'}
+        <button type="button" className="reference-send" disabled={!ready || !selected || !selectedRecipients.length || !enoughBalance} onClick={() => void send()}>
+          إهداء
         </button>
       </footer>
       {!bagOpen && selected && selectedRecipients.length > 0 && total > balance && <p className="gift-box-balance-warning">رصيدك غير كافٍ لهذه الكمية</p>}
