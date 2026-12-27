@@ -53,7 +53,7 @@ export function PersistentRoomHost() {
   const restoreTargetRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 90), y: Math.max(8, window.innerHeight - 90) });
+    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 60), y: Math.max(8, window.innerHeight - 60) });
   }, [minimized]);
 
   // Navigating to any app section while a room is open docks the room instead of unmounting it.
@@ -160,7 +160,7 @@ export function PersistentRoomHost() {
   return (
     <div
       className={minimized
-        ? "fixed z-[300] size-[76px] overflow-visible rounded-full"
+        ? "fixed z-[300] size-[48px] overflow-visible rounded-full"
         : entryOverlay ? "pointer-events-none fixed inset-0 z-[460] bg-transparent"
         : "voice-room fixed inset-0 z-[450] h-[100dvh] min-h-0 w-full overflow-hidden overscroll-none bg-black"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
@@ -182,8 +182,8 @@ export function PersistentRoomHost() {
               if (!drag || drag.pointerId !== event.pointerId) return;
               if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 6) drag.moved = true;
               setMiniPosition({
-                x: Math.max(4, Math.min(window.innerWidth - 86, drag.left + event.clientX - drag.startX)),
-                y: Math.max(4, Math.min(window.innerHeight - 86, drag.top + event.clientY - drag.startY)),
+                x: Math.max(4, Math.min(window.innerWidth - 56, drag.left + event.clientX - drag.startX)),
+                y: Math.max(4, Math.min(window.innerHeight - 56, drag.top + event.clientY - drag.startY)),
               });
             }}
             onPointerUp={(event) => {
@@ -197,13 +197,13 @@ export function PersistentRoomHost() {
               restoreRoom();
             }}
             onPointerCancel={() => { dragRef.current = null; }}
-            className="absolute inset-0 z-[302] grid size-[76px] place-items-center overflow-hidden rounded-full border-0 bg-transparent p-0 shadow-[0_6px_20px_rgba(0,0,0,.38)]"
+            className="absolute inset-0 z-[302] grid size-[48px] place-items-center overflow-hidden rounded-full border-0 bg-transparent p-0 shadow-[0_2px_8px_rgba(0,0,0,.35)]"
           >
             {room.data.cover_url || room.data.cover
               ? <img src={room.data.cover_url || room.data.cover || ""} alt="استعادة الغرفة" className="size-full rounded-full object-cover" />
               : <span className="grid size-full place-items-center rounded-full bg-gradient-to-br from-[#4b3a25] to-[#17120d] text-3xl text-white">🎙️</span>}
           </button>
-          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-1 -top-1 z-[304] grid size-[22px] place-items-center rounded-full border border-white/90 bg-gradient-to-br from-[#fff4c6] via-[#b78a37] to-[#49306f] text-[17px] font-semibold leading-none text-white shadow-[0_3px_10px_rgba(0,0,0,.55)]">×</button>
+          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-1 -top-1 z-[304] grid size-[18px] place-items-center rounded-full border border-white/90 bg-gradient-to-br from-[#fff4c6] via-[#b78a37] to-[#49306f] text-[13px] font-bold leading-none text-white shadow-[0_2px_6px_rgba(0,0,0,.5)]">×</button>
         </>
       )}
     </div>
