@@ -50,7 +50,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
       data-tier={tier}
       className={cn("pointer-events-auto absolute z-20 touch-pan-y", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
       style={{
-        width: `min(${Math.max(120, Math.min(480, width))}px, calc(100vw - 1rem))`,
+        width: `min(${Math.max(120, Math.min(540, width))}px, calc(100vw - 0.5rem))`,
         top: position === "center" ? `calc(50% + ${stackIndex * 100}px)` : position === "bottom" ? "auto" : `${stackIndex * 100}px`,
         bottom: position === "bottom" ? `${stackIndex * 100}px` : "auto",
         left: "50%",
@@ -81,7 +81,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
             <span className="max-w-[104px] truncate text-[8px] text-white/75">{item.room}</span>
             {chancePercent > 0 ? <span className="rounded-full bg-amber-300/25 px-1.5 text-[8px] font-black text-amber-100" dir="ltr">{chancePercent}% فرصة الفوز</span> : null}
           </> : <>
-            <GiftVisual gift={item.gift} className={cn("gift-glow size-10 max-h-10 max-w-10 shrink-0 text-3xl", tier === 3 && "size-10")} />
+            <GiftVisual gift={item.gift} className={cn("gift-glow size-12 max-h-12 max-w-12 shrink-0 text-4xl", tier === 3 && "size-12")} />
             <span className="max-w-[104px] truncate text-[10px] font-medium text-white drop-shadow">{item.gift.name}</span>
             <span className="max-w-[104px] truncate text-[8px] text-white/75">{item.room}</span>
             <span dir="ltr" className="combo-number max-w-16 truncate text-base font-semibold italic leading-none">×{Math.max(0, Math.floor(startNumber) - 1 + item.qty)}</span>
