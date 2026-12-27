@@ -8,6 +8,8 @@ const rtcConfig: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.c
 export function useMic(roomId: string, userId: string) {
   const [speaking, setSpeaking] = useState(false);
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
+  const [remoteSpeaking, setRemoteSpeaking] = useState<Record<string, boolean>>({});
+  const remoteAnalyzersRef = useRef(new Map<string, { context: AudioContext; frame: number }>());
   const streamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef(new Map<string, RTCPeerConnection>());
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -41,6 +43,29 @@ export function useMic(roomId: string, userId: string) {
     pc.ontrack = (event) => {
       const stream = event.streams[0] ?? new MediaStream([event.track]);
       setRemoteStreams((current) => ({ ...current, [remoteId]: stream }));
+      const previous = remoteAnalyzersRef.current.get(remoteId);
+      if (previous) { cancelAnimationFrame(previous.frame); void previous.context.close(); }
+      try {
+        const context = new AudioContext();
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 512;
+        context.createMediaStreamSource(stream).connect(analyser);
+        const samples = new Uint8Array(analyser.fftSize);
+        let lastLoud = 0;
+        let active = false;
+        const detect = (now: number) => {
+          analyser.getByteTimeDomainData(samples);
+          let sum = 0;
+          for (const value of samples) { const delta = (value - 128) / 128; sum += delta * delta; }
+          if (Math.sqrt(sum / samples.length) > 0.035) lastLoud = now;
+          const next = lastLoud > 0 && now - lastLoud < 350;
+          if (next !== active) { active = next; setRemoteSpeaking(current => ({ ...current, [remoteId]: next })); }
+          const entry = remoteAnalyzersRef.current.get(remoteId);
+          if (entry?.context === context) entry.frame = requestAnimationFrame(detect);
+        };
+        const frame = requestAnimationFrame(detect);
+        remoteAnalyzersRef.current.set(remoteId, { context, frame });
+      } catch (error) { console.warn("Remote voice activity detection unavailable", error); }
     };
     pc.onicecandidate = (event) => {
       if (event.candidate) send({ from: userId, to: remoteId, kind: "candidate", candidate: event.candidate.toJSON() });
@@ -48,6 +73,9 @@ export function useMic(roomId: string, userId: string) {
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "failed" || pc.connectionState === "closed") {
         setRemoteStreams((current) => { const next = { ...current }; delete next[remoteId]; return next; });
+        setRemoteSpeaking((current) => { const next = { ...current }; delete next[remoteId]; return next; });
+        const analyzer = remoteAnalyzersRef.current.get(remoteId);
+        if (analyzer) { cancelAnimationFrame(analyzer.frame); void analyzer.context.close(); remoteAnalyzersRef.current.delete(remoteId); }
       }
     };
     peersRef.current.set(remoteId, pc);
@@ -100,6 +128,9 @@ export function useMic(roomId: string, userId: string) {
       for (const pc of peersRef.current.values()) pc.close();
       peersRef.current.clear();
       setRemoteStreams({});
+      setRemoteSpeaking({});
+      for (const analyzer of remoteAnalyzersRef.current.values()) { cancelAnimationFrame(analyzer.frame); void analyzer.context.close(); }
+      remoteAnalyzersRef.current.clear();
       void supabase.removeChannel(channel);
       channelRef.current = null;
     };
@@ -162,5 +193,5 @@ export function useMic(roomId: string, userId: string) {
   }, [ensurePeer, makeOffer, send, userId]);
 
   useEffect(() => stop, [stop]);
-  return { start, stop, speaking, remoteStreams };
+  return { start, stop, speaking, remoteStreams, remoteSpeaking };
 }
