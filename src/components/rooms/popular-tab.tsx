@@ -65,7 +65,7 @@ type Card = {
   ownerId?: string;
   privateRoom?: boolean;
   country?: string | null;
-  countryFlag?: string;
+  countryFlag?: Country;
 };
 
 const sampleRooms: Card[] = [
