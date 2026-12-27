@@ -361,7 +361,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       setJoinedAt(null);
       setRemovedFromRoom(false);
       setSyncError(null);
-      await waitForSubscription();
+      // Password retries call the authoritative join RPC immediately; do not wait for a new realtime handshake.
+      if (passwordAttempt === 0) await waitForSubscription();
       const result = await supabase.rpc("join_room", { p_room_id: roomId, p_password: password });
       const joinPayload = result.data as { ok?: boolean; error?: string } | null;
       const returnedError = String(joinPayload?.error ?? "");
