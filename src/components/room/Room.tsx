@@ -2164,7 +2164,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </div>
 
       {/* Bottom bar */}
-      <nav aria-label="أدوات الغرفة" className="relative z-10 flex items-center gap-[15px] pb-5 ps-[18px] pe-[11px] pt-2">
+      <nav aria-label="أدوات الغرفة" className="relative z-10 flex items-center gap-[15px] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] ps-[18px] pe-[11px] pt-2">
         <button type="button" aria-label="اكتب رسالة" onClick={() => setPanel("input")}><MessageCircleMore className="size-[26px] drop-shadow-md" /></button>
         <button type="button" aria-label="الإيموجي" onClick={() => setPanel("emoji")}><Smile className="size-[26px] drop-shadow-md" /></button>
         <button
