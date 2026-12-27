@@ -68,13 +68,13 @@ export function ChatMenu({ person, blocked }: { person: Person; blocked: boolean
 
           <div>
             {/* The owner's app opens its own profile screen from here. */}
-            <button type="button" className={rowClass} onClick={() => setOpen(false)}>
+            <Link to="/profile/$userId" params={{ userId: person.id }} className={rowClass} onClick={() => setOpen(false)}>
               <RowIcon>
                 <UserRound className="size-5" />
               </RowIcon>
               <span className="flex-1">عرض الملف الشخصي</span>
               <ChevronLeft className="size-4 text-muted-foreground" />
-            </button>
+            </Link>
             {blocked ? (
               <button
                 type="button"
