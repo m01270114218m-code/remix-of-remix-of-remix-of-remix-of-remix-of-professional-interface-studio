@@ -397,24 +397,28 @@ export async function searchPeople(query: string): Promise<Person[]> {
   const value = query.trim();
   if (!value) return [];
   const db = supabase as any;
-  const columns = "id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at";
-  // Search identity fields independently so punctuation cannot break PostgREST OR syntax.
+  // Query each optional identity field independently. A missing column must not
+  // turn otherwise successful profile matches into a generic search failure.
   const pattern = value.replace(/[\\%_]/g, "\\$&");
   const requests: Promise<any>[] = [
-    db.from("profiles").select(columns).ilike("display_name", "%" + pattern + "%").limit(30),
-    db.from("profiles").select(columns).ilike("name", "%" + pattern + "%").limit(30),
-    db.from("profiles").select(columns).ilike("username", "%" + pattern + "%").limit(30),
+    db.from("profiles").select("*").ilike("display_name", "%" + pattern + "%").limit(30),
+    db.from("profiles").select("*").ilike("name", "%" + pattern + "%").limit(30),
+    db.from("profiles").select("*").ilike("username", "%" + pattern + "%").limit(30),
   ];
-  if (/^\d+$/.test(value)) {
-    requests.push(db.from("profiles").select(columns).eq("uid", Number(value)).limit(10));
-    requests.push(db.from("profiles").select(columns).eq("public_id", value).limit(10));
+  if (/^\\d+$/.test(value)) {
+    requests.push(db.from("profiles").select("*").eq("uid", Number(value)).limit(10));
+    requests.push(db.from("profiles").select("*").eq("public_id", value).limit(10));
+    requests.push(db.from("profiles").select("*").eq("id", value).limit(10));
   }
   const results = await Promise.all(requests);
-  const failed = results.find((result) => result.error);
-  if (failed?.error) throw failed.error;
+  const successful = results.filter((result) => !result.error);
+  if (!successful.length) {
+    const failure = results.find((result) => result.error)?.error;
+    throw failure ?? new Error("تعذر الاتصال بقاعدة بيانات المستخدمين");
+  }
   const unique = new Map<string, any>();
-  for (const result of results) for (const row of result.data ?? []) {
-    if (String(row.id) !== activeUserId) unique.set(String(row.id), row);
+  for (const result of successful) for (const row of result.data ?? []) {
+    if (row?.id && String(row.id) !== activeUserId) unique.set(String(row.id), row);
   }
   return [...unique.values()].map(toPerson).slice(0, 30);
 }
