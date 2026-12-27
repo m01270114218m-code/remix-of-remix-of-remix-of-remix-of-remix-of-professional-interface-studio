@@ -2022,6 +2022,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                 </button>
                 <div className="min-w-0">
                   <UserDisplayName name={m.senderName ?? ME.name} vip={0} className="text-start text-[12px] font-medium leading-4 text-white" />
+                  {(() => {
+                    const publicId = String(m.senderId === authUserId ? user.uid : roomSync.guests.find((guest) => guest.uid === m.senderId)?.publicId ?? "").trim();
+                    return /^\d+$/.test(publicId) ? <span className="ms-1 text-[9px] text-white/65" dir="ltr">ID:{publicId}</span> : null;
+                  })()}
                   <TagBadge tag={tag} />
                   {(() => {
                     const bubble = m.senderId ? seatBubbles[m.senderId] : null;
