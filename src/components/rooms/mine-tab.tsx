@@ -246,7 +246,7 @@ export function MineTab() {
             </div>
           </form>
         </div>
-      )}}
+      )}
     </div>
   );
 }
