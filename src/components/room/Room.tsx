@@ -304,8 +304,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       bannerUrl={selectedStripUrl ?? undefined}
       bannerMime={luckyGiftTurn ? giftStripMime : famousGiftTurn ? famousStripMime : roomStripMime}
       soundUrl={luckyGiftTurn && own.sourceRoomId === currentRoomId ? giftBarSoundUrl ?? undefined : undefined}
-      width={Number(giftBarConfig[barPrefix + "_width"]) || 520}
-      height={Number(giftBarConfig[barPrefix + "_height"]) || 116}
+      width={Number(giftBarConfig[barPrefix + "_width"]) || 460}
+      height={Number(giftBarConfig[barPrefix + "_height"]) || 96}
       speed={Number(giftBarConfig[barPrefix + "_speed"]) || 1}
       durationSeconds={Math.max(1, Math.min(60, Number(giftBarConfig[barPrefix + "_duration_seconds"]) || 7))}
       position={String(giftBarConfig[barPrefix + "_position"] || "top")}
@@ -340,7 +340,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       onClick={() => { lastTurn.current = null; onHide(); }}
       {...swipeProps}
       aria-label={farm ? "شريط مكاسب عجلة المزرعة" : "شريط مكاسب روليت 77"}
-      style={{ width: `min(${Math.min(520, width)}px, calc(100vw - 1rem))`, height: `${height}px`, left: "50%", transform: "translateX(-50%)", animationDuration: `${Math.max(.25, 8 / speed)}s` }}
+      style={{ width: `min(${Math.min(480, width)}px, calc(100vw - 1rem))`, height: `${height}px`, left: "50%", transform: "translateX(-50%)", animationDuration: `${Math.max(.25, 8 / speed)}s` }}
       className={cn("absolute top-0 z-20 flex items-center justify-center overflow-hidden rounded-xl px-3 text-[12px] font-medium drop-shadow-lg", tick % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
     >
       {winnerUrl && winnerMime.includes("svga")
@@ -354,7 +354,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
           <img src={winner.avatar || IMG.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
           <span className="min-w-0 truncate text-right text-[12px] font-medium"><UserDisplayName name={winner.name} className="inline text-[12px] font-medium" /><span className="block text-[10px] font-normal text-white/85">الفائز</span></span>
         </span>
-        <span className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-black/25 px-2 py-1">
+        <span className="flex min-w-0 flex-col items-center justify-center gap-0.5 px-2 py-1">
           <span className="inline-flex items-center gap-1 font-semibold text-amber-100" dir="ltr"><Coin className="size-4" />{winner.amount.toLocaleString("en-US")}</span>
           <span className="text-[10px] font-medium text-white">مكسب اللعبة</span>
         </span>
