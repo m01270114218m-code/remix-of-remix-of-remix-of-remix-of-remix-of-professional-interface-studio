@@ -33,11 +33,52 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
-      - name: Build test APK
+      - name: Configure Play signing when upload key is provided
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         working-directory: native/android
-        run: ./gradlew assembleDebug
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/yaman-upload-key.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs" not in s:
+              s = s.replace("    buildTypes {", """    signingConfigs {
+                  release {
+                      storeFile file("yaman-upload-key.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {""", 1)
+              s = s.replace("        release {", "        release {\n            signingConfig signingConfigs.release", 1)
+              p.write_text(s)
+          PY
+      - name: Build APK and Google Play bundle
+        working-directory: native/android
+        run: |
+          ./gradlew assembleDebug assembleRelease bundleRelease
+      - name: Label unsigned release outputs when signing is not configured
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' || secrets.ANDROID_KEYSTORE_PASSWORD == '' || secrets.ANDROID_KEY_ALIAS == '' || secrets.ANDROID_KEY_PASSWORD == '' }}
+        working-directory: native/android
+        run: |
+          mkdir -p app/build/outputs/play-upload-not-signed
+          cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/play-upload-not-signed/ 2>/dev/null || true
+          cp app/build/outputs/bundle/release/app-release.aab app/build/outputs/play-upload-not-signed/ 2>/dev/null || true
+          printf '%s\n' 'These release files are unsigned and cannot be uploaded to Google Play until signed with an Android upload key.' > app/build/outputs/play-upload-not-signed/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: yaman-live-debug-apk
-          path: native/android/app/build/outputs/apk/debug/app-debug.apk
+          name: yaman-live-android-packages
+          path: |
+            native/android/app/build/outputs/apk/debug/app-debug.apk
+            native/android/app/build/outputs/apk/release/*.apk
+            native/android/app/build/outputs/bundle/release/*.aab
+            native/android/app/build/outputs/play-upload-not-signed/*
           if-no-files-found: error
+          retention-days: 3
