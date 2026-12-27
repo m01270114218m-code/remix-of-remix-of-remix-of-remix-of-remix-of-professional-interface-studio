@@ -167,7 +167,7 @@ jobs:
           rules = Path("android/app/proguard-rules.pro")
           rules.parent.mkdir(parents=True, exist_ok=True)
           existing = rules.read_text() if rules.exists() else ""
-          rule = "-if class androidx.credentials.CredentialManager\n-keep class androidx.credentials.playservices.** { *; }\n"
+          rule = chr(10).join(["-if class androidx.credentials.CredentialManager", "-keep class androidx.credentials.playservices.** { *; }"]) + chr(10)
           if "androidx.credentials.playservices" not in existing:
               rules.write_text(existing + "\n" + rule)
           PY
