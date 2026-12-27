@@ -1,4 +1,4 @@
-import { Ban, ChevronLeft, MoreHorizontal, ShieldCheck, UserRound } from "lucide-react";
+import { Ban, ChevronLeft, MoreHorizontal, ShieldCheck, UserRound } from "lucide-react";\nimport { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
