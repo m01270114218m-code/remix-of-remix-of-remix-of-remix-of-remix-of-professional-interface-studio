@@ -47,7 +47,6 @@ export function RoomGameFrame({
   const sendingRef = useRef(false);
   const authenticatedRef = useRef(false);
   const frameOriginRef = useRef<string | null>(null);
-  const [authError, setAuthError] = useState<string | null>(null);
   const config = GAME_CONFIG[game];
 
   useEffect(() => {
@@ -71,7 +70,6 @@ export function RoomGameFrame({
       const supabaseUrl = supabase.supabaseUrl || "https://pkqcxcfuelubonlkjgoq.supabase.co";
       const publishableKey = supabase.supabaseKey;
       if (!publishableKey) throw new Error("مفتاح اتصال قاعدة البيانات غير مضبوط");
-      setAuthError(null);
 
       frame.contentWindow.postMessage({
         type: config.auth,
@@ -95,7 +93,6 @@ export function RoomGameFrame({
       void sendAuth().catch((error) => {
         if (alive) {
           const message = error instanceof Error ? error.message : "تعذر ربط اللعبة بحسابك";
-          setAuthError(message);
           console.error("Room game authentication failed", error);
         }
       }).finally(() => {
@@ -116,7 +113,6 @@ export function RoomGameFrame({
           return;
         }
         authenticatedRef.current = true;
-        setAuthError(null);
       } else if (type === config.walletUpdated) {
         onWalletUpdated();
       } else if (type === "VOX_OPEN_WALLET") {
