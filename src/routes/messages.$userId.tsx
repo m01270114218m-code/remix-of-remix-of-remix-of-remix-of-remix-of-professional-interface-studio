@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
-import { Avatar, Presence, Screen, TopBar } from "@/components/messenger-demo-ui";
+import { Avatar, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
 import { fetchChatPerson, loadChat, nowTime, sendChatAttachment, sendMessage, unblockUser, useChatStore, type Person } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
 
