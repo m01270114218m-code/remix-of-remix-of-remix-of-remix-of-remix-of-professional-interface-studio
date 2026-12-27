@@ -117,7 +117,7 @@ function ProfilePage() {
       toast("تم إرسال الاعتراف");
       await queryClient.invalidateQueries({ queryKey: ["cp"] });
     },
-    onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر تنفيذ الطلب"),
   });
 
   const { isAdmin } = useIsAdmin();
@@ -153,7 +153,7 @@ function ProfilePage() {
       toast(follow ? "تمت المتابعة" : "تم إلغاء المتابعة");
       await queryClient.invalidateQueries({ queryKey: ["user-follows"] });
     },
-    onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر تنفيذ الطلب"),
   });
   const entries = useQuery({ queryKey: keys.entries(profileId), queryFn: async () => { try { return await fetchEntries(profileId); } catch (error) { console.warn("[profile] entrance asset unavailable", error); return []; } }, enabled: profile.isSuccess && !!profileId, retry: 1 });
   const entryItems = entries.data ?? [];
