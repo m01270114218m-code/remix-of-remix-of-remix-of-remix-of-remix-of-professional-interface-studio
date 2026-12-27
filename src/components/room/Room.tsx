@@ -1010,7 +1010,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     });
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.wealth, user.city, user.gifts, user.fans]);
 
-  const frameUsersKey = [authUserId, ...roomSync.guests.map((guest) => guest.uid)].filter(Boolean).sort().join("|");
+  const frameUsersKey = [...new Set(roomSync.seats.map((seat) => seat.user_id).filter((id): id is string => !!id))].sort().join("|");
   useEffect(() => {
     if (!frameUsersKey) return;
     let active = true;
@@ -1559,25 +1559,22 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (!batch) return;
     comboTapBatchRef.current = null;
     if (batch.timer !== null) window.clearTimeout(batch.timer);
+    const flightId = batch.flightIds[0];
     let remaining = batch.taps;
-    while (remaining > 0) {
-      const take = Math.min(5, remaining);
-      const flightIds = batch.flightIds.splice(0, take);
-      let paid = false;
-      try {
-        paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "تعذر إرسال دفعة الكومبو");
+    try {
+      while (remaining > 0) {
+        const take = Math.min(5, remaining);
+        const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
+        if (!paid) throw new Error("تعذر تأكيد دفعة الكومبو");
+        remaining -= take;
       }
-      for (const flightId of flightIds) settleGiftFlight(flightId, paid);
-      if (!paid) {
-        for (const flightId of batch.flightIds.splice(0)) settleGiftFlight(flightId, false);
-        void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
-          if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
-        });
-        return;
-      }
-      remaining -= take;
+      if (flightId !== undefined) settleGiftFlight(flightId, true);
+    } catch (error) {
+      if (flightId !== undefined) settleGiftFlight(flightId, false);
+      toast.error(error instanceof Error ? error.message : "تعذر إرسال دفعة الكومبو");
+      void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
+        if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
+      });
     }
   };
 
@@ -1585,12 +1582,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const onComboSend = () => {
     const requested = combo;
     if (!requested) return;
-    const recipientAvatars = requested.targets.map((seat, index) => {
-      const member = giftBoxRecipients.find((candidate) => candidate.id === requested.recipientIds[index]);
-      return { seat, name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
-    });
-    const flight = showGift(requested.gift, requested.targets, true, requested.qty, recipientAvatars);
-    pendingGiftFlights.current.add(flight);
+    let batch = comboTapBatchRef.current;
+    if (!batch || batch.msgId !== requested.msgId) {
+      if (batch) void flushComboTapBatch();
+      const recipientAvatars = requested.targets.map((seat, index) => {
+        const member = giftBoxRecipients.find((candidate) => candidate.id === requested.recipientIds[index]);
+        return { seat, name: member?.name ?? requested.recipientNames[index] ?? "مستخدم", img: member?.img || IMG.avatar };
+      });
+      const flight = showGift(requested.gift, requested.targets, true, requested.qty, recipientAvatars);
+      pendingGiftFlights.current.add(flight);
+      batch = { msgId: requested.msgId, gift: requested.gift, qty: requested.qty, recipientIds: [...requested.recipientIds], taps: 0, timer: null, flightIds: [flight] };
+      comboTapBatchRef.current = batch;
+    }
     const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
     comboCountsRef.current.set(requested.msgId, count);
     const totalQuantity = requested.qty * count;
@@ -1602,14 +1605,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const tapCost = requested.gift.price * requested.qty * requested.recipientIds.length;
     setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - tapCost) }));
 
-    let batch = comboTapBatchRef.current;
-    if (!batch || batch.msgId !== requested.msgId) {
-      if (batch) void flushComboTapBatch();
-      batch = { msgId: requested.msgId, gift: requested.gift, qty: requested.qty, recipientIds: [...requested.recipientIds], taps: 0, timer: null, flightIds: [] };
-      comboTapBatchRef.current = batch;
-    }
     batch.taps += 1;
-    batch.flightIds.push(flight);
     if (batch.timer !== null) window.clearTimeout(batch.timer);
     batch.timer = window.setTimeout(() => { void flushComboTapBatch(); }, 300);
   };
@@ -2200,7 +2196,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
         <span className="flex-1" />
         {gameMenuEnabled && <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={IMG.gamepad} alt="" className="h-[35px] w-[35px] object-contain" /></button>}
-        <button type="button" aria-label="صندوق الهدايا" onClick={() => { void refreshGameWallet(); setPanel("giftbox"); }}><img src={IMG.gift} alt="" className="size-[30px] object-contain drop-shadow-md" /></button>
+        <button type="button" aria-label="صندوق الهدايا" data-gift-box-trigger onClick={() => { void refreshGameWallet(); setPanel("giftbox"); }}><img src={IMG.gift} alt="" className="size-[30px] object-contain drop-shadow-md" /></button>
       </nav>
 
       {/* Gift effect */}
