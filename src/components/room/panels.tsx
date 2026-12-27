@@ -245,6 +245,11 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
   const finishRef = useRef(onFinished);
   useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
 
+  const finishOnce = () => {
+    if (finished.current) return;
+    finished.current = true;
+    finishRef.current?.();
+  };
   const beginSpray = () => {
     if (phaseRef.current !== "show" || finished.current) return;
     phaseRef.current = "spray";
@@ -269,21 +274,17 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
   };
 
   useEffect(() => {
-    // Keep the gift fully visible before it starts travelling to the selected recipients.
-    const declared = Number(gift.durationMs ?? 0);
-    const duration = declared > 0 ? Math.max(1400, Math.min(3200, declared)) : 1900;
-    const timer = window.setTimeout(beginSpray, duration);
+    // SVGA/video/audio completion starts the flight; this timer only protects against stalled media.
+    const declared = Number(gift.durationMs ?? 2000);
+    const fallback = Math.max(1000, Math.min(12000, declared || 2000)) + 1000;
+    const timer = window.setTimeout(beginSpray, fallback);
     return () => window.clearTimeout(timer);
   }, [gift.id, gift.durationMs]);
 
   useEffect(() => {
     if (phase !== "spray") return;
-    // Allow the travelling gifts to arrive clearly and remain visible briefly at each avatar.
-    const timer = window.setTimeout(() => {
-      if (finished.current) return;
-      finished.current = true;
-      finishRef.current?.();
-    }, 2450);
+    // CSS animation completion advances the queue; fallback prevents a stuck room if animation events fail.
+    const timer = window.setTimeout(finishOnce, 2600);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
@@ -294,7 +295,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
         <>
           <div className="absolute inset-0 grid place-items-center bg-black/10">
             <div className="gift-glow h-[72%] w-[84%] max-w-[390px]">
-              <GiftVisual gift={gift} playAudio className="size-full object-contain" />
+              <GiftVisual gift={gift} playAudio className="size-full object-contain" onFinished={beginSpray} />
             </div>
           </div>
           <button type="button" aria-label="تخطي عرض الهدية والانتقال إلى المستلمين" onClick={beginSpray}
@@ -308,7 +309,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
               style={{ transform: `translate(${target.dx}px, ${target.dy}px)` }} />
           ))}
           {sprayTargets.map((target, index) => (
-            <span key={`gift-${target.seat}-${index}`} className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-14 -ms-7 -mt-7"
+            <span key={`gift-${target.seat}-${index}`} onAnimationEnd={index === sprayTargets.length - 1 ? finishOnce : undefined} className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-14 -ms-7 -mt-7"
               style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDuration: "1600ms", animationDelay: `${index * 35}ms` } as CSSProperties}>
               <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
             </span>
