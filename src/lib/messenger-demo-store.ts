@@ -264,11 +264,24 @@ export async function getChatBlockStatus(personId: string, viewerId = activeUser
   };
 }
 
+export async function areMutualFriends(personId: string): Promise<boolean> {
+  if (!activeUserId) return false;
+  const db = supabase as any;
+  const [outgoing, incoming] = await Promise.all([
+    db.from('follows').select('follower_id').eq('follower_id', activeUserId).eq('following_id', personId).maybeSingle(),
+    db.from('follows').select('follower_id').eq('follower_id', personId).eq('following_id', activeUserId).maybeSingle(),
+  ]);
+  if (outgoing.error) throw outgoing.error;
+  if (incoming.error) throw incoming.error;
+  return !!outgoing.data && !!incoming.data;
+}
+
 async function assertChatAllowed(personId: string) {
   const status = await getChatBlockStatus(personId);
   if (status.blockedByMe || status.blockedByThem) {
     throw new Error(status.blockedByMe ? "لقد حظرت هذا المستخدم. ألغِ الحظر أولاً لإرسال الرسائل." : "لا يمكنك إرسال رسائل إلى هذا المستخدم لأنه قام بحظرك.");
   }
+  if (!(await areMutualFriends(personId))) throw new Error("لستما صديقين بعد. تابع كل منكما الآخر لبدء الدردشة.");
 }
 
 export async function sendMessage(personId: string, text: string, _time: string) {
