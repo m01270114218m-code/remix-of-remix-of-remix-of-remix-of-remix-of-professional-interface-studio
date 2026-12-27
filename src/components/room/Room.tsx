@@ -1717,7 +1717,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }
 
   return (
-    <main data-room-mini={isMinimized ? "true" : "false"} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", isMinimized ? "h-full min-h-0" : "h-dvh min-h-[100dvh]")}>
+    <main data-room-mini={isMinimized ? "true" : "false"} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden overscroll-none bg-black", isMinimized ? "h-full min-h-0" : "h-[100dvh] min-h-0")}>
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-0 z-40 flex h-full w-full items-center justify-center overflow-hidden bg-black/35">
           {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
@@ -1773,7 +1773,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       {(!fx.lucky || !fx.gift) && <WinBanner wins={!fx.lucky} luxury={!fx.gift} own={globalGift[0] ?? cast} winner={globalWinner[0] ?? null} onHide={() => setGlobalWinner((current) => current.slice(1))} onGiftDone={() => setGlobalGift((current) => current.slice(1))} onWinnerDone={() => setGlobalWinner((current) => current.slice(1))} giftStripUrl={giftStripUrl} giftStripMime={giftStripMime} giftBarSoundUrl={giftBarSoundUrl} currentRoomId={roomId} giftBarConfig={giftBarConfig} gameStripUrl={gameStripUrl} gameStripMime={gameStripMime} roomStripUrl={roomStripUrl} roomStripMime={roomStripMime} famousStripUrl={famousStripUrl} famousStripMime={famousStripMime} rouletteWinStripUrl={rouletteWinStripUrl} rouletteWinStripMime={rouletteWinStripMime} rouletteSevenImageUrl={rouletteSevenImageUrl} rouletteSevenImageMime={rouletteSevenImageMime} farmWinStripUrl={farmWinStripUrl} farmWinStripMime={farmWinStripMime} gameStripWidth={gameStripSize.width} gameStripHeight={gameStripSize.height} luckyCoinRain={luckyCoinRain} luckyCoinHeight={Number(giftBarConfig.lucky_coin_height) || 110} />}
 
       {/* Header */}
-      <header className="relative z-10 flex items-center gap-[11px] px-3 pt-6">
+      <header className="relative z-10 flex shrink-0 items-center gap-[11px] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <div className="flex w-[54%] min-w-0 shrink-0 items-center gap-1.5 rounded-xl bg-foreground/10 p-1">
           <button
             type="button"
@@ -1825,7 +1825,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </div>
 
       {/* Seats */}
-      <section aria-label="المقاعد" className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[46%] shrink-0 overflow-y-auto overflow-x-hidden pb-1 pt-2.5", fiveCols ? "grid-cols-5" : "grid-cols-4", compact || seatCount > 10 ? "gap-y-2" : "gap-y-[19px]")}>
+      <section aria-label="المقاعد" className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[min(46%,calc(100dvh-18rem))] shrink-0 overflow-y-auto overscroll-contain overflow-x-hidden pb-1 pt-2.5", fiveCols ? "grid-cols-5" : "grid-cols-4", compact || seatCount > 10 ? "gap-y-2" : "gap-y-[19px]")}>
         {room.seats.map((s) => (
           <SeatView
             key={s.no}
@@ -1849,7 +1849,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </section>
 
       {/* Messages */}
-      <div className="relative z-10 mt-5 flex min-h-0 flex-1 gap-2 px-3">
+      <div className="relative z-10 mt-3 flex min-h-0 flex-1 gap-2 overflow-hidden px-3">
         <div role="tablist" aria-label="تصفية الرسائل" className="flex shrink-0 flex-col gap-2.5">
           {TABS.map((t) => (
             <button
