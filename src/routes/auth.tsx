@@ -94,8 +94,25 @@ function ReferenceSignIn() {
           );
         } catch (error) {
           console.error("[auth] ID login failed", error);
+          let message = "تعذر تسجيل الدخول الآن. حاول مرة أخرى.";
+          // Read the Edge Function JSON body to avoid exposing the raw SDK non-2xx error.
+          const context = error && typeof error === "object" && "context" in error
+            ? (error as { context?: unknown }).context
+            : undefined;
+          if (context instanceof Response) {
+            try {
+              const payload = await context.clone().json() as { error?: unknown; message?: unknown };
+              const serverMessage = payload?.error ?? payload?.message;
+              if (typeof serverMessage === "string" && serverMessage.trim()) message = serverMessage;
+              else if (context.status === 401 || context.status === 400) message = "المعرّف أو كلمة المرور غير صحيحة.";
+            } catch {
+              if (context.status === 401 || context.status === 400) message = "المعرّف أو كلمة المرور غير صحيحة.";
+            }
+          } else if (error instanceof Error && !error.message.includes("non-2xx")) {
+            message = error.message;
+          }
           (event.source as Window | null)?.postMessage(
-            { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: false, message: error instanceof Error ? error.message : "تعذر تسجيل الدخول." },
+            { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: false, message },
             event.origin,
           );
         } finally {
