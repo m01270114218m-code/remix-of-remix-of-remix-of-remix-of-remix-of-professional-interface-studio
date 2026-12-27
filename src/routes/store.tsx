@@ -59,8 +59,11 @@ function Store() {
   const [confirm, setConfirm] = useState<StoreCatalogItem | null>(null);
   const profile = useQuery({ queryKey: keys.profile(user?.id ?? ""), queryFn: () => fetchProfile(user!.id), enabled: !!user });
   const catalogQuery = useQuery({ queryKey: ["store-catalog"], queryFn: fetchStoreCatalog, staleTime: 30_000 });
-  const allItems = catalogQuery.data ?? [];
-  // Hide categories with no enabled store products; retain only the four supported sections.
+  // Keep only SVGA assets in the photo-frame category; hide every static/video frame for now.
+  const allItems = (catalogQuery.data ?? []).filter((entry) =>
+    entry.kind !== "frame" || String(entry.mimeType ?? "").toLowerCase().includes("svga") || String(entry.image ?? "").toLowerCase().includes(".svga"),
+  );
+  // Hide categories with no enabled store products.
   const availableCategories = STORE_CATEGORIES.filter((entry) => catalogQuery.isPending || allItems.some((product) => product.kind === entry.id));
   const category: StoreCatalogKind = availableCategories.some((entry) => entry.id === cat)
     ? (cat ?? "frame")
