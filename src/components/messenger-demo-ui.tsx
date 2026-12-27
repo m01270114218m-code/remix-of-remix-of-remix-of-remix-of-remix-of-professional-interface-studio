@@ -1,9 +1,12 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Mars, Venus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Person } from "@/lib/messenger-demo-store";
 import { BottomNav } from "@/components/rooms/bottom-nav";
+import { AvatarFrame } from "@/components/rooms/bits";
+import { fetchFrame } from "@/lib/rooms-data";
 import { cn } from "@/lib/utils";
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
@@ -123,6 +126,7 @@ export function Avatar({
   className?: string;
   showOnline?: boolean;
 }) {
+  const frame = useQuery({ queryKey: ["chat-avatar-frame", person.id], queryFn: () => fetchFrame(person.id), staleTime: 60_000 });
   return (
     <span
       aria-hidden
@@ -148,8 +152,9 @@ export function Avatar({
       ) : (
         person.emoji
       )}
+      <AvatarFrame asset={frame.data ?? null} />
       {showOnline && person.online && (
-        <span className="absolute bottom-0 end-0 size-3.5 rounded-full bg-online ring-2 ring-card" />
+        <span className="absolute bottom-0 end-0 z-20 size-3.5 rounded-full bg-online ring-2 ring-card" />
       )}
     </span>
   );
