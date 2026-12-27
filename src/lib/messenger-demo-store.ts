@@ -378,12 +378,12 @@ export async function searchPeople(query: string): Promise<Person[]> {
   if (!value) return [];
   const db = supabase as any;
   const columns = "id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at";
-  // Search each indexed identity field independently so punctuation in names cannot break PostgREST OR syntax.
+  // Search identity fields independently so punctuation cannot break PostgREST OR syntax.
   const pattern = value.replace(/[\\%_]/g, "\\$&");
   const requests: Promise<any>[] = [
-    db.from("profiles").select(columns).ilike("display_name", \`%\${pattern}%\`).limit(30),
-    db.from("profiles").select(columns).ilike("name", \`%\${pattern}%\`).limit(30),
-    db.from("profiles").select(columns).ilike("username", \`%\${pattern}%\`).limit(30),
+    db.from("profiles").select(columns).ilike("display_name", "%" + pattern + "%").limit(30),
+    db.from("profiles").select(columns).ilike("name", "%" + pattern + "%").limit(30),
+    db.from("profiles").select(columns).ilike("username", "%" + pattern + "%").limit(30),
   ];
   if (/^\d+$/.test(value)) {
     requests.push(db.from("profiles").select(columns).eq("uid", Number(value)).limit(10));
@@ -393,10 +393,8 @@ export async function searchPeople(query: string): Promise<Person[]> {
   const failed = results.find((result) => result.error);
   if (failed?.error) throw failed.error;
   const unique = new Map<string, any>();
-  for (const result of results) {
-    for (const row of result.data ?? []) {
-      if (String(row.id) !== activeUserId) unique.set(String(row.id), row);
-    }
+  for (const result of results) for (const row of result.data ?? []) {
+    if (String(row.id) !== activeUserId) unique.set(String(row.id), row);
   }
   return [...unique.values()].map(toPerson).slice(0, 30);
 }
