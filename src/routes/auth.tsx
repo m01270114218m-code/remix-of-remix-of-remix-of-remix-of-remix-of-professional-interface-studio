@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
  * but the app validates the exact frame origin/source and owns the Supabase
  * OAuth flow. No access token is posted across the frame boundary.
  */
-const REFERENCE_ORIGIN = "https://4134294e.google-id-sign-in.pages.dev";
+const REFERENCE_ORIGIN = "https://google-id-sign-in.pages.dev";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
