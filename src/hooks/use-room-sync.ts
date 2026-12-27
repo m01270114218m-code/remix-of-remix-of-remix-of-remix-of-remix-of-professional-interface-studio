@@ -132,7 +132,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       ...giftRows.flatMap((event) => [event.sender_id, event.receiver_id]),
     ])];
     const profileRows = profileIds.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,gift_value,uid").in("id", profileIds)
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,gift_value,uid,special_id").in("id", profileIds)
       : { data: [], error: null };
     if (profileRows.error) console.warn("Room profile details unavailable; showing members with fallback names", profileRows.error.message);
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
@@ -166,6 +166,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         seat: occupiedSeat ? occupiedSeat.seat_number + 1 : 0,
         uid: memberId,
         publicId: String(p?.uid ?? ""),
+        specialId: String(p?.special_id ?? ""),
         name: p?.display_name || p?.name || "مستخدم",
         img: p?.avatar_url || p?.avatar || "",
         vip: p?.vip_until && new Date(p.vip_until).getTime() > Date.now() ? Number(p.vip || 0) : 0,
@@ -222,7 +223,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const ids = [...new Set([...liveRecipientIds, ...activeMemberIds])]
       .filter((id) => !!id);
     const profileResult = ids.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid,gift_value").in("id", ids)
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid,special_id,gift_value").in("id", ids)
       : { data: [], error: null };
     if (profileResult.error) console.warn("Gift recipient profile details unavailable; retaining recipient identities", profileResult.error.message);
     if (rosterRequest !== rosterRequestSequence.current) return;
@@ -239,6 +240,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           seat: seat ? seat.seat_number + 1 : 0,
           uid: id,
           publicId: String(profile?.uid ?? old?.publicId ?? ""),
+          specialId: String(profile?.special_id ?? old?.specialId ?? ""),
           name: profile?.display_name || profile?.name || old?.name || "مستخدم",
           img: profile?.avatar_url || profile?.avatar || old?.img || "",
           vip: profile?.vip_until && new Date(profile.vip_until).getTime() > Date.now() ? Number(profile.vip || 0) : old?.vip || 0,
@@ -417,8 +419,10 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       return seat;
     }));
     setMembers((current) => current.map((member) => member.uid === userId ? { ...member, seat: seatNumber + 1 } : member));
-    void refresh().catch((refreshError) => console.warn("Seat joined; room refresh failed", refreshError));
-  }, [roomId, userId, refresh]);
+    // The confirmed seat row is reflected locally; the Realtime subscription
+    // and the following mic-state RPC will refresh authoritative state. Avoid
+    // a stale read racing the immediate microphone activation.
+  }, [roomId, userId]);
 
   const inviteToSeat = useCallback(async (targetUserId: string, seatNumber: number) => {
     const { error } = await supabase.rpc("set_room_seat", {
