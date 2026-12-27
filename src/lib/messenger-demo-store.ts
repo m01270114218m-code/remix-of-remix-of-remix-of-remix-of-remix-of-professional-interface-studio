@@ -334,17 +334,28 @@ export async function fetchChatPerson(personId: string): Promise<Person | null> 
   const db = supabase as any;
   const columns = "id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at";
   const value = personId.trim();
-  let result: { data: any; error: any };
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
-    result = await db.from("profiles").select(columns).eq("id", value).maybeSingle();
-  } else if (/^\d+$/.test(value)) {
-    result = await db.from("profiles").select(columns).eq("uid", Number(value)).maybeSingle();
-    if (!result.data && !result.error) result = await db.from("profiles").select(columns).eq("public_id", value).maybeSingle();
-  } else {
-    result = await db.from("profiles").select(columns).or("username.eq." + value + ",display_name.eq." + value + ",name.eq." + value).maybeSingle();
+  if (!value) return null;
+  const lookup = async (column: string, candidate: string | number) => {
+    const { data, error } = await db.from("profiles").select(columns).eq(column, candidate).limit(1).maybeSingle();
+    if (error) throw error;
+    return data;
+  };
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (uuid.test(value)) {
+    const row = await lookup("id", value);
+    if (row) return toPerson(row);
   }
-  if (result.error) throw result.error;
-  return result.data ? toPerson(result.data) : null;
+  if (/^\d+$/.test(value)) {
+    const byUid = await lookup("uid", Number(value));
+    if (byUid) return toPerson(byUid);
+    const byPublicId = await lookup("public_id", value);
+    if (byPublicId) return toPerson(byPublicId);
+  }
+  for (const column of ["public_id", "username", "display_name", "name", "id"]) {
+    const row = await lookup(column, value);
+    if (row) return toPerson(row);
+  }
+  return null;
 }
 
 export async function deleteChatMessage(personId: string, messageId: string) {
