@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Check, ChevronRight, Gift, Globe2, Info, LoaderCircle, LockKeyhole, Mars, Mic, Search, UserRound, Venus } from "lucide-react";
+import { CalendarDays, Camera, Check, ChevronRight, Gift, Globe2, Info, LoaderCircle, LockKeyhole, Mars, Mic, Search, UserRound, Venus, X } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell, BrandLogo, BrandName, TermsNote, VoiceWave } from "@/components/auth/AuthShell";
@@ -9,6 +9,11 @@ import { GoogleButton } from "@/components/auth/GoogleButton";
 import { ReportButton } from "@/components/auth/ReportButton";
 import { CountryFlag } from "@/components/auth/CountryFlag";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { daysInMonth } from "@/lib/birthday";
+import { cn } from "@/lib/utils";
 import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
 import { setAvatar } from "@/lib/rooms-data";
 
@@ -80,6 +85,9 @@ function AuthPage() {
   const [step, setStep] = useState<"profile" | "country">("profile");
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
+  const [day, setDay] = useState("");
+  const [month, setMonth] = useState("");
+  const [year, setYear] = useState("");
   const [gender, setGender] = useState<"male" | "female" | "">("");
   const [country, setCountry] = useState("");
   const [countrySearch, setCountrySearch] = useState("");
@@ -124,6 +132,12 @@ function AuthPage() {
     if (!preview) return;
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
+
+  const years = useMemo(() => { const latest = new Date().getFullYear(); return Array.from({ length: latest - 1940 + 1 }, (_, i) => String(latest - i)); }, []);
+  const maxDay = daysInMonth(year, month);
+  const days = Array.from({ length: maxDay }, (_, i) => String(i + 1));
+  const dayValid = day !== "" && Number(day) <= maxDay;
+  const profileReady = name.trim().length >= 2 && dayValid && month !== "" && year !== "" && gender !== "";
 
   const filteredCountries = useMemo(() => {
     const q = fold(countrySearch);
@@ -270,34 +284,45 @@ function AuthPage() {
                 <h1 className="text-2xl font-extrabold short:text-xl">أهلاً بك في <BrandName className="text-3xl tracking-wide short:text-2xl" /></h1>
                 <p className="mt-1 text-sm text-muted-foreground short:text-xs">أكمل بياناتك عشان أصدقاءك يعرفوك</p>
               </div>
-              <div className="flex min-h-0 flex-1 flex-col justify-evenly py-2">
-                <div className="animate-rise flex shrink-0 flex-col items-center">
-                  <button type="button" aria-label="اختيار الصورة الرمزية" onClick={() => fileRef.current?.click()} className="group relative cursor-pointer rounded-full">
-                    <span className="animate-halo absolute -inset-4 rounded-full bg-accent/50 blur-2xl" />
-                    <span className="animate-spin-slow bg-edge-flow absolute -inset-1 rounded-full" />
-                    <span className="relative flex size-28 items-center justify-center overflow-hidden rounded-full bg-card">{avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : <UserRound className="size-10 text-primary" />}</span>
-                    <span className="absolute bottom-0 left-0 grid size-8 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground"><Camera className="size-4" /></span>
+              <div className="flex min-h-0 flex-1 flex-col justify-evenly py-2 short:py-1">
+                <div className="animate-rise flex shrink-0 flex-col items-center" style={{ animationDelay: "100ms" }}>
+                  <button type="button" aria-label="اختيار الصورة الرمزية" onClick={() => fileRef.current?.click()} className="group relative cursor-pointer rounded-full focus-visible:ring-3 focus-visible:ring-royal-light/50 focus-visible:outline-hidden">
+                    <span aria-hidden="true" className="animate-halo absolute -inset-4 rounded-full bg-accent/50 blur-2xl" />
+                    <span aria-hidden="true" className="animate-spin-slow bg-edge-flow absolute -inset-1 rounded-full" />
+                    <span className="relative flex size-[clamp(5.5rem,17dvh,8.5rem)] items-center justify-center overflow-hidden rounded-full bg-card">{avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : <UserRound className="size-[42%] text-royal-light transition-transform group-hover:scale-110" />}</span>
+                    <span className="bg-royal-gradient shadow-royal absolute bottom-0 left-0 flex size-9 items-center justify-center rounded-full border-2 border-background"><Camera className="size-4.5" /></span>
                   </button>
                   <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setPhoto(file); setPreview(URL.createObjectURL(file)); } }} />
-                  <span className="mt-3 text-xs font-bold text-primary">اضغط لإضافة صورتك أو تغييرها</span>
+                  <p className="mt-3 text-xs font-bold text-royal-light short:mt-2">{photo ? "اضغط لتغيير الصورة" : "اضغط لإضافة صورتك"}</p>
                 </div>
-                <div className="bg-edge-flow shadow-panel mt-4 rounded-3xl p-px">
-                  <div className="space-y-3 rounded-[calc(var(--radius-3xl)-1px)] bg-card/95 p-4 backdrop-blur-xl">
-                    <label className="block text-sm font-bold">الاسم المستعار</label>
-                    <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} required placeholder="اكتب اسمك" className="h-12 w-full rounded-2xl border border-royal-light/25 bg-background/60 px-4 outline-none focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25" />
-                    <label className="block text-sm font-bold">تاريخ الميلاد</label>
-                    <input type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required className="h-12 w-full rounded-2xl border border-royal-light/25 bg-background/60 px-4 outline-none focus-visible:border-royal-light" />
+                <div className="animate-rise bg-edge-flow shadow-panel shrink-0 rounded-3xl p-px" style={{ animationDelay: "200ms" }}>
+                  <div className="space-y-3.5 rounded-[calc(var(--radius-3xl)-1px)] bg-card/95 p-4 backdrop-blur-xl short:space-y-2 short:p-3">
+                    <div className="space-y-1.5 short:space-y-1">
+                      <Label htmlFor="nickname" className="text-sm font-bold short:text-xs">الاسم المستعار</Label>
+                      <div className="relative">
+                        <UserRound className={cn("pointer-events-none absolute top-1/2 right-4 size-4.5 -translate-y-1/2 transition-colors", name.trim() ? "text-royal-light" : "text-muted-foreground/70")} />
+                        <Input id="nickname" autoComplete="nickname" maxLength={20} placeholder="اكتب اسمك" value={name} onChange={(e) => setName(e.target.value)} className="h-13 rounded-2xl border-royal-light/25 bg-background/60 pr-11 pl-16 text-base font-medium placeholder:font-normal placeholder:text-muted-foreground/80 focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 md:text-base short:h-11" />
+                        <span aria-hidden="true" dir="ltr" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-xs font-bold text-muted-foreground tabular-nums">{name.length} / 20</span>
+                      </div>
+                    </div>
+                    <fieldset className="space-y-1.5 short:space-y-1">
+                      <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-bold short:mb-1 short:text-xs"><CalendarDays className="size-4 text-royal-light" />تاريخ الميلاد</legend>
+                      <div className="grid grid-cols-[1fr_1.35fr_1.15fr] gap-2">
+                        <Select dir="rtl" value={dayValid ? day : ""} onValueChange={setDay}><SelectTrigger aria-label="اليوم" className="h-13 rounded-2xl border-royal-light/25 bg-background/60 px-3 text-sm font-medium focus:border-royal-light focus:ring-3 focus:ring-royal-light/25 data-placeholder:text-muted-foreground/80 short:h-11"><SelectValue placeholder="اليوم" /></SelectTrigger><SelectContent className="max-h-64">{days.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select>
+                        <Select dir="rtl" value={month} onValueChange={setMonth}><SelectTrigger aria-label="الشهر" className="h-13 rounded-2xl border-royal-light/25 bg-background/60 px-3 text-sm font-medium focus:border-royal-light focus:ring-3 focus:ring-royal-light/25 data-placeholder:text-muted-foreground/80 short:h-11"><SelectValue placeholder="الشهر" /></SelectTrigger><SelectContent className="max-h-64">{["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"].map((m,i)=><SelectItem key={m} value={String(i+1)}>{m}</SelectItem>)}</SelectContent></Select>
+                        <Select dir="rtl" value={year} onValueChange={setYear}><SelectTrigger aria-label="السنة" className="h-13 rounded-2xl border-royal-light/25 bg-background/60 px-3 text-sm font-medium focus:border-royal-light focus:ring-3 focus:ring-royal-light/25 data-placeholder:text-muted-foreground/80 short:h-11"><SelectValue placeholder="السنة" /></SelectTrigger><SelectContent className="max-h-64">{years.map((y)=><SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
+                      </div>
+                    </fieldset>
                     <fieldset>
-                      <legend className="mb-2 text-sm font-bold">الجنس</legend>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button type="button" onClick={() => setGender("male")} className={"flex h-12 items-center justify-center gap-2 rounded-2xl border font-bold " + (gender === "male" ? "bg-royal-gradient border-royal-light/60 text-foreground" : "border-royal-light/25 bg-background/60 text-muted-foreground")}><Mars className="size-4" />ذكر</button>
-                        <button type="button" onClick={() => setGender("female")} className={"flex h-12 items-center justify-center gap-2 rounded-2xl border font-bold " + (gender === "female" ? "bg-royal-gradient border-royal-light/60 text-foreground" : "border-royal-light/25 bg-background/60 text-muted-foreground")}><Venus className="size-4" />أنثى</button>
+                      <legend className="mb-1.5 text-sm font-bold short:mb-1 short:text-xs">الجنس</legend>
+                      <div role="radiogroup" aria-label="الجنس" className="grid grid-cols-2 gap-2">
+                        {([{value:"male",label:"ذكر",Icon:Mars},{value:"female",label:"أنثى",Icon:Venus}] as const).map(({value,label,Icon})=>{const selected=gender===value;return <button key={value} type="button" role="radio" aria-checked={selected} onClick={()=>setGender(value)} className={cn("flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-2xl border text-base font-bold transition-all duration-300 focus-visible:ring-3 focus-visible:ring-royal-light/40 focus-visible:outline-hidden active:scale-[0.97] short:h-11",selected?"bg-royal-gradient shadow-royal border-royal-light/60 text-foreground":"border-royal-light/25 bg-background/60 text-muted-foreground")}><span className={cn("flex size-8 items-center justify-center rounded-full transition-all duration-300 short:size-7",selected?"scale-110 bg-foreground/20":"bg-royal-light/10")}><Icon className="size-4.5" /></span>{label}</button>;})}
                       </div>
                     </fieldset>
                   </div>
                 </div>
               </div>
-              <Button type="submit" variant="royal" size="auth" className="shrink-0 short:h-12">التالي</Button>
+              <Button type="submit" variant="royal" size="auth" className="shrink-0 short:h-12" disabled={!profileReady}>التالي</Button>
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col">
