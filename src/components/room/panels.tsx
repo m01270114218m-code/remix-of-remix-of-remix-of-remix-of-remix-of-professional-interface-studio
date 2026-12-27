@@ -270,8 +270,7 @@ export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1
 
   useEffect(() => {
     const declared = gift.durationMs && gift.durationMs > 0 ? gift.durationMs : 0;
-    const fallback = fast ? 650 : 1650;
-    const duration = fast ? 500 : declared ? Math.min(Math.max(declared, 500), 900) : fallback;
+    const duration = fast ? 450 : declared ? Math.min(Math.max(declared, 450), 800) : 650;
     const timer = window.setTimeout(beginSpray, duration);
     return () => window.clearTimeout(timer);
   }, [gift.id, gift.durationMs, fast, targets]);
