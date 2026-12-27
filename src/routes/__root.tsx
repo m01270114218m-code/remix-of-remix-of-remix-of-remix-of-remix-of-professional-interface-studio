@@ -11,8 +11,6 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { App } from "@capacitor/app";
-import { Browser } from "@capacitor/browser";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -191,40 +189,6 @@ function AuthenticatedRoutes() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-
-  useEffect(() => {
-    let active = true;
-    const handleAuthUrl = async (rawUrl: string) => {
-      let url: URL;
-      try { url = new URL(rawUrl); } catch { return; }
-      if (url.protocol !== "com.yamanlive.app:" || url.hostname !== "auth" || url.pathname !== "/callback") return;
-      const errorDescription = url.searchParams.get("error_description");
-      if (errorDescription) {
-        console.error("[auth] Google callback error", errorDescription);
-        return;
-      }
-      const code = url.searchParams.get("code");
-      if (!code) return;
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!active) return;
-      if (error) {
-        console.error("[auth] Google callback exchange failed", error);
-        return;
-      }
-      try { await Browser.close(); } catch { /* Browser may already be closed by Android */ }
-      queryClient.setQueryData(AUTH_KEY, (await supabase.auth.getSession()).data.session?.user ?? null);
-      await router.navigate({ to: "/", replace: true });
-      await router.invalidate();
-    };
-    const listener = App.addListener("appUrlOpen", ({ url }) => { void handleAuthUrl(url); });
-    void App.getLaunchUrl().then((launch) => {
-      if (launch?.url) void handleAuthUrl(launch.url);
-    }).catch((error) => console.warn("[auth] Could not read launch URL", error));
-    return () => {
-      active = false;
-      void listener.then((handle) => handle.remove());
-    };
-  }, [queryClient, router]);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
