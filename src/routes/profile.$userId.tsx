@@ -272,24 +272,24 @@ function ProfilePage() {
         ) : (
           <>
             <div className="relative -mt-[4.75rem] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end px-2.5">
-              {liveRoom.data?.room_id ? (
-                <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" className="grid size-10 place-items-center rounded-full border border-emerald-500/60 bg-emerald-600 text-white shadow-md">
-                  <Radio className="size-5" />
-                </Link>
-              ) : <span />}
-              <span className="relative block size-[5.5rem] shrink-0">
-                <img src={p.avatar_url || p.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-full object-cover shadow-md" />
-                <AvatarFrame asset={frame} />
-                <span className="absolute bottom-1 left-1 size-3.5 rounded-full bg-online ring-2 ring-surface" aria-hidden="true" />
-              </span>
               <div className="flex items-center gap-2">
+                {liveRoom.data?.room_id ? (
+                  <Link to="/room/$roomId" params={{ roomId: liveRoom.data.room_id }} aria-label="دخول الغرفة التي يوجد بها المستخدم" className="grid size-10 place-items-center rounded-full border border-emerald-500/60 bg-emerald-600 text-white shadow-md">
+                    <Radio className="size-5" />
+                  </Link>
+                ) : null}
                 {!own ? (
                   <button type="button" aria-label={isFollowing.data ? "إلغاء المتابعة" : "متابعة المستخدم"} disabled={toggleFollow.isPending || (followable && isFollowing.isPending)} onClick={() => (followable ? toggleFollow.mutate(!isFollowing.data) : void navigate({ to: "/auth" }))} className="grid size-10 place-items-center rounded-full border border-amber-300 bg-white/90 text-amber-700 shadow-md">
                     {isFollowing.data ? <Check className="size-5" strokeWidth={3} /> : <Plus className="size-5" strokeWidth={3} />}
                   </button>
                 ) : null}
-                {cpNode}
               </div>
+              <span className="relative block size-[5.5rem] shrink-0">
+                <img src={p.avatar_url || p.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-full rounded-full object-cover shadow-md" />
+                <AvatarFrame asset={frame} />
+                <span className="absolute bottom-1 left-1 size-3.5 rounded-full bg-online ring-2 ring-surface" aria-hidden="true" />
+              </span>
+              {cpNode}
             </div>
 
             <div className="flex flex-col items-center px-4 text-center">
