@@ -194,7 +194,7 @@ function PublishedBannerCarousel() {
       if (!ordered.length) return [] as { id: string; url: string; mime: string; link: string | null }[];
       const { data: signed, error: signedError } = await supabase.storage
         .from("app-assets")
-        .createSignedUrls(ordered.map(({ asset }) => asset.storage_path), 3600);
+        .createSignedUrls(ordered.map(({ asset }) => asset.storage_path), 86400);
       if (signedError) throw signedError;
       const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
       return ordered.flatMap(({ asset, link }) => {
@@ -202,9 +202,18 @@ function PublishedBannerCarousel() {
         return url ? [{ id: asset.id, url, mime: asset.mime_type ?? "", link: link || null }] : [];
       });
     },
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: true,
   });
   const items = banners.data ?? [];
+  useEffect(() => {
+    for (const item of items) {
+      if (item.mime.toLowerCase().startsWith("video/")) continue;
+      const image = new Image();
+      image.decoding = "async";
+      image.src = item.url;
+    }
+  }, [items]);
   useEffect(() => {
     if (items.length < 2) return;
     const timer = window.setInterval(() => setActive((current) => (current + 1) % items.length), 5000);
@@ -240,7 +249,7 @@ function PublishedBannerCarousel() {
             {current.mime.toLowerCase().startsWith("video/") ? (
               <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
             ) : (
-              <img key={current.id} src={current.url} alt="" draggable={false} className="size-full select-none object-cover" />
+              <img key={current.id} src={current.url} alt="" loading="eager" fetchPriority="high" decoding="async" draggable={false} className="size-full select-none object-cover" />
             )}
           </a>
         ) : current.mime.toLowerCase().startsWith("video/") ? (
