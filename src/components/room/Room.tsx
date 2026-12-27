@@ -796,7 +796,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       if (!gift) return;
       const ids = [row.sender_id, row.receiver_id].filter(Boolean);
       const [peopleResult, roomResult] = await Promise.all([
-        db.from("profiles").select("id,display_name,name,avatar_url,avatar").in("id", ids),
+        db.from("profiles").select("id,display_name,name,avatar_url,avatar,level").in("id", ids),
         db.from("rooms").select("id,name").eq("id", row.room_id).maybeSingle(),
       ]);
       if (peopleResult.error || roomResult.error) throw peopleResult.error ?? roomResult.error;
@@ -808,8 +808,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         id: (Date.parse(String(row.created_at ?? "")) || Date.now()) * 1000 + (++giftBroadcastSequence.current % 1000),
         from: sender?.display_name ?? sender?.name ?? "مستخدم",
         img: sender?.avatar_url ?? sender?.avatar ?? IMG.avatar,
+        fromId: String(sender?.id ?? row.sender_id ?? ""),
+        fromLevel: Number(sender?.level ?? 0),
         to: receiver?.display_name ?? receiver?.name ?? "مستخدم",
         toImg: receiver?.avatar_url ?? receiver?.avatar ?? IMG.avatar,
+        toId: String(receiver?.id ?? row.receiver_id ?? ""),
+        toLevel: Number(receiver?.level ?? 0),
         gift,
         qty: Math.max(1, Number(row.quantity ?? 1)),
         room: roomResult.data?.name ?? "غرفة",
