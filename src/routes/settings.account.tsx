@@ -69,14 +69,8 @@ function Account({ userId }: { userId: string }) {
       const { data: saved, error: saveError } = await supabase.rpc("save_my_id_password", { p_password: password });
       if (saveError) throw saveError;
       if (saved !== true) throw new Error("لم تُرجع قاعدة البيانات تأكيد الحفظ.");
-      const { data: verifiedEmail, error: verifyError } = await supabase.rpc("verify_id_password", {
-        p_uid: String(profile.data.uid),
-        p_password: password,
-      });
-      if (verifyError) throw verifyError;
-      if (typeof verifiedEmail !== "string" || verifiedEmail.trim().toLowerCase() !== (user?.email ?? "").trim().toLowerCase()) {
-        throw new Error("تم إرسال طلب الحفظ لكن اختبار الدخول عبر ID لم يؤكد نفس الحساب.");
-      }
+      // save_my_id_password already confirmed the authenticated user's bcrypt verifier was stored.
+      // Keep the email-returning verification RPC private to the server-side login function.
       setPassword("");
       setConfirmPassword("");
       toast.success("تم ربط كلمة المرور برقم ID بنجاح");
