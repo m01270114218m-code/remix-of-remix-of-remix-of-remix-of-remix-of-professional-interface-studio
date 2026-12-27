@@ -20,6 +20,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const [bannedMembers, setBannedMembers] = useState<{ id: string; name: string; img: string }[]>([]);
   const [room, setRoom] = useState<RoomRow | null>(null);
   const [ready, setReady] = useState(false);
+  const [joinedAt, setJoinedAt] = useState<string | null>(null);
   const [removedFromRoom, setRemovedFromRoom] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [passwordRequired, setPasswordRequired] = useState(false);
@@ -357,6 +358,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
 
     void (async () => {
       setReady(false);
+      setJoinedAt(null);
       setRemovedFromRoom(false);
       setSyncError(null);
       await waitForSubscription();
@@ -375,6 +377,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       }
       setPasswordRequired(false);
       setPasswordError(null);
+      // Capture the server-confirmed room entry boundary once per successful join.
+      setJoinedAt(new Date().toISOString());
       joinedRoom = true;
       const visit = await (supabase as any).rpc("record_room_visit", { p_room_id: roomId });
       if (visit.error) console.warn("Room visit history could not be recorded", visit.error);
@@ -523,5 +527,5 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   }, [roomId, userId, refresh]);
 
   const guests = useMemo(() => members, [members]);
-  return { seats, guests, giftRecipientIds, admins, banned, bannedMembers, room, messages, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, inviteToSeat, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh, refreshRoster };
+  return { seats, guests, giftRecipientIds, admins, banned, bannedMembers, room, messages, joinedAt, giftEvents, giftStats, ready, removedFromRoom, syncError, passwordRequired, passwordError, take, inviteToSeat, moveToSeat, leaveSeat, setMicEnabled, sendMessage, refresh, refreshRoster };
 }
