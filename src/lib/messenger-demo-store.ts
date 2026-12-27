@@ -237,10 +237,32 @@ export async function acceptRequest(personId: string, _time: string) {
   await refreshAccount();
 }
 
+export interface ChatBlockStatus { blockedByMe: boolean; blockedByThem: boolean; }
+
+export async function getChatBlockStatus(personId: string, viewerId = activeUserId): Promise<ChatBlockStatus> {
+  if (!viewerId) return { blockedByMe: false, blockedByThem: false };
+  const { data, error } = await (supabase as any).from("blocked_users")
+    .select("user_id,blocked_user_id")
+    .or(`and(user_id.eq.${viewerId},blocked_user_id.eq.${personId}),and(user_id.eq.${personId},blocked_user_id.eq.${viewerId})`);
+  if (error) throw error;
+  const rows = data ?? [];
+  return {
+    blockedByMe: rows.some((row: any) => row.user_id === viewerId && row.blocked_user_id === personId),
+    blockedByThem: rows.some((row: any) => row.user_id === personId && row.blocked_user_id === viewerId),
+  };
+}
+
+async function assertChatAllowed(personId: string) {
+  const status = await getChatBlockStatus(personId);
+  if (status.blockedByMe || status.blockedByThem) {
+    throw new Error(status.blockedByMe ? "لقد حظرت هذا المستخدم. ألغِ الحظر أولاً لإرسال الرسائل." : "لا يمكنك إرسال رسائل إلى هذا المستخدم لأنه قام بحظرك.");
+  }
+}
+
 export async function sendMessage(personId: string, text: string, _time: string) {
   const body = text.trim();
   if (!body || !activeUserId) return;
-  if (state.blocked.includes(personId)) throw new Error("لا يمكن إرسال رسالة إلى مستخدم محظور");
+  await assertChatAllowed(personId);
   const { data: conversationId, error: conversationError } = await (supabase as any).rpc("get_or_create_private_conversation", { p_other_user_id: personId });
   if (conversationError) notifyError(conversationError);
   if (!conversationId) throw new Error("تعذّر فتح المحادثة");
@@ -256,7 +278,7 @@ export async function sendMessage(personId: string, text: string, _time: string)
 
 export async function sendChatAttachment(personId: string, file: File, kind: "image" | "audio") {
   if (!activeUserId) throw new Error("سجل الدخول أولاً");
-  if (state.blocked.includes(personId)) throw new Error("لا يمكن إرسال مرفق إلى مستخدم محظور");
+  await assertChatAllowed(personId);
   const maxSize = kind === "image" ? 12 * 1024 * 1024 : 25 * 1024 * 1024;
   if (file.size > maxSize) throw new Error(kind === "image" ? "حجم الصورة أكبر من 12 ميجابايت" : "حجم الصوت أكبر من 25 ميجابايت");
   const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || (kind === "image" ? "jpg" : "webm");
