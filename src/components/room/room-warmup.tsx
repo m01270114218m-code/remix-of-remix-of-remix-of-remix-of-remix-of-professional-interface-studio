@@ -21,7 +21,7 @@ function preloadRoomAssets() {
     preloadPromise = (async () => {
       const cache = "caches" in window ? await window.caches.open("arabic-unity-room-assets-v1") : null;
       await Promise.allSettled(
-        roomAssets.map(async (url) => {
+        roomAssets.slice(0, 8).map(async (url) => {
           if (cache) {
             if (await cache.match(url)) return;
             const response = await fetch(url, { cache: "force-cache" });
