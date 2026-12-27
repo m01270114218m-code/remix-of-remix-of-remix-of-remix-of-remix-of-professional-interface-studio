@@ -2,12 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Image, Mic, SendHorizontal, Smile, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
 import { Avatar, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
 import { fetchChatPerson, getChatBlockStatus, areMutualFriends, loadChat, nowTime, sendChatAttachment, sendMessage, deleteChatMessage, unblockUser, useChatStore, type ChatBlockStatus, type Person } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
+import { useAuthUser } from "@/hooks/use-auth";
+import { fetchBubble } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/messages/$userId")({
   head: () => ({
@@ -29,6 +32,9 @@ const iconButton =
 function ChatPage() {
   const { userId } = Route.useParams();
   const id = userId;
+  const { user: currentUser } = useAuthUser();
+  const myBubble = useQuery({ queryKey: ["chat-bubble", currentUser?.id], queryFn: () => fetchBubble(currentUser!.id), enabled: !!currentUser?.id, staleTime: 60_000 });
+  const theirBubble = useQuery({ queryKey: ["chat-bubble", id], queryFn: () => fetchBubble(id), enabled: !!id, staleTime: 60_000 });
   const { friends, chats, blocked } = useChatStore();
   const [text, setText] = useState("");
   const [resolvedPerson, setResolvedPerson] = useState<Person | null>(null);
@@ -140,7 +146,7 @@ function ChatPage() {
               ) : m.type === "audio" && m.mediaUrl ? (
                 <audio controls preload="none" src={m.mediaUrl} className="max-w-[75%]" />
               ) : (
-                <p className={cn("max-w-[75%] break-words rounded-3xl px-4 py-2.5 text-[16px] leading-[1.7] shadow-soft", m.from === "me" ? "rounded-es-md bg-gradient-primary text-primary-foreground" : "rounded-ss-md bg-card text-foreground")}>{m.text}</p>
+                <p style={(m.from === "me" ? myBubble.data : theirBubble.data)?.url ? { backgroundImage: `url(${(m.from === "me" ? myBubble.data : theirBubble.data)!.url})`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" } : undefined} className={cn("max-w-[75%] min-w-[72px] break-words rounded-3xl px-4 py-2.5 text-[16px] leading-[1.7] shadow-soft", (m.from === "me" ? myBubble.data : theirBubble.data)?.url ? "bg-transparent" : m.from === "me" ? "rounded-es-md bg-gradient-primary text-primary-foreground" : "rounded-ss-md bg-card text-foreground")}>{m.text}</p>
               )}
               {m.from === "me" ? (
                 <button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" disabled={deletingMessageId === m.id}
