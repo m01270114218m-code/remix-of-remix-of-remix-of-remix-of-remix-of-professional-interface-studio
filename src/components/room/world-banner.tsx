@@ -66,9 +66,9 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
         {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute start-1 top-1/2 size-2.5" /><span aria-hidden className="world-banner-gem absolute end-1 top-1/2 size-2.5" /><span className="world-banner-tag absolute start-2 top-1 rounded-full px-2 text-[8px] font-semibold leading-3">{design?.label}</span></>}
         {item.lucky && item.luckyWin ? <><style>{`@keyframes unity-strip-coin-fall{0%{transform:translate3d(0,-18px,0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate3d(0,100px,0) rotate(420deg);opacity:0}}`}</style><span className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <span key={index} className="absolute top-0" style={{ left: ((index * 31 + 5) % 96) + "%", animation: "unity-strip-coin-fall " + (1.1 + (index % 4) * 0.2) + "s linear " + ((index % 5) * 0.13) + "s infinite" }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]" /></span>)}</span></> : null}
         <span className="relative z-10 flex min-w-0 items-center gap-1.5 justify-self-stretch">
-          <img src={item.img} alt="" className="world-banner-photo size-9 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
+          <img src={item.img} alt="" className="world-banner-photo size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
           <span className="min-w-0 overflow-hidden text-right leading-tight">
-            <span className="block truncate text-[12px] font-medium"><span className="world-banner-name">{item.from}</span></span>
+            <span className="block truncate text-[11px] font-medium"><span className="world-banner-name">{item.from}</span></span>
             <span className="block truncate text-[10px] text-foreground/85">المرسل</span>
           </span>
         </span>
@@ -88,10 +88,10 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
         </span>
         <span className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 justify-self-stretch">
           <span className="min-w-0 overflow-hidden text-left leading-tight">
-            <span className="block truncate text-[12px] font-medium"><span className="world-banner-name">{item.to}</span></span>
+            <span className="block truncate text-[11px] font-medium"><span className="world-banner-name">{item.to}</span></span>
             <span className="block truncate text-[10px] text-foreground/85">المستلم</span>
           </span>
-          {item.toImg ? <img src={item.toImg} alt="" className="size-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-300/80" /> : <span className="size-8 shrink-0 rounded-full bg-black/25 ring-2 ring-emerald-300/60" />}
+          {item.toImg ? <img src={item.toImg} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-emerald-300/80" /> : <span className="size-8 shrink-0 rounded-full bg-black/25 ring-2 ring-emerald-300/60" />}
         </span>
       </div>
       </div>
