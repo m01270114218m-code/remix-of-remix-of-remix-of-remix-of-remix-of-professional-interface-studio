@@ -160,7 +160,7 @@ function SeatView({
         )}
       >
         {speaking && !staticFrame && voiceWave?.url ? (
-          <span aria-hidden="true" className="pointer-events-none absolute left-[calc(50%+22px)] top-[calc(50%+15px)] z-20 block -translate-x-1/2 -translate-y-1/2" style={{ width: voiceWave.width, height: voiceWave.width, transform: `translate(-50%, -50%) scale(${voiceWave.size})`, animationDuration: `${1 / Math.max(.25, voiceWave.speed)}s` }}>
+          <span aria-hidden="true" className="pointer-events-none absolute left-[calc(50%+22px)] top-[calc(50%+22px)] z-0 block -translate-x-1/2 -translate-y-1/2" style={{ width: voiceWave.width, height: voiceWave.width, transform: `translate(-50%, -50%) scale(${voiceWave.size})`, animationDuration: `${1 / Math.max(.25, voiceWave.speed)}s` }}>
             {voiceWave.mime.toLowerCase().includes("svga") ? <SvgaAssetPlayer src={voiceWave.url} className="size-full" loops={0} muteAudio /> : voiceWave.mime.toLowerCase().startsWith("video/") ? <video src={voiceWave.url} autoPlay muted loop playsInline className="size-full object-contain" /> : <img src={voiceWave.url} alt="" className="size-full object-contain" />}
           </span>
         ) : speaking && !staticFrame ? (
@@ -170,7 +170,7 @@ function SeatView({
           </>
         ) : null}
         {mine || guest ? (
-          <span className="block size-full scale-[1.08]">
+          <span className="relative z-10 block size-full scale-[1.08]">
             <SeatPhoto src={mine ? IMG.avatar : (guest?.img || IMG.avatar)} name={mine ? ME.name : (guest?.name ?? "")} frame={frame} />
           </span>
         ) : (
