@@ -47,6 +47,12 @@ export function RoomGameFrame({
   const sendingRef = useRef(false);
   const authenticatedRef = useRef(false);
   const frameOriginRef = useRef<string | null>(null);
+  const onCloseRef = useRef(onClose);
+  const onWalletUpdatedRef = useRef(onWalletUpdated);
+  const onOpenWalletRef = useRef(onOpenWallet);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  useEffect(() => { onWalletUpdatedRef.current = onWalletUpdated; }, [onWalletUpdated]);
+  useEffect(() => { onOpenWalletRef.current = onOpenWallet; }, [onOpenWallet]);
   const config = GAME_CONFIG[game];
 
   useEffect(() => {
@@ -113,9 +119,9 @@ export function RoomGameFrame({
         }
         authenticatedRef.current = true;
       } else if (type === config.walletUpdated) {
-        onWalletUpdated();
+        onWalletUpdatedRef.current();
       } else if (type === "VOX_OPEN_WALLET") {
-        onOpenWallet();
+        onOpenWalletRef.current();
       }
     };
 
@@ -136,7 +142,7 @@ export function RoomGameFrame({
       .subscribe();
 
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("message", receive);
     window.addEventListener("keydown", closeOnEscape);
@@ -147,7 +153,7 @@ export function RoomGameFrame({
       window.removeEventListener("message", receive);
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [config, game, onClose, onWalletUpdated, onOpenWallet, sevenWinImageUrl, userAvatar, userId, userName]);
+  }, [config, game, sevenWinImageUrl, userAvatar, userId, userName]);
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-black/45 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label={game === "roulette" ? "روليت 77" : "عجلة المزرعة"} onClick={onClose}>
