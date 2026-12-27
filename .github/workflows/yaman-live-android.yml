@@ -46,32 +46,130 @@ jobs:
           cp ../public/yaman-live-logo.webp assets/source.webp
           node --input-type=module -e "import sharp from 'sharp'; await sharp('assets/source.webp').resize(1024,1024,{fit:'contain',background:'#101014'}).png().toFile('assets/icon.png'); await sharp('assets/source.webp').resize(1024,1024,{fit:'contain',background:'#101014'}).png().toFile('assets/splash.png');"
           npx capacitor-assets generate --android
-      - name: Prepare Android platform
+      - name: Prepare Android platform and native Google Credential Manager
         run: |
           npx cap add android
           npx cap sync android
+          mkdir -p android/app/src/main/java/com/yamanlive/app
+          cat > android/app/src/main/java/com/yamanlive/app/NativeGoogleAuthPlugin.java <<'JAVA'
+          package com.yamanlive.app;
+
+          import android.os.CancellationSignal;
+          import android.os.Handler;
+          import android.os.Looper;
+          import androidx.credentials.Credential;
+          import androidx.credentials.CredentialManager;
+          import androidx.credentials.CredentialManagerCallback;
+          import androidx.credentials.CustomCredential;
+          import androidx.credentials.GetCredentialRequest;
+          import androidx.credentials.GetCredentialResponse;
+          import androidx.credentials.exceptions.GetCredentialException;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+          import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+          import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
+          import java.util.concurrent.Executor;
+
+          @CapacitorPlugin(name = "NativeGoogleAuth")
+          public class NativeGoogleAuthPlugin extends Plugin {
+              private final Executor mainExecutor = command -> new Handler(Looper.getMainLooper()).post(command);
+
+              @PluginMethod
+              public void signIn(PluginCall call) {
+                  String serverClientId = call.getString("serverClientId");
+                  if (serverClientId == null || serverClientId.trim().isEmpty()) {
+                      call.reject("Google Web Client ID is missing.");
+                      return;
+                  }
+
+                  GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+                      .setFilterByAuthorizedAccounts(false)
+                      .setServerClientId(serverClientId)
+                      .setAutoSelectEnabled(false)
+                      .build();
+
+                  GetCredentialRequest request = new GetCredentialRequest.Builder()
+                      .addCredentialOption(googleIdOption)
+                      .build();
+
+                  CredentialManager credentialManager = CredentialManager.create(getContext());
+                  CancellationSignal cancellationSignal = new CancellationSignal();
+                  credentialManager.getCredentialAsync(
+                      getActivity(),
+                      request,
+                      cancellationSignal,
+                      mainExecutor,
+                      new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                          @Override
+                          public void onResult(GetCredentialResponse response) {
+                              Credential credential = response.getCredential();
+                              if (!(credential instanceof CustomCredential)
+                                  || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                                  call.reject("Google did not return a valid ID token.");
+                                  return;
+                              }
+                              try {
+                                  GoogleIdTokenCredential googleCredential =
+                                      GoogleIdTokenCredential.createFrom(credential.getData());
+                                  JSObject result = new JSObject();
+                                  result.put("idToken", googleCredential.getIdToken());
+                                  call.resolve(result);
+                              } catch (GoogleIdTokenParsingException exception) {
+                                  call.reject("Could not read the Google ID token.", exception);
+                              }
+                          }
+
+                          @Override
+                          public void onError(GetCredentialException exception) {
+                              String message = exception.getMessage();
+                              call.reject(message == null || message.isEmpty()
+                                  ? "Google sign-in was cancelled or unavailable."
+                                  : message);
+                          }
+                      }
+                  );
+              }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/yamanlive/app/MainActivity.java <<'JAVA'
+          package com.yamanlive.app;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(NativeGoogleAuthPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
+          p = Path("android/app/build.gradle")
           s = p.read_text()
-          import re
-          activities = list(re.finditer(r"<activity\b[^>]*>.*?</activity>", s, re.DOTALL))
-          main_activity = next((m for m in activities if "android.intent.action.MAIN" in m.group(0)), None)
-          if main_activity is None:
-              raise SystemExit("Capacitor launcher Activity with MAIN action not found")
-          start = main_activity.start()
-          end = main_activity.end() - len("</activity>")
-          intent = """
-                  <intent-filter>
-                      <action android:name="android.intent.action.VIEW" />
-                      <category android:name="android.intent.category.DEFAULT" />
-                      <category android:name="android.intent.category.BROWSABLE" />
-                      <data android:scheme="com.yamanlive.app" android:host="auth" android:path="/callback" />
-                  </intent-filter>
-          """
-          if "com.yamanlive.app" not in s:
-              s = s[:end] + intent + s[end:]
+          marker = "dependencies {"
+          if marker not in s:
+              raise SystemExit("Android app dependencies block not found")
+          additions = '''
+              implementation "androidx.credentials:credentials:1.5.0"
+              implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
+              implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+          '''
+          if "androidx.credentials:credentials:1.5.0" not in s:
+              s = s.replace(marker, marker + additions, 1)
               p.write_text(s)
+          rules = Path("android/app/proguard-rules.pro")
+          rules.parent.mkdir(parents=True, exist_ok=True)
+          existing = rules.read_text() if rules.exists() else ""
+          rule = "-if class androidx.credentials.CredentialManager\\n-keep class androidx.credentials.playservices.** { *; }\\n"
+          if "androidx.credentials.playservices" not in existing:
+              rules.write_text(existing + "\\n" + rule)
           PY
       - name: Configure Play signing when upload key is available
         working-directory: native/android
