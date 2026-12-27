@@ -1100,16 +1100,23 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }, [roomSync.syncError]);
 
   useEffect(() => {
-    if (!roomSync.ready) return;
-    // Room notices/system announcements are intentionally not inserted into the chat feed.
-    setMsgs(roomSync.messages.map((message) => ({
-      id: Date.parse(message.createdAt),
-      kind: "chat" as const,
-      text: message.text,
-      senderId: message.senderId,
-      senderName: message.senderName,
-    })));
-  }, [roomSync.ready, roomSync.messages]);
+    if (!roomSync.ready || !roomSync.joinedAt) return;
+    // Show only messages created at/after this user's confirmed join. Older
+    // history remains untouched in the database and stays hidden on this visit.
+    const joinBoundary = Date.parse(roomSync.joinedAt);
+    setMsgs(roomSync.messages
+      .filter((message) => {
+        const createdAt = Date.parse(message.createdAt);
+        return Number.isFinite(createdAt) && createdAt >= joinBoundary;
+      })
+      .map((message) => ({
+        id: Date.parse(message.createdAt),
+        kind: "chat" as const,
+        text: message.text,
+        senderId: message.senderId,
+        senderName: message.senderName,
+      })));
+  }, [roomSync.ready, roomSync.joinedAt, roomSync.messages]);
 
   const close = useCallback(() => setPanel(null), []);
 
