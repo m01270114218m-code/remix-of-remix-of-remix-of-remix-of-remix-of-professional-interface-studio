@@ -256,19 +256,19 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
     const bounds = containerRef.current?.getBoundingClientRect();
     if (bounds) {
       const centerX = bounds.left + bounds.width / 2;
-      const centerY = bounds.top + bounds.height / 2;
+      const startY = bounds.bottom - 100;
       const next = targets.map((seat, index) => {
         const node = seat > 0 ? document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`) : null;
         if (node) {
           const rect = node.getBoundingClientRect();
-          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - centerY };
+          return { seat, dx: rect.left + rect.width / 2 - centerX, dy: rect.top + rect.height / 2 - startY };
         }
         const spacing = Math.min(76, Math.max(48, (bounds.width - 48) / Math.max(1, targets.length)));
-        return { seat, dx: (index - (targets.length - 1) / 2) * spacing, dy: Math.min(155, bounds.height * 0.24) };
+        return { seat, dx: (index - (targets.length - 1) / 2) * spacing, dy: -Math.min(250, bounds.height * 0.28) };
       });
       setDestinations(next);
     } else {
-      setDestinations(targets.map((seat, index) => ({ seat, dx: (index - (targets.length - 1) / 2) * 60, dy: 140 })));
+      setDestinations(targets.map((seat, index) => ({ seat, dx: (index - (targets.length - 1) / 2) * 60, dy: -140 })));
     }
     setPhase("spray");
   };
@@ -288,7 +288,7 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
     return () => window.clearTimeout(timer);
   }, [phase]);
 
-  const sprayTargets = destinations.length ? destinations : targets.map((seat, index) => ({ seat, dx: (index - (targets.length - 1) / 2) * 60, dy: 140 }));
+  const sprayTargets = destinations.length ? destinations : targets.map((seat, index) => ({ seat, dx: (index - (targets.length - 1) / 2) * 60, dy: -140 }));
   return (
     <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
       {phase === "show" ? (
@@ -305,12 +305,12 @@ export function GiftFlight({ gift, targets, fast, qty = 1, onFinished }: { gift:
       ) : (
         <div className="absolute inset-0">
           {sprayTargets.map((target, index) => (
-            <span key={`${target.seat}-${index}`} className="gift-recipient-pulse absolute left-1/2 top-1/2 z-10 block size-14 -ms-7 -mt-7 rounded-full"
-              style={{ transform: `translate(${target.dx}px, ${target.dy}px)` }} />
+            <span key={`${target.seat}-${index}`} className="gift-recipient-pulse absolute left-1/2 z-10 block size-14 -ms-7 rounded-full"
+              style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 100px)", transform: `translate(${target.dx}px, ${target.dy}px)` }} />
           ))}
           {sprayTargets.map((target, index) => (
-            <span key={`gift-${target.seat}-${index}`} onAnimationEnd={index === sprayTargets.length - 1 ? finishOnce : undefined} className="animate-gift-spray gift-glow absolute left-1/2 top-1/2 z-20 block size-14 -ms-7 -mt-7"
-              style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, animationDuration: "1600ms", animationDelay: `${index * 35}ms` } as CSSProperties}>
+            <span key={`gift-${target.seat}-${index}`} onAnimationEnd={index === sprayTargets.length - 1 ? finishOnce : undefined} className="animate-gift-spray gift-glow absolute left-1/2 z-20 block size-14 -ms-7"
+              style={{ "--dx": `${target.dx}px`, "--dy": `${target.dy}px`, bottom: "calc(env(safe-area-inset-bottom, 0px) + 100px)", animationDuration: "1600ms", animationDelay: `${index * 35}ms` } as CSSProperties}>
               <GiftVisual gift={gift} staticPreview className="size-full object-contain" />
             </span>
           ))}
