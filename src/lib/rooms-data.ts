@@ -110,20 +110,38 @@ export async function fetchRooms() {
   const rows = unwrap(
     await supabase
       .from("rooms")
-      .select("id, name, owner_id, cover_url, cover, room_type")
+      .select("id, name, owner_id, cover_url, cover, room_type, country, status")
+      .eq("status", "active")
       .order("created_at", { ascending: false })
       .order("id")
-      .limit(20),
+      .limit(1000),
   ) ?? [];
+  const roomIds = rows.map((room) => room.id);
   const ownerIds = [...new Set(rows.map((room) => room.owner_id).filter(Boolean))];
-  const profiles = ownerIds.length
-    ? (unwrap(await supabase.from("profiles").select("id, display_name, name, avatar_url, avatar").in("id", ownerIds)) ?? [])
-    : [];
-  const byId = new Map(profiles.map((profile) => [profile.id, profile]));
+  const [profiles, memberships] = await Promise.all([
+    ownerIds.length
+      ? supabase.from("profiles").select("id, display_name, name, avatar_url, avatar").in("id", ownerIds)
+      : Promise.resolve({ data: [], error: null }),
+    roomIds.length
+      ? supabase.from("room_members").select("room_id,user_id,last_seen_at").in("room_id", roomIds)
+          .gt("last_seen_at", new Date(Date.now() - 2 * 60_000).toISOString())
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (profiles.error) throw new Error(profiles.error.message);
+  if (memberships.error) throw new Error(memberships.error.message);
+  const byId = new Map((profiles.data ?? []).map((profile) => [profile.id, profile]));
+  const counts = new Map<string, Set<string>>();
+  for (const member of memberships.data ?? []) {
+    if (!member.user_id) continue;
+    const set = counts.get(member.room_id) ?? new Set<string>();
+    set.add(member.user_id);
+    counts.set(member.room_id, set);
+  }
   return rows.map((room) => {
     const owner = byId.get(room.owner_id);
     return {
       ...room,
+      active_count: counts.get(room.id)?.size ?? 0,
       owner: owner ? { display_name: owner.display_name ?? owner.name, avatar_url: owner.avatar_url ?? owner.avatar } : null,
     };
   });
