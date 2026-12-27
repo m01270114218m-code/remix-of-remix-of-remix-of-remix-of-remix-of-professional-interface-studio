@@ -129,10 +129,10 @@ export async function createRoom(userId: string, name: string, notice = "", cove
   const { data } = storage.getPublicUrl(path);
   const saved = await supabase.from("rooms")
     .update({ cover: data.publicUrl, cover_url: data.publicUrl, updated_at: new Date().toISOString() })
-    .eq("id", room.id).eq("owner_id", userId).select("id").maybeSingle();
+    .eq("id", room.id).eq("owner_id", authenticatedUserId).select("id").maybeSingle();
   if (saved.error || !saved.data) {
     await storage.remove([path]);
-    await supabase.from("rooms").delete().eq("id", room.id).eq("owner_id", userId);
+    await supabase.from("rooms").delete().eq("id", room.id).eq("owner_id", authenticatedUserId);
     throw new Error(saved.error?.message || "تعذر حفظ صورة الغرفة");
   }
   return room;
