@@ -85,10 +85,15 @@ function Account({ userId }: { userId: string }) {
   const main = user?.app_metadata.provider;
   const providers = used.length > 0 ? used : main ? [main] : [];
   const hasPassword = passwordStatus.data === true;
+  const passwordStatusReady = !passwordStatus.isLoading && !passwordStatus.error && typeof passwordStatus.data === "boolean";
 
   const saveIdPassword = async (event: FormEvent) => {
     event.preventDefault();
     setPasswordError(null);
+    if (!passwordStatusReady) {
+      setPasswordError("تعذّر التحقق من حالة كلمة مرور ID. حدّث الصفحة ثم حاول مجدداً.");
+      return;
+    }
     if (!profile.data?.uid) {
       setPasswordError("تعذّر العثور على رقم ID الخاص بحسابك. حدّث الصفحة وحاول مجدداً.");
       return;
@@ -291,7 +296,7 @@ function Account({ userId }: { userId: string }) {
             variant="royal"
             size="auth"
             className="mt-4"
-            disabled={saving || passwordStatus.isLoading || !profile.data?.uid || (hasPassword && !oldPassword) || password.length < 8 || password !== confirmPassword}
+            disabled={saving || !passwordStatusReady || !profile.data?.uid || (hasPassword && !oldPassword) || password.length < 8 || password !== confirmPassword}
           >
             {saving ? "جارٍ الحفظ…" : hasPassword ? "تأكيد وتغيير كلمة المرور" : "تعيين كلمة المرور"}
           </Button>
