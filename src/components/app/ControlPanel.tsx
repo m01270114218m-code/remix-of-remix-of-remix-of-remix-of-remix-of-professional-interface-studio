@@ -131,7 +131,7 @@ export function ControlPanel() {
       {section === 'supervisor_notifications' && supervisor && supervisorPermissions['send_notifications'] && <SupervisorPanel mode="notifications" canSendCoins={!!supervisorPermissions['send_coins']} />}
       {supervisor && supervisorSections.length === 0 && <Block title="صلاحيات المشرف"><Empty text="لم يتم تعيين أي صلاحية إرسال لهذا الحساب بعد." /></Block>}
       {section === 'diagnostics' && <Diagnostics />}
-      {section === 'assets' && <Assets {...p} />
+      {section === 'assets' && <Assets {...p} />}
       {section === 'room_assets' && <RoomAssetsSettings {...p} />}
       {section === 'room_games' && <RoomGamesSettings {...p} />}
       {section === 'emoji' && <AnimatedEmojiSettings {...p} />}
