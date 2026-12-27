@@ -1,10 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Check, ChevronRight, Fingerprint, Globe2, LoaderCircle, Mail, Mic2, Search, UserRound, Venus, Mars, X } from "lucide-react";
+import { Camera, Check, ChevronRight, Eye, EyeOff, Gift, Globe2, Info, LoaderCircle, LockKeyhole, Mars, Mic, Search, UserRound, Venus } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { AuthShell, BrandLogo, BrandName, TermsNote, VoiceWave } from "@/components/auth/AuthShell";
+import { AuthShell, BrandLogo, BrandName, GoogleLogo, TermsNote, VoiceWave } from "@/components/auth/AuthShell";
+import { GoogleButton } from "@/components/auth/GoogleButton";
+import { ReportButton } from "@/components/auth/ReportButton";
+import { Button } from "@/components/ui/button";
 import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
 import { setAvatar } from "@/lib/rooms-data";
 
@@ -239,92 +242,122 @@ function AuthPage() {
   const avatarUrl = preview || profile?.avatar_url || profile?.avatar || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || "";
   const showSetup = !!user && !loading && !profileLoading && !(profile?.setup_complete && profile.country);
 
+  const highlights = [
+    { icon: Mic, label: "غرف صوتية" },
+    { icon: Gift, label: "هدايا فاخرة" },
+    { icon: Globe2, label: "أصدقاء جدد" },
+  ];
+  const tagline = ["عالمك", "الصوتي", "المباشر..", "صوتك", "يوصل", "لكل", "مكان"];
+
   return (
     <AuthShell>
       {loading || profileLoading ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-white/75">
-          <LoaderCircle className="size-9 animate-spin text-amber-200" />
-          <p>جارٍ تجهيز حسابك…</p>
+        <div className="flex flex-1 items-center justify-center">
+          <LoaderCircle className="size-8 animate-spin text-primary" />
         </div>
       ) : showSetup ? (
         <form onSubmit={submitSetup} noValidate className="flex min-h-0 flex-1 flex-col">
-          <header className="flex h-10 shrink-0 items-center gap-3">
-            <button type="button" onClick={() => step === "country" ? setStep("profile") : void supabase.auth.signOut()} aria-label="رجوع" className="grid size-10 place-items-center rounded-full text-white/80 hover:bg-white/10"><ChevronRight className="size-6" /></button>
-            <div className="flex flex-1 gap-1.5"><span className="h-1.5 flex-1 rounded-full bg-amber-300" /><span className={"h-1.5 flex-1 rounded-full " + (step === "country" ? "bg-amber-300" : "bg-white/15")} /></div>
-            <span dir="ltr" className="text-xs text-white/60">{step === "profile" ? "1 / 2" : "2 / 2"}</span>
+          <header className="flex h-10 shrink-0 items-center gap-3 short:h-8">
+            <Button type="button" variant="ghost" size="icon-lg" className="rounded-full" aria-label="رجوع" onClick={() => step === "country" ? setStep("profile") : void supabase.auth.signOut()}>
+              <ChevronRight className="size-6" />
+            </Button>
+            <div className="flex flex-1 gap-1.5"><span className="h-1.5 flex-1 rounded-full bg-primary" /><span className={"h-1.5 flex-1 rounded-full " + (step === "country" ? "bg-primary" : "bg-foreground/10")} /></div>
+            <span dir="ltr" className="w-10 text-left text-xs font-bold text-muted-foreground">{step === "profile" ? "1 / 2" : "2 / 2"}</span>
           </header>
           {step === "profile" ? (
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="mt-3 text-center"><h1 className="text-2xl font-extrabold">أهلاً بك في <BrandName className="text-3xl" /></h1><p className="mt-1 text-sm text-white/60">أكمل بياناتك عشان أصدقاءك يعرفوك</p></div>
-              <div className="flex flex-1 flex-col justify-evenly py-3">
-                <div className="flex flex-col items-center">
-                  <button type="button" onClick={() => fileRef.current?.click()} className="group relative rounded-full p-1">
-                    <span className="absolute -inset-3 rounded-full bg-violet-500/35 blur-2xl" />
-                    <span className="absolute -inset-1 rounded-full border-2 border-amber-200 shadow-[0_0_25px_rgba(245,190,70,.45)]" />
-                    <span className="relative grid size-28 place-items-center overflow-hidden rounded-full bg-[#17152d]">{avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : <UserRound className="size-12 text-amber-100" />}</span>
-                    <span className="absolute bottom-0 left-0 grid size-9 place-items-center rounded-full border-2 border-[#090817] bg-gradient-to-br from-amber-100 to-amber-500 text-slate-950"><Camera className="size-4" /></span>
+              <div className="animate-rise mt-3 shrink-0 text-center short:mt-1.5">
+                <h1 className="text-2xl font-extrabold short:text-xl">أهلاً بك في <BrandName className="text-3xl tracking-wide short:text-2xl" /></h1>
+                <p className="mt-1 text-sm text-muted-foreground short:text-xs">أكمل بياناتك عشان أصدقاءك يعرفوك</p>
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col justify-evenly py-2">
+                <div className="animate-rise flex shrink-0 flex-col items-center">
+                  <button type="button" aria-label="اختيار الصورة الرمزية" onClick={() => fileRef.current?.click()} className="group relative cursor-pointer rounded-full">
+                    <span className="animate-halo absolute -inset-4 rounded-full bg-accent/50 blur-2xl" />
+                    <span className="animate-spin-slow bg-edge-flow absolute -inset-1 rounded-full" />
+                    <span className="relative flex size-28 items-center justify-center overflow-hidden rounded-full bg-card">{avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : <UserRound className="size-10 text-primary" />}</span>
+                    <span className="absolute bottom-0 left-0 grid size-8 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground"><Camera className="size-4" /></span>
                   </button>
                   <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setPhoto(file); setPreview(URL.createObjectURL(file)); } }} />
-                  <span className="mt-3 text-xs font-bold text-amber-100/80">اضغط لإضافة صورتك أو تغييرها</span>
+                  <span className="mt-3 text-xs font-bold text-primary">اضغط لإضافة صورتك أو تغييرها</span>
                 </div>
-                <div className="rounded-3xl border border-violet-200/20 bg-white/[0.07] p-4 shadow-2xl backdrop-blur-xl">
-                  <label className="mb-1.5 block text-sm font-bold text-white/80">الاسم المستعار</label>
-                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} required placeholder="اكتب اسمك" className="h-12 w-full rounded-2xl border border-white/15 bg-black/20 px-4 outline-none placeholder:text-white/35 focus:border-amber-200" />
-                  <label className="mb-1.5 mt-3 block text-sm font-bold text-white/80">تاريخ الميلاد</label>
-                  <input type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required className="h-12 w-full rounded-2xl border border-white/15 bg-black/20 px-4 text-white outline-none focus:border-amber-200" />
-                  <span className="mb-2 mt-3 block text-sm font-bold text-white/80">الجنس</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => setGender("male")} className={"h-11 rounded-2xl border font-bold " + (gender === "male" ? "border-amber-200 bg-amber-200/15 text-amber-100" : "border-white/15 bg-black/20 text-white/70")}><Mars className="me-2 inline size-4" />ذكر</button>
-                    <button type="button" onClick={() => setGender("female")} className={"h-11 rounded-2xl border font-bold " + (gender === "female" ? "border-amber-200 bg-amber-200/15 text-amber-100" : "border-white/15 bg-black/20 text-white/70")}><Venus className="me-2 inline size-4" />أنثى</button>
+                <div className="bg-edge-flow shadow-panel mt-4 rounded-3xl p-px">
+                  <div className="space-y-3 rounded-[calc(var(--radius-3xl)-1px)] bg-card/95 p-4 backdrop-blur-xl">
+                    <label className="block text-sm font-bold">الاسم المستعار</label>
+                    <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} required placeholder="اكتب اسمك" className="h-12 w-full rounded-2xl border border-royal-light/25 bg-background/60 px-4 outline-none focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25" />
+                    <label className="block text-sm font-bold">تاريخ الميلاد</label>
+                    <input type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required className="h-12 w-full rounded-2xl border border-royal-light/25 bg-background/60 px-4 outline-none focus-visible:border-royal-light" />
+                    <fieldset>
+                      <legend className="mb-2 text-sm font-bold">الجنس</legend>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" onClick={() => setGender("male")} className={"flex h-12 items-center justify-center gap-2 rounded-2xl border font-bold " + (gender === "male" ? "bg-royal-gradient border-royal-light/60 text-foreground" : "border-royal-light/25 bg-background/60 text-muted-foreground")}><Mars className="size-4" />ذكر</button>
+                        <button type="button" onClick={() => setGender("female")} className={"flex h-12 items-center justify-center gap-2 rounded-2xl border font-bold " + (gender === "female" ? "bg-royal-gradient border-royal-light/60 text-foreground" : "border-royal-light/25 bg-background/60 text-muted-foreground")}><Venus className="size-4" />أنثى</button>
+                      </div>
+                    </fieldset>
                   </div>
                 </div>
               </div>
-              <button type="submit" className="h-12 shrink-0 rounded-full bg-gradient-to-r from-amber-100 via-amber-300 to-yellow-600 font-extrabold text-[#21152c] shadow-[0_8px_25px_rgba(220,170,65,.25)]">التالي</button>
+              <Button type="submit" variant="royal" size="auth" className="shrink-0 short:h-12">التالي</Button>
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="mt-4 text-center"><h1 className="text-2xl font-extrabold">اختر دولتك</h1><p className="mt-1 text-sm text-white/60">سيظهر علم دولتك بجانب اسمك وفي الغرف</p></div>
-              <div className="relative mt-5"><Search className="absolute right-4 top-1/2 size-4 -translate-y-1/2 text-amber-200" /><input value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} placeholder="ابحث عن دولتك" className="h-12 w-full rounded-2xl border border-white/15 bg-white/10 pr-11 pl-4 outline-none focus:border-amber-200" /></div>
-              <div className="mt-3 flex justify-between px-1 text-xs text-white/55"><span>الدول المتاحة</span><span>{filteredCountries.length}</span></div>
-              <ul className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pb-4">{filteredCountries.map((item) => <li key={item.code}><button type="button" onClick={() => setCountry(item.code)} className={"flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-right " + (country === item.code ? "border-amber-200 bg-amber-200/15" : "border-white/10 bg-white/[0.06]")}><span className="text-2xl">{flagEmoji(item.code)}</span><span className="min-w-0 flex-1 font-bold">{item.name}<span dir="ltr" className="block text-right text-xs font-normal text-white/50">{item.en}</span></span>{country === item.code ? <Check className="size-5 text-amber-200" /> : null}</button></li>)}</ul>
-              <button type="submit" disabled={!country || busy} className="h-12 shrink-0 rounded-full bg-gradient-to-r from-amber-100 via-amber-300 to-yellow-600 font-extrabold text-[#21152c] disabled:opacity-40">{busy ? "جارٍ حفظ الحساب…" : "إنهاء وإدخال التطبيق"}</button>
+              <div className="animate-rise mt-3 shrink-0 text-center"><h1 className="text-2xl font-extrabold">اختر دولتك</h1><p className="mt-1 text-sm text-muted-foreground">هنعرّفك على غرف وأصدقاء من بلدك</p></div>
+              <div className="animate-rise relative mt-4 shrink-0"><Search className="pointer-events-none absolute right-4 top-1/2 size-4.5 -translate-y-1/2 text-royal-light" /><input value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} placeholder="ابحث عن دولتك" className="h-13 w-full rounded-2xl border border-royal-light/25 bg-background/60 pr-11 pl-4 outline-none focus:border-royal-light" /></div>
+              <div className="mt-3 flex shrink-0 items-center justify-between px-1 text-xs font-bold text-muted-foreground"><span>{countrySearch.trim() ? "نتائج البحث" : "كل الدول"}</span><span className="rounded-full bg-royal-light/15 px-2.5 py-0.5 text-royal-light">{filteredCountries.length}</span></div>
+              <ul className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-8">{filteredCountries.map((item) => <li key={item.code}><button type="button" onClick={() => setCountry(item.code)} className={"flex w-full items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-right " + (country === item.code ? "bg-royal-gradient border-royal-light/60" : "border-royal-light/15 bg-card/75")}><span className="text-2xl">{flagEmoji(item.code)}</span><span className="min-w-0 flex-1"><span className="block text-base font-bold">{item.name}</span><span dir="ltr" className="block text-right text-xs text-muted-foreground">{item.en}</span></span>{country === item.code ? <Check className="size-5" /> : null}</button></li>)}</ul>
+              <Button type="submit" variant="royal" size="auth" className="shrink-0 short:h-12" disabled={!country || busy}>{busy ? "جارٍ حفظ الحساب…" : "إنهاء"}</Button>
             </div>
           )}
-          {error ? <p role="alert" className="mt-3 rounded-xl bg-red-500/15 p-3 text-center text-sm text-red-200">{error}</p> : null}
+          {error ? <p role="alert" className="mt-3 rounded-xl bg-destructive/15 p-3 text-center text-sm text-destructive">{error}</p> : null}
         </form>
       ) : mode !== "google" ? (
         <div className="flex flex-1 flex-col">
-          <header className="flex h-10 items-center"><button type="button" onClick={() => { setMode("google"); setError(""); }} aria-label="رجوع" className="grid size-10 place-items-center rounded-full hover:bg-white/10"><ChevronRight className="size-6" /></button></header>
-          <div className="shrink-0 text-center"><BrandLogo className="h-[min(20dvh,11rem)]" /><h1 className="mt-1 text-2xl font-extrabold">أهلاً بك في <BrandName className="text-3xl" /></h1></div>
-          <div className="mt-5 rounded-3xl border border-violet-200/20 bg-white/[0.07] p-5 shadow-2xl backdrop-blur-xl">
-            <h2 className="mb-4 text-center text-lg font-extrabold">{mode === "id" ? "تسجيل الدخول بالمعرّف" : "تسجيل الدخول بالبريد"}</h2>
-            <form onSubmit={signInWithPassword} className="space-y-3">
-              {mode === "email" ? <input type="email" required dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="البريد الإلكتروني" className="h-12 w-full rounded-2xl border border-white/15 bg-black/20 px-4 text-left outline-none focus:border-amber-200" /> : <input required dir="ltr" inputMode="numeric" autoComplete="username" value={accountId} onChange={(e) => setAccountId(normalizeAccountId(e.target.value))} placeholder="رقم الحساب ID" className="h-12 w-full rounded-2xl border border-white/15 bg-black/20 px-4 text-left outline-none focus:border-amber-200" />}
-              <input type="password" required dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="كلمة المرور" className="h-12 w-full rounded-2xl border border-white/15 bg-black/20 px-4 text-left outline-none focus:border-amber-200" />
-              <button type="submit" disabled={busy} className="h-12 w-full rounded-full bg-gradient-to-r from-amber-100 via-amber-300 to-yellow-600 font-extrabold text-[#21152c] disabled:opacity-50">{busy ? "جارٍ التحقق…" : "تسجيل الدخول"}</button>
-            </form>
-            {error ? <p role="alert" className="mt-3 text-center text-sm text-red-200">{error}</p> : null}
-            <button type="button" onClick={() => setMode(mode === "id" ? "email" : "id")} className="mt-4 w-full text-center text-sm text-amber-100 underline">{mode === "id" ? "الدخول بالبريد الإلكتروني" : "الدخول برقم ID"}</button>
-            <button type="button" onClick={signInWithGoogle} disabled={busy} className="mt-3 flex h-12 w-full items-center justify-center gap-3 rounded-full border border-white/15 bg-white text-slate-800 font-bold disabled:opacity-50">{busy ? <LoaderCircle className="size-5 animate-spin" /> : <GoogleMark />}المتابعة باستخدام Google</button>
+          <header className="flex h-10 shrink-0 items-center short:h-8">
+            <Button type="button" variant="ghost" size="icon-lg" className="rounded-full" aria-label="رجوع" onClick={() => { setMode("google"); setError(""); }}>
+              <ChevronRight className="size-6" />
+            </Button>
+          </header>
+          <div className="shrink-0 text-center">
+            <BrandLogo className="animate-rise h-[min(20dvh,11rem)] short:h-[15dvh]" />
+            <h1 className="mt-1 text-2xl font-extrabold short:text-xl">أهلاً بك في <BrandName className="text-3xl tracking-wide short:text-2xl" /></h1>
           </div>
-          <div className="mt-auto pt-4"><TermsNote /></div>
+          <div className="bg-edge-flow shadow-panel mt-5 shrink-0 rounded-3xl p-px short:mt-2.5">
+            <form onSubmit={signInWithPassword} noValidate className="rounded-[calc(var(--radius-3xl)-1px)] bg-card/95 p-5 backdrop-blur-xl short:p-3.5">
+              <div className="mb-4 text-center short:mb-2.5"><h2 className="text-lg font-extrabold">{mode === "id" ? "تسجيل الدخول بالمعرّف" : "تسجيل الدخول بالبريد"}</h2><p className="mt-1 text-xs text-muted-foreground short:hidden">ادخل بيانات الدخول الخاصة بحسابك</p></div>
+              <div className="space-y-3 short:space-y-2.5">
+                {mode === "email" ? (
+                  <input type="email" required dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="البريد الإلكتروني" className="h-14 w-full rounded-2xl border border-royal-light/25 bg-background/60 px-4 text-left outline-none focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 short:h-12" />
+                ) : (
+                  <div className="relative"><span className="absolute inset-y-0 right-4 flex items-center text-sm font-extrabold tracking-wider text-royal-light">ID</span><input required dir="ltr" inputMode="numeric" autoComplete="username" value={accountId} onChange={(e) => setAccountId(normalizeAccountId(e.target.value))} placeholder="أدخل المعرّف" className="h-14 w-full rounded-2xl border border-royal-light/25 bg-background/60 pr-[4.25rem] pl-4 text-right outline-none focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 short:h-12" /></div>
+                )}
+                <div className="relative"><span className="absolute inset-y-0 right-4 flex items-center text-royal-light"><LockKeyhole className="size-[1.125rem]" /></span><input type="password" required dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="أدخل كلمة المرور" className="h-14 w-full rounded-2xl border border-royal-light/25 bg-background/60 pr-[4.25rem] pl-4 text-left outline-none focus-visible:border-royal-light focus-visible:ring-3 focus-visible:ring-royal-light/25 short:h-12" /></div>
+              </div>
+              <Button type="submit" variant="royal" size="auth" className="mt-4 short:mt-3 short:h-12" disabled={busy}>{busy ? "جارٍ التحقق…" : "تسجيل الدخول"}</Button>
+              {error ? <p role="alert" className="mt-3 text-center text-sm text-destructive">{error}</p> : null}
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground short:hidden"><Info className="size-3.5 text-royal-light" />المعرّف أرقام فقط، وكلمة المرور 6 أحرف على الأقل</p>
+              <button type="button" onClick={() => setMode(mode === "id" ? "email" : "id")} className="mt-3 w-full text-center text-sm text-primary underline">{mode === "id" ? "الدخول بالبريد الإلكتروني" : "الدخول بالمعرّف"}</button>
+            </form>
+          </div>
+          <div className="mt-auto shrink-0 pt-3 short:pt-2">
+            <div className="mb-3 flex items-center gap-3 text-xs text-muted-foreground short:mb-2"><span className="h-px flex-1 bg-gradient-to-l from-transparent to-border" />أو<span className="h-px flex-1 bg-gradient-to-r from-transparent to-border" /></div>
+            <GoogleButton onClick={signInWithGoogle} loading={busy} />
+            <div className="mt-3 short:mt-1.5"><TermsNote /></div>
+          </div>
         </div>
       ) : (
         <>
-          <button type="button" aria-label="بلاغ" className="absolute left-5 top-[max(1rem,env(safe-area-inset-top))] z-10 grid size-9 place-items-center rounded-full border border-violet-200/30 bg-gradient-to-br from-violet-500 to-indigo-800 text-amber-100 shadow-lg"><span className="text-lg">!</span></button>
+          <ReportButton className="absolute top-[max(1rem,env(safe-area-inset-top))] left-5 z-10 short:top-3 short:left-4" />
           <section className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
-            <BrandLogo className="h-[min(38dvh,20rem)]" />
-            <h1 className="mt-1 text-5xl leading-tight tracking-wide"><BrandName /></h1>
-            <p className="mt-2 text-base text-white/60">عالمك الصوتي المباشر.. صوتك يوصل لكل مكان</p>
-            <VoiceWave className="mt-2" />
-            <ul className="mt-5 flex flex-wrap justify-center gap-2">
-              {["غرف صوتية","هدايا فاخرة","أصدقاء جدد"].map((label) => <li key={label} className="rounded-full border border-violet-200/20 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-white/85 backdrop-blur-md">{label}</li>)}
-            </ul>
+            <BrandLogo className="animate-rise h-[min(38dvh,20rem)]" />
+            <h1 className="mt-1 text-5xl leading-tight tracking-wide short:text-4xl"><BrandName /></h1>
+            <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-1.5 text-base text-muted-foreground short:text-sm">{tagline.map((word, i) => <span key={word} className="animate-rise inline-block" style={{ animationDelay: `${750 + i * 110}ms` }}>{word}</span>)}</p>
+            <VoiceWave className="mt-2 short:mt-1.5" />
+            <ul className="animate-rise mt-5 flex flex-wrap justify-center gap-2 short:hidden" style={{ animationDelay: "1500ms" }}>{highlights.map(({ icon: Icon, label }) => <li key={label} className="flex items-center gap-1.5 rounded-full border border-border bg-card/50 px-3 py-1.5 text-xs font-medium text-foreground backdrop-blur-md"><Icon aria-hidden="true" className="size-3.5 text-primary" />{label}</li>)}</ul>
           </section>
-          <section className="mt-4 flex shrink-0 flex-col gap-3">
-            <button type="button" onClick={() => setMode("id")} className="h-14 w-full rounded-full border border-violet-300/50 bg-gradient-to-r from-violet-500 via-fuchsia-600 to-indigo-700 font-extrabold text-white shadow-[0_12px_32px_rgba(91,33,182,.4)]">تسجيل الدخول بالمعرّف</button>
-            <button type="button" onClick={signInWithGoogle} disabled={busy} className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-white/25 bg-[#f8f8fa] font-bold text-slate-800 shadow-xl disabled:opacity-50">{busy ? <LoaderCircle className="size-5 animate-spin" /> : <GoogleMark />}المتابعة باستخدام Google</button>
-            <button type="button" onClick={() => setMode("email")} className="text-sm text-white/70 underline">الدخول بالبريد الإلكتروني</button>
+          <section className="animate-rise mt-4 flex shrink-0 flex-col gap-3 short:gap-2.5" style={{ animationDelay: "500ms" }}>
+            <Button type="button" variant="royal" size="auth" className="short:h-12" onClick={() => setMode("id")}><span aria-hidden="true" className="animate-sheen pointer-events-none absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-foreground/35 to-transparent" />تسجيل الدخول بالمعرّف</Button>
+            <GoogleButton onClick={signInWithGoogle} loading={busy} />
+            <button type="button" onClick={() => setMode("email")} className="text-sm text-muted-foreground underline">الدخول بالبريد الإلكتروني</button>
             <TermsNote />
           </section>
         </>
