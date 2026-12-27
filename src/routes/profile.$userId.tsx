@@ -308,7 +308,7 @@ function ProfilePage() {
                 <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={0} className="text-xl text-ink" />
                 {p.country && countryFlagCode(p.country) ? (
                   <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-                    <Flag country={PROFILE_COUNTRY_FLAGS[p.country]} />
+                    <Flag country={countryFlagCode(p.country)!} />
                     {p.country}
                   </span>
                 ) : null}
