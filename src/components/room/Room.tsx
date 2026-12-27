@@ -1689,14 +1689,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky");
   });
 
-  // Keep the same room, music element and remote audio elements mounted while docked.
-  // Only the visual room surface is hidden; the active voice connection keeps playing.
-  if (isMinimized) return (
-    <div aria-hidden="true" className="pointer-events-none fixed -z-10 h-px w-px overflow-hidden opacity-0">
-      {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
-      <audio ref={audioRef} loop className="hidden" />
-    </div>
-  );
+  // Keep the complete room DOM and audio elements mounted while docked.
+  // Moving the visual surface off-screen avoids a room remount on instant restore.
   if (roomSync.passwordRequired) {
     return (
       <main className={isEntryOverlay
@@ -1725,7 +1719,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }
 
   return (
-    <main data-room-mini={isMinimized ? "true" : "false"} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", isMinimized ? "h-full min-h-0" : "h-dvh min-h-[100dvh]")}>
+    <main data-room-mini={isMinimized ? "true" : "false"} aria-hidden={isMinimized || undefined} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", "h-dvh min-h-[100dvh]")} style={isMinimized ? { position: "fixed", left: "-10000px", top: 0, width: "1px", height: "1px", minHeight: 0, maxHeight: "1px", overflow: "hidden", opacity: 0, pointerEvents: "none", zIndex: -1 } : undefined}>
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-0 z-40 flex h-full w-full items-center justify-center overflow-hidden bg-black/35">
           {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
