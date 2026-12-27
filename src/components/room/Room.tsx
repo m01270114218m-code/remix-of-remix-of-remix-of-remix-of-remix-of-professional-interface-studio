@@ -1438,13 +1438,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     flightId.current += 1;
     const id = flightId.current;
     const nextFlight = { id, gift, targets, fast, qty, recipientAvatars };
-    // Keep one animation active; pending gifts are prioritized by value without changing the room UI.
-    setFlights((current) => {
-      if (!current.length) return [nextFlight];
-      const active = current[0];
-      const pending = [...current.slice(1), nextFlight].sort((a, b) => a.id - b.id).slice(-15).sort((a, b) => b.gift.price - a.gift.price || a.id - b.id);
-      return [active, ...pending];
-    });
+    // Queue every send in arrival order. Never replace or discard a send:
+    // each gift gets its own full on-screen display before the next begins.
+    setFlights((current) => [...current, nextFlight]);
     return id;
   };
 
