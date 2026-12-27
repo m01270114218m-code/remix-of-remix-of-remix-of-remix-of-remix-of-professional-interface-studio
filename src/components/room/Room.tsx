@@ -1551,8 +1551,21 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     }
   };
 
-  // Each tap starts the new gift immediately. The previous animation is replaced,
-  // while the wallet RPC runs independently and the existing combo strip is updated.
+  const flushComboTapBatch = async () => {
+    const batch = comboTapBatchRef.current;
+    if (!batch) return;
+    comboTapBatchRef.current = null;
+    if (batch.timer !== null) window.clearTimeout(batch.timer);
+    let remaining = batch.taps;
+    while (remaining > 0) {
+      const take = Math.min(5, remaining);
+      const paid = await payGift(batch.gift, batch.qty * take, batch.recipientIds, false);
+      if (!paid) return;
+      remaining -= take;
+    }
+  };
+
+  // Update the combo and wallet immediately; send one debounced request per five taps.
   const onComboSend = () => {
     const requested = combo;
     if (!requested) return;
@@ -1562,20 +1575,27 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     });
     const flight = showGift(requested.gift, requested.targets, true, requested.qty, recipientAvatars);
     pendingGiftFlights.current.add(flight);
-    void payGift(requested.gift, requested.qty, requested.recipientIds).then((paid) => {
-      settleGiftFlight(flight, paid);
-      if (!paid) return;
-      const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
-      comboCountsRef.current.set(requested.msgId, count);
-      const totalQuantity = requested.qty * count;
-      const text = `${user.name} أرسل ${requested.gift.name} ×${totalQuantity} إلى ${requested.recipientIds.length === giftBoxRecipients.length && requested.recipientNames.length > 1 ? "الجميع" : requested.recipientNames.join("، ")}`;
-      setMsgs((messages) => messages.map((item) => item.id === requested.msgId ? { ...item, text } : item));
-      announce(requested.gift, totalQuantity, requested.targets, requested.qty * (count - 1));
-      setCombo((current) => current?.msgId === requested.msgId ? { ...current, count: Math.max(current.count + 1, count) } : current);
-    }).catch((error) => {
-      settleGiftFlight(flight, false);
-      toast.error(error instanceof Error ? error.message : "تعذر إرسال الهدية");
-    });
+    const count = (comboCountsRef.current.get(requested.msgId) ?? requested.count) + 1;
+    comboCountsRef.current.set(requested.msgId, count);
+    const totalQuantity = requested.qty * count;
+    setCombo((current) => current?.msgId === requested.msgId ? { ...current, count } : current);
+    const to = requested.recipientIds.length === giftBoxRecipients.length && requested.recipientNames.length > 1 ? "الجميع" : requested.recipientNames.join("، ");
+    const text = user.name + " أرسل " + requested.gift.name + " ×" + totalQuantity + " إلى " + to;
+    setMsgs((messages) => messages.map((item) => item.id === requested.msgId ? { ...item, text } : item));
+    announce(requested.gift, totalQuantity, requested.targets, requested.qty * (count - 1));
+    const tapCost = requested.gift.price * requested.qty * requested.recipientIds.length;
+    setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - tapCost) }));
+
+    let batch = comboTapBatchRef.current;
+    if (!batch || batch.msgId !== requested.msgId) {
+      if (batch?.timer !== null && batch?.timer !== undefined) window.clearTimeout(batch.timer);
+      batch = { msgId: requested.msgId, gift: requested.gift, qty: requested.qty, recipientIds: [...requested.recipientIds], taps: 0, timer: null };
+      comboTapBatchRef.current = batch;
+    }
+    batch.taps += 1;
+    if (batch.timer !== null) window.clearTimeout(batch.timer);
+    batch.timer = window.setTimeout(() => { void flushComboTapBatch(); }, 300);
+    window.setTimeout(() => settleGiftFlight(flight, true), Math.max(4500, Number(requested.gift.durationMs ?? 2000) + 3500));
   };
 
   const onEmoji = (item: import("@/lib/rooms-data").RoomEmojiAsset) => {
