@@ -128,10 +128,6 @@ function RoomCard({
               {card.owner}
             </span>
           </div>
-          <div className="absolute right-2 top-2 z-[7] flex max-w-[78%] items-center gap-1.5 rounded-full bg-black/35 px-2 py-1 text-white shadow-md backdrop-blur-sm" dir="rtl">
-            <Flag country={card.countryFlag ?? "eg"} />
-            <span className="min-w-0 truncate text-xs font-extrabold drop-shadow" dir="auto">{card.title}</span>
-          </div>
           {card.privateRoom ? <Lock className="absolute left-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
           {card.level !== undefined ? (
             <span className="absolute right-2 top-8 rounded-full bg-scrim px-2 py-px text-xs font-semibold text-on-media backdrop-blur-sm" dir="ltr">
@@ -164,7 +160,10 @@ function RoomCard({
         </div>
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
-
+      <div className="mt-1.5 flex min-h-6 items-center justify-start gap-1.5 px-1" dir="rtl">
+        <Flag country={card.countryFlag ?? "eg"} />
+        <span className="min-w-0 truncate text-sm font-extrabold text-gold-shine" dir="auto">{card.title}</span>
+      </div>
     </article>
   );
 }
