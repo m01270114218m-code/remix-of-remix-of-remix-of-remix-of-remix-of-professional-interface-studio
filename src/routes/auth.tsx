@@ -246,14 +246,16 @@ function AuthPage() {
   const submitSetup = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (step === "profile") {
-      if (name.trim().length < 2 || !birthday || !gender) {
+      if (!profileReady) {
         setError("أكمل الاسم وتاريخ الميلاد والجنس أولاً.");
         return;
       }
-      if (birthday >= new Date().toISOString().slice(0, 10)) {
+      const birthdayValue = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+      if (birthdayValue >= new Date().toISOString().slice(0, 10)) {
         setError("اختر تاريخ ميلاد صحيحًا.");
         return;
       }
+      setBirthday(birthdayValue);
       setError("");
       setStep("country");
       return;
