@@ -95,7 +95,13 @@ function relativeLastSeen(value: string) {
 }
 
 function messageBody(value: unknown): string {
-  if (typeof value === "string") return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try { const parsed = JSON.parse(trimmed); if (parsed && typeof parsed === "object") return messageBody(parsed); } catch { /* ordinary message text */ }
+    }
+    return value;
+  }
   if (value && typeof value === "object") {
     const row = value as Record<string, unknown>;
     for (const key of ["text", "content", "message", "body", "url", "path"]) {
@@ -285,6 +291,14 @@ export async function unblockUser(personId: string) {
   const { error } = await (supabase as any).from("blocked_users").delete().eq("user_id", activeUserId).eq("blocked_user_id", personId);
   if (error) notifyError(error);
   await refreshAccount();
+}
+
+export async function fetchChatPerson(personId: string): Promise<Person | null> {
+  const { data, error } = await (supabase as any).from("profiles")
+    .select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at")
+    .eq("id", personId).maybeSingle();
+  if (error) throw error;
+  return data ? toPerson(data) : null;
 }
 
 export async function searchPeople(query: string): Promise<Person[]> {
