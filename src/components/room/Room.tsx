@@ -527,9 +527,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       .subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
   }, [roomId]);
-  const waveFor = (speakerId: string) => {
+  const waveFor = (speakerId: string, publicId?: string, specialId?: string) => {
     const byUser = voiceWaveConfig.by_user && typeof voiceWaveConfig.by_user === "object" ? voiceWaveConfig.by_user as Record<string, string> : {};
-    const selectedAssetId = String(byUser[speakerId] || voiceWaveConfig.asset_id || "");
+    // The admin picker accepts both the public numeric UID and special ID;
+    // the voice layer identifies users by auth UUID. Resolve all three forms.
+    const selectedAssetId = String(byUser[speakerId] || (publicId ? byUser[publicId] : "") || (specialId ? byUser[specialId] : "") || voiceWaveConfig.asset_id || "");
     const asset = voiceWaveAssets[selectedAssetId];
     return asset ? {
       ...asset,
@@ -1902,7 +1904,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             speaking={s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[guestAt(s.no)?.uid ?? ""]}
             staticFrame={staticFrames}
             frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
-            voiceWave={waveFor(s.no === room.mySeat ? authUserId : (guestAt(s.no)?.uid ?? ""))}
+            voiceWave={waveFor(s.no === room.mySeat ? authUserId : (guestAt(s.no)?.uid ?? ""), s.no === room.mySeat ? user.uid : guestAt(s.no)?.publicId, s.no === room.mySeat ? user.specialId : guestAt(s.no)?.specialId)}
             emoji={seatEmoji}
             emojiKey={seatEmojiKey}
             showHearts={showHearts}
