@@ -1,9 +1,4 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuthUser } from "@/hooks/use-auth";
-import { setAvatar } from "@/lib/rooms-data";
 import {
   CalendarDays,
   Camera,
@@ -82,10 +77,6 @@ const triggerClass =
 
 function NewUser() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { user } = useAuthUser();
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<Step>("profile");
   const [name, setName] = useState("");
   const [day, setDay] = useState("");
@@ -123,42 +114,14 @@ function NewUser() {
 
   const onPhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) { setPhoto(URL.createObjectURL(file)); setPhotoFile(file); }
+    if (file) setPhoto(URL.createObjectURL(file));
   };
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (step === "profile" && profileReady) { setStep("country"); return; }
-    if (step !== "country" || !country || saving) return;
-    if (!user) { await navigate({ to: "/auth", replace: true }); return; }
-    setSaving(true);
-    try {
-      const selected = searchCountries("").find((item) => item.code === country);
-      if (!selected) throw new Error("اختر الدولة من القائمة.");
-      const birthday = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-      if (birthday >= new Date().toISOString().slice(0, 10)) throw new Error("اختر تاريخ ميلاد صحيحًا.");
-      const avatar = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
-      const { error: saveError } = await (supabase as any).from("profiles").upsert({
-        id: user.id,
-        display_name: trimmedName,
-        country: selected.name,
-        avatar_url: avatar,
-        metadata: { birthday, gender, country_code: selected.code },
-        setup_step: "profile",
-        setup_complete: false,
-      }, { onConflict: "id" });
-      if (saveError) throw saveError;
-      const { error: completeError } = await (supabase as any).from("profiles").update({ setup_step: "done", setup_complete: true }).eq("id", user.id);
-      if (completeError) throw completeError;
-      if (photoFile) {
-        try { await setAvatar(user.id, photoFile, avatar); }
-        catch (photoError) { console.warn("[Auth] Profile saved, but avatar upload failed:", photoError); }
-      }
-      await queryClient.invalidateQueries();
-      await navigate({ to: "/", replace: true });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر حفظ بيانات الحساب.");
-    } finally { setSaving(false); }
+    if (step === "profile" && profileReady) setStep("country");
+    // Design preview: the real app opens here; until it is wired in, go back to the start.
+    else if (step === "country" && country) void navigate({ to: "/" });
   };
 
   return (
@@ -524,7 +487,7 @@ function NewUser() {
               variant="royal"
               size="auth"
               className="shrink-0 short:h-12"
-              disabled={!country || saving}
+              disabled={!country}
             >
               إنهاء
             </Button>
