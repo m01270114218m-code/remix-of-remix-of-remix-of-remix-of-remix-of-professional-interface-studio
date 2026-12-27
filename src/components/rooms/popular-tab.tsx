@@ -150,7 +150,7 @@ function RoomCard({
       </div>
       <button type="button" onClick={onOpen} disabled={!onOpen} className="mt-1.5 flex min-h-6 w-full items-center justify-start gap-1.5 px-1 text-right disabled:cursor-default" dir="rtl">
         {card.countryFlag ? <Flag country={card.countryFlag} /> : null}
-        <span className="min-w-0 truncate text-base font-extrabold text-gold-shine" dir="auto">{card.title}</span>
+        <span className="min-w-0 truncate text-[17px] font-medium tracking-[0.01em] text-ink" dir="auto">{card.title}</span>
       </button>
     </article>
   );
