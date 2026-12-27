@@ -70,7 +70,11 @@ function notifyError(error: unknown): never {
 
 function toPerson(row: any): Person {
   const metadata = row?.metadata && typeof row.metadata === "object" ? row.metadata : {};
-  const name = row?.display_name || row?.name || row?.username || "مستخدم";
+  const candidates = [row?.display_name, row?.name, row?.username]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+    .map(value => value.trim());
+  const readableName = candidates.find(value => !/[\uFFFD\u25A1\u25AF\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]/u.test(value));
+  const name = readableName ?? (row?.uid ? "مستخدم " + row.uid : "مستخدم");
   const uid = row?.uid ?? row?.public_id ?? "";
   const online = row?.is_online === true;
   const hue = Number(metadata.avatar_hue ?? 220);
@@ -323,11 +327,35 @@ export async function unblockUser(personId: string) {
 }
 
 export async function fetchChatPerson(personId: string): Promise<Person | null> {
-  const { data, error } = await (supabase as any).from("profiles")
-    .select("id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at")
-    .eq("id", personId).maybeSingle();
+  const db = supabase as any;
+  const columns = "id,uid,public_id,display_name,name,username,avatar_url,avatar,is_online,country,metadata,last_seen_at";
+  const value = personId.trim();
+  let result: { data: any; error: any };
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+    result = await db.from("profiles").select(columns).eq("id", value).maybeSingle();
+  } else if (/^\d+$/.test(value)) {
+    result = await db.from("profiles").select(columns).eq("uid", Number(value)).maybeSingle();
+    if (!result.data && !result.error) result = await db.from("profiles").select(columns).eq("public_id", value).maybeSingle();
+  } else {
+    result = await db.from("profiles").select(columns).or("username.eq." + value + ",display_name.eq." + value + ",name.eq." + value).maybeSingle();
+  }
+  if (result.error) throw result.error;
+  return result.data ? toPerson(result.data) : null;
+}
+
+export async function deleteChatMessage(personId: string, messageId: string) {
+  if (!activeUserId) throw new Error("سجل الدخول أولاً");
+  const db = supabase as any;
+  const { data: owned } = await db.from("private_messages").select("media_url")
+    .eq("id", messageId).eq("sender_id", activeUserId).maybeSingle();
+  const { data, error } = await db.rpc("delete_private_chat_message", { p_message_id: messageId });
   if (error) throw error;
-  return data ? toPerson(data) : null;
+  if (data !== true) throw new Error("لا يمكن حذف هذه الرسالة أو أنها حُذفت بالفعل");
+  if (owned?.media_url) {
+    const removed = await supabase.storage.from("private-chat-media").remove([owned.media_url]);
+    if (removed.error) console.warn("[messages] media cleanup:", removed.error.message);
+  }
+  await Promise.all([loadChat(personId), refreshAccount()]);
 }
 
 export async function searchPeople(query: string): Promise<Person[]> {
