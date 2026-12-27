@@ -148,6 +148,11 @@ export function RoomGameFrame({
         <iframe
           ref={frameRef}
           src={config.url}
+          onLoad={() => {
+            authenticatedRef.current = false;
+            frameOriginRef.current = null;
+            setAuthError(null);
+          }}
           title={game === "roulette" ? "روليت 77" : "عجلة المزرعة"}
           className="block h-full min-h-0 w-full flex-1 border-0 bg-transparent"
           style={{ backgroundColor: "transparent", colorScheme: "dark", display: "block" }}
