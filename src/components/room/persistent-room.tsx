@@ -53,7 +53,7 @@ export function PersistentRoomHost() {
   const restoreTargetRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 148), y: Math.max(8, window.innerHeight - 132) });
+    if (minimized) setMiniPosition({ x: Math.max(8, window.innerWidth - 104), y: Math.max(8, window.innerHeight - 104) });
   }, [minimized]);
 
   // Navigating to any app section while a room is open docks the room instead of unmounting it.
@@ -160,7 +160,7 @@ export function PersistentRoomHost() {
   return (
     <div
       className={minimized
-        ? "fixed z-[300] size-[120px] overflow-visible rounded-full border border-white/80 bg-[conic-gradient(from_210deg,#fff9d8_0deg,#c9a64b_48deg,#fff_105deg,#6d4bba_165deg,#f7df9a_225deg,#fff_285deg,#a77b32_330deg,#fff9d8_360deg)] p-[4px] shadow-[0_16px_42px_rgba(0,0,0,.58),inset_0_2px_4px_rgba(255,255,255,.9),inset_0_-5px_12px_rgba(0,0,0,.45)] backdrop-blur-2xl"
+        ? "fixed z-[300] size-[96px] overflow-visible rounded-full border border-white/90 bg-[conic-gradient(from_210deg,#fff9d8_0deg,#c9a64b_48deg,#fff_105deg,#6d4bba_165deg,#f7df9a_225deg,#fff_285deg,#a77b32_330deg,#fff9d8_360deg)] p-[3px] shadow-[0_12px_32px_rgba(0,0,0,.62),inset_0_2px_4px_rgba(255,255,255,.95),inset_0_-5px_12px_rgba(0,0,0,.48)] backdrop-blur-2xl"
         : entryOverlay ? "pointer-events-none fixed inset-0 z-[460] bg-transparent"
         : "voice-room fixed inset-0 z-[450] h-[100dvh] min-h-0 w-full overflow-hidden overscroll-none bg-black"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
@@ -182,8 +182,8 @@ export function PersistentRoomHost() {
               if (!drag || drag.pointerId !== event.pointerId) return;
               if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 6) drag.moved = true;
               setMiniPosition({
-                x: Math.max(4, Math.min(window.innerWidth - 124, drag.left + event.clientX - drag.startX)),
-                y: Math.max(4, Math.min(window.innerHeight - 124, drag.top + event.clientY - drag.startY)),
+                x: Math.max(4, Math.min(window.innerWidth - 100, drag.left + event.clientX - drag.startX)),
+                y: Math.max(4, Math.min(window.innerHeight - 100, drag.top + event.clientY - drag.startY)),
               });
             }}
             onPointerUp={(event) => {
@@ -197,7 +197,7 @@ export function PersistentRoomHost() {
               restoreRoom();
             }}
             onPointerCancel={() => { dragRef.current = null; }}
-            className="absolute inset-[4px] z-[302] grid size-[112px] place-items-center overflow-hidden rounded-full border border-white/75 bg-black/25 p-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,.32),inset_0_8px_18px_rgba(255,255,255,.12),0_8px_24px_rgba(0,0,0,.5)]"
+            className="absolute inset-[3px] z-[302] grid size-[90px] place-items-center overflow-hidden rounded-full border border-white/85 bg-black/25 p-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,.32),inset_0_8px_18px_rgba(255,255,255,.12),0_8px_24px_rgba(0,0,0,.5)]"
           >
             {room.data.cover_url || room.data.cover
               ? <img src={room.data.cover_url || room.data.cover || ""} alt={room.data.name || room.data.title || "الغرفة"} className="size-full rounded-full object-cover" />
@@ -207,7 +207,7 @@ export function PersistentRoomHost() {
               <span className="max-w-[68px] truncate">{room.data.name || "الغرفة"}</span>
             </span>
           </button>
-          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute right-0 top-0 z-[304] grid size-7 place-items-center rounded-full border border-white/80 bg-gradient-to-br from-[#fff4c6] via-[#b78a37] to-[#49306f] text-base font-black leading-none text-white shadow-[0_4px_12px_rgba(0,0,0,.55),inset_0_1px_2px_rgba(255,255,255,.7)]">×</button>
+          <button type="button" aria-label="إغلاق الغرفة" onPointerDown={(event) => event.stopPropagation()} onClick={closeRoom} className="absolute -right-0.5 -top-0.5 z-[304] grid size-6 place-items-center rounded-full border border-white/80 bg-gradient-to-br from-[#fff4c6] via-[#b78a37] to-[#49306f] text-base font-black leading-none text-white shadow-[0_4px_12px_rgba(0,0,0,.55),inset_0_1px_2px_rgba(255,255,255,.7)]">×</button>
         </>
       )}
     </div>
