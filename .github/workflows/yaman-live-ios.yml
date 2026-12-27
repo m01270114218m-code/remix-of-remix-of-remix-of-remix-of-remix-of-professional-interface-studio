@@ -22,7 +22,7 @@ jobs:
       - name: Prepare official Yaman Live icon
         run: |
           mkdir -p assets
-          curl -fL https://voice-rooms-integration-preview.pages.dev/yaman-live-logo.webp -o assets/source.webp
+          cp ../public/yaman-live-logo.webp assets/source.webp
           node --input-type=module -e "import sharp from 'sharp'; await sharp('assets/source.webp').resize(1024,1024,{fit:'contain',background:'#101014'}).png().toFile('assets/icon.png'); await sharp('assets/source.webp').resize(1024,1024,{fit:'contain',background:'#101014'}).png().toFile('assets/splash.png');"
           npx capacitor-assets generate --ios
       - name: Prepare iOS platform
@@ -32,8 +32,5 @@ jobs:
       - name: Build for simulator
         working-directory: native/ios/App
         run: xcodebuild -workspace App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO
-      - uses: actions/upload-artifact@v4
-        with:
-          name: yaman-live-ios-simulator-app
-          path: native/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
-          if-no-files-found: error
+      - name: Report simulator validation
+        run: echo "iOS simulator build completed. Device distribution requires Apple signing credentials and a signed archive."
