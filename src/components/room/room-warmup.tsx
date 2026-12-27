@@ -64,7 +64,7 @@ export function RoomWarmupGate({
     started.current = true;
     setVisible(true);
     void preloadRoomAssets();
-    const timer = window.setTimeout(() => setVisible(false), 2200);
+    const timer = window.setTimeout(() => setVisible(false), 650;
     return () => window.clearTimeout(timer);
   }, [pathname]);
 
