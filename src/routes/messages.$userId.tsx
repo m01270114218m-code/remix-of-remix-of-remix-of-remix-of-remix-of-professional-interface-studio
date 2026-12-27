@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Gamepad2, Gift, Image, Mic, SendHorizontal, Smile } from "lucide-react";
+import { Image, Mic, SendHorizontal, Smile } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
 import { Avatar, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
-import { loadChat, nowTime, sendMessage, unblockUser, useChatStore } from "@/lib/messenger-demo-store";
+import { loadChat, nowTime, sendChatAttachment, sendMessage, unblockUser, useChatStore } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/messages/$userId")({
@@ -30,10 +30,10 @@ function ChatPage() {
   const id = userId;
   const { friends, chats, blocked } = useChatStore();
   const [text, setText] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);\n  const imageInputRef = useRef<HTMLInputElement>(null);\n  const recorderRef = useRef<MediaRecorder | null>(null);\n  const [emojiOpen, setEmojiOpen] = useState(false);\n  const [recording, setRecording] = useState(false);
   const person = friends.find((f) => f.id === id);
   const messages = chats[id] ?? [];
-  const count = messages.length;
+  const count = messages.length;\n  const emojis = ["😀", "😂", "😍", "🥰", "😘", "❤️", "🔥", "👏", "😭", "👍", "🎉", "🤍"];
 
   useEffect(() => {
     void loadChat(id).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"));
@@ -152,9 +152,9 @@ function ChatPage() {
             aria-label="اكتب رسالة"
             className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground"
           />
-          <Smile className="size-6 shrink-0 text-foreground" />
+          <button type="button" aria-label="الإيموجي" onClick={() => setEmojiOpen((open) => !open)}><Smile className="size-6 shrink-0 text-foreground" /></button>
         </label>
-        {text.trim() ? (
+        {emojiOpen && (\n          <div className="absolute bottom-[calc(100%+0.5rem)] end-3 z-20 grid grid-cols-6 gap-2 rounded-2xl bg-card p-3 shadow-xl">\n            {emojis.map((emoji) => <button key={emoji} type="button" className="text-2xl" onClick={() => { setText((value) => value + emoji); setEmojiOpen(false); }}>{emoji}</button>)}\n          </div>\n        )}\n        {text.trim() ? (
           <button
             type="submit"
             aria-label="إرسال"
