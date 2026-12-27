@@ -343,7 +343,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
       ownerId: r.owner_id,
       privateRoom: r.room_type === "private",
       count: r.active_count ?? 0,
-      country: r.country ?? null,
+      country: r.owner?.country ?? r.country ?? null,
       countryFlag: countryFlagFor(r.country),
       publicId: Number.isSafeInteger(Number(r.room_uid)) && Number(r.room_uid) > 0 ? Number(r.room_uid) : undefined,
     })),
