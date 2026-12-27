@@ -108,10 +108,16 @@ function ReferenceSignIn() {
       allow="camera; microphone; clipboard-read; clipboard-write"
       allowFullScreen
       onLoad={() => {
-        frameRef.current?.contentWindow?.postMessage(
-          { type: "ARAB_UNITY_INIT" },
-          REFERENCE_ORIGIN,
-        );
+        // Retry briefly so the iframe's React listeners are mounted before the
+        // bridge origin is announced; this also survives slow mobile hydration.
+        [0, 250, 900].forEach((delay) => {
+          window.setTimeout(() => {
+            frameRef.current?.contentWindow?.postMessage(
+              { type: "ARAB_UNITY_INIT" },
+              REFERENCE_ORIGIN,
+            );
+          }, delay);
+        });
       }}
     />
   );
