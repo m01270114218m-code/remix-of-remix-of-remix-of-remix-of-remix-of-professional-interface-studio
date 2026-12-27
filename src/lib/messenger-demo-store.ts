@@ -72,9 +72,12 @@ function toPerson(row: any): Person {
   const metadata = row?.metadata && typeof row.metadata === "object" ? row.metadata : {};
   const candidates = [row?.display_name, row?.name, row?.username]
     .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
-    .map(value => value.trim());
-  const readableName = candidates.find(value => !/[\uFFFD\u25A1\u25AF\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]/u.test(value));
-  const name = readableName ?? (row?.uid ? "مستخدم " + row.uid : "مستخدم");
+    .map(value => value.normalize("NFKC")
+      .replace(/[\u0640\u23BD\u23AF\u2500-\u257F\uFFFD\u25A1\u25AF\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]/gu, "")
+      .replace(/\p{M}/gu, "")
+      .replace(/\s+/gu, " ")
+      .trim());
+  const name = candidates.find(Boolean) ?? (row?.uid ? "مستخدم " + row.uid : "مستخدم");
   const uid = row?.uid ?? row?.public_id ?? "";
   const online = row?.is_online === true;
   const hue = Number(metadata.avatar_hue ?? 220);
