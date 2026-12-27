@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Image, Mic, SendHorizontal, Smile } from "lucide-react";
+import { Image, Mic, SendHorizontal, Smile, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { ChatMenu } from "@/components/messenger-demo-menu";
 import { Avatar, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
-import { fetchChatPerson, getChatBlockStatus, loadChat, nowTime, sendChatAttachment, sendMessage, unblockUser, useChatStore, type ChatBlockStatus, type Person } from "@/lib/messenger-demo-store";
+import { fetchChatPerson, getChatBlockStatus, loadChat, nowTime, sendChatAttachment, sendMessage, deleteChatMessage, unblockUser, useChatStore, type ChatBlockStatus, type Person } from "@/lib/messenger-demo-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/messages/$userId")({
@@ -32,24 +32,35 @@ function ChatPage() {
   const [text, setText] = useState("");
   const [resolvedPerson, setResolvedPerson] = useState<Person | null>(null);
   const [blockStatus, setBlockStatus] = useState<ChatBlockStatus | null>(null);
+  const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [recording, setRecording] = useState(false);
   const person = friends.find((f) => f.id === id) ?? resolvedPerson;
-  const messages = chats[id] ?? [];
+  const chatId = person?.id ?? id;
+  const messages = chats[chatId] ?? [];
   const count = messages.length;
   const emojis = ["😀", "😂", "😍", "🥰", "😘", "❤️", "🔥", "👏", "😭", "👍", "🎉", "🤍"];
 
   useEffect(() => {
+    let active = true;
     setResolvedPerson(null);
     setBlockStatus(null);
-    void getChatBlockStatus(id).then(setBlockStatus).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر التحقق من حالة الحظر"));
-    if (!friends.some((friend) => friend.id === id)) {
-      void fetchChatPerson(id).then(setResolvedPerson).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل بيانات المستخدم"));
-    }
-    void loadChat(id).catch((error) => toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"));
+    const known = friends.find((friend) => friend.id === id);
+    const resolve = async (target: Person | null) => {
+      if (!active) return;
+      if (!target) { toast.error("تعذّر العثور على بيانات المستخدم"); return; }
+      setResolvedPerson(target);
+      try { const status = await getChatBlockStatus(target.id); if (active) setBlockStatus(status); }
+      catch (error) { if (active) toast.error(error instanceof Error ? error.message : "تعذّر التحقق من حالة الحظر"); }
+      try { await loadChat(target.id); }
+      catch (error) { if (active) toast.error(error instanceof Error ? error.message : "تعذّر تحميل المحادثة"); }
+    };
+    if (known) void resolve(known);
+    else void fetchChatPerson(id).then(resolve).catch((error) => { if (active) toast.error(error instanceof Error ? error.message : "تعذّر تحميل بيانات المستخدم"); });
+    return () => { active = false; };
   }, [id, friends]);
 
   useEffect(() => {
