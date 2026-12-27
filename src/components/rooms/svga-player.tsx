@@ -1,6 +1,29 @@
 import { useEffect, useRef } from "react";
 
 let playerLibrary: Promise<void> | null = null;
+const videoItemCache = new Map<string, Promise<any>>();
+
+function loadVideoItem(src: string, host: HTMLElement, SVGA: any): Promise<any> {
+  const cached = videoItemCache.get(src);
+  if (cached) {
+    videoItemCache.delete(src);
+    videoItemCache.set(src, cached);
+    return cached;
+  }
+  const pending = new Promise<any>((resolve, reject) => {
+    const parser = new SVGA.Parser(host);
+    parser.load(src, resolve, reject);
+  });
+  videoItemCache.set(src, pending);
+  if (videoItemCache.size > 40) {
+    const oldest = videoItemCache.keys().next().value;
+    if (oldest) videoItemCache.delete(oldest);
+  }
+  void pending.catch(() => {
+    if (videoItemCache.get(src) === pending) videoItemCache.delete(src);
+  });
+  return pending;
+}
 
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -45,16 +68,13 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
   useEffect(() => {
     let cancelled = false;
     let player: any;
-    let parser: any;
-    void ensurePlayerLibrary().then(() => {
+    void ensurePlayerLibrary().then(async () => {
       if (cancelled || !host.current) return;
       const SVGA = (window as any).SVGA;
       if (!SVGA?.Player || !SVGA?.Parser) throw new Error("مشغل SVGA غير متاح");
       player = new SVGA.Player(host.current);
-      parser = new SVGA.Parser(host.current);
-      // SVGA's own resize routine applies a transform matrix to the intrinsic canvas.
-      // Anchor that canvas at the host's top-left and keep the library's center transform-origin;
-      // do not force CSS width/height, which would apply a second scale and shift avatar frames.
+      // SVGA's resize routine owns the canvas transform; anchor it once to avoid
+      // applying a second scale and shifting the artwork.
       const drawingCanvas = host.current.querySelector("canvas");
       if (drawingCanvas) {
         drawingCanvas.style.position = "absolute";
@@ -63,39 +83,33 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
         drawingCanvas.style.display = "block";
         drawingCanvas.style.transformOrigin = "50% 50%";
       }
-      // Preserve the SVGA file aspect ratio like image/GIF assets; AspectFill crops edges.
       player.setClipsToBounds?.(false);
       player.loops = loops;
       player.clearsAfterStop = !staticFrame;
       if (muteAudio) player.setVolume?.(0);
-      parser.load(src, (videoItem: any) => {
-        if (cancelled) return;
-        player.setVideoItem(videoItem);
-        // Store previews use the asset's intrinsic aspect ratio instead of forcing every preview into a square.
-        if (naturalSize && host.current) {
-          const size = videoItem?.videoSize ?? videoItem?.size;
-          const width = Number(size?.width ?? size?.[0] ?? 0);
-          const height = Number(size?.height ?? size?.[1] ?? 0);
-          if (width > 0 && height > 0) {
-            host.current.style.width = "100%";
-            host.current.style.aspectRatio = `${width} / ${height}`;
-          }
+      // Parse each signed asset once and share the parsed item across recipients.
+      const videoItem = await loadVideoItem(src, host.current, SVGA);
+      if (cancelled || !host.current) return;
+      player.setVideoItem(videoItem);
+      if (naturalSize) {
+        const size = videoItem?.videoSize ?? videoItem?.size;
+        const width = Number(size?.width ?? size?.[0] ?? 0);
+        const height = Number(size?.height ?? size?.[1] ?? 0);
+        if (width > 0 && height > 0) {
+          host.current.style.width = "100%";
+          host.current.style.aspectRatio = `${width} / ${height}`;
         }
-        // Apply scaling after the video dimensions are known so the first frame is laid out correctly.
-        player.setContentMode?.(contentMode);
-        if (onFinishedRef.current && typeof player.onFinished === "function") player.onFinished(() => onFinishedRef.current?.());
-        if (staticFrame && typeof player.stepToFrame === "function") {
-          // Frame zero in some exports is an empty transition; frame one is the first fully rendered image.
-          const rawFrames = videoItem?.frames;
-          const frameCount = Array.isArray(rawFrames) ? rawFrames.length : Number(rawFrames ?? videoItem?.framesCount ?? 1);
-          player.stepToFrame(frameCount > 1 ? 1 : 0);
-          player.stopAnimation?.();
-        } else {
-          player.startAnimation();
-        }
-      }, (error: Error) => {
-        if (!cancelled) console.error("[SVGA] Failed to parse asset", error);
-      });
+      }
+      player.setContentMode?.(contentMode);
+      if (onFinishedRef.current && typeof player.onFinished === "function") player.onFinished(() => onFinishedRef.current?.());
+      if (staticFrame && typeof player.stepToFrame === "function") {
+        const rawFrames = videoItem?.frames;
+        const frameCount = Array.isArray(rawFrames) ? rawFrames.length : Number(rawFrames ?? videoItem?.framesCount ?? 1);
+        player.stepToFrame(frameCount > 1 ? 1 : 0);
+        player.stopAnimation?.();
+      } else {
+        player.startAnimation();
+      }
     }).catch((error) => {
       if (!cancelled) console.error("[SVGA] Player initialization failed", error);
     });
@@ -104,8 +118,8 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       try { player?.stopAnimation(); } catch { /* player may not have started */ }
       try { player?.clearDynamicObjects(); } catch { /* optional cleanup */ }
       try { player?.clear(); } catch { /* optional cleanup */ }
-      parser = undefined;
     };
+
   }, [src, loops, staticFrame, muteAudio, contentMode, naturalSize]);
 
   return <div ref={host} className={`overflow-visible ${className}`} aria-label="رسوم متحركة SVGA" />;
