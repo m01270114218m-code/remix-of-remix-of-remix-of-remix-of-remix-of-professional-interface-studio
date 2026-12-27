@@ -89,6 +89,10 @@ function ProfilePage() {
   const gallery = photos.data?.filter((ph) => ph.slot !== 0) ?? [];
 
   const viewerId = user?.id ?? "";
+  const [banDialogOpen, setBanDialogOpen] = useState(false);
+  const [banDuration, setBanDuration] = useState("1440");
+  const [banReason, setBanReason] = useState("");
+  const [banMessage, setBanMessage] = useState("");
   const blockable = canBlock(user?.id ?? null, profileId);
   const blocked = useQuery({ queryKey: ["chat-block-status", viewerId, profileId], queryFn: () => getChatBlockStatus(profileId, viewerId), enabled: blockable });
   const toggleBlock = useMutation({
@@ -97,7 +101,7 @@ function ProfilePage() {
       toast(block ? "تمت الإضافة إلى القائمة السوداء" : "تم إلغاء الحظر");
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["blocks"] }), queryClient.invalidateQueries({ queryKey: ["chat-block-status", viewerId, profileId] }), queryClient.invalidateQueries({ queryKey: ["moments"] })]);
     },
-    onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر تنفيذ الطلب"),
   });
 
   const cp = useQuery({ queryKey: keys.cp(profileId), queryFn: () => fetchCp(profileId), enabled: profile.isSuccess && !!profileId });
@@ -120,12 +124,22 @@ function ProfilePage() {
   const bannable = canBan(isAdmin, user?.id ?? null, profileId);
   const banned = useQuery({ queryKey: keys.isBanned(profileId), queryFn: () => fetchIsBanned(profileId), enabled: bannable && profile.isSuccess && !!profileId });
   const toggleBan = useMutation({
-    mutationFn: (ban: boolean) => (ban ? banUser(viewerId, profileId) : unbanUser(profileId)),
-    onSuccess: async (_, ban) => {
-      toast(ban ? "تم حظر الحساب من التطبيق" : "تم رفع الحظر عن الحساب");
-      await queryClient.invalidateQueries({ queryKey: ["bans"] });
+    mutationFn: (input: { banned: boolean; reason?: string; durationMinutes?: number | null; message?: string }) =>
+      input.banned
+        ? banUser(viewerId, profileId, input.reason ?? "", input.durationMinutes ?? null, input.message ?? "")
+        : unbanUser(profileId),
+    onSuccess: async (_, input) => {
+      setBanDialogOpen(false);
+      setBanReason("");
+      setBanMessage("");
+      toast(input.banned ? "تم حظر الحساب وإرسال تفاصيل القرار" : "تم رفع الحظر عن الحساب");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["bans"] }),
+        queryClient.invalidateQueries({ queryKey: keys.isBanned(profileId) }),
+        queryClient.invalidateQueries({ queryKey: ["active-account-ban", profileId] }),
+      ]);
     },
-    onError: () => toast.error("تعذّر تنفيذ الطلب، حاول مرة أخرى"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر تنفيذ قرار الحظر"),
   });
 
   const navigate = useNavigate();
@@ -326,6 +340,16 @@ function ProfilePage() {
                 ))}
               </dl>
 
+              {!own && followable ? (
+                <button
+                  type="button"
+                  disabled={isFollowing.isPending || toggleFollow.isPending}
+                  onClick={() => toggleFollow.mutate(!isFollowing.data)}
+                  className={`mt-3 flex h-9 min-w-32 items-center justify-center rounded-full border px-5 text-sm font-bold transition-colors disabled:opacity-50 ${isFollowing.data ? "border-teal bg-teal/10 text-teal" : "border-teal text-teal"}`}
+                >
+                  {toggleFollow.isPending ? "جارٍ التحديث…" : isFollowing.data ? "تتابعه · إلغاء" : "متابعة"}
+                </button>
+              ) : null}
 
               {p.bio ? (
                 <p className="mt-3 w-full whitespace-pre-wrap break-words text-start text-[15px] leading-6 text-ink-soft">{p.bio}</p>
@@ -337,7 +361,7 @@ function ProfilePage() {
                 <button
                   type="button"
                   disabled={toggleBan.isPending}
-                  onClick={() => toggleBan.mutate(!banned.data)}
+                  onClick={() => banned.data ? toggleBan.mutate({ banned: false }) : setBanDialogOpen(true)}
                   className="mt-3 flex h-9 items-center gap-1.5 rounded-full border border-destructive px-4 text-sm text-destructive disabled:opacity-50"
                 >
                   <ShieldBan className="size-4" />
@@ -493,6 +517,32 @@ function ProfilePage() {
           </>
         )}
       </main>
+      {banDialogOpen ? (
+        <div className="fixed inset-0 z-[900] flex items-end justify-center bg-black/60 p-3 sm:items-center">
+          <section role="dialog" aria-modal="true" aria-labelledby="ban-dialog-title" className="w-full max-w-[440px] rounded-t-3xl bg-surface p-5 shadow-2xl sm:rounded-3xl">
+            <h2 id="ban-dialog-title" className="text-lg font-black text-ink">حظر الحساب من التطبيق</h2>
+            <p className="mt-1 text-sm text-ink-soft">سيصل للمستخدم إشعار يوضح سبب الحظر ومدته ورسالة الإدارة.</p>
+            <label className="mt-4 block text-sm font-bold text-ink">مدة الحظر</label>
+            <select value={banDuration} onChange={event => setBanDuration(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-chip-border bg-surface px-3 text-sm">
+              <option value="60">ساعة واحدة</option>
+              <option value="1440">24 ساعة</option>
+              <option value="10080">7 أيام</option>
+              <option value="43200">30 يومًا</option>
+              <option value="permanent">دائم</option>
+            </select>
+            <label className="mt-3 block text-sm font-bold text-ink">سبب الحظر (إلزامي)</label>
+            <textarea value={banReason} onChange={event => setBanReason(event.target.value)} maxLength={300} rows={3} placeholder="اكتب سبب إيقاف الحساب" className="mt-1 w-full rounded-xl border border-chip-border bg-surface p-3 text-sm text-ink" />
+            <label className="mt-3 block text-sm font-bold text-ink">رسالة للمستخدم</label>
+            <textarea value={banMessage} onChange={event => setBanMessage(event.target.value)} maxLength={600} rows={2} placeholder="رسالة توضيحية (اختياري)" className="mt-1 w-full rounded-xl border border-chip-border bg-surface p-3 text-sm text-ink" />
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setBanDialogOpen(false)} className="h-11 rounded-full bg-chip text-sm font-bold text-ink">إلغاء</button>
+              <button type="button" disabled={!banReason.trim() || toggleBan.isPending} onClick={() => toggleBan.mutate({ banned: true, reason: banReason.trim(), durationMinutes: banDuration === "permanent" ? null : Number(banDuration), message: banMessage.trim() })} className="h-11 rounded-full bg-destructive text-sm font-bold text-white disabled:opacity-50">
+                {toggleBan.isPending ? "جارٍ التنفيذ…" : "تأكيد الحظر"}
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }
