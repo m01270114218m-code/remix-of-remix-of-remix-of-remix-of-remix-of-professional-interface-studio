@@ -162,7 +162,7 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 
 /** One shared name treatment for every profile surface in the app. */
 export function UserDisplayName({ name, vip = 0, className = "" }: { name: string; vip?: number; className?: string }) {
-  const cleanName = name.trim() || "مستخدم";
+  const cleanName = name.normalize("NFKC").replace(/[\u0640\u23BD\u23AF\u2500-\u257F\uFFFD\u25A1\u25AF\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]/gu, "").replace(/\p{M}/gu, "").replace(/\s+/gu, " ").trim() || "مستخدم";
   return (
     <span
       className={`block min-w-0 max-w-full truncate text-center font-semibold leading-tight text-gold-light drop-shadow-[0_1px_2px_rgba(0,0,0,.85)] ${className}`}
