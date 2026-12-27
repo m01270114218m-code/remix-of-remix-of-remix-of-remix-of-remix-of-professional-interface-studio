@@ -6,6 +6,9 @@ on:
     branches:
       - yaman-live-native-packaging
 
+permissions:
+  contents: write
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -75,15 +78,26 @@ jobs:
             mkdir -p app/build/outputs/play-upload-not-signed
             cp app/build/outputs/apk/release/*.apk app/build/outputs/play-upload-not-signed/ 2>/dev/null || true
             cp app/build/outputs/bundle/release/*.aab app/build/outputs/play-upload-not-signed/ 2>/dev/null || true
-            printf '%s\n' 'Unsigned outputs. Sign with an Android upload key before uploading to Google Play.' > app/build/outputs/play-upload-not-signed/README.txt
+            printf '%s\n' 'Unsigned outputs. Configure the Android upload key in GitHub Actions Secrets before uploading to Google Play.' > app/build/outputs/play-upload-not-signed/README.txt
           fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: yaman-live-android-packages
-          path: |
-            native/android/app/build/outputs/apk/debug/app-debug.apk
-            native/android/app/build/outputs/apk/release/*.apk
-            native/android/app/build/outputs/bundle/release/*.aab
-            native/android/app/build/outputs/play-upload-not-signed/*
-          if-no-files-found: error
-          retention-days: 3
+      - name: Package Android outputs
+        working-directory: .
+        run: |
+          mkdir -p release-package
+          cp native/android/app/build/outputs/apk/debug/*.apk release-package/
+          cp native/android/app/build/outputs/apk/release/*.apk release-package/ 2>/dev/null || true
+          cp native/android/app/build/outputs/bundle/release/*.aab release-package/ 2>/dev/null || true
+          if [ -d native/android/app/build/outputs/play-upload-not-signed ]; then
+            cp native/android/app/build/outputs/play-upload-not-signed/README.txt release-package/PLAY-STORE-SIGNING-STATUS.txt
+          fi
+          cd release-package
+          zip -9 ../yaman-live-android-packages.zip ./*
+      - name: Publish downloadable GitHub release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" yaman-live-android-packages.zip \
+            --title "Yaman Live Android build ${GITHUB_RUN_NUMBER}" \
+            --notes "Android build outputs for Yaman Live. If PLAY-STORE-SIGNING-STATUS.txt is present, the release APK/AAB are unsigned and must be signed with the app owner's upload key before Google Play submission. The debug APK is for testing only."
