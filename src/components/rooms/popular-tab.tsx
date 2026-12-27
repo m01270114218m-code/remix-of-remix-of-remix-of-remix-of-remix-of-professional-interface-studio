@@ -93,11 +93,6 @@ function RoomCard({
           )}
           <span className="absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-scrim to-transparent" />
           <span className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-scrim to-transparent" />
-          <span
-            className={`absolute top-1.5 truncate text-sm font-bold text-on-media text-outline-dark ${follow ? "left-10" : "left-2"} ${frame ? "right-8" : "right-2"}`}
-          >
-            {card.title}
-          </span>
           {card.privateRoom ? <Lock className="absolute right-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
           {card.level !== undefined ? (
             <span className="absolute right-2 top-8 rounded-full bg-scrim px-2 py-px text-xs font-semibold text-on-media backdrop-blur-sm" dir="ltr">
@@ -130,10 +125,15 @@ function RoomCard({
         </div>
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
-      <div className="mt-1.5 flex min-w-0 items-center gap-1.5 px-1">
-        <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 rounded-full ring-1 ring-gold" />
-        <Flag country="eg" />
-        <UserDisplayName name={card.owner} className="min-w-0 text-start text-[13px] text-outline-dark" />
+      <div className="mt-1.5 flex min-w-0 flex-col gap-1 px-1">
+        <p className="truncate text-start text-[13px] font-bold text-on-media text-outline-dark" dir="auto">
+          {card.title}
+        </p>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <ProfileAvatar userId={card.ownerId} src={card.avatar} className="size-6 rounded-full ring-1 ring-gold" />
+          <Flag country="eg" />
+          <UserDisplayName name={card.owner} className="min-w-0 text-start text-[13px] text-outline-dark" />
+        </div>
       </div>
     </article>
   );
