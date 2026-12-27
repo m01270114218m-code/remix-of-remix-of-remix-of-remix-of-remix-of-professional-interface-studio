@@ -185,6 +185,7 @@ function Account({ userId }: { userId: string }) {
           </div>
 
           <div className="space-y-3">
+            {passwordStatus.error ? <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">تعذّر التحقق من حالة كلمة مرور ID. حدّث الصفحة وحاول مجدداً.</p> : null}
             <AccountField id="account-id" label="المعرّف (ID)" icon="ID" trailing={
               <Button
                 type="button"
