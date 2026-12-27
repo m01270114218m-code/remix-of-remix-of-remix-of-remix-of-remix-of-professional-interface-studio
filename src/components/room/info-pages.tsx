@@ -92,7 +92,7 @@ function SharedRoomPasswordCard({
   const normalized = (raw: string) => raw
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/\\D/g, "");
+    .replace(/\D/g, "");
   const fill = (index: number, raw: string) => {
     const incoming = normalized(raw).slice(0, length - index);
     if (!incoming) return;
