@@ -338,6 +338,40 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
   ];
 
   const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
+  const idSearchMatch = normalizedSearch.match(/^(?:(user|room|uid|id|مستخدم|غرفة)\\s*[:#-]\\s*)?(\\d+)$/i);
+  const idSearchValue = idSearchMatch?.[2] ?? "";
+  const idSearchKind = String(idSearchMatch?.[1] ?? "auto").toLowerCase();
+  const exactIdSearch = useQuery({
+    queryKey: ["directory-id-search", idSearchKind, idSearchValue],
+    enabled: !!idSearchValue,
+    staleTime: 15_000,
+    queryFn: async () => {
+      let matchedUser: { id: string; uid: number | null; public_id: string | null; display_name: string | null; name: string | null; username: string | null; avatar_url: string | null; avatar: string | null } | null = null;
+      let matchedRoom: { id: string } | null = null;
+      if (idSearchKind !== "room" && idSearchKind !== "غرفة") {
+        const byUid = await supabase.from("profiles")
+          .select("id,uid,public_id,display_name,name,username,avatar_url,avatar")
+          .eq("uid", Number(idSearchValue)).maybeSingle();
+        if (byUid.error) throw byUid.error;
+        matchedUser = byUid.data;
+        if (!matchedUser) {
+          const byPublicId = await supabase.from("profiles")
+            .select("id,uid,public_id,display_name,name,username,avatar_url,avatar")
+            .eq("public_id", idSearchValue).maybeSingle();
+          if (byPublicId.error) throw byPublicId.error;
+          matchedUser = byPublicId.data;
+        }
+      }
+      if (!matchedUser && idSearchKind !== "user" && idSearchKind !== "مستخدم" && idSearchKind !== "uid" && idSearchKind !== "id") {
+        const byRoomUid = await supabase.from("rooms")
+          .select("id").eq("room_uid", Number(idSearchValue)).eq("status", "active").maybeSingle();
+        if (byRoomUid.error) throw byRoomUid.error;
+        matchedRoom = byRoomUid.data;
+      }
+      return { user: matchedUser, roomId: matchedRoom?.id ?? null };
+    },
+  });
+  const exactUser = idSearchMatch ? exactIdSearch.data?.user ?? null : null;
   const displayOrder = roomDisplay.data ?? { pinned: [], order: [] };
   const countryCards = chip === "شائع" ? cards : cards.filter(card => countryMatches(card.country, chip));
   const sortedCards = [...countryCards].sort((a, b) => {
@@ -349,13 +383,18 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
     if (aPinned && bPinned && aOrder !== bOrder) return (aOrder < 0 ? Number.MAX_SAFE_INTEGER : aOrder) - (bOrder < 0 ? Number.MAX_SAFE_INTEGER : bOrder);
     return (b.count ?? 0) - (a.count ?? 0);
   });
-  const visibleCards = normalizedSearch
-    ? sortedCards.filter((card) =>
-        card.title.toLocaleLowerCase().includes(normalizedSearch) ||
-        card.owner.toLocaleLowerCase().includes(normalizedSearch) ||
-        String(card.publicId ?? "").includes(normalizedSearch)
-      )
-    : sortedCards;
+  const visibleCards = idSearchMatch
+    ? exactUser || exactIdSearch.isPending
+      ? []
+      : exactIdSearch.data?.roomId
+        ? cards.filter((card) => card.roomId === exactIdSearch.data?.roomId)
+        : []
+    : normalizedSearch
+      ? sortedCards.filter((card) =>
+          card.title.toLocaleLowerCase().includes(normalizedSearch) ||
+          card.owner.toLocaleLowerCase().includes(normalizedSearch)
+        )
+      : sortedCards;
 
   return (
     <>
@@ -428,6 +467,20 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
         </div>
       </div>
 
+      {exactUser ? (
+        <section className="mt-3 px-3" aria-label="نتيجة البحث عن المستخدم">
+          <button type="button" onClick={() => void navigate({ to: "/profile/$userId", params: { userId: exactUser.id } })} className="flex w-full items-center gap-3 rounded-2xl bg-surface/90 p-3 text-right shadow-md ring-1 ring-white/40">
+            <ProfileAvatar userId={exactUser.id} src={exactUser.avatar_url ?? exactUser.avatar ?? mask} className="size-12 shrink-0 rounded-full ring-2 ring-gold" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold text-ink">{exactUser.display_name || exactUser.name || exactUser.username || "مستخدم"}</span>
+              <span className="mt-1 block text-xs text-ink-soft" dir="ltr">ID:{exactUser.uid ?? exactUser.public_id ?? idSearchValue}</span>
+            </span>
+            <span className="rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">الملف الشخصي</span>
+          </button>
+        </section>
+      ) : null}
+      {idSearchMatch && exactIdSearch.isPending ? <p className="px-4 py-6 text-center text-sm text-on-media/80">جارٍ البحث عن المعرّف المطابق…</p> : null}
+
       <section className="mt-3 grid grid-cols-2 items-end gap-x-2.5 gap-y-3 px-3" aria-label="الغرف">
         {visibleCards.map((card, i) => {
           const roomId = card.roomId;
@@ -456,7 +509,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
           );
         })}
       </section>
-      {normalizedSearch && visibleCards.length === 0 ? <p className="px-4 py-10 text-center text-sm text-on-media/80">لا توجد غرف مطابقة للبحث</p> : null}
+      {normalizedSearch && !exactIdSearch.isPending && !exactUser && visibleCards.length === 0 ? <p className="px-4 py-10 text-center text-sm text-on-media/80">{idSearchMatch ? "لا يوجد مستخدم أو غرفة بهذا المعرّف" : "لا توجد غرف مطابقة للبحث"}</p> : null}
     </>
   );
 }
