@@ -18,7 +18,7 @@ const DESIGNS = [
 ];
 
 /** The raised golden strip that crosses the top of every room when a luxury gift is sent; its design follows the gift's value. */
-export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 520, height = 116, speed = 1, durationSeconds = 7, position = "top", startNumber = 1, chancePercent = 0, stackIndex = 0, onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; chancePercent?: number; stackIndex?: number; fields?: string[]; onSwipe?: () => void }) {
+export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, width = 460, height = 96, speed = 1, durationSeconds = 7, position = "top", startNumber = 1, chancePercent = 0, stackIndex = 0, onSwipe }: { item: Broadcast; bannerUrl?: string; bannerMime?: string; soundUrl?: string; width?: number; height?: number; speed?: number; durationSeconds?: number; position?: string; startNumber?: number; chancePercent?: number; stackIndex?: number; fields?: string[]; onSwipe?: () => void }) {
   const touchStartX = useRef<number | null>(null);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -50,7 +50,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
       data-tier={tier}
       className={cn("pointer-events-auto absolute z-20 touch-pan-y", item.id % 2 === 0 ? "animate-banner-pass" : "animate-banner-pass-reverse")}
       style={{
-        width: `min(${Math.max(120, Math.min(560, width))}px, calc(100vw - 1rem))`,
+        width: `min(${Math.max(120, Math.min(480, width))}px, calc(100vw - 1rem))`,
         top: position === "center" ? `calc(50% + ${stackIndex * 100}px)` : position === "bottom" ? "auto" : `${stackIndex * 100}px`,
         bottom: position === "bottom" ? `${stackIndex * 100}px` : "auto",
         left: "50%",
@@ -62,15 +62,15 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
       onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
       onTouchEnd={(event) => { const endX = event.changedTouches[0]?.clientX; if (touchStartX.current !== null && endX !== undefined && Math.abs(endX - touchStartX.current) > 36) onSwipe?.(); touchStartX.current = null; }}
     >
-      <div style={{ height: `${Math.max(36, Math.min(260, height))}px`, boxSizing: "border-box" }} className={cn("relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-2xl px-2 py-1", !bannerUrl && "world-banner", !bannerUrl && design?.cls)} dir="rtl">
+      <div style={{ height: `${Math.max(36, Math.min(120, height))}px`, boxSizing: "border-box" }} className={cn("relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-2xl px-2 py-1", !bannerUrl && "world-banner", !bannerUrl && design?.cls)} dir="rtl">
         {artwork}
         {!bannerUrl && <><span aria-hidden className="world-banner-gem absolute start-1 top-1/2 size-2.5" /><span aria-hidden className="world-banner-gem absolute end-1 top-1/2 size-2.5" /><span className="world-banner-tag absolute start-2 top-1 rounded-full px-2 text-[8px] font-semibold leading-3">{design?.label}</span></>}
         {item.lucky && item.luckyWin ? <><style>{`@keyframes unity-strip-coin-fall{0%{transform:translate3d(0,-18px,0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate3d(0,100px,0) rotate(420deg);opacity:0}}`}</style><span className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <span key={index} className="absolute top-0" style={{ left: ((index * 31 + 5) % 96) + "%", animation: "unity-strip-coin-fall " + (1.1 + (index % 4) * 0.2) + "s linear " + ((index % 5) * 0.13) + "s infinite" }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]" /></span>)}</span></> : null}
         <span className="relative z-10 flex min-w-0 items-center gap-1.5 justify-self-stretch">
-          <ProfileAvatar userId={item.fromId} src={item.img} className="world-banner-photo size-11 shrink-0 rounded-full ring-2 ring-amber-300/80" />
+          <ProfileAvatar userId={item.fromId} src={item.img} className="world-banner-photo size-8 shrink-0 rounded-full ring-2 ring-amber-300/80" />
           <span className="min-w-0 overflow-hidden text-right leading-tight">
             <span className="block truncate text-[11px] font-medium"><span className="world-banner-name">{item.from}</span></span>
-            <span className="block truncate text-[10px] text-foreground/85">المرسل</span><UserBadges userId={item.fromId} level={Number(item.fromLevel ?? 0)} className="mt-0.5 flex-nowrap gap-0.5 [&_li:first-child]:h-5 [&_li:first-child]:px-1.5 [&_li:first-child]:text-[10px] [&_li:first-child_img]:size-5 [&_li:not(:first-child)]:size-5 [&_li:not(:first-child)_img]:size-5" />
+            <span className="block truncate text-[10px] text-foreground/85">المرسل</span><UserBadges userId={item.fromId} level={Number(item.fromLevel ?? 0)} className="mt-0.5 flex-nowrap gap-0.5 [&_li:first-child]:h-4 [&_li:first-child]:px-1 [&_li:first-child]:text-[9px] [&_li:first-child_img]:size-4 [&_li:not(:first-child)]:size-4 [&_li:not(:first-child)_img]:size-4" />
           </span>
         </span>
         <span className="relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center">
@@ -92,7 +92,7 @@ export function WorldGiftBanner({ item, bannerUrl, bannerMime = "", soundUrl, wi
             <span className="block truncate text-[11px] font-medium"><span className="world-banner-name">{item.to}</span></span>
             <span className="block truncate text-[10px] text-foreground/85">المستلم</span><UserBadges userId={item.toId} level={Number(item.toLevel ?? 0)} className="mt-0.5 flex-nowrap justify-end gap-0.5 [&_li:first-child]:h-4 [&_li:first-child]:px-1 [&_li:first-child]:text-[9px] [&_li:first-child_img]:size-4 [&_li:not(:first-child)]:size-4 [&_li:not(:first-child)_img]:size-4" />
           </span>
-          {item.toImg ? <ProfileAvatar userId={item.toId} src={item.toImg} className="size-11 shrink-0 rounded-full ring-2 ring-emerald-300/80" /> : <span className="size-11 shrink-0 rounded-full bg-black/25 ring-2 ring-emerald-300/60" />}
+          {item.toImg ? <ProfileAvatar userId={item.toId} src={item.toImg} className="size-8 shrink-0 rounded-full ring-2 ring-emerald-300/80" /> : <span className="size-8 shrink-0 rounded-full bg-black/25 ring-2 ring-emerald-300/60" />}
         </span>
       </div>
       </div>
