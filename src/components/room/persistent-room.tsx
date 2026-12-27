@@ -139,7 +139,7 @@ export function PersistentRoomHost() {
       className={minimized
         ? "fixed z-[300] size-[92px] overflow-visible rounded-full border border-white/45 bg-white/10 p-[3px] shadow-[0_8px_28px_rgba(0,0,0,.32)] backdrop-blur-xl"
         : entryOverlay ? "pointer-events-none fixed inset-0 z-[460] bg-transparent"
-        : "voice-room min-h-dvh"}
+        : "voice-room fixed inset-0 z-[450] h-[100dvh] min-h-0 w-full overflow-hidden overscroll-none bg-black"}
       style={minimized ? { left: miniPosition.x, top: miniPosition.y, touchAction: "none" } : undefined}
     >
       <Room roomId={activeRoomId} user={identity} authUserId={user.id} roomOwnerId={room.data.owner_id} isMinimized={minimized} isEntryOverlay={entryOverlay} onEntryAccepted={acceptRoomEntryAndNavigate} onCancelRoomEntry={cancelRoomEntry} onMinimize={minimizeRoom} onExitRoom={closeRoom} />
