@@ -2,7 +2,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
   Navigate,
   useRouterState,
   createRootRouteWithContext,
@@ -22,22 +21,13 @@ import { PersistentRoomHost, PersistentRoomProvider } from "@/components/room/pe
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
-      </div>
+    <div className="flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
+      <section role="alert" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
+        <div className="mx-auto grid size-14 place-items-center rounded-full bg-muted text-2xl" aria-hidden="true">ⓘ</div>
+        <h1 className="mt-4 text-lg font-bold text-foreground">الصفحة غير موجودة</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر العثور على الصفحة المطلوبة.</p>
+        <button type="button" onClick={() => { window.location.href = "/"; }} className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]">العودة للتطبيق</button>
+      </section>
     </div>
   );
 }
@@ -50,39 +40,22 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <details className="mx-auto mt-4 max-w-full rounded-lg border border-border bg-muted/40 p-3 text-start">
-          <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">تفاصيل الخطأ للتشخيص</summary>
-          <pre dir="ltr" className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-left text-xs text-destructive">
-            {error instanceof Error ? `${error.name}: ${error.message}` : String(error)}
-          </pre>
-          <p className="mt-2 text-[11px] text-muted-foreground">أرسل نص هذا التفصيل لتحديد سبب العطل بدقة.</p>
-        </details>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
+    <div className="flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
+      <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
+        <div className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-2xl text-destructive" aria-hidden="true">!</div>
+        <h1 className="mt-4 text-lg font-bold text-foreground">حصل خطأ</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر تحميل الصفحة. حاول مرة أخرى.</p>
+        <button
+          type="button"
+          onClick={() => {
+            router.invalidate();
+            reset();
+          }}
+          className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
+        >
+          إعادة المحاولة
+        </button>
+      </section>
     </div>
   );
 }
