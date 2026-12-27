@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bell, Search, UserPlus, Users, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-import { Avatar, Screen } from "@/components/messenger-demo-ui";
-import { searchFriendsById, useChatStore } from "@/lib/messenger-demo-store";
+import { Avatar, Presence, RoomBadge, Screen } from "@/components/messenger-demo-ui";
+import { searchPeople, useChatStore, type Person } from "@/lib/messenger-demo-store";
 import { useSystemNotices } from "@/lib/system-notices";
 
 export const Route = createFileRoute("/messages/")({
@@ -139,7 +139,7 @@ function MessagesPage() {
             </Link>
           </>
         )}
-        {shownFriends.map((friend) => {
+        {(q ? searchResults : friends).map((friend) => {
           const last = (chats[friend.id] ?? []).at(-1);
           return (
             <Link key={friend.id} to="/messages/$userId" params={{ userId: friend.id }} className="block">
