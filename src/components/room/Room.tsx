@@ -1689,8 +1689,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return tab === "all" || m.kind === tab || (tab === "chat" && m.kind === "lucky");
   });
 
-  // Keep hooks and voice subscriptions mounted, but paint no room rectangle while docked.
-  if (isMinimized) return null;
+  // Keep the same room, music element and remote audio elements mounted while docked.
+  // Only the visual room surface is hidden; the active voice connection keeps playing.
+  if (isMinimized) return (
+    <div aria-hidden="true" className="pointer-events-none fixed -z-10 h-px w-px overflow-hidden opacity-0">
+      {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
+      <audio ref={audioRef} loop className="hidden" />
+    </div>
+  );
   if (roomSync.passwordRequired) {
     return (
       <main className={isEntryOverlay
