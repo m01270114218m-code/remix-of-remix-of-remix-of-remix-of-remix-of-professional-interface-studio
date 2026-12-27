@@ -1305,7 +1305,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error("هذه الهدية غير مرتبطة بأصل منشور في الخادم ولا يمكن إرسالها");
       return false;
     }
-    const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
+    const estimatedCost = gift.price * qty * still.length;
+    setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - estimatedCost) }));
+    const { data: paymentResult, error } = await (supabase as any).rpc("send_catalog_gift_batch", {
       p_catalog_id: gift.catalogId,
       p_receiver_ids: still,
       p_room_id: roomId,
@@ -1313,8 +1315,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       p_batch_id: crypto.randomUUID(),
     });
     if (error) {
+      void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
+        if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
+      });
       toast.error(error.message);
       return false;
+    }
+    const actualCost = Array.isArray(paymentResult?.results)
+      ? paymentResult.results.reduce((sum: number, result: any) => sum + Number(result?.total ?? 0), 0)
+      : estimatedCost;
+    if (Number.isFinite(actualCost) && actualCost !== estimatedCost) {
+      setRoom((current) => ({ ...current, coins: Math.max(0, current.coins + estimatedCost - actualCost) }));
     }
     const walletRefresh = supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle();
     const roomRefresh = refreshRoom ? roomSync.refresh().catch((error) => console.warn("Gift room refresh failed", error)) : Promise.resolve();
@@ -1425,8 +1436,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     // Close the picker immediately: the visual gift flight starts now while the
     // authoritative wallet transaction continues in the background.
     close();
+    const estimatedCost = gift.price * qty * receiverIds.length;
+    setRoom((current) => ({ ...current, coins: Math.max(0, current.coins - estimatedCost) }));
     try {
-      const { error } = await (supabase as any).rpc("send_catalog_gift_batch", {
+      const { data: paymentResult, error } = await (supabase as any).rpc("send_catalog_gift_batch", {
         p_catalog_id: gift.catalogId,
         p_receiver_ids: receiverIds,
         p_room_id: roomId,
@@ -1435,8 +1448,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       });
       if (error) {
         if (flight !== null) settleGiftFlight(flight, false);
+        void supabase.from("profiles").select("coins").eq("id", authUserId).maybeSingle().then(({ data: wallet }) => {
+          if (wallet) setRoom((current) => ({ ...current, coins: Number(wallet.coins ?? 0) }));
+        });
         toast.error(error.message);
         return false;
+      }
+      const actualCost = Array.isArray(paymentResult?.results)
+        ? paymentResult.results.reduce((sum: number, result: any) => sum + Number(result?.total ?? 0), 0)
+        : estimatedCost;
+      if (Number.isFinite(actualCost) && actualCost !== estimatedCost) {
+        setRoom((current) => ({ ...current, coins: Math.max(0, current.coins + estimatedCost - actualCost) }));
       }
       if (flight !== null) settleGiftFlight(flight, true);
       void Promise.all([
