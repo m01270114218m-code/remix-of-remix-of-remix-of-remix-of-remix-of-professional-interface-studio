@@ -290,6 +290,44 @@ function RootComponent() {
   }, [retryCount]);
 
   useEffect(() => {
+    // Keep external/preview URLs from being displayed anywhere in app content.
+    // Explicit event and banner destinations remain visible and usable.
+    const isApproved = (node: Node) => {
+      const element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
+      return !!element?.closest('[data-app-external-destination="event"], [data-app-external-destination="banner"]');
+    };
+    const scrub = (root: Node) => {
+      if (root.nodeType === Node.TEXT_NODE) {
+        if (!isApproved(root)) {
+          const value = root.nodeValue || "";
+          const cleaned = value.replace(/(?:https?:\\/\\/|www\\.)[^\\s<>"']+/gi, "");
+          if (cleaned !== value) root.nodeValue = cleaned;
+        }
+        return;
+      }
+      if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
+      const element = root.nodeType === Node.ELEMENT_NODE ? root as Element : null;
+      if (element?.tagName === "A" && !isApproved(element)) {
+        const href = (element as HTMLAnchorElement).href;
+        if (/^(https?:)?\\/\\//i.test(href)) {
+          element.removeAttribute("href");
+          if (/^(?:https?:\\/\\/|www\\.)/i.test(element.textContent || "")) element.textContent = "";
+        }
+      }
+      for (const child of Array.from(root.childNodes)) scrub(child);
+    };
+    scrub(document.body);
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of Array.from(record.addedNodes)) scrub(node);
+        if (record.type === "characterData") scrub(record.target);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     // External destinations are disabled throughout the app except for the
     // explicitly approved event and home-banner links.
     const blockUnapprovedExternalLinks = (event: MouseEvent) => {
@@ -322,10 +360,7 @@ function RootComponent() {
   return (
     <>
       {isOnline === null ? <ConnectivitySplash /> : null}
-      {isOnline === false ? <OfflineNotice onRetry={() => {
-        setIsOnline(null);
-        setRetryCount((count) => count + 1);
-      }} /> : null}
+      {isOnline === false ? <ConnectivitySplash /> : null}
       {isOnline === true ? (
         <QueryClientProvider client={queryClient}>
           <PersistentRoomProvider>
