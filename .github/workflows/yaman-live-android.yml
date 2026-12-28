@@ -400,7 +400,7 @@ jobs:
             printf '%s\n' 'Unsigned outputs. Configure the Android upload key in GitHub Actions Secrets before uploading to Google Play.' > app/build/outputs/play-upload-not-signed/README.txt
           fi
       - name: Package Android outputs
-        working-directory: .
+        working-directory: ${{ github.workspace }}
         run: |
           mkdir -p release-package
           cp native/android/app/build/outputs/apk/debug/*.apk release-package/
@@ -412,7 +412,7 @@ jobs:
           cd release-package
           zip -9 ../yaman-live-android-packages.zip ./*
       - name: Publish downloadable GitHub release
-        working-directory: .
+        working-directory: ${{ github.workspace }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
