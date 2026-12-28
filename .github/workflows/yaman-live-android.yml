@@ -35,7 +35,9 @@ jobs:
           export VITE_SUPABASE_PUBLISHABLE_KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:-${SUPABASE_PUBLISHABLE_KEY:-}}"
           test -n "$VITE_SUPABASE_URL" || { echo "::error::The repository .env is missing VITE_SUPABASE_URL."; exit 1; }
           test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::The repository .env is missing VITE_SUPABASE_PUBLISHABLE_KEY."; exit 1; }
-          npm install --no-audit --no-fund --package-lock=false
+          # Pin npm to a stable Arborist release; npm 10.9.9 crashed with `edgesOut` on this dependency graph.
+          npm install --global npm@10.8.2
+          npm install --legacy-peer-deps --no-audit --no-fund --package-lock=false
           CAPACITOR=1 npm run build
           WEB_DIR="dist"
           test -d "$WEB_DIR"
@@ -86,7 +88,7 @@ jobs:
             exit 1
           fi
       - name: Install native Capacitor toolchain
-        run: npm install --no-audit --no-fund --package-lock=false
+        run: npm install --legacy-peer-deps --no-audit --no-fund --package-lock=false
       - name: Prepare Android platform
         run: npx cap add android
       - name: Generate the original Yaman Live launcher icon
@@ -215,6 +217,7 @@ jobs:
 
           public class MainActivity extends BridgeActivity {
               private static final int NOTIFICATION_PERMISSION_REQUEST = 4102;
+              private static final int MICROPHONE_PERMISSION_REQUEST = 4103;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
@@ -224,6 +227,16 @@ jobs:
 
                   // Keep the display awake only while Yaman Live is in the foreground.
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+                  // Ask Android for microphone access using the native runtime permission dialog.
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                      != PackageManager.PERMISSION_GRANTED) {
+                      ActivityCompat.requestPermissions(
+                          this,
+                          new String[] { Manifest.permission.RECORD_AUDIO },
+                          MICROPHONE_PERMISSION_REQUEST
+                      );
+                  }
 
                   // Ask Android for notification permission using its native system dialog.
                   if (Build.VERSION.SDK_INT >= 33
