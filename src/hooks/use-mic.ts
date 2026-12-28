@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Capacitor, registerPlugin } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
-
-type NativeMicrophonePermission = { requestPermission(): Promise<{ granted: boolean }> };
-const NativeMicPermission = registerPlugin<NativeMicrophonePermission>("NativeMicrophonePermission");
 
 type Signal = { from: string; to: string; kind: "offer" | "answer" | "candidate" | "request-offer"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
 const rtcConfig: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
@@ -163,10 +159,6 @@ export function useMic(roomId: string, userId: string) {
 
   const start = useCallback(async () => {
     if (streamRef.current) return;
-    if (Capacitor.isNativePlatform()) {
-      const permission = await NativeMicPermission.requestPermission();
-      if (!permission.granted) throw new Error("Microphone permission was not granted.");
-    }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     streamRef.current = stream;
     const ctx = new AudioContext();
