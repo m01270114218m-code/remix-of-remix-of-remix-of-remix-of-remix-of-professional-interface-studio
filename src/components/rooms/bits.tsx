@@ -203,11 +203,11 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 /** One shared name treatment for every profile surface in the app. */
 export function UserDisplayName({ name, vip = 0, className = "", uid }: { name: string; vip?: number; className?: string; uid?: string | number | null }) {
   const cleanName = name.normalize("NFKC").replace(/[\u0640\u23BD\u23AF\u2500-\u257F\uFFFD\u25A1\u25AF\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]/gu, "").replace(/\p{M}/gu, "").replace(/\s+/gu, " ").trim() || "مستخدم";
-  const displayClass = `block min-w-0 max-w-full truncate text-center font-semibold leading-tight text-gold-light drop-shadow-[0_1px_2px_rgba(0,0,0,.85)] ${className}`;
+  const displayClass = `block min-w-0 max-w-full truncate text-center font-semibold leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,.85)] ${className}`;
   if (uid !== null && uid !== undefined && String(uid).trim() !== "") {
     return <UserName uid={String(uid)} name={cleanName} className={displayClass} />;
   }
-  return <span className={displayClass} dir="auto" title={cleanName}>{cleanName}</span>;
+  return <span className={`${displayClass} text-white`} dir="auto" title={cleanName}>{cleanName}</span>;
 }
 
 
