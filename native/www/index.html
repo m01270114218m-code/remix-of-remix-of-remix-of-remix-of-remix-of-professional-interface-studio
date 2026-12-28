@@ -9,22 +9,12 @@
     <style>
       * { box-sizing: border-box; }
       html, body { min-height: 100%; margin: 0; }
-      body {
-        min-height: 100dvh; display: grid; place-items: center; padding: 24px;
-        overflow: hidden; background: #101014; color: #fff;
-        font: 16px/1.7 system-ui, -apple-system, sans-serif;
-      }
+      body { min-height: 100dvh; display: grid; place-items: center; padding: 24px; overflow: hidden; background: #101014; color: #fff; font: 16px/1.7 system-ui, -apple-system, sans-serif; }
       main { width: 100%; max-width: 380px; text-align: center; }
       .logo { display: block; width: 172px; height: 172px; object-fit: contain; margin: 0 auto; animation: pulse 1.64s ease-in-out infinite; }
       .dots { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
       .dots i { width: 6px; height: 6px; border-radius: 50%; background: #ffc72c; animation: blink 1s ease-in-out infinite; }
-      .dots i:nth-child(2) { animation-delay: .17s; }
-      .dots i:nth-child(3) { animation-delay: .34s; }
-      #offline { display: none; margin-top: 26px; padding: 22px; border: 1px solid rgba(255,255,255,.1); border-radius: 24px; background: #1b1b22; }
-      #offline h1 { margin: 0; font-size: 20px; font-weight: 800; }
-      #offline p { margin: 8px 0 18px; color: #c5c5ce; font-size: 14px; }
-      button { width: 100%; min-height: 46px; border: 0; border-radius: 999px; background: #d6ad58; color: #20190d; font: inherit; font-weight: 800; }
-      button:disabled { opacity: .65; }
+      .dots i:nth-child(2) { animation-delay: .17s; } .dots i:nth-child(3) { animation-delay: .34s; }
       @keyframes pulse { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.035); } }
       @keyframes blink { 0%,100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
       @media (prefers-reduced-motion: reduce) { .logo, .dots i { animation: none; } }
@@ -33,64 +23,7 @@
   <body>
     <main role="status" aria-live="polite">
       <img class="logo" src="./yaman-live-logo.webp" alt="Yaman Live" />
-      <div class="dots" id="loading" aria-hidden="true"><i></i><i></i><i></i></div>
-      <section id="offline" role="alertdialog" aria-modal="true" aria-live="assertive">
-        <h1>اتصال الإنترنت منقطع</h1>
-        <p>تحقق من اتصالك بالإنترنت ثم اضغط إعادة المحاولة.</p>
-        <button id="retry" type="button">إعادة المحاولة</button>
-      </section>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
     </main>
-    <script>
-      (() => {
-        const APP_URL = "https://yaman-live-native-packaging.voice-rooms-integration-preview.pages.dev";
-        const CHECK_URL = "https://www.cloudflare.com/cdn-cgi/trace";
-        const offline = document.getElementById("offline");
-        const loading = document.getElementById("loading");
-        const retry = document.getElementById("retry");
-        let checking = false;
-        let opened = false;
-
-        async function checkConnection() {
-          if (checking || opened) return;
-          checking = true;
-          retry.disabled = true;
-          offline.style.display = "none";
-          loading.style.display = "flex";
-
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 7000);
-          try {
-            if (!navigator.onLine) throw new Error("offline");
-            await fetch(CHECK_URL, {
-              method: "GET",
-              mode: "no-cors",
-              cache: "no-store",
-              signal: controller.signal
-            });
-            opened = true;
-            location.replace(APP_URL);
-            return;
-          } catch {
-            loading.style.display = "none";
-            offline.style.display = "block";
-            retry.disabled = false;
-          } finally {
-            clearTimeout(timeout);
-            checking = false;
-          }
-        }
-
-        retry.addEventListener("click", checkConnection);
-        window.addEventListener("online", checkConnection);
-        window.addEventListener("offline", () => {
-          if (opened) return;
-          loading.style.display = "none";
-          offline.style.display = "block";
-          retry.disabled = false;
-        });
-        setTimeout(checkConnection, 500);
-        setInterval(checkConnection, 10000);
-      })();
-    </script>
   </body>
 </html>
