@@ -1835,7 +1835,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     .sort((a, b) => b.hearts - a.hearts || a.uid.localeCompare(b.uid));
   const seatCount = room.seats.length;
   // Count occupied microphone seats, not all people present in the room.
-  const activeMicCount = roomSync.seats.filter((seat) => !!seat.user_id && !banned.includes(seat.user_id) && !kicked.includes(seat.user_id)).length;
+  const activeMicCount = new Set(roomSync.seats.filter((seat) => !!seat.user_id && !banned.includes(seat.user_id) && !kicked.includes(seat.user_id)).map((seat) => seat.user_id)).size;
   const fiveCols = seatCount % 5 === 0;
   const compact = seatCount > 8 && !fiveCols;
   // Room notices (join/share/system) are not chat messages; keep only user chat and real gift activity.
