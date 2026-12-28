@@ -60,7 +60,7 @@ function OfflineNotice({ onRetry }: { onRetry: () => void }) {
           onClick={onRetry}
           className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
         >
-          إعادة التحميل
+          إعادة المحاولة
         </button>
       </section>
     </div>
