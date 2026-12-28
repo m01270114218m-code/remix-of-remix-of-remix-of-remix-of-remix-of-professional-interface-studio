@@ -1,0 +1,758 @@
+import {
+  Building2,
+  Coins,
+  ChevronLeft,
+  ChevronDown,
+  ChevronRight,
+  Check,
+  ChevronUp,
+  Crown,
+  CircleHelp,
+  Flame,
+  History,
+  Hexagon,
+  Lock,
+  LockOpen,
+  Medal,
+  MessageSquareText,
+  Minimize2,
+  Music,
+  Power,
+  Shirt,
+  Timer,
+  Volume2,
+  VolumeX,
+  X,
+  EyeOff,
+  Eye,
+} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { fetchRoomEmojis, type RoomEmojiAsset } from "@/lib/rooms-data";
+import { cn } from "@/lib/utils";
+import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
+import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
+
+import { EMOJI_TABS, GIFT_STRIP_TIERS, IMG, LEVELS, ME, type Gift } from "./data";
+import coinSmall from "@/assets/gift-box-original/coin-small.webp";
+
+const fmt = (n: number) => n.toLocaleString("en-US").replace(/,/g, "");
+
+export function Sprite({
+  url,
+  cols,
+  rows,
+  index,
+  className,
+}: {
+  url: string;
+  cols: number;
+  rows: number;
+  index: number;
+  className?: string;
+}) {
+  const c = index % cols;
+  const r = Math.floor(index / cols);
+  return (
+    <span
+      aria-hidden
+      className={cn("block bg-no-repeat", className)}
+      style={{
+        backgroundImage: `url(${url})`,
+        backgroundSize: `${cols * 100}% ${rows * 100}%`,
+        backgroundPosition: `${cols > 1 ? (c / (cols - 1)) * 100 : 0}% ${rows > 1 ? (r / (rows - 1)) * 100 : 0}%`,
+      }}
+    />
+  );
+}
+
+/** Shared currency mark: use the exact coin artwork used by the wallet, recharge and gift box. */
+export function Coin({ className }: { className?: string }) {
+  return <img src={coinSmall} width={24} height={24} alt="" aria-hidden className={cn("inline-block size-4 shrink-0 align-middle object-contain", className)} draggable={false} />;
+}
+
+export function Sheet({
+  label,
+  onClose,
+  children,
+  className,
+}: {
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+  return (
+    <div className="absolute inset-0 z-40 flex flex-col justify-end">
+      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-label={label}
+        className={cn("no-scrollbar relative max-h-[80%] animate-sheet-up overflow-y-auto rounded-t-3xl bg-panel", className)}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Emoji ---------- */
+export function EmojiPanel({ onClose, onPick }: { onClose: () => void; onPick: (e: RoomEmojiAsset) => void }) {
+  const [items, setItems] = useState<RoomEmojiAsset[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void fetchRoomEmojis().then((rows) => {
+      if (active) setItems(rows);
+    }).catch((error) => console.warn("Room emoji assets unavailable", error))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  const pageSize = 9;
+  const pages = Array.from({ length: Math.ceil(items.length / pageSize) }, (_, page) => items.slice(page * pageSize, (page + 1) * pageSize));
+  return (
+    <Sheet label="الإيموجي" onClose={onClose} className="px-4 pb-6 pt-6">
+      <h2 className="mb-4 text-base font-bold">إيموجي الغرفة</h2>
+      {loading ? (
+        <p className="py-8 text-center text-sm text-foreground/60">جارٍ تحميل الإيموجي…</p>
+      ) : items.length ? (
+        <div className="no-scrollbar mt-2 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain" dir="ltr">
+          {pages.map((page, pageIndex) => (
+            <div key={pageIndex} className="grid w-full shrink-0 snap-start grid-cols-3 gap-2 px-0.5" dir="rtl">
+              {page.map((item) => (
+                <button key={item.id} type="button" aria-label={`إرسال ${item.name}`}
+                  onClick={() => onPick(item)} className="mx-auto grid aspect-square w-full max-w-[4.25rem] place-items-center rounded-lg bg-panel-soft p-1 transition-transform active:scale-90">
+                  <img src={item.url} alt={item.name} loading="lazy" className="size-full max-h-14 max-w-14 object-contain" />
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="py-8 text-center text-sm text-foreground/60">لا توجد إيموجي منشورة في مكتبة الإدارة</p>
+      )}
+    </Sheet>
+  );
+}
+
+/* ---------- Games ---------- */
+function GameTileImage({ src, name, index }: { src?: string | null; name: string; index: number }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="relative block size-16 overflow-hidden rounded-xl ring-2 ring-gold">
+      {src && !failed
+        ? <img src={src} alt={name} loading="eager" fetchPriority="high" onError={() => setFailed(true)} className="size-full object-cover" />
+        : <Sprite url={IMG.games} cols={4} rows={4} index={index} className="size-full" />}
+      <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 py-1 text-center text-[9px] font-black leading-tight text-white">{name}</span>
+    </span>
+  );
+}
+
+export function GamesPanel({ onClose, onPick, title = "الألعاب المصغرة", backgroundUrl, rouletteImageUrl, farmImageUrl, rouletteEnabled = true, farmEnabled = true, rouletteTitle = "روليت 77", farmTitle = "عجلة المزرعة" }: { onClose: () => void; onPick: (game: "roulette" | "farm") => void; title?: string; backgroundUrl?: string | null; rouletteImageUrl?: string | null; farmImageUrl?: string | null; rouletteEnabled?: boolean; farmEnabled?: boolean; rouletteTitle?: string; farmTitle?: string }) {
+  const games = [
+    ...(rouletteEnabled ? [{ id: "roulette" as const, name: rouletteTitle, image: rouletteImageUrl, index: 0 }] : []),
+    ...(farmEnabled ? [{ id: "farm" as const, name: farmTitle, image: farmImageUrl, index: 1 }] : []),
+  ];
+  return (
+    <Sheet label={title} onClose={onClose} className="relative overflow-hidden px-4 pb-8 pt-5">
+      {backgroundUrl && <img src={backgroundUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-cover opacity-35" />}<div className="relative z-10"><h2 className="text-xl font-bold">{title}</h2>
+      <div className="mt-5 grid grid-cols-4 gap-x-2 gap-y-5" dir="ltr">
+        {games.map((game) => (
+          <button key={game.id} type="button" onClick={() => onPick(game.id)} className="flex flex-col items-center gap-2">
+            <GameTileImage src={game.image} name={game.name} index={game.index} />
+          </button>
+        ))}
+        {!games.length && <p className="col-span-4 py-6 text-center text-sm text-foreground/60">لا توجد ألعاب مفعّلة حالياً</p>}
+      </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function StaticGiftImage({ src, className }: { src: string; className?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const drawLastFrame = async () => {
+      const node = canvas.current;
+      const context = node?.getContext("2d");
+      if (!node || !context) return;
+      try {
+        const Decoder = (window as any).ImageDecoder;
+        if (Decoder) {
+          const response = await fetch(src, { mode: "cors" });
+          if (!response.ok) throw new Error("تعذر تحميل GIF");
+          const blob = await response.blob();
+          const decoder = new Decoder({ data: blob.stream(), type: blob.type || "image/gif" });
+          await decoder.tracks.ready;
+          const count = decoder.tracks.selectedTrack?.frameCount ?? 1;
+          const frame = await decoder.decode({ frameIndex: Math.max(0, count - 1) });
+          if (!cancelled) {
+            node.width = frame.image.displayWidth;
+            node.height = frame.image.displayHeight;
+            context.drawImage(frame.image, 0, 0);
+          }
+          frame.image.close?.();
+          decoder.close?.();
+          return;
+        }
+      } catch { /* Older browsers fall back to a silent still snapshot. */ }
+      if (cancelled) return;
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.onload = () => {
+        if (cancelled) return;
+        node.width = image.naturalWidth;
+        node.height = image.naturalHeight;
+        context.drawImage(image, 0, 0);
+      };
+      image.src = src;
+    };
+    void drawLastFrame();
+    return () => { cancelled = true; };
+  }, [src]);
+  return <canvas ref={canvas} className={cn("object-contain", className)} aria-label="آخر إطار ثابت للهدية" />;
+}
+
+export function GiftVisual({ gift, className, staticPreview = false, playAudio = false, onFinished, onDuration }: { gift: Gift; className?: string; staticPreview?: boolean; playAudio?: boolean; onFinished?: () => void; onDuration?: (durationMs: number) => void }) {
+  if (gift.imageUrl && gift.mediaType?.startsWith("video/")) return <video src={gift.imageUrl} autoPlay={!staticPreview} loop={false} muted={!playAudio || staticPreview} playsInline preload="auto" onEnded={(e) => { e.currentTarget.pause(); onFinished?.(); }} onError={onFinished} onLoadedMetadata={staticPreview ? (e) => { const video = e.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { video.currentTime = Math.max(0, video.duration - 0.05); video.pause(); } } : undefined} className={cn("object-contain", className)} />;
+  if (gift.imageUrl && gift.mediaType === "image/gif" && staticPreview) return <StaticGiftImage src={gift.imageUrl} className={className} />;
+  if (gift.imageUrl && gift.mediaType?.startsWith("image/")) return <img src={gift.imageUrl} alt="" loading={staticPreview ? "eager" : "lazy"} fetchPriority={staticPreview ? "high" : "auto"} decoding="async" className={cn("object-contain", className)} />;
+  if (gift.mediaType?.startsWith("audio/")) return <><Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />{playAudio && gift.imageUrl ? <audio src={gift.imageUrl} autoPlay onEnded={onFinished} onError={onFinished} /> : null}</>;
+  if (gift.imageUrl && gift.mediaType?.includes("svga")) return <SvgaAssetPlayer src={gift.imageUrl} className={cn("size-full", className)} loops={1} staticFrame={staticPreview} muteAudio={!playAudio || staticPreview} onFinished={onFinished} onDuration={onDuration} />;
+  if (gift.emoji) return <span className={cn("flex items-center justify-center text-5xl", className)}>{gift.emoji}</span>;
+  return <Sprite url={IMG.gifts} cols={4} rows={4} index={gift.sprite ?? 0} className={cn(className)} />;
+}
+
+
+/**
+ * A Supabase gift is shown over the room at its natural aspect ratio until its own media ends.
+ */
+export function GiftFlight({ gift, targets, recipientAvatars = [], fast, qty = 1, onFinished }: { gift: Gift; targets: number[]; recipientAvatars?: { seat: number; name: string; img: string }[]; fast: boolean; qty?: number; onFinished?: () => void }) {
+  const [moves, setMoves] = useState<{ seat: number; dx: number; dy: number }[] | null>(null);
+  const [svgaDurationMs, setSvgaDurationMs] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const finishRef = useRef(onFinished);
+  const didFinishRef = useRef(false);
+  useEffect(() => { finishRef.current = onFinished; }, [onFinished]);
+  const finishOnce = () => { if (didFinishRef.current) return; didFinishRef.current = true; finishRef.current?.(); };
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const bounds = containerRef.current?.getBoundingClientRect();
+      if (!bounds) return;
+      const startX = bounds.width / 2;
+      const startY = fast ? bounds.height - 110 : bounds.height / 2;
+      const visibleTargets = [...new Set(targets.length ? targets : [0])];
+      const next = visibleTargets.map((seat, index) => {
+        const node = document.querySelector<HTMLElement>(`[data-seat-avatar="${seat}"]`);
+        const rect = node?.getBoundingClientRect();
+        const spread = (index - (visibleTargets.length - 1) / 2) * 46;
+        return rect
+          ? { seat, dx: rect.left + rect.width / 2 - bounds.left - startX, dy: rect.top + rect.height / 2 - bounds.top - startY }
+          : { seat, dx: spread, dy: fast ? -Math.max(24, index * 8) : spread * 0.45 };
+      });
+      setMoves(next);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [targets.join(","), recipientAvatars.length, fast]);
+
+  useEffect(() => {
+    if (moves === null) return;
+    const fallbackDuration = Math.max(1000, Math.min(60000, Number(gift.durationMs) || 7800));
+    const displayDuration = Math.max(1000, Math.min(60000, svgaDurationMs || fallbackDuration));
+    const timer = window.setTimeout(finishOnce, fast ? 1250 : displayDuration);
+    return () => window.clearTimeout(timer);
+  }, [moves, fast, gift.durationMs, svgaDurationMs]);
+
+  return (
+    <div ref={containerRef} data-fast={fast} data-quantity={qty} className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
+      {moves?.map((move) => (
+        <span
+          key={move.seat}
+          className={cn(
+            "absolute left-1/2 -ml-[288px] block size-[576px] will-change-transform",
+            fast ? "bottom-[70px] animate-gift-to-seat-large" : "top-1/2 -mt-[288px] animate-gift-to-seat",
+          )}
+          style={{
+            "--dx": `${move.dx}px`,
+            "--dy": `${move.dy}px`,
+            animationDuration: `${Math.max(1000, Math.min(60000, svgaDurationMs || Number(gift.durationMs) || 7800)) / 1000}s`,
+          } as CSSProperties}
+        >
+          <GiftVisual gift={gift} className="gift-glow size-full text-9xl" onDuration={setSvgaDurationMs} onFinished={finishOnce} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The strip that announces a gift: who sent it, who received it, the gift and how many so far. */
+export function GiftBanner({ gift, to, total, stripUrl, stripMime = "", barWidth = 300, barHeight = 56, barSpeed = 1, barPosition = "center", barStartNumber = 1, senderAvatar = IMG.avatar, senderName = ME.name, luckyPercent = gift.luckyPercent ?? 0, coinRain = true }: { gift: Gift; to: Recipient[]; total: number; stripUrl?: string; stripMime?: string; barWidth?: number; barHeight?: number; barSpeed?: number; barPosition?: string; barStartNumber?: number; senderAvatar?: string; senderName?: string; luckyPercent?: number; coinRain?: boolean }) {
+  const first = to[0];
+  if (!first) return null;
+  const toLabel = to.length === 1 ? first.name : to.length === 2 ? first.name + " وآخر" : first.name + " +" + (to.length - 1);
+  const tier = GIFT_STRIP_TIERS.filter((threshold) => total >= threshold).length;
+  const lucky = gift.catalogType === "lucky";
+  return (
+    <div
+      role="status"
+      aria-label={`${senderName} أرسل ${gift.name} ×${total} إلى ${toLabel}`}
+      className="pointer-events-none absolute left-1/2 z-30 flex -translate-x-1/2 animate-banner-in items-center"
+      style={{
+        top: barPosition === "top" ? "8%" : barPosition === "bottom" ? "72%" : "47%",
+        width: `min(${Math.max(120, Math.min(420, barWidth))}px, calc(100vw - 1rem))`,
+        animationDuration: `${Math.max(0.25, 0.7 / Math.max(0.25, barSpeed))}s`,
+      }}
+    >
+      <div key={tier} data-tier={tier} style={{ height: `${Math.max(36, Math.min(260, barHeight))}px`, boxSizing: "border-box" }} className="relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-2xl px-2 py-1" dir="rtl">
+        {stripUrl ? (stripMime.toLowerCase().includes("svga")
+          ? <SvgaAssetPlayer src={stripUrl} className="pointer-events-none absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" />
+          : stripMime.toLowerCase().startsWith("video/")
+            ? <video src={stripUrl} autoPlay muted loop playsInline preload="metadata" className="pointer-events-none absolute inset-0 size-full object-fill" />
+            : <img src={stripUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" />) : null}
+        {lucky && coinRain ? <span className="lucky-strip-coins pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <span key={index} className="absolute top-0" style={{ left: `${(index * 31 + 5) % 98}%`, animationDelay: `${(index % 7) * 0.16}s`, animationDuration: `${1.1 + (index % 4) * 0.24}s` }}><Coin className="size-4 drop-shadow-[0_1px_3px_rgba(0,0,0,.65)]" /></span>)}</span> : null}
+        <span className="relative z-10 flex min-w-0 items-center gap-1.5">
+          <img src={senderAvatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
+          <span className="min-w-0 overflow-hidden text-right leading-tight">
+            <UserDisplayName name={senderName} className="block truncate text-[10px] font-black" />
+            <span className="block truncate text-[9px] text-white/85">المرسل</span>
+          </span>
+        </span>
+        <span className="relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center">
+          <GiftVisual gift={gift} className="gift-glow size-9 max-h-9 max-w-9 shrink-0 text-3xl" />
+          <span key={total} dir="ltr" className={cn("combo-number max-w-16 truncate animate-combo-pop font-black italic leading-none", tier >= 2 ? "text-xl" : "text-lg", tier === 3 && "combo-number-fire")}>×{Math.max(0, Math.floor(barStartNumber) - 1 + total)}</span>
+          {lucky && luckyPercent > 0 ? <span className="rounded-full bg-black/35 px-1.5 text-[8px] font-black text-amber-100" dir="ltr">{luckyPercent}% حظ</span> : null}
+        </span>
+        <span className="relative z-10 flex min-w-0 items-center justify-end gap-1.5">
+          <span className="min-w-0 overflow-hidden text-left leading-tight">
+            <span className="block truncate text-[10px] font-black">{toLabel}</span>
+            <span className="block truncate text-[9px] text-white/85">المستلم</span>
+          </span>
+          <img src={first.img || IMG.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-emerald-300/80" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Original gift-box combo control, reusing its native stage, ring, core and animation classes. */
+export function ComboButton({
+  gift,
+  count,
+  seconds,
+  onSend,
+}: {
+  gift: Gift;
+  count: number;
+  seconds: number;
+  onSend: () => void;
+}) {
+  return (
+    <div className="gift-box-original-host pointer-events-none absolute inset-0 z-[120]" dir="rtl">
+      <div
+        className="combo-stage absolute inset-0 pointer-events-none"
+        style={{ width: "100%", maxWidth: "none", height: "100%", paddingBottom: 0, placeItems: "center" }}
+      >
+        <button
+          type="button"
+          aria-label={`إرسال ${gift.name} مجدداً ×${count + 1}`}
+          onClick={onSend}
+          className="combo-button pointer-events-auto"
+          style={{ position: "absolute", right: "calc(env(safe-area-inset-right, 0px) + 16px)", left: "auto", bottom: "calc(env(safe-area-inset-bottom, 0px) + 82px)", transform: "none" }}
+        >
+          <svg viewBox="0 0 88 88" aria-hidden className="combo-ring">
+            <circle cx="44" cy="44" r="33" stroke="currentColor" opacity=".28" />
+            <circle
+              key={count}
+              cx="44"
+              cy="44"
+              r="33"
+              className="combo-progress"
+              style={{ animationDuration: `${seconds}s` }}
+            />
+          </svg>
+          <span className="combo-core">
+            <span key={count} className="combo-count" dir="ltr">×{count}</span>
+            <span className="combo-label">إرسال</span>
+          </span>
+          <span key={count + "-burst"} className="combo-burst" aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Tools ---------- */
+export type ToolAction =
+  | "mode" | "music" | "background" | "public"
+  | "chat" | "settings" | "log" | "mute" | "frameSettings" | "effects"
+  | "messages" | "agency" | "agent" | "wallet";
+
+function ToolButton({
+  label,
+  onClick,
+  children,
+  badge,
+  sub,
+  active,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+  badge?: string;
+  sub?: string;
+  active?: boolean;
+}) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} className="flex items-center justify-center">
+      <span
+        className={cn(
+          "relative flex size-14 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-full bg-panel-soft text-foreground",
+          active && "bg-primary",
+        )}
+      >
+        <span className="flex size-6 shrink-0 items-center justify-center">{children}</span>
+        <span className="max-w-full truncate px-1 text-center text-[9px] font-semibold leading-none text-foreground/85">{label}</span>
+        {sub && <span className="max-w-full truncate px-1 text-center text-[8px] leading-none text-primary-foreground">{sub}</span>}
+        {badge && (
+          <span
+            className={cn(
+              "absolute -top-0.5 start-1/2 -translate-x-1/2 rounded-md px-1 text-[9px] font-bold",
+              badge === "NEW" ? "bg-destructive" : "bg-muted text-foreground/80",
+            )}
+          >
+            {badge}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+export function ToolsPanel({
+  onClose,
+  onAction,
+  isPrivate,
+  muted,
+  effects,
+  isRoomOwner,
+  canManageRoom,
+}: {
+  onClose: () => void;
+  onAction: (a: ToolAction) => void;
+  isPrivate: boolean;
+  isRoomOwner: boolean;
+  canManageRoom: boolean;
+  muted: boolean;
+  effects: boolean;
+}) {
+  const fun: { a: ToolAction; label: string; i: number }[] = canManageRoom
+    ? [{ a: "mode", label: "نمط الغرفة", i: 0 }]
+    : [];
+  return (
+    <Sheet label="أدوات الغرفة" onClose={onClose} className="px-4 pb-8 pt-5">
+      {fun.length > 0 && (
+        <>
+          <h2 className="text-xl font-bold">إدارة الغرفة</h2>
+          <div className="mt-4 grid grid-cols-5 gap-y-4">
+            {fun.map((f) => (
+              <button key={f.a} type="button" onClick={() => onAction(f.a)} className="flex items-center justify-center">
+                <span className="flex size-14 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-full bg-panel-soft">
+                  <Sprite url={IMG.fun} cols={2} rows={2} index={f.i} className="size-9 mix-blend-lighten" />
+                  <span className="max-w-full truncate px-1 text-center text-[9px] font-semibold leading-none text-foreground">{f.label}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <h2 className="mt-6 text-xl font-bold">الأدوات الأساسية</h2>
+      <div className="mt-5 grid grid-cols-5 gap-y-6">
+        <ToolButton label="موسيقى" onClick={() => onAction("music")}><Music className="size-6" /></ToolButton>
+        {isRoomOwner && <ToolButton label="خلفية الغرفة" onClick={() => onAction("background")}><Shirt className="size-6" /></ToolButton>}
+        {isRoomOwner && <ToolButton label={isPrivate ? "غرفة خاصة" : "غرفة عامة"} active={isPrivate} onClick={() => onAction("public")}>
+          {isPrivate ? <Lock className="size-6" /> : <LockOpen className="size-6" />}
+        </ToolButton>}
+        {isRoomOwner && <ToolButton label="إعداد الدردشة" onClick={() => onAction("chat")}><MessageSquareText className="size-6" /></ToolButton>}
+        {canManageRoom && <ToolButton label="اعدادات" onClick={() => onAction("settings")}><Hexagon className="size-6" /></ToolButton>}
+        {canManageRoom && <ToolButton label="سجل تشغيلات الغرفه" onClick={() => onAction("log")}><History className="size-6" /></ToolButton>}
+      </div>
+      <h2 className="mt-6 text-xl font-bold">اعدادات</h2>
+      <div className="mt-5 grid grid-cols-5 gap-y-6">
+        <ToolButton label="كتم" active={muted} onClick={() => onAction("mute")}>
+          {muted ? <VolumeX className="size-6" /> : <Volume2 className="size-6" />}
+        </ToolButton>
+        <ToolButton label="إعدادات الإطار" onClick={() => onAction("frameSettings")}><Timer className="size-6" /></ToolButton>
+        <ToolButton label={effects ? "اخفاء التأثير" : "اظهار التأثير"} active={!effects} onClick={() => onAction("effects")}>
+          {effects ? <EyeOff className="size-6" /> : <Eye className="size-6" />}
+        </ToolButton>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------- Room level ---------- */
+function Reward({ label, value, children }: { label: string; value: string; children: ReactNode }) {
+  return (
+    <div className="level-card flex flex-col items-center gap-1 rounded-lg px-1 py-2">
+      <span className="flex size-8 items-center justify-center">{children}</span>
+      <span className="text-[11px] font-bold leading-none" dir="ltr">{value}</span>
+      <span className="text-[9px] leading-none text-foreground/65">{label}</span>
+    </div>
+  );
+}
+
+export function LevelPanel({
+  onClose,
+  hearts,
+  level,
+  onHelp,
+}: {
+  onClose: () => void;
+  hearts: number;
+  /** How many levels the room has already reached. */
+  level: number;
+  onHelp: () => void;
+}) {
+  const [lv, setLv] = useState(Math.min(level, LEVELS.length - 1));
+  const d = LEVELS[lv];
+  if (!d) return null;
+  const done = lv < level;
+  const next = lv === level;
+  const pct = Math.min(100, Math.floor((hearts / d.need) * 100));
+  return (
+    <Sheet label="مستوى الغرفة" onClose={onClose} className="level-surface max-h-[88%] border-t-2 border-gold pb-5">
+      <div className="flex items-center justify-between px-4 pb-1 pt-3">
+        <button type="button" aria-label="إغلاق مستوى الغرفة" onClick={onClose}><X className="size-5" /></button>
+        <h2 className="text-sm font-bold">
+          مستوى الغرفة <span className="text-gold" dir="ltr">LV.{level}</span>
+        </h2>
+        <button type="button" aria-label="شرح المستويات" onClick={onHelp}><CircleHelp className="size-5" /></button>
+      </div>
+
+      <div role="tablist" aria-label="المستويات" className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 py-2" dir="ltr">
+        {LEVELS.map((l, i) => (
+          <button
+            key={l.need}
+            type="button"
+            role="tab"
+            aria-selected={i === lv}
+            aria-label={`المستوى ${i + 1}`}
+            onClick={() => setLv(i)}
+            className={cn(
+              "flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold",
+              i === lv ? "gold-button" : i < level ? "bg-gold/25 text-gold" : "bg-panel/50 text-foreground/60",
+            )}
+          >
+            {i < level ? <Check className="size-3" aria-hidden /> : i > level && <Lock className="size-3" aria-hidden />}
+            LV.{i + 1}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-center gap-2 px-3">
+        <button type="button" aria-label="المستوى التالي" disabled={lv >= LEVELS.length - 1} onClick={() => setLv(lv + 1)} className="disabled:opacity-30">
+          <ChevronRight className="size-6" />
+        </button>
+        <div className="flex flex-col items-center">
+          <img src={d.img} alt="" className="h-24 w-32 object-contain" style={{ filter: d.hue ? `hue-rotate(${d.hue}deg)` : undefined }} />
+          <span className="lv-badge -mt-4 flex h-7 w-24 items-center justify-center">
+            <span className="lv-badge-inner flex size-[calc(100%-4px)] items-center justify-center bg-panel text-base font-black italic text-gold" dir="ltr">
+              LV.{lv + 1}
+            </span>
+          </span>
+        </div>
+        <button type="button" aria-label="المستوى السابق" disabled={lv <= 0} onClick={() => setLv(lv - 1)} className="disabled:opacity-30">
+          <ChevronLeft className="size-6" />
+        </button>
+      </div>
+
+      <section className="mx-3 mt-3 rounded-xl border border-gold/35 bg-panel/45 p-3">
+        <div className="flex items-center justify-between text-xs">
+          <span className="flex items-center gap-1 font-bold"><Flame className="size-3.5 text-gold" aria-hidden /> مهمة الترقية</span>
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[10px] font-bold",
+              done ? "bg-mint/20 text-mint" : next ? "bg-gold/20 text-gold" : "bg-panel text-foreground/60",
+            )}
+          >
+            {done ? "مكتمل" : next ? "قيد التقدم" : "مقفل"}
+          </span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-panel">
+          <div className="h-full rounded-full bg-gold" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1.5 flex items-center justify-between text-[11px] text-foreground/75">
+          <span>هدايا الغرفة المطلوبة</span>
+          <span className="flex items-center gap-1" dir="ltr">
+            <Coin className="size-3" /> {fmt(Math.min(hearts, d.need))} / {fmt(d.need)}
+          </span>
+        </p>
+        {!done && (
+          <p className="mt-1 text-[10px] text-foreground/60">
+            باقي <span className="font-bold text-coin" dir="ltr">{fmt(Math.max(0, d.need - hearts))}</span> للوصول إلى هذا المستوى
+          </p>
+        )}
+      </section>
+
+      <section className="mx-3 mt-2.5 rounded-xl border border-gold/35 bg-panel/45 p-3">
+        <h3 className="text-center text-xs font-bold text-gold">◆ مكافأة مالك الغرفة ◆</h3>
+        <div className="mt-2 grid grid-cols-4 gap-1.5">
+          <Reward label="عملات" value={fmt(d.owner)}><Coin className="size-7" /></Reward>
+          <Reward label="إطار الصورة" value="7 يوم">
+            <span className="flex size-7 items-center justify-center rounded-full border-2 border-gold text-[8px] font-bold text-gold" dir="ltr">LV.{lv + 1}</span>
+          </Reward>
+          <Reward label="شارة الغرفة" value="7 يوم"><Medal className="size-7 text-gold" aria-hidden /></Reward>
+          <Reward label="إطار الغرفة" value="7 يوم"><span className="size-7 rounded-sm border-2 border-gold" /></Reward>
+        </div>
+        <h3 className="mt-3 text-center text-xs font-bold text-gold">◆ مكافأة أعضاء الغرفة ◆</h3>
+        <div className="mt-2 flex items-center justify-center gap-3">
+          <Reward label="لكل عضو" value={fmt(d.member)}><Coin className="size-7" /></Reward>
+          <span className="text-xl font-black text-gold" dir="ltr">×{d.mult}</span>
+          <span className="text-[11px] text-foreground/70">
+            المجموع <span className="font-bold text-coin" dir="ltr">{fmt(d.member * d.mult)}</span>
+          </span>
+        </div>
+      </section>
+    </Sheet>
+  );
+}
+
+/* ---------- Profile ---------- */
+/* ---------- Seat menu ---------- */
+export function SeatMenu({
+  locked,
+  canManageSeats,
+  onClose,
+  onInvite,
+  onLock,
+  onMove,
+}: {
+  locked: boolean;
+  canManageSeats: boolean;
+  onClose: () => void;
+  onInvite: () => void;
+  onLock: () => void;
+  onMove: () => void;
+}) {
+  const items = [
+    ...(canManageSeats ? [{ label: "الدعوة على الميك", fn: onInvite }, { label: locked ? "فتح المقعد" : "اغلاق المقعد", fn: onLock }] : []),
+    { label: "انتقل إلى هذا الموقع", fn: onMove },
+  ];
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-panel/70">
+      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
+      <div role="dialog" aria-label="خيارات المقعد" className="relative w-[72%] animate-pop-in divide-y divide-sheet-line overflow-hidden rounded bg-sheet text-sheet-foreground">
+        {items.map((it) => (
+          <button key={it.label} type="button" onClick={it.fn} className="block w-full py-3.5 text-center text-lg">
+            {it.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Parties drawer ---------- */
+export function PartiesDrawer({
+  onClose,
+  onExit,
+  onMinimize,
+}: {
+  onClose: () => void;
+  onExit: () => void;
+  onMinimize: () => void;
+}) {
+  return (
+    <div className="absolute inset-0 z-40 bg-panel/60" dir="ltr">
+      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default" onClick={onClose} />
+      <div role="dialog" aria-label="الخروج من الغرفة" className="relative flex h-full w-1/2 animate-drawer-in flex-col bg-card px-4 pb-6 pt-12 text-center" dir="rtl">
+        <div className="flex justify-around">
+          <button type="button" aria-label="تصغير الغرفة" onClick={onMinimize} className="flex size-12 items-center justify-center rounded-full bg-primary">
+            <Minimize2 className="size-6" />
+          </button>
+          <button type="button" aria-label="الخروج من الغرفة" onClick={onExit} className="flex size-12 items-center justify-center rounded-full bg-primary">
+            <Power className="size-6" />
+          </button>
+        </div>
+        <h2 className="mt-6 text-base font-bold text-foreground">الخروج من الغرفة</h2>
+        <p className="mt-2 text-xs leading-6 text-muted-foreground">يمكنك تصغير نافذة الغرفة أو الخروج والعودة إلى التطبيق.</p>
+        <button type="button" onClick={onExit} className="mt-auto rounded-full bg-primary py-3 text-sm font-bold text-primary-foreground">خروج من الغرفة</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Room info ---------- */
+/* ---------- Inbox ---------- */
+type PrivateInboxMessage = { id: string; conversation_id: string; sender_id: string; body: string | null; media_url: string | null; message_type: string; created_at: string };
+type PrivateInboxThread = { id: string; userId: string; name: string; avatar: string; preview: string; messages: PrivateInboxMessage[] };
+
+export function InboxPanel({ onClose, userId }: { onClose: () => void; userId: string }) {
+  const [threads, setThreads] = useState<PrivateInboxThread[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const load = async () => {
+    setLoading(true); setError("");
+    try {
+      const { data: own, error: ownError } = await (supabase as any).from("private_conversation_members").select("conversation_id").eq("user_id", userId);
+      if (ownError) throw ownError;
+      const ids = [...new Set((own ?? []).map((x: any) => x.conversation_id).filter(Boolean))] as string[];
+      if (!ids.length) { setThreads([]); return; }
+      const [{ data: members, error: membersError }, { data: messages, error: messagesError }] = await Promise.all([
+        (supabase as any).from("private_conversation_members").select("conversation_id,user_id").in("conversation_id", ids).neq("user_id", userId),
+        (supabase as any).from("private_messages").select("id,conversation_id,sender_id,body,media_url,message_type,created_at").in("conversation_id", ids).is("deleted_at", null).order("created_at", { ascending: false }).limit(250),
+      ]);
+      if (membersError) throw membersError; if (messagesError) throw messagesError;
+      const peerIds = [...new Set((members ?? []).map((x: any) => x.user_id))] as string[];
+      const { data: profiles, error: profilesError } = peerIds.length
+        ? await (supabase as any).from("profiles").select("id,display_name,name,avatar_url,avatar").in("id", peerIds)
+        : { data: [], error: null };
+      if (profilesError) throw profilesError;
+      const next = (members ?? []).map((member: any) => {
+        const profile = (profiles ?? []).find((x: any) => x.id === member.user_id);
+        const list = (messages ?? []).filter((m: any) => m.conversation_id === member.conversation_id).sort((a: any,b: any) => a.created_at.localeCompare(b.created_at));
+        const last = list[list.length - 1];
+        return { id: member.conversation_id, userId: member.user_id, name: profile?.display_name || profile?.name || "مستخدم", avatar: profile?.avatar_url || profile?.avatar || "", preview: last?.body || (last?.media_url ? "مرفق" : "لا توجد رسائل"), messages: list } as PrivateInboxThread;
+      }).sort((a: PrivateInboxThread,b: PrivateInboxThread) => (b.messages.at(-1)?.created_at || "").localeCompare(a.messages.at(-1)?.created_at || ""));
+      setThreads(next);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل الرسائل الخاصة"); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); const channel = supabase.channel("private-inbox-"+userId).on("postgres_changes",{event:"*",schema:"public",table:"private_messages"},()=>void load()).subscribe(); return () => { void supabase.removeChannel(channel); }; }, [userId]);
+  const thread = threads.find((x) => x.id === selected);
+  return (
+    <Sheet label="الرسائل الخاصة" onClose={onClose} className="mx-auto mb-5 w-[94%] max-h-[72%] rounded-2xl border border-gold/30 px-3 pb-4 pt-3 shadow-2xl">
+      <div className="mb-3 flex items-center justify-between">
+        {thread ? <button type="button" onClick={() => setSelected(null)} className="text-sm text-gold">رجوع</button> : <span className="text-xs text-muted-foreground">محادثاتك الخاصة</span>}
+        <h2 className="text-lg font-black">{thread?.name ?? "الرسائل الخاصة"}</h2>
+        <button type="button" onClick={() => void load()} className="rounded-full bg-panel-soft px-3 py-1 text-xs">تحديث</button>
+      </div>
+      {loading ? <p className="py-8 text-center text-sm text-muted-foreground">جارٍ تحميل الرسائل…</p> :
+        error ? <p className="py-8 text-center text-xs text-destructive">{error}</p> :
+        thread ? <div className="max-h-[52dvh] space-y-2 overflow-y-auto">
+          {thread.messages.map((m) => <div key={m.id} className={cn("max-w-[88%] rounded-xl px-3 py-2 text-sm",m.sender_id===userId?"ms-auto bg-primary text-primary-foreground":"me-auto bg-panel-soft")}>
+            {m.body || (m.media_url ? "مرفق" : "رسالة")}
+            <time className="mt-1 block text-[9px] opacity-60" dir="ltr">{new Date(m.created_at).toLocaleString("ar-EG")}</time>
+          </div>)}
+        </div> :
+        <div className="max-h-[54dvh] space-y-2 overflow-y-auto">
+          {threads.length===0 ? <p className="py-8 text-center text-sm text-muted-foreground">لا توجد محادثات خاصة</p> : threads.map((t) => <button key={t.id} type="button" onClick={() => setSelected(t.id)} className="flex w-full items-center gap-3 rounded-xl border border-border/40 bg-panel-soft p-2.5 text-start">
+            {t.avatar ? <ProfileAvatar userId={t.userId} src={t.avatar} className="size-10 rounded-full" /> : <span className="grid size-10 place-items-center rounded-full bg-primary"><MessageSquareText className="size-5"/></span>}
+            <span className="min-w-0 flex-1"><UserDisplayName name={t.name} className="text-start text-sm" /><small className="block truncate text-muted-foreground">{t.preview}</small></span>
+            <ChevronLeft className="size-4 text-gold"/>
+          </button>)}
+        </div>}
+    </Sheet>
+  );
+}

@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, ListFilter, Pause, Play } from "lucide-react";
+import { Heart, ListFilter, Lock, Pause, Play } from "lucide-react";
 
-import banner from "@/assets/banner.webp";
 import roomFrame1 from "@/assets/room-frame1.webp";
 import roomFrame2 from "@/assets/room-frame2.webp";
 import roomFrame3 from "@/assets/room-frame3.webp";
@@ -17,15 +16,21 @@ import couple from "@/assets/couple.webp";
 import quran1 from "@/assets/quran1.webp";
 import quran2 from "@/assets/quran2.webp";
 import { useAuthUser } from "@/hooks/use-auth";
-import { fetchFollowing, fetchRooms, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
-import { Equalizer, Flag, LetterTile } from "./bits";
+import { usePersistentRoom } from "@/components/room/persistent-room";
+import { supabase } from "@/integrations/supabase/client";
+import { fetchFollowing, fetchRooms, fetchRankBoard, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
+import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName, countryFlagCode, type Country } from "./bits";
 
-const countries = ["الجزائر", "الإمارات", "الأردن", "مصر", "السعودية", "العراق", "المغرب"];
+const countries = ["الجزائر", "الإمارات", "الأردن", "البحرين", "السعودية", "السودان", "الصومال", "العراق", "الكويت", "المغرب", "اليمن", "تركيا", "تونس", "جزر القمر", "جيبوتي", "سوريا", "عُمان", "فلسطين", "قطر", "لبنان", "ليبيا", "مصر", "موريتانيا"];
+
+const countryFlagFor = (value?: string | null): Country | null => countryFlagCode(value);
+const countryMatches = (value: string | null | undefined, country: string) =>
+  !!countryFlagCode(value) && countryFlagCode(value) === countryFlagCode(country);
 
 const categories = [
-  { title: "الكاريزما", art: catBlue, avatars: [mask, mask, woman], search: {} },
-  { title: "ارسال الهدايا", art: catGold, avatars: [man, null, mask], search: { type: "gifts" } },
-  { title: "الحظ", art: catTeal, avatars: [null, mask, man], search: { type: "luck" } },
+  { key: "charisma" as const, title: "الكاريزما", art: catBlue, search: {} },
+  { key: "gifts" as const, title: "ارسال الهدايا", art: catGold, search: { type: "gifts" } },
+  { key: "luck" as const, title: "الحظ", art: catTeal, search: { type: "luck" } },
 ] as const;
 
 // ornate frames for the first three rooms: art, aspect, cover inset [left, top, right, bottom] in %
@@ -46,6 +51,9 @@ type Card = {
   publicId?: number;
   roomId?: string;
   ownerId?: string;
+  privateRoom?: boolean;
+  country?: string | null;
+  countryFlag?: Country | null;
 };
 
 const sampleRooms: Card[] = [
@@ -61,17 +69,23 @@ function RoomCard({
   card,
   rank,
   follow,
+  onOpen,
 }: {
   card: Card;
   rank: number | null;
   follow: { followed: boolean; busy: boolean; onToggle: () => void } | null;
+  onOpen?: () => void;
 }) {
   const frame = rank !== null ? rankFrames[rank] : undefined;
   const inset = frame?.inset ?? [0, 0, 0, 0];
   return (
     <article className="min-w-0">
       <div
-        className={`relative ${frame ? "" : "frame-plain overflow-hidden rounded-2xl p-[2px] shadow-[var(--shadow-card)]"}`}
+        role={onOpen ? "button" : undefined}
+        tabIndex={onOpen ? 0 : undefined}
+        onClick={onOpen}
+        onKeyDown={(event) => { if (onOpen && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(); } }}
+        className={`relative ${frame ? "" : "frame-plain overflow-hidden rounded-2xl p-[2px] shadow-[var(--shadow-card)]"} ${onOpen ? "cursor-pointer" : ""}`}
         style={{ aspectRatio: frame?.aspect ?? "1 / 1" }}
       >
         <div
@@ -79,17 +93,30 @@ function RoomCard({
           style={frame ? { left: `${inset[0]}%`, top: `${inset[1]}%`, right: `${inset[2]}%`, bottom: `${inset[3]}%` } : undefined}
         >
           {card.cover ? (
-            <img src={card.cover} alt="" loading="lazy" className="size-full object-cover" />
+            <img src={card.cover} alt="" loading={rank !== null ? "eager" : "lazy"} fetchPriority={rank !== null ? "high" : "auto"} decoding="async" className="size-full object-cover" />
           ) : (
             <LetterTile letter={card.title.charAt(0)} className="size-full text-6xl" />
           )}
           <span className="absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-scrim to-transparent" />
           <span className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-scrim to-transparent" />
-          <span
-            className={`absolute top-1.5 truncate text-sm font-bold text-on-media text-outline-dark ${follow ? "left-10" : "left-2"} ${frame ? "right-8" : "right-2"}`}
-          >
-            {card.title}
-          </span>
+          <div className="absolute right-2 bottom-6 z-[6] flex max-w-[82%] items-center gap-1.5" dir="rtl">
+            {card.ownerId ? (
+              <ProfileAvatar
+                userId={card.ownerId}
+                src={card.avatar}
+                className="size-7 rounded-full border border-white/90 bg-black/30 p-[1px] shadow-[0_1px_5px_rgba(0,0,0,.75)]"
+                imageClassName="border border-white/70"
+              />
+            ) : (
+              <span className="size-7 shrink-0 overflow-hidden rounded-full border border-white/90 bg-black/30 p-[1px] shadow-[0_1px_5px_rgba(0,0,0,.75)]">
+                <img src={card.avatar} alt="" className="size-full rounded-full object-cover" />
+              </span>
+            )}
+            <span className="min-w-0 truncate text-sm font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.95)]" dir="auto">
+              {card.owner}
+            </span>
+          </div>
+          {card.privateRoom ? <Lock className="absolute left-2 top-2 z-10 size-4 text-gold drop-shadow" aria-label="غرفة مقفولة بكلمة مرور" /> : null}
           {card.level !== undefined ? (
             <span className="absolute right-2 top-8 rounded-full bg-scrim px-2 py-px text-xs font-semibold text-on-media backdrop-blur-sm" dir="ltr">
               LV.{card.level}
@@ -112,7 +139,7 @@ function RoomCard({
               aria-label={follow.followed ? "إلغاء متابعة الغرفة" : "متابعة الغرفة"}
               aria-pressed={follow.followed}
               disabled={follow.busy}
-              onClick={follow.onToggle}
+              onClick={(event) => { event.stopPropagation(); follow.onToggle(); }}
               className={`absolute left-1.5 top-1 grid size-8 place-items-center rounded-full bg-scrim backdrop-blur-sm ${follow.followed ? "text-like" : "text-on-media"}`}
             >
               <Heart className="size-[18px]" fill={follow.followed ? "currentColor" : "none"} />
@@ -121,16 +148,124 @@ function RoomCard({
         </div>
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
       </div>
-      <div className="mt-1.5 flex min-w-0 items-center gap-1.5 px-1">
-        <img src={card.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-6 shrink-0 rounded-full object-cover ring-1 ring-gold" />
-        <Flag country="eg" />
-        <span className="min-w-0 truncate text-[13px] text-ink">{card.owner}</span>
-      </div>
+      <button type="button" onClick={onOpen} disabled={!onOpen} className="mt-1.5 flex min-h-6 w-full items-center justify-start gap-1.5 px-1 text-right disabled:cursor-default" dir="rtl">
+        {card.countryFlag ? <Flag country={card.countryFlag} /> : null}
+        <span className="min-w-0 truncate text-[17px] font-medium tracking-[0.01em] text-ink" dir="auto">{card.title}</span>
+      </button>
     </article>
   );
 }
 
-export function PopularTab() {
+function PublishedBannerCarousel() {
+  const [active, setActive] = useState(0);
+  const pointerStart = useRef<number | null>(null);
+  const banners = useQuery({
+    queryKey: ["published-banners"],
+    queryFn: async () => {
+      // The home carousel is driven by the published catalog, not by the
+      // asset-library section assignment. Only banners explicitly published
+      // and enabled for the home screen are eligible for display.
+      const { data: catalogRows, error: catalogError } = await supabase
+        .from("app_catalog")
+        .select("id,asset_id,enabled,home,publish_until,position,link")
+        .eq("kind", "banner")
+        .eq("enabled", true)
+        .eq("home", true)
+        .order("position", { ascending: true });
+      if (catalogError) throw catalogError;
+      const now = Date.now();
+      const published = (catalogRows ?? []).filter((row) =>
+        !row.publish_until || Date.parse(row.publish_until) > now
+      );
+      const ids = [...new Set(published.map((row) => row.asset_id).filter(Boolean))];
+      if (!ids.length) return [] as { id: string; url: string; mime: string; link: string | null }[];
+      const { data: assets, error: assetError } = await supabase
+        .from("app_assets")
+        .select("id,storage_path,mime_type")
+        .in("id", ids)
+        .eq("category", "banner")
+        .eq("is_active", true);
+      if (assetError) throw assetError;
+      const byId = new Map((assets ?? []).filter((asset) => !!asset.storage_path).map((asset) => [asset.id, asset]));
+      const ordered = published.flatMap((row) => {
+        const asset = byId.get(row.asset_id);
+        return asset ? [{ asset, link: typeof row.link === "string" ? row.link.trim() : "" }] : [];
+      });
+      if (!ordered.length) return [] as { id: string; url: string; mime: string; link: string | null }[];
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("app-assets")
+        .createSignedUrls(ordered.map(({ asset }) => asset.storage_path), 86400);
+      if (signedError) throw signedError;
+      const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
+      return ordered.flatMap(({ asset, link }) => {
+        const url = urlByPath.get(asset.storage_path);
+        return url ? [{ id: asset.id, url, mime: asset.mime_type ?? "", link: link || null }] : [];
+      });
+    },
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: true,
+  });
+  const items = banners.data ?? [];
+  useEffect(() => {
+    for (const item of items) {
+      if (item.mime.toLowerCase().startsWith("video/")) continue;
+      const image = new Image();
+      image.decoding = "async";
+      image.src = item.url;
+    }
+  }, [items]);
+  useEffect(() => {
+    if (items.length < 2) return;
+    const timer = window.setInterval(() => setActive((current) => (current + 1) % items.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [items.length]);
+  useEffect(() => {
+    if (active >= items.length) setActive(0);
+  }, [active, items.length]);
+  if (!items.length) return null;
+  const current = items[active];
+  const swipe = (endX: number) => {
+    const startX = pointerStart.current;
+    pointerStart.current = null;
+    if (startX === null || items.length < 2 || Math.abs(endX - startX) < 35) return;
+    setActive((index) => (endX < startX ? (index + 1) % items.length : (index - 1 + items.length) % items.length));
+  };
+  return (
+    <section className="mx-3 mt-2.5" aria-label="البنرات المنشورة">
+      <div
+        className="relative aspect-[674/196] touch-pan-y overflow-hidden rounded-2xl shadow-lg ring-1 ring-on-media/40"
+        onPointerDown={(event) => { pointerStart.current = event.clientX; }}
+        onPointerUp={(event) => swipe(event.clientX)}
+        onPointerCancel={() => { pointerStart.current = null; }}
+      >
+        {current.link ? (
+          <a data-app-external-destination="banner" href={current.link} target="_blank" rel="noopener noreferrer" aria-label="فتح رابط البنر" className="absolute inset-0 z-0 block">
+            {current.mime.toLowerCase().startsWith("video/") ? (
+              <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
+            ) : (
+              <img key={current.id} src={current.url} alt="" loading="eager" fetchPriority="high" decoding="async" draggable={false} className="size-full select-none object-cover" />
+            )}
+          </a>
+        ) : current.mime.toLowerCase().startsWith("video/") ? (
+          <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
+        ) : (
+          <img key={current.id} src={current.url} alt="" loading="eager" fetchPriority="high" decoding="async" draggable={false} className="size-full select-none object-cover" />
+        )}
+        {items.length > 1 ? (
+          <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+            {items.map((item, index) => (
+              <button key={item.id} type="button" aria-label={`عرض البنر ${index + 1}`} aria-current={index === active ? "true" : undefined}
+                onClick={() => setActive(index)}
+                className={`h-1.5 rounded-full transition-all ${index === active ? "w-5 bg-white" : "w-1.5 bg-white/55"}`} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
   const [chip, setChip] = useState("شائع");
   const [playing, setPlaying] = useState(false);
 
@@ -142,9 +277,45 @@ export function PopularTab() {
   const userId = user?.id ?? "";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { openRoomEntry } = usePersistentRoom();
 
   const rooms = useQuery({ queryKey: keys.rooms, queryFn: fetchRooms });
+  const roomDisplay = useQuery({
+    queryKey: ["room-display-order"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("app_settings").select("value").eq("key", "room_display_order").maybeSingle();
+      if (error) throw error;
+      const value = data?.value && typeof data.value === "object" ? data.value as Record<string, unknown> : {};
+      return {
+        pinned: Array.isArray(value.pinned) ? value.pinned.filter((id): id is string => typeof id === "string") : [],
+        order: Array.isArray(value.order) ? value.order.filter((id): id is string => typeof id === "string") : [],
+      };
+    },
+    staleTime: 10_000,
+  });
   const following = useQuery({ queryKey: keys.following(userId), queryFn: () => fetchFollowing(userId), enabled: !!user });
+  const charismaTop = useQuery({ queryKey: ["ranking-preview", "charisma"], queryFn: () => fetchRankBoard("charisma"), refetchInterval: 30_000, staleTime: 0 });
+  const giftsTop = useQuery({ queryKey: ["ranking-preview", "gifts"], queryFn: () => fetchRankBoard("gifts"), refetchInterval: 30_000, staleTime: 0 });
+  const luckTop = useQuery({ queryKey: ["ranking-preview", "luck"], queryFn: () => fetchRankBoard("luck"), refetchInterval: 30_000, staleTime: 0 });
+  const rankAvatars = { charisma: charismaTop.data ?? [], gifts: giftsTop.data ?? [], luck: luckTop.data ?? [] };
+
+  useEffect(() => {
+    const channel = supabase.channel("rooms-directory-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.rooms });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.rooms });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_members" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.rooms });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["room-display-order"] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
   const followedIds = new Set((following.data ?? []).map((f) => f.room_id));
   const toggle = useMutation({
     mutationFn: ({ roomId, follow }: { roomId: string; follow: boolean }) =>
@@ -154,37 +325,83 @@ export function PopularTab() {
 
   const cards: Card[] = [
     ...(rooms.data ?? []).map((r) => ({
-      key: r.id,
+      key: String(r.room_uid ?? r.id),
       title: r.name,
       owner: r.owner?.display_name ?? "",
       avatar: r.owner?.avatar_url ?? mask,
-      cover: null,
-      publicId: r.public_id,
+      cover: r.cover_url ?? r.cover ?? null,
       roomId: r.id,
       ownerId: r.owner_id,
+      privateRoom: r.room_type === "private",
+      count: r.active_count ?? 0,
+      country: r.owner?.country ?? r.country ?? null,
+      countryFlag: countryFlagFor(r.owner?.country ?? r.country),
+      publicId: Number.isSafeInteger(Number(r.room_uid)) && Number(r.room_uid) > 0 ? Number(r.room_uid) : undefined,
     })),
-    ...sampleRooms,
   ];
+
+  const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
+  const idSearchMatch = normalizedSearch.match(/^(?:(user|room|uid|id|مستخدم|غرفة)\s*[:#-]\s*)?(\d+)$/i);
+  const idSearchValue = idSearchMatch?.[2] ?? "";
+  const idSearchKind = String(idSearchMatch?.[1] ?? "auto").toLowerCase();
+  const exactIdSearch = useQuery({
+    queryKey: ["directory-id-search", idSearchKind, idSearchValue],
+    enabled: !!idSearchValue,
+    staleTime: 15_000,
+    queryFn: async () => {
+      let matchedUser: { id: string; uid: number | null; public_id: string | null; display_name: string | null; name: string | null; username: string | null; avatar_url: string | null; avatar: string | null } | null = null;
+      let matchedRoom: { id: string } | null = null;
+      if (idSearchKind !== "room" && idSearchKind !== "غرفة") {
+        const byUid = await supabase.from("profiles")
+          .select("id,uid,public_id,display_name,name,username,avatar_url,avatar")
+          .eq("uid", Number(idSearchValue)).maybeSingle();
+        if (byUid.error) throw byUid.error;
+        matchedUser = byUid.data;
+        if (!matchedUser) {
+          const byPublicId = await supabase.from("profiles")
+            .select("id,uid,public_id,display_name,name,username,avatar_url,avatar")
+            .eq("public_id", idSearchValue).maybeSingle();
+          if (byPublicId.error) throw byPublicId.error;
+          matchedUser = byPublicId.data;
+        }
+      }
+      if (!matchedUser && idSearchKind !== "user" && idSearchKind !== "مستخدم" && idSearchKind !== "uid" && idSearchKind !== "id") {
+        const byRoomUid = await supabase.from("rooms")
+          .select("id").eq("room_uid", Number(idSearchValue)).eq("status", "active").maybeSingle();
+        if (byRoomUid.error) throw byRoomUid.error;
+        matchedRoom = byRoomUid.data;
+      }
+      return { user: matchedUser, roomId: matchedRoom?.id ?? null };
+    },
+  });
+  const exactUser = idSearchMatch ? exactIdSearch.data?.user ?? null : null;
+  const displayOrder = roomDisplay.data ?? { pinned: [], order: [] };
+  const countryCards = chip === "شائع" ? cards : cards.filter(card => countryMatches(card.country, chip));
+  const sortedCards = [...countryCards].sort((a, b) => {
+    const aPinned = displayOrder.pinned.includes(a.key) ? 1 : 0;
+    const bPinned = displayOrder.pinned.includes(b.key) ? 1 : 0;
+    if (aPinned !== bPinned) return bPinned - aPinned;
+    const aOrder = displayOrder.order.indexOf(a.key);
+    const bOrder = displayOrder.order.indexOf(b.key);
+    if (aPinned && bPinned && aOrder !== bOrder) return (aOrder < 0 ? Number.MAX_SAFE_INTEGER : aOrder) - (bOrder < 0 ? Number.MAX_SAFE_INTEGER : bOrder);
+    return (b.count ?? 0) - (a.count ?? 0);
+  });
+  const visibleCards = idSearchMatch
+    ? exactUser || exactIdSearch.isPending
+      ? []
+      : exactIdSearch.data?.roomId
+        ? cards.filter((card) => card.roomId === exactIdSearch.data?.roomId)
+        : []
+    : normalizedSearch
+      ? sortedCards.filter((card) =>
+          card.title.toLocaleLowerCase().includes(normalizedSearch) ||
+          card.owner.toLocaleLowerCase().includes(normalizedSearch)
+        )
+      : sortedCards;
 
   return (
     <>
-      <section className="mx-3 mt-2.5" aria-label="فعالية مغامرة سحر عيد الميلاد">
-        <div className="relative aspect-[674/196] overflow-hidden rounded-2xl shadow-lg ring-1 ring-on-media/40" dir="ltr">
-          <img src={banner} alt="" className="size-full object-cover object-left" />
-          <h2
-            className="absolute inset-y-0 right-[6%] flex flex-col items-center justify-center font-title text-[clamp(20px,7.5vw,38px)] leading-[1.05] text-gold-shine"
-            dir="rtl"
-          >
-            <span>مغامرة سحر</span>
-            <span>عيد الميلاد</span>
-          </h2>
-          <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => (
-              <span key={i} className={`h-1 rounded-full bg-on-media ${i === 7 ? "w-3" : "w-1 opacity-50"}`} />
-            ))}
-          </div>
-        </div>
-      </section>
+      <PublishedBannerCarousel />
 
       <section className="relative mt-3 overflow-clip" dir="ltr" aria-label="القوائم">
         <div
@@ -207,15 +424,10 @@ export function PopularTab() {
                   {c.title}
                 </span>
                 <span className="absolute inset-x-[10%] bottom-[14%] top-[38%] flex items-center justify-center gap-[5%]">
-                  {c.avatars.map((a, i) => (
-                    <span key={i} className="frame-gold aspect-square h-[92%] rounded-full p-[2px] shadow-md">
-                      {a ? (
-                        <img src={a} alt="" className="size-full rounded-full object-cover" />
-                      ) : (
-                        <span className="block size-full rounded-full bg-[var(--rank-green)]/70" />
-                      )}
-                    </span>
-                  ))}
+                  {[0, 1, 2].map((place) => {
+                    const entry = rankAvatars[c.key][place];
+                    return <span key={place} className="frame-gold aspect-square h-[92%] rounded-full p-[2px] shadow-md">{entry?.avatar ? <img src={entry.avatar} alt={entry.name} title={entry.name} className="size-full rounded-full object-cover" /> : <span className="block size-full rounded-full bg-[var(--rank-green)]/70" />}</span>;
+                  })}
                 </span>
               </Link>
             )),
@@ -242,10 +454,10 @@ export function PopularTab() {
                 onClick={() => setChip(c)}
                 aria-pressed={active}
                 className={`flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm ${
-                  active ? "btn-gold" : "border border-chip-border bg-chip text-ink-soft"
+                  active ? "btn-gold" : "border border-white/40 bg-white/20 text-on-media text-outline-dark"
                 }`}
               >
-                {c === "شائع" ? <span aria-hidden="true">🔥</span> : null}
+                {c === "شائع" ? <span aria-hidden="true">🔥</span> : <Flag country={countryFlagFor(c)} />}
                 {c}
               </button>
             );
@@ -258,8 +470,22 @@ export function PopularTab() {
         </div>
       </div>
 
+      {exactUser ? (
+        <section className="mt-3 px-3" aria-label="نتيجة البحث عن المستخدم">
+          <button type="button" onClick={() => void navigate({ to: "/profile/$userId", params: { userId: exactUser.id } })} className="flex w-full items-center gap-3 rounded-2xl bg-surface/90 p-3 text-right shadow-md ring-1 ring-white/40">
+            <ProfileAvatar userId={exactUser.id} src={exactUser.avatar_url ?? exactUser.avatar ?? mask} className="size-12 shrink-0 rounded-full ring-2 ring-gold" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold text-ink">{exactUser.display_name || exactUser.name || exactUser.username || "مستخدم"}</span>
+              <span className="mt-1 block text-xs text-ink-soft" dir="ltr">ID:{exactUser.uid ?? exactUser.public_id ?? idSearchValue}</span>
+            </span>
+            <span className="rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">الملف الشخصي</span>
+          </button>
+        </section>
+      ) : null}
+      {idSearchMatch && exactIdSearch.isPending ? <p className="px-4 py-6 text-center text-sm text-on-media/80">جارٍ البحث عن المعرّف المطابق…</p> : null}
+
       <section className="mt-3 grid grid-cols-2 items-end gap-x-2.5 gap-y-3 px-3" aria-label="الغرف">
-        {cards.map((card, i) => {
+        {visibleCards.map((card, i) => {
           const roomId = card.roomId;
           const canFollow = roomId !== undefined && card.ownerId !== userId;
           const followed = roomId !== undefined && followedIds.has(roomId);
@@ -268,6 +494,11 @@ export function PopularTab() {
               key={card.key}
               card={card}
               rank={i < 3 ? i : null}
+              onOpen={roomId ? () => {
+                if (!user) { void navigate({ to: "/auth" }); return; }
+                if (card.privateRoom) openRoomEntry(roomId);
+                else void navigate({ to: "/room/$roomId", params: { roomId } });
+              } : undefined}
               follow={
                 canFollow && roomId !== undefined
                   ? {
@@ -281,6 +512,7 @@ export function PopularTab() {
           );
         })}
       </section>
+      {normalizedSearch && (!idSearchMatch || !exactIdSearch.isPending) && !exactUser && visibleCards.length === 0 ? <p className="px-4 py-10 text-center text-sm text-on-media/80">{idSearchMatch ? "لا يوجد مستخدم أو غرفة بهذا المعرّف" : "لا توجد غرف مطابقة للبحث"}</p> : null}
     </>
   );
 }

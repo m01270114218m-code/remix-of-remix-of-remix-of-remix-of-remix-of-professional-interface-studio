@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
+import { ProfileAvatar, UserDisplayName } from "@/components/rooms/bits";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { screenHead } from "@/lib/head";
@@ -110,7 +111,7 @@ function Edit({ userId }: { userId: string }) {
       queryClient.invalidateQueries({ queryKey: ["moments"] }),
       queryClient.invalidateQueries({ queryKey: keys.rooms }),
     ]);
-  const failed = () => toast.error("تعذّر الحفظ، حاول مرة أخرى");
+  const failed = (error: unknown) => toast.error(error instanceof Error ? `تعذّر الحفظ: ${error.message}` : "تعذّر الحفظ، حاول مرة أخرى");
 
   const save = useMutation({
     mutationFn: (values: Parameters<typeof updateProfile>[1]) => updateProfile(userId, values),
@@ -129,7 +130,6 @@ function Edit({ userId }: { userId: string }) {
     },
     onError: failed,
   });
-
   const p = profile.data;
   if (profile.isPending) return <p className="py-10 text-center text-sm text-ink-soft">جارٍ التحميل…</p>;
   if (!p)
@@ -173,7 +173,7 @@ function Edit({ userId }: { userId: string }) {
       <label className={`${rowClass} ${avatar.isPending ? "opacity-60" : "cursor-pointer"}`}>
         <span className="text-ink-soft">تغيير الصورة الرمزية</span>
         <span className="justify-self-end">
-          <img src={p.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-14 rounded-full object-cover" />
+          <ProfileAvatar userId={userId} src={p.avatar_url ?? mask} className="size-14" />
         </span>
         {chevron}
         <input

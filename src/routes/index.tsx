@@ -1,4 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Search, X } from "lucide-react";
 
 import bg from "@/assets/bg.webp";
 import icSearch from "@/assets/ic-search.webp";
@@ -9,6 +12,9 @@ import { PopularTab } from "@/components/rooms/popular-tab";
 import { MineTab } from "@/components/rooms/mine-tab";
 import { MomentsTab } from "@/components/rooms/moments-tab";
 import { MeTab } from "@/components/rooms/me-tab";
+import { useAuthUser } from "@/hooks/use-auth";
+import { fetchMyRoom } from "@/lib/rooms-data";
+import { supabase } from "@/integrations/supabase/client";
 
 type TabKey = "mine" | "moments" | "me";
 
@@ -40,6 +46,16 @@ const tabs: { label: string; search: { tab?: TabKey } }[] = [
 
 function Index() {
   const { tab, topic } = Route.useSearch();
+  const navigate = useNavigate();
+  const { user } = useAuthUser();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const myRoom = useQuery({ queryKey: ["my-room-shortcut", user?.id], queryFn: () => fetchMyRoom(user!.id), enabled: !!user, staleTime: 30_000 });
+  const openMyRoom = async () => {
+    if (!user) { await navigate({ to: "/auth" }); return; }
+    try { const room = myRoom.data ?? await fetchMyRoom(user.id); if (room?.id) await navigate({ to: "/room/$roomId", params: { roomId: room.id } }); else await navigate({ to: "/", search: { tab: "mine" } }); }
+    catch { await navigate({ to: "/", search: { tab: "mine" } }); }
+  };
   const popular = tab === undefined;
   const me = tab === "me";
   const nav = me ? ("أنا" as const) : ("الغرفة" as const);
@@ -90,16 +106,25 @@ function Index() {
               })}
             </nav>
             <div className="flex items-center gap-3.5 pb-1.5">
-              <button type="button" aria-label="القصر">
+              <button type="button" aria-label="غرفتي" onClick={() => void openMyRoom()}>
                 <img src={icPalace} alt="" className="h-7 w-auto drop-shadow" />
               </button>
-              <button type="button" aria-label="بحث">
+              <button type="button" aria-label={searchOpen ? "إغلاق البحث عن الغرف" : "البحث عن غرفة"} onClick={() => { setSearchOpen((open) => !open); setSearchQuery(""); }}>
                 <img src={icSearch} alt="" className="h-7 w-auto -scale-x-100 drop-shadow" />
               </button>
             </div>
           </header>
 
-          {popular ? <PopularTab /> : tab === "mine" ? <div className="pt-8"><MineTab /></div> : <div className="pt-8"><MomentsTab topic={topic} /></div>}
+          {searchOpen && popular ? (
+            <div className="px-4 py-2">
+              <label className="flex h-12 items-center gap-2.5 rounded-full bg-white/85 px-4 shadow-soft">
+                <Search className="size-5 shrink-0 text-muted-foreground" />
+                <input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="ابحث عن غرفة أو مستخدم أو ID (room:123)" aria-label="ابحث عن غرفة" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground" />
+                <button type="button" aria-label="مسح البحث" onClick={() => setSearchQuery("")}><X className="size-5 text-muted-foreground" /></button>
+              </label>
+            </div>
+          ) : null}
+          {popular ? <PopularTab searchQuery={searchQuery} /> : tab === "mine" ? <div className="pt-8"><MineTab /></div> : <div className="pt-8"><MomentsTab topic={topic} /></div>}
         </div>
         )}
 

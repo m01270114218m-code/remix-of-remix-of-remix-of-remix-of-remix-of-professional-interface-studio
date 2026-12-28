@@ -1,39 +1,68 @@
 import { Toaster } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
+  Navigate,
+  useRouterState,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
-import { AUTH_KEY } from "@/hooks/use-auth";
+import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
+import { RoomWarmupGate } from "@/components/room/room-warmup";
+import { PersistentRoomHost, PersistentRoomProvider } from "@/components/room/persistent-room";
+import { ErrorReportButton } from "@/components/app/ErrorReportButton";
+import logo from "@/assets/yaman-live-logo.png";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
+    <div className="flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
+      <section role="alert" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
+        <div className="mx-auto grid size-14 place-items-center rounded-full bg-muted text-2xl" aria-hidden="true">ⓘ</div>
+        <h1 className="mt-4 text-lg font-bold text-foreground">الصفحة غير موجودة</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر العثور على الصفحة المطلوبة.</p>
+        <button type="button" onClick={() => { window.location.href = "/"; }} className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]">العودة للتطبيق</button>
+      </section>
+    </div>
+  );
+}
+
+function ConnectivitySplash() {
+  return (
+    <div role="status" aria-live="polite" aria-label="جارٍ التحقق من الاتصال" className="fixed inset-0 z-[20001] flex min-h-dvh items-center justify-center overflow-hidden bg-black">
+      <div className="flex flex-col items-center">
+        <img src={logo} alt="Yaman Live" className="h-[172px] w-[172px] animate-[yaman-root-logo-pulse_1640ms_ease-in-out_infinite] object-contain" />
+        <div className="mt-4 flex items-center gap-2" aria-hidden="true">
+          {[0, 1, 2].map((dot) => <span key={dot} className="size-1.5 rounded-full bg-[#ffc72c] animate-pulse" style={{ animationDelay: dot * 170 + "ms" }} />)}
         </div>
       </div>
+      <style>{`@keyframes yaman-root-logo-pulse { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.035); } }`}</style>
+    </div>
+  );
+}
+
+function OfflineNotice({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[20000] flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
+      <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
+        <div className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-2xl text-destructive" aria-hidden="true">!</div>
+        <h1 className="mt-4 text-lg font-bold text-foreground">اتصال الإنترنت منقطع</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">تحقق من اتصالك بالإنترنت ثم أعد المحاولة.</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
+        >
+          إعادة المحاولة
+        </button>
+      </section>
     </div>
   );
 }
@@ -46,65 +75,58 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
+    <div className="flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
+      <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
+        <div className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-2xl text-destructive" aria-hidden="true">!</div>
+        <h1 className="mt-4 text-lg font-bold text-foreground">حصل خطأ</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر تحميل الصفحة. حاول مرة أخرى.</p>
+        <button
+          type="button"
+          onClick={() => {
+            router.invalidate();
+            reset();
+          }}
+          className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
+        >
+          إعادة المحاولة
+        </button>
+        <ErrorReportButton
+          error={error}
+          source="root_page_error"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-amber-500/50 bg-amber-500/10 px-5 text-sm font-bold text-amber-700 disabled:opacity-70"
+        />
+      </section>
     </div>
   );
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "غرف الصوت" },
-      { name: "description", content: "غرف دردشة صوتية شائعة، ترتيب الأوائل وفعاليات يومية." },
-      { name: "author", content: "Lovable" },
-      { name: "theme-color", content: "#1f6f5c" },
-      { property: "og:title", content: "غرف الصوت" },
-      { property: "og:description", content: "غرف دردشة صوتية شائعة، ترتيب الأوائل وفعاليات يومية." },
+      { title: "الوحدة العربية" },
+      { name: "description", content: "تطبيق الوحدة العربية للغرف الصوتية والتواصل." },
+      { name: "theme-color", content: "#ffffff" },
+      { name: "msapplication-navbutton-color", content: "#ffffff" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { property: "og:title", content: "الوحدة العربية" },
+      { property: "og:description", content: "تطبيق الوحدة العربية للغرف الصوتية والتواصل." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "preconnect", href: "https://google-id-sign-in.pages.dev" },
+      { rel: "dns-prefetch", href: "https://pkqcxcfuelubonlkjgoq.supabase.co" },
+      { rel: "preconnect", href: "https://pkqcxcfuelubonlkjgoq.supabase.co", crossOrigin: "anonymous" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Lalezar&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Lalezar&family=Tajawal:wght@400;500;700;900&display=swap",
       },
     ],
   }),
@@ -120,7 +142,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body style={{ backgroundColor: "#000", margin: 0 }}>
         {children}
         <Scripts />
       </body>
@@ -128,9 +150,209 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function BanNotice() {
+  const { user } = useAuthUser();
+  const ban = useQuery({
+    queryKey: ["active-account-ban", user?.id],
+    enabled: !!user?.id,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("user_bans").select("reason,message,duration_minutes,created_at,expires_at").eq("user_id", user!.id).eq("active", true).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (!ban.data) return null;
+  const duration = ban.data.duration_minutes == null ? "حظر دائم" : ban.data.duration_minutes % 1440 === 0 ? (ban.data.duration_minutes / 1440) + " يوم" : ban.data.duration_minutes % 60 === 0 ? (ban.data.duration_minutes / 60) + " ساعة" : ban.data.duration_minutes + " دقيقة";
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" dir="rtl">
+      <section role="alertdialog" aria-modal="true" className="w-full max-w-[420px] overflow-hidden rounded-3xl border border-rose-200/70 bg-white shadow-2xl">
+        <div className="bg-gradient-to-l from-rose-800 to-red-600 px-5 py-5 text-center text-white">
+          <div className="mx-auto grid size-14 place-items-center rounded-full border border-white/40 bg-white/15 text-3xl">⛔</div>
+          <h2 className="mt-3 text-xl font-black">تم إيقاف حسابك من التطبيق</h2>
+          <p className="mt-1 text-sm text-white/85">يرجى مراجعة تفاصيل القرار أدناه</p>
+        </div>
+        <div className="space-y-3 p-5 text-slate-800">
+          <div className="rounded-2xl bg-rose-50 p-3"><p className="text-xs font-bold text-rose-700">سبب الحظر</p><p className="mt-1 whitespace-pre-wrap break-words text-sm font-semibold">{ban.data.reason}</p></div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-slate-100 p-3"><p className="text-xs text-slate-500">المدة</p><p className="mt-1 text-sm font-black">{duration}</p></div>
+            <div className="rounded-xl bg-slate-100 p-3"><p className="text-xs text-slate-500">ينتهي الحظر</p><p className="mt-1 text-sm font-black">{ban.data.expires_at ? new Date(ban.data.expires_at).toLocaleString("ar-EG") : "غير محدد"}</p></div>
+          </div>
+          {ban.data.message ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-bold text-amber-800">رسالة الإدارة</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{ban.data.message}</p></div> : null}
+          <p className="text-center text-xs leading-6 text-slate-500">لن تتمكن من استخدام خدمات التطبيق حتى انتهاء الحظر أو رفعه من الإدارة.</p>
+        </div>
+      </section>
+    </div>
+  );
+}
+function AuthenticatedRoutes() {
+  const { user, loading } = useAuthUser();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase.channel(`account-live:${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+        void queryClient.invalidateQueries({ queryKey: ["profile-stats", user.id] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "wallets", filter: `user_id=eq.${user.id}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["wallet", user.id] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [user?.id, queryClient]);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const accountSetup = useQuery({
+    queryKey: ["account-setup", user?.id],
+    enabled: !!user,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("profiles")
+        .select("country,setup_complete,created_at")
+        .eq("id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as { country: string | null; setup_complete: boolean; created_at: string } | null;
+    },
+  });
+
+  const authEntry = pathname === "/auth" || pathname === "/id-login" || pathname === "/new-user";
+  if (loading) return <div className="min-h-dvh bg-stage" />;
+  if (!user) return authEntry ? <Outlet /> : <Navigate to="/auth" replace />;
+  if (accountSetup.isPending) return <div className="min-h-dvh bg-stage" />;
+  // Existing accounts predate the new onboarding gate. Preserve their access and all saved data;
+  // only accounts created after this rollout must complete the new profile setup.
+  const legacyAccount = !!accountSetup.data?.created_at && Date.parse(accountSetup.data.created_at) < Date.parse("2026-12-27T00:00:00Z");
+  const setupComplete = legacyAccount || (!!accountSetup.data?.setup_complete && !!accountSetup.data.country);
+  if (setupComplete) return authEntry ? <Navigate to="/" replace /> : <RoomWarmupGate pathname={pathname}><Outlet /></RoomWarmupGate>;
+  if (pathname === "/new-user") return <Outlet />;
+  return <Navigate to="/new-user" replace />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
   const router = useRouter();
+  const [isOnline, setIsOnline] = useState<boolean | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let disposed = false;
+    let checking = false;
+
+    const checkInternet = async () => {
+      if (checking || disposed) return;
+      checking = true;
+      if (!navigator.onLine) {
+        if (!disposed) setIsOnline(false);
+        checking = false;
+        return;
+      }
+
+      const controller = new AbortController();
+      const startedAt = Date.now();
+      // Probe the live Supabase backend, not the local Capacitor file origin.
+      // A locally packaged WebView can load its own files while the device is offline.
+      const timeout = window.setTimeout(() => controller.abort(), 5000);
+      try {
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+        if (!supabaseUrl) throw new Error("Connectivity endpoint unavailable");
+        const response = await fetch(supabaseUrl.replace(/\/+$/, "") + "/auth/v1/health", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+          headers: { "Cache-Control": "no-cache" },
+        });
+        const elapsed = Date.now() - startedAt;
+        const reachable = response.ok && elapsed <= 4500;
+        if (!disposed) setIsOnline(reachable);
+      } catch {
+        if (!disposed) setIsOnline(false);
+      } finally {
+        window.clearTimeout(timeout);
+        checking = false;
+      }
+    };
+
+    const handleOnline = () => { void checkInternet(); };
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    void checkInternet();
+
+    // Re-check frequently so a slow or lost connection hides every app route.
+    const interval = window.setInterval(() => { void checkInternet(); }, 8000);
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [retryCount]);
+
+  useEffect(() => {
+    // Remove every unapproved external URL from rendered app text and links.
+    // Only event and banner destinations are exempt.
+    const approvedSelector = '[data-app-external-destination="event"], [data-app-external-destination="banner"]';
+    const isApproved = (node: Node) => {
+      const element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
+      return !!element?.closest(approvedSelector);
+    };
+    const urlText = /(?:https?:\/\/|ftp:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
+    const scrub = (root: Node) => {
+      if (root.nodeType === Node.TEXT_NODE) {
+        if (!isApproved(root)) {
+          const value = root.nodeValue || "";
+          const cleaned = value.replace(urlText, "");
+          if (cleaned !== value) root.nodeValue = cleaned;
+        }
+        return;
+      }
+      if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
+      const element = root.nodeType === Node.ELEMENT_NODE ? root as Element : null;
+      if (element?.tagName === "A" && !isApproved(element)) {
+        const anchor = element as HTMLAnchorElement;
+        let external = false;
+        try { external = new URL(anchor.href, window.location.href).origin !== window.location.origin; } catch { /* ignore malformed href */ }
+        if (external) {
+          anchor.removeAttribute("href");
+          anchor.removeAttribute("target");
+          anchor.removeAttribute("rel");
+          anchor.textContent = "";
+        }
+      }
+      for (const child of Array.from(root.childNodes)) scrub(child);
+    };
+    scrub(document.body);
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of Array.from(record.addedNodes)) scrub(node);
+        if (record.type === "characterData") scrub(record.target);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["href"] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    // External destinations are disabled throughout the app except for the
+    // explicitly approved event and home-banner links.
+    const blockUnapprovedExternalLinks = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      if (anchor.dataset.appExternalDestination === "event" || anchor.dataset.appExternalDestination === "banner") return;
+      let destination: URL;
+      try { destination = new URL(anchor.href, window.location.href); } catch { return; }
+      if (destination.origin === window.location.origin) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    };
+    document.addEventListener("click", blockUnapprovedExternalLinks, true);
+    return () => document.removeEventListener("click", blockUnapprovedExternalLinks, true);
+  }, []);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -143,10 +365,19 @@ function RootComponent() {
   }, [queryClient, router]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
-    </QueryClientProvider>
+    <>
+      {isOnline === null ? <ConnectivitySplash /> : null}
+      {isOnline === false ? <OfflineNotice onRetry={() => setRetryCount((count) => count + 1)} /> : null}
+      {isOnline === true ? (
+        <QueryClientProvider client={queryClient}>
+          <PersistentRoomProvider>
+            <AuthenticatedRoutes />
+            <BanNotice />
+            <PersistentRoomHost />
+          </PersistentRoomProvider>
+          <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
+        </QueryClientProvider>
+      ) : null}
+    </>
   );
 }

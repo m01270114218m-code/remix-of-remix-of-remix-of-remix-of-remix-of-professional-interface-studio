@@ -13,11 +13,11 @@ export const VIP_DAYS = 30;
 
 /** The ten VIP levels: price in gold coins for 30 days, emblem and the hue that tints the screen. */
 export const VIP_LEVELS = [
-  { level: 1, price: 300000, emblem: vip1, hue: 40 },
-  { level: 2, price: 3000000, emblem: vip2, hue: 190 },
-  { level: 3, price: 6000000, emblem: vip3, hue: 235 },
-  { level: 4, price: 12000000, emblem: vip4, hue: 55 },
-  { level: 5, price: 24000000, emblem: vip5, hue: 90 },
+  { level: 1, price: 800000, emblem: vip1, hue: 40 },
+  { level: 2, price: 2000000, emblem: vip2, hue: 190 },
+  { level: 3, price: 5000000, emblem: vip3, hue: 235 },
+  { level: 4, price: 10000000, emblem: vip4, hue: 55 },
+  { level: 5, price: 18000000, emblem: vip5, hue: 90 },
   { level: 6, price: 30000000, emblem: vip6, hue: 258 },
   { level: 7, price: 42000000, emblem: vip7, hue: 305 },
   { level: 8, price: 54000000, emblem: vip8, hue: 22 },
@@ -73,7 +73,7 @@ export function privilegesAt(level: number): VipPrivilegeId[] {
 export type VipPurchase = "ok" | "lower" | "short";
 
 /** A level can be bought when the balance covers it and no higher level is still running. */
-export function checkVipPurchase(balance: number, level: number, currentLevel: number): VipPurchase {
+export function checkVipPurchase(balance: number, level: number, currentLevel: number, price = vipLevel(level).price): VipPurchase {
   if (currentLevel > level) return "lower";
-  return balance >= vipLevel(level).price ? "ok" : "short";
+  return balance >= price ? "ok" : "short";
 }

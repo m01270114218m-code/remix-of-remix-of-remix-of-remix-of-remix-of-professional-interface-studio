@@ -17,6 +17,7 @@ export function ConfirmCard({
   confirmLabel,
   cancelLabel = "افكر",
   onConfirm,
+  confirmDisabled = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,6 +26,7 @@ export function ConfirmCard({
   confirmLabel: string;
   cancelLabel?: string;
   onConfirm: () => void;
+  confirmDisabled?: boolean;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -38,7 +40,7 @@ export function ConfirmCard({
             <AlertDialogDescription className="sr-only">{confirmLabel}</AlertDialogDescription>
           )}
           <div className="mt-7 flex flex-col gap-5">
-            <AlertDialogAction onClick={onConfirm} className="btn-amber h-12 w-full rounded-full text-base font-medium">
+            <AlertDialogAction onClick={onConfirm} disabled={confirmDisabled} className="btn-amber h-12 w-full rounded-full text-base font-medium disabled:pointer-events-none disabled:opacity-50">
               {confirmLabel}
             </AlertDialogAction>
             <AlertDialogCancel className="btn-amber mt-0 h-12 w-full rounded-full text-base font-medium">{cancelLabel}</AlertDialogCancel>

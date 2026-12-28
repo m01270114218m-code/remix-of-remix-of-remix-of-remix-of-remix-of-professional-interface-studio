@@ -1,20 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { ListFilter } from "lucide-react";
-import { toast } from "sonner";
 
 import bg from "@/assets/bg.webp";
-import center from "@/assets/ev-center.webp";
-import magic from "@/assets/ev-magic.webp";
-import mask from "@/assets/mask.webp";
 import { Flag, type Country } from "@/components/rooms/bits";
 import { BottomNav } from "@/components/rooms/bottom-nav";
-import { eventArt } from "@/components/rooms/event-art";
 import { screenHead } from "@/lib/head";
-import { fetchCharismaRanking, fetchEvents, keys } from "@/lib/rooms-data";
+import { supabase } from "@/integrations/supabase/client";
+import { fetchEvents, keys } from "@/lib/rooms-data";
 
 export const Route = createFileRoute("/events")({
-  head: () => screenHead("فعالية", "اكتشف قائمة السحر ومركز النشاطات والفعاليات الرائجة."),
+  head: () => screenHead("فعالية", "اكتشف الفعاليات المنشورة من لوحة التحكم."),
   component: Events,
 });
 
@@ -25,16 +22,22 @@ const countries: { id: Country; name: string }[] = [
   { id: "eg", name: "مصر" },
 ];
 
-// Accounts do not carry a country yet.
-const countrySoon = () => toast("ترتيب الدول سيتوفر قريبًا");
-
-// Centres of the three empty medallions in the banner art, as left offsets.
-const medallions = ["left-[23.9%]", "left-[10.3%]", "left-[37.5%]"];
-
 function Events() {
-  const ranking = useQuery({ queryKey: keys.charismaRanking, queryFn: fetchCharismaRanking });
+  const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
+  const queryClient = useQueryClient();
   const events = useQuery({ queryKey: keys.events, queryFn: fetchEvents });
-  const top = (ranking.data ?? []).slice(0, 3);
+  const visibleEvents = (events.data ?? []).filter((event) => !selectedCountry || !event.country || event.country === selectedCountry);
+  useEffect(() => {
+    const channel = supabase.channel("published-events-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_catalog" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.events });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => {
+        void queryClient.invalidateQueries({ queryKey: keys.events });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   return (
     <div className="min-h-dvh bg-stage">
@@ -51,47 +54,26 @@ function Events() {
 
           <section className="mt-3" aria-labelledby="local">
             <h2 id="local" className="text-[17px] font-bold">
-              التصنيف المحلي
+              التصنيف المحلي {selectedCountry ? "· " + countries.find(c => c.id === selectedCountry)?.name : ""}
             </h2>
             <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
               <ul className="no-scrollbar flex gap-2 overflow-x-auto">
                 {countries.map((c) => (
                   <li key={c.id} className="shrink-0">
-                    <button type="button" onClick={countrySoon} className="flex h-10 items-center gap-2 rounded-full bg-surface/80 px-3.5 text-sm text-gold-brown ring-1 ring-gold/40">
+                    <button type="button" onClick={() => setSelectedCountry(current => current === c.id ? null : c.id)} aria-pressed={selectedCountry === c.id} className={`flex h-10 items-center gap-2 rounded-full px-3.5 text-sm ring-1 ring-gold/40 ${selectedCountry === c.id ? "bg-gold text-gold-brown" : "bg-surface/80 text-gold-brown"}`}>
                       <Flag country={c.id} />
                       {c.name}
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={countrySoon} aria-label="تصفية الدول" className="btn-gold grid size-10 place-items-center rounded-full">
+              <button type="button" onClick={() => setSelectedCountry(null)} aria-label="مسح تصفية الدول" className="btn-gold grid size-10 place-items-center rounded-full">
                 <ListFilter className="size-5" />
               </button>
             </div>
           </section>
 
-          <Link to="/rank" search={{}} className="relative mt-3 block overflow-hidden rounded-2xl shadow-md" aria-label="قائمة السحر">
-            <img src={magic} alt="" className="aspect-[1024/378] w-full object-cover" />
-            {medallions.map((left, i) => (
-              <img
-                key={left}
-                src={top[i]?.avatar ?? mask}
-                alt=""
-                referrerPolicy="no-referrer"
-                className={`absolute top-[50%] aspect-square w-[8.6%] -translate-x-1/2 -translate-y-1/2 rounded-full object-cover ${left}`}
-              />
-            ))}
-            <span className="absolute right-[27%] top-1/2 -translate-y-1/2 text-xl font-bold text-on-media text-outline-dark">قائمة السحر</span>
-          </Link>
 
-          <h2 className="mt-4 text-[17px] font-bold">مركز النشاطات</h2>
-          <Link to="/tasks" className="relative mt-2 block overflow-hidden rounded-2xl shadow-md">
-            <img src={center} alt="" className="aspect-[1024/378] w-full object-cover" />
-            <span className="absolute inset-y-0 left-[30%] right-[30%] flex flex-col items-center justify-center gap-1.5">
-              <span className="whitespace-nowrap text-2xl font-bold text-gold-light text-outline-dark">مركز البنرات</span>
-              <span className="btn-gold rounded-full px-5 py-1 text-sm">انضم الآن</span>
-            </span>
-          </Link>
 
           <h2 className="mt-4 text-[17px] font-bold">فعالية رائجة</h2>
           {events.isPending ? (
@@ -100,21 +82,21 @@ function Events() {
             <p role="alert" className="py-6 text-center text-sm text-destructive">
               تعذّر تحميل الفعاليات.
             </p>
-          ) : events.data.length === 0 ? (
+          ) : visibleEvents.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink-soft">لا توجد فعاليات حاليًا</p>
           ) : (
             <ul className="mt-2 space-y-3">
-              {events.data.map((e) => (
+              {visibleEvents.map((e) => (
                 <li key={e.id} className="overflow-hidden rounded-2xl bg-surface shadow-md">
-                  <div className="relative">
-                    <img src={eventArt(e.art)} alt="" loading="lazy" className="aspect-[1024/378] w-full object-cover" />
-                    <p className="absolute inset-y-0 right-3 flex w-1/2 items-center justify-center text-center text-2xl font-bold leading-9 text-on-media text-outline-dark">{e.title}</p>
+                  <div className="overflow-hidden">
+                    <img src={e.art} alt={e.title || "صورة الفعالية"} loading="lazy" className="block aspect-[1024/378] w-full object-cover" />
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm text-ink-soft">
-                    <h3 className="min-w-0 truncate">{e.title}</h3>
-                    <p dir="ltr">
-                      {e.starts_on} ~ {e.ends_on}
-                    </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm text-ink-soft">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate font-bold text-ink">{e.title}</h3>
+                      {e.description ? <p className="mt-1 text-xs leading-5">{e.description}</p> : null}
+                    {e.link ? <a data-app-external-destination="event" href={e.link} target="_blank" rel="noreferrer" className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">التفاصيل</a> : null}
+                    </div>
                   </div>
                 </li>
               ))}

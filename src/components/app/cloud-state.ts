@@ -1,0 +1,21 @@
+import { useSyncExternalStore } from 'react';
+export type CloudProfile = Record<string, any> & { id: string; uid?: number | string };
+export type CatalogItem = Record<string, any> & { id: string; kind: string; name: string; url: string; price: number; enabled: boolean; description: string; mime?: string };
+export type CloudAsset = { id: string; asset_key: string; url: string; path?: string; storage_path?: string; mime_type?: string | null; mime?: string | null; updated_at?: string | null; name?: string; title?: string; category?: string; section?: string; is_active?: boolean; metadata?: unknown; presentation?: Record<string, unknown> | null };
+export type CloudState = { settings: Array<{ key: string; value: any }>; profile: CloudProfile | null; roles: string[]; catalog: CatalogItem[]; assets: CloudAsset[]; profiles: CloudProfile[]; items: Array<Record<string, any>>; equippedItems: Array<{ id: string; user_id: string; catalog_id: string; equipped: boolean; expires_at: string | null }>; follows: Array<{ follower_id: string; following_id: string; created_at: string }> };
+const empty: CloudState = { settings: [], profile: null, roles: [], catalog: [], assets: [], profiles: [], items: [], equippedItems: [], follows: [] };
+let state = empty;
+const listeners = new Set<() => void>();
+export const readCloud = () => state;
+export function publishCloud(next: CloudState) { state = next; listeners.forEach(fn => fn()); }
+const subscribeCloud = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+export function useCloudState() {
+  return useSyncExternalStore(subscribeCloud, readCloud, () => empty);
+}
+/** Subscribe only to one immutable slice so unrelated live updates do not rerender every avatar and badge. */
+export function useCloudStateSlice<K extends keyof CloudState>(key: K): CloudState[K] {
+  return useSyncExternalStore(subscribeCloud, () => state[key], () => empty[key]);
+}

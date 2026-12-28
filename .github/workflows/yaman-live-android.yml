@@ -1,0 +1,422 @@
+name: Yaman Live Android package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - yaman-live-native-packaging
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and bundle the complete Yaman Live interface locally
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          set -a
+          source .env
+          set +a
+          export VITE_SUPABASE_URL="${VITE_SUPABASE_URL:-${SUPABASE_URL:-}}"
+          export VITE_SUPABASE_PUBLISHABLE_KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:-${SUPABASE_PUBLISHABLE_KEY:-}}"
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::The repository .env is missing VITE_SUPABASE_URL."; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::The repository .env is missing VITE_SUPABASE_PUBLISHABLE_KEY."; exit 1; }
+          npm install --no-audit --no-fund --package-lock=false
+          CAPACITOR=1 npm run build
+          WEB_DIR=".output/public"
+          test -d "$WEB_DIR"
+          SHELL_HTML=""
+          for candidate in "$WEB_DIR/_shell.html" "$WEB_DIR/index.html"; do
+            if [ -s "$candidate" ]; then SHELL_HTML="$candidate"; break; fi
+          done
+          test -n "$SHELL_HTML" || { echo "::error::No built Yaman Live HTML shell found."; exit 1; }
+          rm -rf native/www
+          mkdir -p native/www
+          cp -a "$WEB_DIR/." native/www/
+          if [ "$SHELL_HTML" != "$WEB_DIR/index.html" ]; then
+            cp "$SHELL_HTML" native/www/index.html
+          fi
+          # Package the same branded loading screen as Capacitor's native WebView error page.
+          cp native/error.html native/www/error.html
+          cp public/yaman-live-logo.webp native/www/yaman-live-logo.webp
+          test -s native/www/error.html
+          test -s native/www/yaman-live-logo.webp
+          test -s native/www/index.html
+          test -d native/www/assets
+          node - native/www/index.html native/www <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const [htmlPath, webRoot] = process.argv.slice(2);
+          const html = fs.readFileSync(htmlPath, "utf8");
+          const refs = [];
+          for (const match of html.matchAll(/<(script|link)\b([^>]*)>/gi)) {
+            const tag = match[1].toLowerCase();
+            const attrs = match[2];
+            const src = attrs.match(/\bsrc=["']([^"']+)["']/i)?.[1];
+            const href = attrs.match(/\bhref=["']([^"']+)["']/i)?.[1];
+            const rel = attrs.match(/\brel=["']([^"']+)["']/i)?.[1] ?? "";
+            const ref = tag === "script" ? src : /stylesheet|modulepreload|preload/i.test(rel) ? href : null;
+            if (!ref || /^(https?:|data:|blob:|#|\/\/)/i.test(ref)) continue;
+            refs.push(ref);
+          }
+          if (!refs.length) throw new Error("No local JavaScript/CSS entry assets found.");
+          const missing = refs.filter(ref => {
+            const pathname = decodeURIComponent(ref.split(/[?#]/, 1)[0]).replace(/^\//, "");
+            return !fs.existsSync(path.join(webRoot, pathname));
+          });
+          if (missing.length) throw new Error("Missing bundled entry assets: " + missing.join(", "));
+          console.log("Verified bundled Yaman Live entry assets:", refs.join(", "));
+          NODE
+          if grep -Eq 'voice-rooms-integration-preview|pages\.dev' native/www/index.html; then
+            echo "::error::The native app shell must not point to a preview website."
+            exit 1
+          fi
+      - name: Install native Capacitor toolchain
+        run: npm install --no-audit --no-fund --package-lock=false
+      - name: Prepare Android platform
+        run: npx cap add android
+      - name: Generate the original Yaman Live launcher icon
+        run: |
+          test -s ../public/yaman-live-logo.webp
+          mkdir -p assets
+          cp ../public/yaman-live-logo.webp assets/source.webp
+          node --input-type=module -e "import sharp from 'sharp'; await sharp('assets/source.webp').resize(1024,1024,{fit:'contain',background:'#101014'}).png().toFile('assets/icon.png'); await sharp('assets/source.webp').resize(1024,1024,{fit:'contain',background:'#101014'}).png().toFile('assets/splash.png');"
+          npx capacitor-assets generate --android
+          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          grep -q '@mipmap/ic_launcher' android/app/src/main/AndroidManifest.xml
+      - name: Prepare Android platform and native Google Credential Manager
+        run: |
+          npx cap sync android
+          mkdir -p android/app/src/main/java/com/yamanlive/app
+          cat > android/app/src/main/java/com/yamanlive/app/NativeGoogleAuthPlugin.java <<'JAVA'
+          package com.yamanlive.app;
+
+          import android.os.CancellationSignal;
+          import android.os.Handler;
+          import android.os.Looper;
+          import java.nio.charset.StandardCharsets;
+          import java.security.MessageDigest;
+          import androidx.credentials.Credential;
+          import androidx.credentials.CredentialManager;
+          import androidx.credentials.CredentialManagerCallback;
+          import androidx.credentials.CustomCredential;
+          import androidx.credentials.GetCredentialRequest;
+          import androidx.credentials.GetCredentialResponse;
+          import androidx.credentials.exceptions.GetCredentialException;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+          import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+                    import java.util.concurrent.Executor;
+
+          @CapacitorPlugin(name = "NativeGoogleAuth")
+          public class NativeGoogleAuthPlugin extends Plugin {
+              private final Executor mainExecutor = command -> new Handler(Looper.getMainLooper()).post(command);
+
+              @PluginMethod
+              public void signIn(PluginCall call) {
+                  String serverClientId = call.getString("serverClientId");
+                  String rawNonce = call.getString("nonce");
+                  if (serverClientId == null || serverClientId.trim().isEmpty() || rawNonce == null || rawNonce.isEmpty()) {
+                      call.reject("Google Web Client ID is missing.");
+                      return;
+                  }
+
+                  String hashedNonce;
+                  try {
+                      byte[] digest = MessageDigest.getInstance("SHA-256").digest(rawNonce.getBytes(StandardCharsets.UTF_8));
+                      StringBuilder hex = new StringBuilder();
+                      for (byte value : digest) hex.append(String.format("%02x", value));
+                      hashedNonce = hex.toString();
+                  } catch (Exception exception) {
+                      call.reject("Could not prepare Google sign-in nonce.");
+                      return;
+                  }
+
+                  GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+                      .setFilterByAuthorizedAccounts(false)
+                      .setServerClientId(serverClientId)
+                      .setNonce(hashedNonce)
+                      .setAutoSelectEnabled(false)
+                      .build();
+
+                  GetCredentialRequest request = new GetCredentialRequest.Builder()
+                      .addCredentialOption(googleIdOption)
+                      .build();
+
+                  CredentialManager credentialManager = CredentialManager.create(getContext());
+                  CancellationSignal cancellationSignal = new CancellationSignal();
+                  credentialManager.getCredentialAsync(
+                      getActivity(),
+                      request,
+                      cancellationSignal,
+                      mainExecutor,
+                      new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                          @Override
+                          public void onResult(GetCredentialResponse response) {
+                              Credential credential = response.getCredential();
+                              if (!(credential instanceof CustomCredential)
+                                  || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                                  call.reject("Google did not return a valid ID token.");
+                                  return;
+                              }
+                              try {
+                                  GoogleIdTokenCredential googleCredential =
+                                      GoogleIdTokenCredential.createFrom(credential.getData());
+                                  JSObject result = new JSObject();
+                                  result.put("idToken", googleCredential.getIdToken());
+                                  call.resolve(result);
+                              } catch (Exception exception) {
+                                  call.reject("Could not read the Google ID token: " + exception.getMessage());
+                              }
+                          }
+
+                          @Override
+                          public void onError(GetCredentialException exception) {
+                              String message = exception.getMessage();
+                              call.reject(message == null || message.isEmpty()
+                                  ? "Google sign-in was cancelled or unavailable."
+                                  : message);
+                          }
+                      }
+                  );
+              }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/yamanlive/app/MainActivity.java <<'JAVA'
+          package com.yamanlive.app;
+
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import android.webkit.WebView;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private static final int NOTIFICATION_PERMISSION_REQUEST = 4102;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(NativeGoogleAuthPlugin.class);
+                  registerPlugin(NativeMicrophonePermissionPlugin.class);
+                  super.onCreate(savedInstanceState);
+
+                  // Keep the display awake only while Yaman Live is in the foreground.
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+                  // Ask Android for notification permission using its native system dialog.
+                  if (Build.VERSION.SDK_INT >= 33
+                      && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                          != PackageManager.PERMISSION_GRANTED) {
+                      ActivityCompat.requestPermissions(
+                          this,
+                          new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                          NOTIFICATION_PERMISSION_REQUEST
+                      );
+                  }
+
+                  // Prevent Android WebView's native long-press link/image popup.
+                  WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                  if (webView != null) {
+                      webView.setLongClickable(false);
+                      webView.setOnLongClickListener(view -> true);
+                  }
+              }
+
+              @Override
+              @SuppressWarnings("deprecation")
+              public void onBackPressed() {
+                  if (getBridge() != null && getBridge().getWebView() != null
+                      && getBridge().getWebView().canGoBack()) {
+                      getBridge().getWebView().goBack();
+                  }
+                  // At the first screen, keep Yaman Live open instead of exiting.
+              }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/yamanlive/app/NativeMicrophonePermissionPlugin.java <<'JAVA'
+          package com.yamanlive.app;
+
+          import android.Manifest;
+          import com.getcapacitor.PermissionState;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import com.getcapacitor.JSObject;
+
+          @CapacitorPlugin(name = "NativeMicrophonePermission", permissions = {
+              @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
+          })
+          public class NativeMicrophonePermissionPlugin extends Plugin {
+              @PluginMethod
+              public void requestPermission(PluginCall call) {
+                  if (getPermissionState("microphone") == PermissionState.GRANTED) {
+                      JSObject result = new JSObject();
+                      result.put("granted", true);
+                      call.resolve(result);
+                      return;
+                  }
+                  requestPermissionForAlias("microphone", call, "microphonePermissionCallback");
+              }
+
+              @PermissionCallback
+              private void microphonePermissionCallback(PluginCall call) {
+                  boolean granted = getPermissionState("microphone") == PermissionState.GRANTED;
+                  JSObject result = new JSObject();
+                  result.put("granted", granted);
+                  if (granted) call.resolve(result);
+                  else call.resolve(result);
+              }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.WAKE_LOCK" />',
+          ]
+          marker = content.find(">") + 1
+          for permission in permissions:
+              if permission.split('"')[1] not in content:
+                  content = content[:marker] + "\n" + permission + content[marker:]
+                  marker += len(permission) + 1
+          manifest.write_text(content)
+          activity = Path("android/app/src/main/java/com/yamanlive/app/MainActivity.java")
+          source = activity.read_text()
+          marker = "registerPlugin(NativeGoogleAuthPlugin.class);"
+          if "registerPlugin(NativeMicrophonePermissionPlugin.class);" not in source:
+              source = source.replace(marker, marker + "\\n                  registerPlugin(NativeMicrophonePermissionPlugin.class);", 1)
+              activity.write_text(source)
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          marker = "dependencies {"
+          if marker not in s:
+              raise SystemExit("Android app dependencies block not found")
+          additions = '''
+              implementation "androidx.credentials:credentials:1.5.0"
+              implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
+              implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+          '''
+          if "androidx.credentials:credentials:1.5.0" not in s:
+              s = s.replace(marker, marker + additions, 1)
+              p.write_text(s)
+          rules = Path("android/app/proguard-rules.pro")
+          rules.parent.mkdir(parents=True, exist_ok=True)
+          existing = rules.read_text() if rules.exists() else ""
+          rule = chr(10).join(["-if class androidx.credentials.CredentialManager", "-keep class androidx.credentials.playservices.** { *; }"]) + chr(10)
+          if "androidx.credentials.playservices" not in existing:
+              rules.write_text(existing + "\n" + rule)
+          PY
+      - name: Configure Play signing when upload key is available
+        working-directory: native/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Play upload signing key not configured; release outputs will be unsigned."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/yaman-upload-key.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs {" not in s:
+              signing_block = """    signingConfigs {
+                  release {
+                      storeFile file("yaman-upload-key.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {"""
+              if "    buildTypes {" not in s:
+                  raise SystemExit("Android buildTypes block not found")
+              s = s.replace("    buildTypes {", signing_block, 1)
+              build_types_start = s.find("    buildTypes {")
+              before = s[:build_types_start]
+              build_types = s[build_types_start:]
+              if "        release {" not in build_types:
+                  raise SystemExit("Android release build type not found")
+              build_types = build_types.replace(
+                  "        release {",
+                  "        release {\n            signingConfig signingConfigs.release",
+                  1
+              )
+              s = before + build_types
+              p.write_text(s)
+          PY
+      - name: Build APK and Google Play bundle
+        working-directory: native/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleDebug assembleRelease bundleRelease
+      - name: Mark unsigned release outputs
+        working-directory: native/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p app/build/outputs/play-upload-not-signed
+            cp app/build/outputs/apk/release/*.apk app/build/outputs/play-upload-not-signed/ 2>/dev/null || true
+            cp app/build/outputs/bundle/release/*.aab app/build/outputs/play-upload-not-signed/ 2>/dev/null || true
+            printf '%s\n' 'Unsigned outputs. Configure the Android upload key in GitHub Actions Secrets before uploading to Google Play.' > app/build/outputs/play-upload-not-signed/README.txt
+          fi
+      - name: Package Android outputs
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p release-package
+          cp native/android/app/build/outputs/apk/debug/*.apk release-package/
+          cp native/android/app/build/outputs/apk/release/*.apk release-package/ 2>/dev/null || true
+          cp native/android/app/build/outputs/bundle/release/*.aab release-package/ 2>/dev/null || true
+          if [ -d native/android/app/build/outputs/play-upload-not-signed ]; then
+            cp native/android/app/build/outputs/play-upload-not-signed/README.txt release-package/PLAY-STORE-SIGNING-STATUS.txt
+          fi
+          cd release-package
+          zip -9 ../yaman-live-android-packages.zip ./*
+      - name: Publish downloadable GitHub release
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" yaman-live-android-packages.zip \
+            --title "Yaman Live Android build ${GITHUB_RUN_NUMBER}" \
+            --notes "Android build outputs for Yaman Live. If PLAY-STORE-SIGNING-STATUS.txt is present, the release APK/AAB are unsigned and must be signed with the app owner's upload key before Google Play submission. The debug APK is for testing only."

@@ -23,11 +23,11 @@ export const Route = createFileRoute("/agency/join")({
 function Join({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
-  const [wanted, setWanted] = useState<number | null>(null);
+  const [wanted, setWanted] = useState<string | null>(null);
   const mine = useQuery({ queryKey: keys.myAgency(userId), queryFn: () => fetchMyAgency(userId) });
   const requests = useQuery({ queryKey: keys.myAgencyRequests(userId), queryFn: () => fetchMyAgencyRequests(userId) });
   const exit = useQuery({ queryKey: keys.agencyExit(userId), queryFn: () => fetchAgencyExit(userId) });
-  const found = useQuery({ queryKey: [...keys.agencies, "find", wanted], queryFn: () => findAgency(wanted ?? 0), enabled: wanted !== null });
+  const found = useQuery({ queryKey: [...keys.agencies, "find", wanted], queryFn: () => findAgency(wanted ?? ""), enabled: wanted !== null });
   const mayRequest = exit.isSuccess && canRequestAfterExit(exit.data, new Date());
 
   const toggle = useMutation({
@@ -39,8 +39,8 @@ function Join({ userId }: { userId: string }) {
 
   const search = (e: FormEvent) => {
     e.preventDefault();
-    const id = Number(text.trim());
-    if (!Number.isInteger(id) || id <= 0) return toast("أدخل ID الوكالة بالأرقام");
+    const id = text.trim();
+    if (!id) return toast("أدخل ID الوكالة أو كودها");
     return setWanted(id);
   };
 
@@ -53,8 +53,8 @@ function Join({ userId }: { userId: string }) {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          inputMode="numeric"
-          placeholder="الرجاء ادخال ID الوكالة"
+          inputMode="text"
+          placeholder="أدخل ID الوكالة أو كودها"
           aria-label="ID الوكالة"
           className="h-11 min-w-0 rounded-full bg-surface px-4 text-base shadow-sm outline-hidden ring-1 ring-chip-border focus:ring-teal"
         />

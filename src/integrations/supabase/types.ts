@@ -690,7 +690,12 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar: string | null
           avatar_url: string | null
+          country: string | null
+          metadata: Json
+          setup_complete: boolean
+          setup_step: string
           bio: string
           birthday: string | null
           created_at: string
@@ -698,10 +703,18 @@ export type Database = {
           gender: string | null
           id: string
           public_id: number
+          uid: number
+          name_color: string | null
+          id_color: string | null
         }
         ComputedFields: never
         Insert: {
+          avatar?: string | null
           avatar_url?: string | null
+          country?: string | null
+          metadata?: Json
+          setup_complete?: boolean
+          setup_step?: string
           bio?: string
           birthday?: string | null
           created_at?: string
@@ -709,8 +722,16 @@ export type Database = {
           gender?: string | null
           id: string
           public_id?: number
+          uid?: number
+          name_color?: string | null
+          id_color?: string | null
         }
         Update: {
+          avatar?: string | null
+          country?: string | null
+          metadata?: Json
+          setup_complete?: boolean
+          setup_step?: string
           avatar_url?: string | null
           bio?: string
           birthday?: string | null
@@ -719,6 +740,9 @@ export type Database = {
           gender?: string | null
           id?: string
           public_id?: number
+          uid?: number
+          name_color?: string | null
+          id_color?: string | null
         }
         Relationships: []
       }
@@ -1312,6 +1336,22 @@ export type Database = {
       }
     }
     Functions: {
+      save_my_id_password: {
+        Args: { p_password: string }
+        Returns: boolean
+      }
+      verify_id_password: {
+        Args: { p_uid: string; p_password: string }
+        Returns: string
+      }
+      join_room: {
+        Args: { p_room_id: string; p_password?: string | null }
+        Returns: Json
+      }
+      set_room_password: {
+        Args: { p_room_id: string; p_password: string | null }
+        Returns: boolean
+      }
       admin_activate_agency: {
         Args: { _name: string; _public_id: number }
         Returns: string

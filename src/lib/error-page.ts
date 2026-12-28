@@ -1,30 +1,57 @@
 export function renderErrorPage(): string {
+  // Keep server-render failures inside a minimal Yaman Live-style recovery screen.
+  // Never expose diagnostic stacks, route URLs, preview hosts, or browser-style links.
   return `<!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <title>This page didn't load</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101014" />
+    <title>Yaman Live</title>
     <style>
-      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
-      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; }
-      h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-      p { color: #4b5563; margin: 0 0 1.5rem; }
-      .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-      a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
-      .primary { background: #111; color: #fff; }
-      .secondary { background: #fff; color: #111; border-color: #d1d5db; }
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; margin: 0; }
+      body {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #101014;
+        color: #fff;
+        font: 15px/1.7 system-ui, -apple-system, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 380px;
+        padding: 28px 22px;
+        border: 1px solid rgba(255,255,255,.09);
+        border-radius: 26px;
+        background: #1b1b22;
+        text-align: center;
+        box-shadow: 0 18px 55px rgba(0,0,0,.35);
+      }
+      .symbol {
+        width: 58px; height: 58px; margin: 0 auto 16px;
+        display: grid; place-items: center; border-radius: 50%;
+        background: rgba(239,68,68,.13); color: #f87171;
+        font-size: 30px; font-weight: 800;
+      }
+      h1 { margin: 0; font-size: 20px; font-weight: 800; }
+      p { margin: 9px 0 20px; color: #c5c5ce; }
+      button {
+        width: 100%; min-height: 46px; border: 0; border-radius: 999px;
+        background: #d6ad58; color: #20190d; font: inherit;
+        font-weight: 800; cursor: pointer;
+      }
     </style>
   </head>
   <body>
-    <div class="card">
-      <h1>This page didn't load</h1>
-      <p>Something went wrong on our end. You can try refreshing or head back home.</p>
-      <div class="actions">
-        <button class="primary" onclick="location.reload()">Try again</button>
-        <a class="secondary" href="/">Go home</a>
-      </div>
-    </div>
+    <main role="alert" aria-live="assertive">
+      <div class="symbol" aria-hidden="true">!</div>
+      <h1>اتصال الإنترنت منقطع</h1>
+      <p>تحقق من اتصالك بالإنترنت ثم اضغط إعادة المحاولة.</p>
+      <button type="button" onclick="window.location.reload()">إعادة المحاولة</button>
+    </main>
   </body>
 </html>`;
 }

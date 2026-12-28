@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, CircleHelp } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +22,8 @@ import m15 from "@/assets/3d/m15.webp";
 import m16 from "@/assets/3d/m16.webp";
 import { icon3d } from "@/components/rooms/icons3d";
 import { useGoBack } from "@/hooks/use-back";
+import { useAuthUser } from "@/hooks/use-auth";
+import { fetchUserBadges } from "@/lib/rooms-data";
 import { screenHead } from "@/lib/head";
 
 type Tab = "rank" | "mine";
@@ -104,6 +107,8 @@ function Medals() {
   const goBack = useGoBack();
   const [kind, setKind] = useState<"honor" | "achievement">("honor");
   const [group, setGroup] = useState<Group>("شحن");
+  const { user, loading } = useAuthUser();
+  const earned = useQuery({ queryKey: ["earned-account-medals", user?.id ?? ""], queryFn: () => fetchUserBadges(user!.id), enabled: !!user, staleTime: 60_000, refetchOnWindowFocus: true });
   const kindClass = (on: boolean) => `h-10 rounded-full text-base ${on ? "btn-gold font-bold" : "text-on-media/70"}`;
 
   return (
@@ -136,7 +141,19 @@ function Medals() {
         {tab === "rank" ? (
           <Empty text="لا يوجد ترتيب ميداليات بعد" icon={icon3d.trophy} />
         ) : tab === "mine" ? (
-          <Empty text="لم تحصل على ميدالية بعد" icon={icon3d.medal} />
+          <section className="px-3 pt-5">
+            {loading || (user && earned.isPending) ? (
+              <p className="py-10 text-center text-sm text-on-media/70">جارٍ تحميل الشارات والميداليات…</p>
+            ) : !user ? (
+              <Empty text="سجّل الدخول لعرض الشارات والميداليات الخاصة بحسابك." icon={icon3d.medal} />
+            ) : earned.isError ? (
+              <p role="alert" className="py-10 text-center text-sm text-red-200">تعذّر تحميل الشارات، حاول مرة أخرى.</p>
+            ) : (earned.data ?? []).length === 0 ? (
+              <Empty text="لم تُمنح لهذا الحساب شارات أو ميداليات بعد." icon={icon3d.medal} />
+            ) : (
+              <Grid medals={(earned.data ?? []).map((item) => ({ name: item.name, art: item.url ?? icon3d.medal }))} wide />
+            )}
+          </section>
         ) : (
           <>
             <div className="mx-4 mt-3 grid grid-cols-2 rounded-full bg-scrim/40 p-0.5 ring-1 ring-gold" role="group" aria-label="نوع الميداليات">

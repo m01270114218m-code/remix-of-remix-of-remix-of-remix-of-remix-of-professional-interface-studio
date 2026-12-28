@@ -1,150 +1,172 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
-
-import bg from "@/assets/bg.webp";
-import icTrophy from "@/assets/ic-trophy.webp";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
-import { useAuthUser } from "@/hooks/use-auth";
+import { NativeGoogleAuth } from "@/lib/native-google-auth";
+
+const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || "452109866920-fr8e0qg3vaf4sqc2n3p2atl3rm678vg0.apps.googleusercontent.com";
+
+/**
+ * The sign-in screen remains visually unchanged. Native Google authentication
+ * is handled by Android Credential Manager; tokens never cross the frame boundary.
+ */
+const REFERENCE_ORIGIN = "https://google-id-sign-in.pages.dev";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "تسجيل الدخول — غرف الصوت" },
-      { name: "description", content: "سجّل الدخول لإنشاء غرفتك ونشر لحظاتك ومتابعة الغرف." },
-      { property: "og:title", content: "تسجيل الدخول — غرف الصوت" },
-      { property: "og:description", content: "سجّل الدخول لإنشاء غرفتك ونشر لحظاتك ومتابعة الغرف." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: "تسجيل الدخول" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
     ],
   }),
-  component: AuthPage,
+  component: ReferenceSignIn,
 });
 
-function GoogleLogo() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" className="!size-[18px]">
-      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
-      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
-      <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
-      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
-    </svg>
-  );
-}
-
-const providerButton =
-  "h-11 w-full gap-2.5 rounded-full border border-[#747775] bg-[#FFFFFF] px-3 text-sm font-medium text-[#1F1F1F] shadow-none hover:bg-[#F2F2F2] hover:text-[#1F1F1F]";
-
-function AuthPage() {
-  const { user } = useAuthUser();
+function ReferenceSignIn() {
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const signIn = async (provider: "google" | "lovable") => {
-    setBusy(true);
-    setError(null);
-    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
-    if (result.redirected) return;
-    setBusy(false);
-    if (result.error) {
-      setError("تعذّر تسجيل الدخول، حاول مرة أخرى.");
-      return;
-    }
-    await navigate({ to: "/", search: { tab: "mine" }, replace: true });
-  };
+  useEffect(() => {
+    let busy = false;
+    const onMessage = async (event: MessageEvent) => {
+      if (event.origin !== REFERENCE_ORIGIN) return;
+      if (event.source !== frameRef.current?.contentWindow) return;
+      if (!event.data || typeof event.data !== "object") return;
+      if (busy) {
+        const responseType = event.data?.type === "ARAB_UNITY_ID_LOGIN"
+          ? "ARAB_UNITY_ID_LOGIN_RESULT"
+          : "ARAB_UNITY_AUTH_RESULT";
+        (event.source as Window | null)?.postMessage(
+          { type: responseType, success: false, message: "هناك طلب تسجيل دخول جارٍ بالفعل. انتظر لحظة ثم أعد المحاولة." },
+          event.origin,
+        );
+        return;
+      }
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+      if (event.data.type === "ARAB_UNITY_AUTH_REQUEST" && event.data.provider === "google") {
+        busy = true;
+        try {
+          if (Capacitor.isNativePlatform()) {
+            if (!GOOGLE_WEB_CLIENT_ID) throw new Error("إعداد Google Web Client ID غير مكتمل.");
+            const nonceBytes = crypto.getRandomValues(new Uint8Array(32));
+            const rawNonce = Array.from(nonceBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+            const credential = await NativeGoogleAuth.signIn({ serverClientId: GOOGLE_WEB_CLIENT_ID, nonce: rawNonce });
+            if (!credential?.idToken) throw new Error("لم يتم استلام رمز Google.");
+            const { error } = await supabase.auth.signInWithIdToken({
+              provider: "google",
+              token: credential.idToken,
+              nonce: rawNonce,
+            });
+            if (error) throw error;
+          } else {
+            const { error } = await supabase.auth.signInWithOAuth({
+              provider: "google",
+              options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
+            });
+            if (error) throw error;
+            return;
+          }
 
-  const signInWithPassword = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    const { error: failed } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (failed) {
-      setError("البريد أو كلمة المرور غير صحيحة.");
-      return;
-    }
-    await navigate({ to: "/", search: { tab: "me" }, replace: true });
-  };
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_AUTH_RESULT", success: true },
+            event.origin,
+          );
+          await navigate({ to: "/", replace: true });
+        } catch (error) {
+          busy = false;
+          console.error("[auth] Native Google sign-in failed", error);
+          const message = error instanceof Error ? error.message : "تعذر تسجيل الدخول باستخدام Google";
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_AUTH_RESULT", success: false, message },
+            event.origin,
+          );
+          toast.error(message);
+        }
+        return;
+      }
+
+      if (event.data.type === "ARAB_UNITY_ID_LOGIN") {
+        const userId = String(event.data.userId ?? "");
+        const password = String(event.data.password ?? "");
+        if (!/^\d{1,20}$/.test(userId) || password.length < 1 || password.length > 72) {
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: false, message: "أدخل المعرّف وكلمة المرور بشكل صحيح." },
+            event.origin,
+          );
+          return;
+        }
+
+        busy = true;
+        try {
+          const { data, error } = await supabase.functions.invoke("login-by-id", {
+            body: { userId, password },
+          });
+          if (error) throw error;
+          if (!data?.session?.access_token || !data?.session?.refresh_token) {
+            throw new Error(data?.error || "بيانات تسجيل الدخول غير صحيحة.");
+          }
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: data.session.access_token,
+            refresh_token: data.session.refresh_token,
+          });
+          if (sessionError) throw sessionError;
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: true },
+            event.origin,
+          );
+          await navigate({ to: "/", replace: true });
+        } catch (error) {
+          console.error("[auth] ID login failed", error);
+          let message = "تعذر تسجيل الدخول الآن. حاول مرة أخرى.";
+          const context = error && typeof error === "object" && "context" in error
+            ? (error as { context?: unknown }).context
+            : undefined;
+          if (context instanceof Response) {
+            try {
+              const payload = await context.clone().json() as { error?: unknown; message?: unknown };
+              const serverMessage = payload?.error ?? payload?.message;
+              if (typeof serverMessage === "string" && serverMessage.trim()) message = serverMessage;
+              else if (context.status === 401 || context.status === 400) message = "المعرّف أو كلمة المرور غير صحيحة.";
+            } catch {
+              if (context.status === 401 || context.status === 400) message = "المعرّف أو كلمة المرور غير صحيحة.";
+            }
+          } else if (error instanceof Error && !error.message.includes("non-2xx")) {
+            message = error.message;
+          }
+          (event.source as Window | null)?.postMessage(
+            { type: "ARAB_UNITY_ID_LOGIN_RESULT", success: false, message },
+            event.origin,
+          );
+        } finally {
+          busy = false;
+        }
+      }
+    };
+
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [navigate]);
 
   return (
-    <div className="min-h-dvh bg-stage">
-      <main className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-mint font-sans text-ink">
-        <div className="absolute inset-x-0 top-0 h-[55%] overflow-hidden">
-          <img src={bg} alt="" fetchPriority="high" className="size-full object-cover object-top" />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-mint to-transparent" />
-        </div>
-        <div className="relative flex flex-1 flex-col items-center justify-end px-6 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-[calc(env(safe-area-inset-top)+3rem)]">
-          <img src={icTrophy} alt="" className="mb-auto mt-6 w-32 drop-shadow-xl" />
-          <div className="w-full rounded-3xl bg-surface p-6 shadow-[var(--shadow-card)] ring-1 ring-chip-border/60">
-            <h1 className="text-center text-2xl font-extrabold text-ink">أهلًا بك</h1>
-            {user ? (
-              <>
-                <p className="mt-2 text-center text-sm text-ink-soft">أنت مسجّل الدخول بالفعل.</p>
-                <Link to="/" search={{ tab: "mine" }} className="btn-gold mt-5 grid h-11 w-full place-items-center rounded-full text-base">
-                  الذهاب إلى غرفتي
-                </Link>
-              </>
-            ) : (
-              <>
-                <p className="mt-2 text-center text-sm text-ink-soft">سجّل الدخول لإنشاء غرفتك ونشر لحظاتك ومتابعة الغرف.</p>
-                <div className="mt-5 space-y-3">
-                  <Button type="button" variant="outline" disabled={busy} onClick={() => signIn("google")} className={providerButton}>
-                    <GoogleLogo />
-                    المتابعة باستخدام Google
-                  </Button>
-                  <Button type="button" variant="outline" disabled={busy} onClick={() => signIn("lovable")} className={providerButton}>
-                    <LovableMark className="!size-[18px]" />
-                    المتابعة باستخدام Lovable
-                  </Button>
-                </div>
-                <p className="mt-4 text-center text-xs text-ink-soft">أو بالبريد وكلمة المرور</p>
-                <form onSubmit={signInWithPassword} className="mt-3 space-y-2.5">
-                  <Input
-                    type="email"
-                    dir="ltr"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="البريد الإلكتروني"
-                    aria-label="البريد الإلكتروني"
-                    className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end"
-                  />
-                  <Input
-                    type="password"
-                    dir="ltr"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="كلمة المرور"
-                    aria-label="كلمة المرور"
-                    className="h-11 rounded-full bg-surface px-4 text-base placeholder:text-end"
-                  />
-                  <button type="submit" disabled={busy} className="btn-gold h-11 w-full rounded-full text-base disabled:opacity-50">
-                    دخول
-                  </button>
-                </form>
-                {error ? (
-                  <p role="alert" className="mt-3 text-center text-sm text-destructive">
-                    {error}
-                  </p>
-                ) : null}
-              </>
-            )}
-            <Link to="/" className="mt-4 block text-center text-sm text-teal underline-offset-4 hover:underline">
-              العودة إلى الغرف
-            </Link>
-          </div>
-        </div>
-      </main>
-    </div>
+    <iframe
+      ref={frameRef}
+      title="صفحة تسجيل الدخول"
+      src={REFERENCE_ORIGIN + "/"}
+      className="fixed inset-0 z-[10000] block h-[100dvh] w-screen border-0 bg-transparent"
+      style={{ transform: "translateY(-4px)" }}
+      allow="camera; microphone; clipboard-read; clipboard-write"
+      allowFullScreen
+      onLoad={() => {
+        [0, 250, 900].forEach((delay) => {
+          window.setTimeout(() => {
+            frameRef.current?.contentWindow?.postMessage(
+              { type: "ARAB_UNITY_INIT" },
+              REFERENCE_ORIGIN,
+            );
+          }, delay);
+        });
+      }}
+    />
   );
 }

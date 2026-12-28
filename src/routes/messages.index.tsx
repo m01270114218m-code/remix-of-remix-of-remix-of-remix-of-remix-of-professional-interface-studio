@@ -1,188 +1,176 @@
-import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { Bell, Search, UserPlus, Users, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 
-import bg from "@/assets/bg.webp";
-import mask from "@/assets/mask.webp";
-import { BottomNav } from "@/components/rooms/bottom-nav";
-import { icon3d } from "@/components/rooms/icons3d";
-import { SignInGate } from "@/components/rooms/settings-screen";
-import { screenHead } from "@/lib/head";
-import { fetchConversations, fetchFans, fetchFriends, fetchMyFamily, keys, timeAgo } from "@/lib/rooms-data";
-
-type View = "friends";
+import { Avatar, Screen } from "@/components/messenger-demo-ui";
+import { UserName } from "@/components/app/ui";
+import { searchPeople, useChatStore, type Person } from "@/lib/messenger-demo-store";
+import { useSystemNotices } from "@/lib/system-notices";
 
 export const Route = createFileRoute("/messages/")({
-  validateSearch: (search: Record<string, unknown>): { view?: View } => (search["view"] === "friends" ? { view: "friends" } : {}),
-  head: () => screenHead("رسالة", "رسائلك الخاصة وأصدقاؤك."),
-  component: Messages,
+  head: () => ({
+    meta: [
+      { title: "الرسائل" },
+      { name: "description", content: "قائمة الرسائل والمحادثات وطلبات المتابعة." },
+      { property: "og:title", content: "الرسائل" },
+      { property: "og:description", content: "قائمة الرسائل والمحادثات وطلبات المتابعة." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: MessagesPage,
 });
 
-const tabs: { label: string; view?: View }[] = [{ label: "رسالة" }, { label: "صديق", view: "friends" }];
-const rowClass = "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 text-start";
-const avatarClass = "size-12 rounded-full object-cover ring-2 ring-gold";
-
-function Messages() {
-  const { view } = Route.useSearch();
+function Row({
+  icon,
+  title,
+  preview,
+  time,
+  badge,
+}: {
+  icon: ReactNode;
+  title: ReactNode;
+  preview: string;
+  time: string;
+  badge?: number;
+}) {
   return (
-    <div className="min-h-dvh bg-stage">
-      <main className="relative mx-auto min-h-dvh w-full max-w-[480px] overflow-x-clip bg-mint pb-[calc(env(safe-area-inset-bottom)+7.5rem)] font-sans text-ink">
-        <div className="absolute inset-x-0 top-0 h-44 overflow-hidden">
-          <img src={bg} alt="" fetchPriority="high" className="w-full object-cover object-top" />
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-mint to-transparent" />
-        </div>
-        <div className="relative">
-          <nav className="flex items-end gap-5 px-4 pt-[calc(env(safe-area-inset-top)+2.75rem)]" aria-label="الأقسام">
-            {tabs.map((t) => {
-              const active = t.view === view;
-              return (
-                <Link
-                  key={t.label}
-                  to="/messages"
-                  search={t.view ? { view: t.view } : {}}
-                  replace
-                  aria-current={active ? "page" : undefined}
-                  className={`relative pb-2 text-on-media text-outline-dark ${active ? "text-[22px] font-bold" : "text-[18px] opacity-90"}`}
-                >
-                  {t.label}
-                  {active ? <span className="absolute inset-x-1.5 bottom-0 h-1 rounded-full bg-on-media" aria-hidden="true" /> : null}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="pt-10">
-            <SignInGate>{(userId) => (view === "friends" ? <Friends userId={userId} /> : <Inbox userId={userId} />)}</SignInGate>
-          </div>
-        </div>
-        <BottomNav active="رسالة" />
-      </main>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3.5 transition-colors active:bg-muted">
+      {icon}
+      <div className="min-w-0">
+        <p className="truncate text-[17px] font-bold leading-snug text-foreground">{title}</p>
+        <p className="mt-1 truncate text-[14.5px] leading-snug text-muted-foreground">{preview}</p>
+      </div>
+      <div className="flex flex-col items-end gap-1.5 self-start pt-1">
+        <span className="text-[12.5px] leading-none tabular-nums text-muted-foreground">{time}</span>
+        {badge ? (
+          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-notify px-1.5 text-[11.5px] font-bold leading-none tabular-nums text-primary-foreground">
+            {badge}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-function Circle({ label, icon }: { label: string; icon: string }) {
+function MessagesPage() {
+  const { friends, requests, chats } = useChatStore();
+  const { data: systemGroups } = useSystemNotices();
+  const systemPreview = systemGroups?.[0]?.notices?.[0]?.body ?? "لا توجد إشعارات جديدة";
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState<Person[]>([]);
+  const [searchError, setSearchError] = useState("");
+  const q = query.trim();
+  useEffect(() => {
+    let active = true;
+    if (!q) { setSearchResults([]); setSearchError(""); return; }
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      void searchPeople(q).then((rows) => { if (active) setSearchResults(rows); })
+        .catch((error) => { if (active) setSearchError(error instanceof Error ? error.message : "تعذّر البحث"); })
+        .finally(() => { if (active) setSearching(false); });
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [q]);
+
   return (
-    <>
-      <img src={icon} alt="" className="size-16 object-contain drop-shadow-md" />
-      <span className="text-[13px]">{label}</span>
-    </>
-  );
-}
-
-const circleClass = "flex flex-col items-center gap-1";
-
-function Inbox({ userId }: { userId: string }) {
-  const [showFans, setShowFans] = useState(false);
-  const fans = useQuery({ queryKey: keys.fans(userId), queryFn: () => fetchFans(userId) });
-  const family = useQuery({ queryKey: keys.myFamily(userId), queryFn: () => fetchMyFamily(userId) });
-  const chats = useQuery({ queryKey: keys.conversations(userId), queryFn: fetchConversations, refetchInterval: 15_000 });
-  const now = Date.now();
-  const latest = fans.data?.[0];
-
-  return (
-    <>
-      <div className="grid grid-cols-4 px-2 pb-4">
-        <Link to="/cp" className={circleClass}>
-          <Circle label="العلاقة" icon={icon3d.relation} />
-        </Link>
-        <Link to="/records/rewards" search={{}} className={circleClass}>
-          <Circle label="المكافأة" icon={icon3d.rewards} />
-        </Link>
-        <Link to="/settings/about" className={circleClass}>
-          <Circle label="رسمي" icon={icon3d.official} />
-        </Link>
-        <Link to="/events" className={circleClass}>
-          <Circle label="اعلان" icon={icon3d.announce} />
-        </Link>
-      </div>
-
-      <div className="divide-y divide-chip-border/40 bg-surface">
-        <button type="button" onClick={() => setShowFans(!showFans)} aria-expanded={showFans} className={rowClass}>
-          <img src={icon3d.fans} alt="" className="size-12 object-contain" />
-          <span className="min-w-0">
-            <span className="block text-[15px] font-bold">معجبين جدد</span>
-            <span className="block truncate text-xs text-ink-soft">{latest ? `${latest.fan?.display_name ?? "مستخدم"} بدأ متابعتك` : "لا يوجد معجبون بعد"}</span>
-          </span>
-          <ChevronDown className={`size-5 text-ink-soft ${showFans ? "rotate-180" : ""}`} />
-        </button>
-        {showFans
-          ? (fans.data ?? []).map((f) => (
-              <Link key={f.follower_id} to="/profile/$userId" params={{ userId: f.follower_id }} className={`${rowClass} ps-8`}>
-                <img src={f.fan?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover" />
-                <span className="truncate text-sm">{f.fan?.display_name ?? "مستخدم"}</span>
-                <span className="text-xs text-ink-soft">{timeAgo(f.created_at, now)}</span>
-              </Link>
-            ))
-          : null}
-        {family.data ? (
-          <Link to="/family/$familyId" params={{ familyId: family.data.id }} className={rowClass}>
-            <img src={icon3d.familyNote} alt="" className="size-12 object-contain" />
-            <span className="min-w-0">
-              <span className="block text-[15px] font-bold">إشعار العائلة</span>
-              <span className="block truncate text-xs text-ink-soft">{family.data.name}</span>
-            </span>
-            <ChevronLeft className="size-5 text-ink-soft" />
+    <Screen className="bg-card">
+      <header className="flex items-center justify-between px-4 pb-2 pt-4">
+        <h1 className="text-[28px] font-extrabold leading-tight text-foreground">الرسائل</h1>
+        <div className="flex items-center gap-1">
+          <Link
+            to="/messages/friends"
+            aria-label="الأصدقاء"
+            className="flex size-10 items-center justify-center rounded-full active:bg-muted"
+          >
+            <Users className="size-6" strokeWidth={2.2} />
           </Link>
-        ) : (
-          <Link to="/family" className={rowClass}>
-            <img src={icon3d.familyNote} alt="" className="size-12 object-contain" />
-            <span className="min-w-0">
-              <span className="block text-[15px] font-bold">إشعار العائلة</span>
-              <span className="block truncate text-xs text-ink-soft">لم تنضم إلى عائلة بعد</span>
-            </span>
-            <ChevronLeft className="size-5 text-ink-soft" />
-          </Link>
+          <button
+            type="button"
+            aria-label={searchOpen ? "إغلاق البحث" : "فتح البحث"}
+            aria-expanded={searchOpen}
+            onClick={() => {
+              setSearchOpen(!searchOpen);
+              setQuery("");
+            }}
+            className="flex size-10 items-center justify-center rounded-full active:bg-muted"
+          >
+            {searchOpen ? (
+              <X className="size-6" strokeWidth={2.4} />
+            ) : (
+              <Search className="size-6" strokeWidth={2.4} />
+            )}
+          </button>
+        </div>
+      </header>
+
+      {searchOpen && (
+        <div className="px-4 py-2">
+          <label className="flex h-12 items-center gap-2.5 rounded-full bg-surface px-4">
+            <Search className="size-5 shrink-0 text-muted-foreground" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث عن المستخدم بالاسم أو ID"
+              aria-label="ابحث عن المستخدم بالاسم أو ID"
+              className="h-full min-w-0 flex-1 bg-transparent text-[16px] tabular-nums text-foreground outline-hidden placeholder:text-muted-foreground"
+            />
+          </label>
+        </div>
+      )}
+
+      <main className="flex-1 pt-2">
+        {!q && (
+          <>
+            <Link to="/messages/system" className="block">
+              <Row
+                icon={
+                  <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-gradient-primary text-primary-foreground shadow-soft">
+                    <Bell className="size-6" fill="currentColor" />
+                  </span>
+                }
+                title="معلومات النظام"
+                preview={systemPreview}
+                time="23:35"
+              />
+            </Link>
+            <Link to="/messages/requests" className="block">
+              <Row
+                icon={
+                  <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-gradient-sky text-primary-foreground shadow-soft">
+                    <UserPlus className="size-6" fill="currentColor" />
+                  </span>
+                }
+                title={`طلبات المتابعة(${requests.length})`}
+                preview={requests.length > 0 ? "طلب متابعة جديد" : "لا توجد طلبات متابعة جديدة"}
+                time="23:35"
+                badge={requests.length}
+              />
+            </Link>
+          </>
         )}
-        {(chats.data ?? []).map((c) => (
-          <Link key={c.user_id} to="/messages/$userId" params={{ userId: c.user_id }} className={rowClass}>
-            <img src={c.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className={avatarClass} />
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold">{c.display_name}</span>
-              <span className="block truncate text-xs text-ink-soft">
-                {c.from_me ? "أنت: " : ""}
-                {c.body}
-              </span>
-            </span>
-            <span className="flex flex-col items-end gap-1">
-              <span className="text-xs text-ink-soft">{timeAgo(c.created_at, now)}</span>
-              {c.unread > 0 ? <span className="min-w-5 rounded-full bg-badge-red px-1.5 text-center text-xs leading-5 text-on-media">{c.unread}</span> : null}
-            </span>
-          </Link>
-        ))}
-      </div>
-      <p className="py-4 text-center text-xs text-ink-soft">
-        {chats.isPending ? "جارٍ التحميل…" : chats.isError ? "تعذّر تحميل الرسائل" : "تم تحميل جميع المحتويات"}
-      </p>
-    </>
-  );
-}
-
-function Friends({ userId }: { userId: string }) {
-  const friends = useQuery({ queryKey: keys.friends(userId), queryFn: fetchFriends });
-  if (friends.isPending) return <p className="py-10 text-center text-sm text-ink-soft">جارٍ التحميل…</p>;
-  if (friends.isError) return <p role="alert" className="py-10 text-center text-sm text-destructive">تعذّر التحميل، أعد المحاولة لاحقًا.</p>;
-  if (friends.data.length === 0)
-    return (
-      <div className="bg-surface px-6 py-8 text-center">
-        <img src={icon3d.fans} alt="" className="mx-auto size-20 object-contain" />
-        <p className="mt-2 text-sm text-ink-soft">لا يوجد أصدقاء بعد. عندما تتابع شخصًا ويتابعك تصبحان صديقين.</p>
-      </div>
-    );
-  return (
-    <ul className="divide-y divide-chip-border/40 bg-surface">
-      {friends.data.map((f) => (
-        <li key={f.user_id}>
-          <Link to="/messages/$userId" params={{ userId: f.user_id }} className={rowClass}>
-            <img src={f.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className={avatarClass} />
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold">{f.display_name}</span>
-              <span className="block text-xs text-ink-soft">UID:{f.public_id}</span>
-            </span>
-            <ChevronLeft className="size-5 text-ink-soft" />
-          </Link>
-        </li>
-      ))}
-    </ul>
+        {(q ? searchResults : friends).map((friend) => {
+          const last = (chats[friend.id] ?? []).at(-1);
+          return (
+            <Link key={friend.id} to="/messages/$userId" params={{ userId: friend.id }} className="block">
+              <Row
+                icon={<Avatar person={friend} showOnline />}
+                title={<UserName uid={friend.id} name={friend.name} className="block truncate text-start text-[17px] font-bold leading-snug text-foreground" />}
+                preview={q ? `ID: ${friend.uid}` : (last?.text ?? "")}
+                time={last?.time ?? ""}
+              />
+            </Link>
+          );
+        })}
+        {q && searching && <p className="px-4 py-5 text-center text-sm text-muted-foreground">جارٍ البحث…</p>}
+        {q && searchError && <p role="alert" className="px-4 py-5 text-center text-sm text-destructive">{searchError}</p>}
+        {q && !searching && !searchError && searchResults.length === 0 && (
+          <p className="px-4 py-10 text-center text-sm text-muted-foreground">لا توجد نتائج</p>
+        )}
+      </main>
+    </Screen>
   );
 }

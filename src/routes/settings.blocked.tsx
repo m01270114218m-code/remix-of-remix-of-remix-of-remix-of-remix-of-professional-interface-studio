@@ -26,7 +26,7 @@ function Blocked({ userId }: { userId: string }) {
       toast("تم إلغاء الحظر");
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["blocks"] }), queryClient.invalidateQueries({ queryKey: ["moments"] })]);
     },
-    onError: () => toast.error("تعذّر إلغاء الحظر، حاول مرة أخرى"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذّر إلغاء الحظر"),
   });
 
   if (list.isPending) return <p className="py-10 text-center text-sm text-ink-soft">جارٍ التحميل…</p>;

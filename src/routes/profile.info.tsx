@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import mask from "@/assets/mask.webp";
 import { ScreenHeader } from "@/components/rooms/screen-header";
+import { Flag, ProfileAvatar, UserDisplayName, countryFlagCode } from "@/components/rooms/bits";
 import { SignInGate } from "@/components/rooms/settings-screen";
 import { screenHead } from "@/lib/head";
 import { PROFILE_PHOTO_SLOTS, ageFrom, fetchProfile, fetchProfilePhotos, keys, removeProfilePhoto, setProfilePhoto } from "@/lib/rooms-data";
@@ -34,7 +35,7 @@ function Info({ userId }: { userId: string }) {
   useEffect(() => setToday(new Date()), []);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.photos(userId) });
-  const failed = () => toast.error("تعذّر حفظ الصورة، حاول مرة أخرى");
+  const failed = (error: unknown) => toast.error(error instanceof Error ? `تعذّر حفظ الصورة: ${error.message}` : "تعذّر حفظ الصورة، حاول مرة أخرى");
   const upload = useMutation({
     mutationFn: ({ slot, file, previous }: { slot: number; file: File; previous: string | null }) => setProfilePhoto(userId, slot, file, previous),
     onSuccess: refresh,
@@ -56,7 +57,7 @@ function Info({ userId }: { userId: string }) {
           const label = SLOT_LABEL[slot];
           const name = label ?? `صورة إضافية ${slot - 2}`;
           return (
-            <li key={slot} className={`relative aspect-square overflow-hidden rounded-xl bg-surface ${slot === 0 ? "col-span-2 row-span-2" : ""}`}>
+            <li key={slot} className={`relative overflow-hidden rounded-xl bg-surface ${slot === 0 ? "col-span-3 aspect-[16/9]" : "aspect-square"}`}>
               <label className={`grid size-full place-items-center ${busy ? "opacity-60" : "cursor-pointer"}`}>
                 <input
                   type="file"
@@ -97,10 +98,16 @@ function Info({ userId }: { userId: string }) {
       <Link to="/profile/edit" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-surface px-4 py-4" aria-label="تحرير الملف الشخصي">
         <span className="min-w-0">
           <span className="flex items-center gap-3">
-            <img src={p?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-12 shrink-0 rounded-full object-cover" />
-            <span className="min-w-0 truncate text-base font-bold">
-              {p?.display_name ?? "…"}
+            <ProfileAvatar userId={userId} src={p?.avatar_url ?? mask} className="size-12 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <UserDisplayName name={p?.display_name ?? "…"} vip={Number(p?.vip ?? 0)} className="text-start text-base text-ink" />
               {p?.birthday && today ? <span className="ms-2 font-normal">{ageFrom(p.birthday, today)}</span> : null}
+              {p?.country && countryFlagCode(p.country) ? (
+                <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+                  <Flag country={countryFlagCode(p.country)!} />
+                  {p.country}
+                </span>
+              ) : null}
             </span>
           </span>
           <span className="mt-3 block whitespace-pre-wrap break-words text-[15px] leading-6 text-ink-soft">{p?.bio || "لم تكتب توقيعك بعد"}</span>

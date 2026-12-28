@@ -6,16 +6,18 @@ import { toast } from "sonner";
 
 import coin from "@/assets/coin.webp";
 import diamond from "@/assets/diamond.webp";
-import mask from "@/assets/mask.webp";
+import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useFrame } from "@/hooks/use-wallet";
-import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchFollowingCount, fetchIsBanned, fetchMyAgency, fetchProfile, fetchProfileStats, keys } from "@/lib/rooms-data";
-import { AvatarFrame, UserBadges } from "./bits";
+import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchMyRechargeAgency, fetchProfile, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
+import { AvatarFrame, UserBadges, UserDisplayName, UserPublicId } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
+import { wealthLevel } from "@/lib/wealth-catalog";
 
 const shortcutClass = "flex w-full flex-col items-center gap-1.5";
+const compactCount = (value: number | string | null | undefined) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value ?? 0));
 
 function Shortcut({ label, icon }: { label: string; icon: string }) {
   return (
@@ -57,25 +59,53 @@ export function MeTab() {
     const timer = setTimeout(() => setNow(Date.now()), wait);
     return () => clearTimeout(timer);
   }, [lastDaily]);
-  const showDaily = user ? daily.isSuccess && now !== null && dailyAvailable(lastDaily, now) : !loading;
+  const showDaily = user ? ((daily.isSuccess || daily.isError) && now !== null && dailyAvailable(lastDaily, now)) : !loading;
 
-  const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId), enabled: !!user });
-  const stats = useQuery({ queryKey: keys.stats(userId), queryFn: () => fetchProfileStats(userId), enabled: !!user });
-  const following = useQuery({ queryKey: keys.followingCount(userId), queryFn: () => fetchFollowingCount(userId), enabled: !!user });
+  const profile = useQuery({ queryKey: keys.profile(userId), queryFn: () => fetchProfile(userId), enabled: !!user, refetchInterval: user ? 30_000 : false, refetchOnWindowFocus: true });
+  const following = useQuery({ queryKey: keys.userFollowing(userId), queryFn: () => fetchUserFollowingCount(userId), enabled: !!user, refetchInterval: 30_000 });
+  const fans = useQuery({ queryKey: ["profile-followers-count", userId], queryFn: () => fetchUserFollowersCount(userId), enabled: !!user, refetchInterval: 30_000 });
+  const wealth = useQuery({ queryKey: ["wealth-sent", userId], queryFn: () => fetchSentGiftWealth(userId), enabled: !!user, refetchInterval: 30_000 });
+  const diamonds = useQuery({ queryKey: ["wallet-diamonds", userId], queryFn: () => fetchDiamondBalance(userId), enabled: !!user, refetchInterval: 30_000 });
 
   const { isAdmin } = useIsAdmin();
   const banned = useQuery({ queryKey: keys.isBanned(userId), queryFn: () => fetchIsBanned(userId), enabled: !!user });
   // «وكالتي» and «وكيل الشحن» appear only once a manager has activated the account for them.
-  const myAgency = useQuery({ queryKey: keys.myAgency(userId), queryFn: () => fetchMyAgency(userId), enabled: !!user });
-  const agent = useQuery({ queryKey: keys.agent(userId), queryFn: () => fetchAgent(userId), enabled: !!user });
+  // Re-check manager-assigned roles while the Me page stays open. This makes newly
+  // approved agency membership and recharge-agent activation appear without logout.
+  const myAgency = useQuery({
+    queryKey: keys.myAgency(userId),
+    queryFn: () => fetchMyAgency(userId),
+    enabled: !!user,
+    staleTime: 0,
+    refetchInterval: user ? 10_000 : false,
+    refetchOnWindowFocus: true,
+  });
+  const agent = useQuery({
+    queryKey: keys.agent(userId),
+    queryFn: () => fetchAgent(userId),
+    enabled: !!user,
+    staleTime: 0,
+    refetchInterval: user ? 10_000 : false,
+    refetchOnWindowFocus: true,
+  });
+  const rechargeAgency = useQuery({
+    queryKey: keys.myRechargeAgency(userId),
+    queryFn: () => fetchMyRechargeAgency(userId),
+    enabled: !!user,
+    staleTime: 0,
+    refetchInterval: user ? 10_000 : false,
+    refetchOnWindowFocus: true,
+  });
 
-  const name = user ? (profile.data?.display_name ?? "…") : "زائر";
-  const uid = profile.data?.public_id;
+  const name = user ? (profile.data?.display_name ?? profile.data?.name ?? user.email?.split("@")[0] ?? "مستخدم") : "زائر";
+  // The legacy public.profiles table exposes the public numeric account ID as uid.
+  const uid = profile.data?.uid;
+  const vipLevel = profile.data?.vip_until && new Date(profile.data.vip_until).getTime() > Date.now() ? Number(profile.data.vip ?? 0) : 0;
 
   const avatar = (
     <span className="relative block">
-      <img src={profile.data?.avatar_url ?? mask} alt="" referrerPolicy="no-referrer" className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
-      <AvatarFrame src={frame} />
+      <img src={profile.data?.avatar_url || profile.data?.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className="size-[4.75rem] rounded-full object-cover shadow-md ring-2 ring-surface" />
+      <AvatarFrame asset={frame} />
     </span>
   );
 
@@ -115,8 +145,8 @@ export function MeTab() {
         )}
         <div className="min-w-0 flex-1">
           {user ? (
-            <Link to="/profile/$userId" params={{ userId }} className="block truncate text-xl font-bold text-ink">
-              {name}
+            <Link to="/profile/$userId" params={{ userId }} className="block min-w-0">
+              <UserDisplayName name={name} uid={uid ?? userId} vip={0} className="text-start text-xl" />
             </Link>
           ) : (
             <>
@@ -125,7 +155,7 @@ export function MeTab() {
             </>
           )}
           {user ? (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <div className="mt-1 flex flex-col items-start gap-1.5">
               {uid ? (
                 <button
                   type="button"
@@ -138,10 +168,10 @@ export function MeTab() {
                   dir="ltr"
                 >
                   <Copy className="size-3.5" />
-                  UID:{uid}
+                  <UserPublicId uid={uid} />
                 </button>
               ) : null}
-              <UserBadges />
+              <UserBadges userId={userId} vip={vipLevel} level={wealthLevel(Number(profile.data?.gift_value ?? 0))} />
             </div>
           ) : null}
         </div>
@@ -156,17 +186,19 @@ export function MeTab() {
       <dl className="mt-5 grid grid-cols-3 text-center">
         {[
           { label: "تعلق", value: following.data ?? 0 },
-          { label: "معجب", value: stats.data?.likes ?? 0 },
-          { label: "ثروة السحر", value: 0 },
+          { label: "معجب", value: fans.data ?? 0 },
+          { label: "ثروة السحر", value: wealth.data ?? 0 },
         ].map((s) => (
           <div key={s.label} className="flex flex-col-reverse">
             <dt className="text-sm text-ink-soft">{s.label}</dt>
-            <dd className="text-xl text-ink">{s.value}</dd>
+            <dd className="text-xl text-ink">{compactCount(s.value)}</dd>
           </div>
         ))}
       </dl>
 
-      <section className="mt-3 grid grid-cols-2 gap-2.5" aria-label="المحفظة">
+      <section className="mt-5" aria-label="المحفظة">
+        <h2 className="mb-2 px-1 text-sm font-bold text-teal">المحفظة</h2>
+        <div className="grid grid-cols-2 gap-2.5">
         <Link to="/wallet" search={{}} className="frame-gold relative rounded-xl p-[2px] shadow-[var(--shadow-card)]">
           <span className="absolute end-0 top-0 rounded-ee-lg rounded-ss-xl bg-badge-red px-2 py-0.5 text-[11px] text-on-media">اشحن لأول مرة</span>
           <span className="flex items-center gap-2 rounded-[10px] bg-linear-to-bl from-wallet-coin to-surface px-3 py-2.5">
@@ -175,7 +207,7 @@ export function MeTab() {
               <span className="block text-base font-bold text-gold-brown">عملة</span>
               <span className="flex items-center gap-1 text-sm font-bold text-gold-deep">
                 <img src={coin} alt="" className="size-4 object-contain" />
-                {coinBalance}
+                {compactCount(coinBalance)}
               </span>
             </span>
           </span>
@@ -186,19 +218,25 @@ export function MeTab() {
             <span className="text-start">
               <span className="block text-base font-bold text-gem">ألماس</span>
               <span className="flex items-center gap-1 text-sm font-bold text-gem">
-                <img src={diamond} alt="" className="size-4 object-contain" />0
+                <img src={diamond} alt="" className="size-4 object-contain" />{compactCount(diamonds.data ?? 0)}
               </span>
             </span>
           </span>
         </Link>
+        </div>
       </section>
 
       <section className="frame-gold mt-3 rounded-2xl p-[2.5px] shadow-[var(--shadow-card)]" aria-label="الاختصارات">
         <ul className="panel-pattern grid grid-cols-4 gap-y-3 rounded-[14px] px-1 py-3.5">
           <li>
-            <Link to="/vip" search={{}} className={shortcutClass}>
+            <button
+              type="button"
+              onClick={() => toast("قريبًا")}
+              className={shortcutClass}
+              aria-label="VIP قريبًا"
+            >
               <Shortcut label="VIP" icon={icon3d.vip} />
-            </Link>
+            </button>
           </li>
           <li>
             <Link to="/store" search={{}} className={shortcutClass}>
@@ -242,10 +280,10 @@ export function MeTab() {
               </Link>
             </li>
           ) : null}
-          {user && agent.data?.active ? (
+          {user && (agent.data?.active || rechargeAgency.data) ? (
             <li>
               <Link to="/agent" className={shortcutClass}>
-                <Shortcut label="وكيل الشحن" icon={icon3d.agent} />
+                <Shortcut label={rechargeAgency.data && !agent.data?.active ? "وكالة الشحن" : "وكيل الشحن"} icon={icon3d.agent} />
               </Link>
             </li>
           ) : null}
@@ -253,9 +291,11 @@ export function MeTab() {
       </section>
 
       <section className="mt-3 rounded-2xl bg-surface shadow-sm" aria-label="السجلات">
-        <Link to="/records/host" className={rowClass}>
-          <RowBody label="بيانات المضيفين" icon={icon3d.host} />
-        </Link>
+        {user && myAgency.data ? (
+          <Link to="/records/host" className={rowClass}>
+            <RowBody label="بيانات المضيفين" icon={icon3d.host} />
+          </Link>
+        ) : null}
         <Link to="/records/rewards" search={{}} className={rowClass}>
           <RowBody label="سجل المكافأة & أدوات" icon={icon3d.rewards} />
         </Link>

@@ -13,7 +13,7 @@ import { ConfirmCard } from "@/components/rooms/confirm-card";
 import { Input } from "@/components/ui/input";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance } from "@/hooks/use-wallet";
-import { fetchMyRecharges, keys, requestRecharge } from "@/lib/rooms-data";
+import { exchangeDiamondsForCoins, fetchDiamondBalance, fetchMyRecharges, keys, requestRecharge } from "@/lib/rooms-data";
 import { COIN_PACKAGES, EXCHANGE_OPTIONS, canExchange, canRequestRecharge, diamondsForCoins, formatEgp } from "@/lib/wallet-catalog";
 
 export const Route = createFileRoute("/wallet")({
@@ -30,11 +30,6 @@ export const Route = createFileRoute("/wallet")({
   }),
   component: Wallet,
 });
-
-// Diamonds are not stored yet, so every account starts at zero.
-const DIAMOND_BALANCE = 0;
-
-const soon = (label: string) => toast(`«${label}» ستتوفر قريبًا`);
 
 function exchangeArt(coins: number) {
   if (coins >= 3000000) return chest;
@@ -56,7 +51,7 @@ function Coins() {
   const send = useMutation({
     mutationFn: (coins: number) => requestRecharge(userId, coins),
     onSuccess: () => toast("تم إرسال طلب الشحن، بانتظار موافقة المدير"),
-    onError: (err) => (err instanceof Error && err.message === "pending" ? waiting() : toast.error("تعذّر إرسال الطلب، حاول مرة أخرى")),
+    onError: (err) => (err instanceof Error && err.message === "pending" ? waiting() : toast.error(err instanceof Error ? err.message : "تعذّر إرسال الطلب، حاول مرة أخرى")),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.myRecharges(userId) }),
   });
 
@@ -105,15 +100,37 @@ function Coins() {
 
 function Diamonds() {
   const { user } = useAuthUser();
+  const queryClient = useQueryClient();
+  const diamondQuery = useQuery({
+    queryKey: ["wallet-diamonds", user?.id],
+    queryFn: () => fetchDiamondBalance(user!.id),
+    enabled: !!user,
+  });
+  const diamondBalance = diamondQuery.data ?? 0;
   const [selected, setSelected] = useState<number | null>(null);
   const [custom, setCustom] = useState<string | null>(null);
   const coins = custom === null ? (selected ?? 0) : Number(custom);
+  const exchangeMutation = useMutation({
+    mutationFn: (amount: number) => exchangeDiamondsForCoins(amount),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["wallet-diamonds", user?.id] }),
+        queryClient.invalidateQueries({ queryKey: keys.coinBalance(user?.id ?? "") }),
+        queryClient.invalidateQueries({ queryKey: ["profile", user?.id] }),
+        queryClient.invalidateQueries({ queryKey: ["wallet-diamond-transactions", user?.id] }),
+      ]);
+      toast.success("تم الصرف وإضافة العملات إلى رصيد حسابك");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذر صرف الماس"),
+  });
 
   const exchange = () => {
     if (!user) return toast("سجّل الدخول أولًا لصرف الماس");
+    if (diamondQuery.isPending) return toast("جارٍ تحميل رصيد الماس");
+    if (diamondQuery.isError) return toast.error("تعذر قراءة رصيد الماس من الحساب");
     if (!Number.isInteger(coins) || coins <= 0) return toast("اختر عدد العملات أولًا");
-    if (!canExchange(DIAMOND_BALANCE, coins)) return toast.error("رصيد الماس غير كافٍ");
-    return soon("الصرف");
+    if (!canExchange(diamondBalance, coins)) return toast.error("رصيد الماس غير كافٍ");
+    exchangeMutation.mutate(coins);
   };
 
   return (
@@ -123,7 +140,7 @@ function Diamonds() {
           <p className="text-lg">ميزان الماس</p>
           <p className="mt-1 flex items-center gap-1.5 text-[2.5rem] font-bold leading-none">
             <img src={diamond} alt="" className="size-9 object-contain" />
-            {DIAMOND_BALANCE}
+            {diamondBalance}
           </p>
         </div>
       </div>
@@ -183,11 +200,8 @@ function Diamonds() {
         ) : null}
       </div>
 
-      <button type="button" onClick={exchange} className="mt-5 h-12 w-full rounded-full border border-sun bg-surface text-lg text-sun">
-        أصرف الآن
-      </button>
-      <button type="button" onClick={() => soon("السحب")} className="mt-3 h-12 w-full rounded-full bg-sun text-lg font-bold text-on-media">
-        سحب
+      <button type="button" onClick={exchange} disabled={exchangeMutation.isPending || diamondQuery.isPending} className="mt-5 h-12 w-full rounded-full border border-sun bg-surface text-lg text-sun disabled:opacity-50">
+        {exchangeMutation.isPending ? "جارٍ الصرف…" : "أصرف الآن"}
       </button>
     </div>
   );

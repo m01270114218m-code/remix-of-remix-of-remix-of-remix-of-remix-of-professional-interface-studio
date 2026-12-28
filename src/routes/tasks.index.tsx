@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, CircleHelp } from "lucide-react";
@@ -8,7 +7,7 @@ import { icon3d } from "@/components/rooms/icons3d";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useGoBack } from "@/hooks/use-back";
 import { screenHead } from "@/lib/head";
-import { dailyAvailable, fetchDaily, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
+import { fetchTaskProgress } from "@/lib/rooms-data";
 import { BEGINNER_TASKS, DAILY_TASKS, taskDone, type Task, type TaskId } from "@/lib/task-catalog";
 
 export const Route = createFileRoute("/tasks/")({
@@ -91,15 +90,9 @@ function Tasks() {
   const goBack = useGoBack();
   const { user } = useAuthUser();
   const userId = user?.id ?? "";
-  const following = useQuery({ queryKey: keys.userFollowing(userId), queryFn: () => fetchUserFollowingCount(userId), enabled: !!user });
-  const daily = useQuery({ queryKey: keys.daily(userId), queryFn: () => fetchDaily(userId), enabled: !!user });
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => setNow(Date.now()), []);
+  const progress = useQuery({ queryKey: ["task-progress", userId], queryFn: () => fetchTaskProgress(userId), enabled: !!user, refetchInterval: 30_000, refetchOnWindowFocus: true });
 
-  const state = {
-    following: following.data ?? 0,
-    checkedInToday: !!user && daily.isSuccess && now !== null && !dailyAvailable(daily.data?.last_at ?? null, now),
-  };
+  const state = progress.data ?? { following: 0, checkedInToday: false, giftsSent: 0, roomSeconds: 0, micSeconds: 0, coinsSpent: 0, rechargeCount: 0, rechargeCoins: 0 };
   const isDone = (task: Task) => taskDone(task.id, state);
 
   return (

@@ -1,0 +1,390 @@
+.gift-box-original-host {
+ --background: oklch(0.115 0.022 295);
+ --foreground: oklch(0.97 0.008 295);
+ --card: oklch(0.18 0.042 295);
+ --card-foreground: var(--foreground);
+ --primary: oklch(0.57 0.25 295);
+ --primary-foreground: oklch(1 0 0);
+ --secondary: oklch(0.24 0.055 295);
+ --muted: oklch(0.24 0.035 295);
+ --muted-foreground: oklch(0.66 0.04 295);
+ --accent: oklch(0.32 0.09 295);
+ --accent-foreground: var(--foreground);
+ --popover: var(--card);
+ --popover-foreground: var(--foreground);
+ --border: oklch(0.36 0.06 295 / 0.48);
+ --input: var(--border);
+ --ring: oklch(0.73 0.19 295);
+ --gift-glow: oklch(0.64 0.23 295);
+ --gift-cyan: oklch(0.8 0.12 215);
+ --gift-gold: oklch(0.83 0.12 80);
+ --gift-deep: oklch(0.145 0.04 295);
+ --gift-top: oklch(0.245 0.083 295);
+ --font-sans: 'IBM Plex Sans Arabic', sans-serif;
+ --gift-shadow: oklch(0.05 0.015 295 / 0.65);
+}
+.gift-box-original-host {--reference-top:oklch(0.2 0.095 295);--reference-bottom:oklch(0.075 0.03 295);--reference-footer:oklch(0.19 0.095 295);--reference-muted:oklch(0.67 0.04 295);}
+.gift-box-original-host.gift-stage {height:100svh;display:flex;align-items:flex-end;justify-content:center;background:var(--background);overflow:hidden;}
+.gift-box-original-host .reference-box {position:relative;display:flex;flex-direction:column;flex-shrink:0;width:100%;max-width:480px;height:min(430px,100svh);border-radius:15px 15px 0 0;background:linear-gradient(150deg,var(--reference-top),var(--reference-bottom) 64%);color:var(--foreground);overflow:hidden;box-shadow:0 -8px 45px var(--gift-shadow);}
+.gift-box-original-host .reference-recipients {display:flex;align-items:center;padding:16px 12px 13px;gap:9px;color:var(--reference-muted);font-size:15px;min-height:62px;}
+.gift-box-original-host .recipient-slots {display:flex;gap:9px;}
+.gift-box-original-host .recipient-slots > button {width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--secondary) 0 22%,transparent 24%),radial-gradient(ellipse at 50% 98%,var(--secondary) 0 45%,var(--gift-deep) 47%);border:1px solid var(--border);}
+.gift-box-original-host .recipient-all {margin-right:auto;display:flex;align-items:center;gap:4px;direction:ltr;border:1px solid var(--primary);border-radius:20px;padding:6px 9px;background:transparent;color:var(--foreground);font-size:12px;}
+.gift-box-original-host .reference-tabs {height:39px!important;display:flex!important;justify-content:flex-start!important;gap:14px;padding:0 9px!important;background:transparent!important;border-radius:0!important;width:100%;overflow:auto;scrollbar-width:none;flex-shrink:0;}
+.gift-box-original-host .reference-tab {position:relative;display:flex;gap:0;padding:0 0 10px!important;border-radius:0!important;font-size:15px!important;font-weight:400!important;color:var(--reference-muted)!important;background:transparent!important;box-shadow:none!important;flex-shrink:0;}
+.gift-box-original-host .reference-tab[data-state=active] {color:var(--foreground)!important;font-weight:600!important;}
+.gift-box-original-host .reference-tab[data-state=active]::after {content:'';position:absolute;bottom:0;width:16px;height:3px;background:var(--ring);border-radius:4px;left:calc(50% - 8px);}
+.gift-box-original-host .reference-bag {background:transparent;border:0;color:var(--foreground);padding:0 0 7px;flex-shrink:0;margin-right:auto;}
+.gift-box-original-host .reference-filters {display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;gap:8px;}
+.gift-box-original-host .reference-prices {display:flex;gap:8px;}
+.gift-box-original-host .reference-prices button {padding:5px 11px;border-radius:22px;border:1px solid var(--border);background:color-mix(in oklch,var(--secondary) 60%,transparent);color:var(--reference-muted);font-size:14px;line-height:1.25;direction:ltr;white-space:nowrap;}
+.gift-box-original-host .reference-prices button.active {background:var(--primary);border-color:var(--primary);color:var(--foreground);}
+.gift-box-original-host .reference-default {font-size:11px;color:var(--ring);white-space:nowrap;}
+.gift-box-original-host .reference-default span {font-size:14px;}
+.gift-box-original-host .reference-footer {display:grid;grid-template-columns:56px minmax(0,1fr) 63px;align-items:center;gap:5px;min-height:49px;background:var(--reference-footer);padding:8px 11px;flex-shrink:0;}
+.gift-box-original-host .reference-balance {display:flex;align-items:center;gap:2px;background:transparent;border:0;color:var(--foreground);padding:0;}
+.gift-box-original-host .reference-balance strong {font-size:16px;font-weight:500;}
+.gift-box-original-host .reference-balance > svg:last-child {color:var(--gift-gold);}
+.gift-box-original-host .reference-quantities {display:flex;align-items:center;gap:0;justify-content:space-around;background:color-mix(in oklch,var(--foreground) 10%,transparent);border-radius:25px;height:31px;padding:0 2px;}
+.gift-box-original-host .reference-quantities button {min-width:25px;height:27px;padding:0 3px;border-radius:50%;border:0;background:transparent;color:var(--reference-muted);font-size:12px;}
+.gift-box-original-host .reference-quantities button.active {color:var(--primary);background:var(--foreground);}
+.gift-box-original-host .reference-send {border:0;background:var(--primary);color:var(--foreground);border-radius:22px;padding:8px 11px;font-size:15px;}
+.gift-box-original-host .reference-send:disabled {opacity:.7;}
+@media(min-width:601px) {.gift-box-original-host.gift-stage {align-items:center;} .gift-box-original-host .reference-box {height:570px;} .gift-box-original-host .reference-recipients {padding:21px 16px;min-height:82px;} .gift-box-original-host .recipient-slots > button {width:40px;height:40px;} .gift-box-original-host .reference-tabs {height:49px!important;gap:19px;padding:0 15px!important;} .gift-box-original-host .reference-tab {font-size:19px!important;} .gift-box-original-host .reference-filters {padding:12px 15px;} .gift-box-original-host .reference-prices button {font-size:17px;padding:6px 15px;} .gift-box-original-host .reference-default {font-size:14px;} .gift-box-original-host .reference-footer {min-height:64px;grid-template-columns:70px minmax(0,1fr) 82px;padding:10px 15px;} .gift-box-original-host .reference-send {font-size:19px;} .gift-box-original-host .reference-quantities {height:39px;} .gift-box-original-host .reference-quantities button {height:34px;min-width:33px;font-size:15px;} }
+@media(max-width:359px) {.gift-box-original-host .reference-tabs {gap:10px;} .gift-box-original-host .reference-tab {font-size:13px!important;} .gift-box-original-host .reference-prices button {padding:5px 8px;font-size:12px;} .gift-box-original-host .reference-default {font-size:10px;} }
+
+.gift-box-original-host .recipient-slots > button {position:relative;flex-shrink:0;padding:0;transition:border-color .18s,box-shadow .18s;}
+.gift-box-original-host .recipient-slots > button.selected {border:2px solid var(--ring);box-shadow:0 0 0 2px color-mix(in oklch,var(--primary) 30%,transparent),0 0 12px color-mix(in oklch,var(--primary) 45%,transparent);}
+.gift-box-original-host .recipient-check {position:absolute;bottom:-3px;left:-3px;display:grid;place-items:center;width:14px;height:14px;border-radius:50%;color:var(--primary-foreground);background:var(--primary);border:1px solid var(--ring);}
+.gift-box-original-host .recipient-all[aria-pressed=true] {background:var(--primary);}
+.gift-box-original-host .reference-tabs {touch-action:pan-x;overscroll-behavior-x:contain;user-select:none;cursor:grab;max-width:100%;}
+.gift-box-original-host .reference-tabs:active {cursor:grabbing;}
+.gift-box-original-host .reference-tab {flex:0 0 auto!important;}
+@media(max-width:600px) {.gift-box-original-host .reference-tabs {gap:23px!important;}}
+@media(prefers-reduced-motion:reduce) {.gift-box-original-host .recipient-slots > button {transition:none;}}
+
+/* Gifts grid, Yaman Live coin, bag and combo. */
+.gift-box-original-host {--coin-light:oklch(0.96 0.1 98);--coin-mid:oklch(0.84 0.16 86);--coin-dark:oklch(0.62 0.14 68);--coin-ink:oklch(0.36 0.08 60);--combo-hot:oklch(0.66 0.26 350);--font-display:var(--font-sans);--combo-ms:3000ms;}
+.gift-box-original-host .yaman-coin {display:inline-block;flex-shrink:0;object-fit:contain;user-select:none;}
+.gift-box-original-host .reference-box {font-variant-numeric:tabular-nums;line-height:1.35;border-radius:22px 22px 0 0;border-top:1px solid color-mix(in oklch,var(--ring) 35%,transparent);background:radial-gradient(120% 70% at 85% 0%,color-mix(in oklch,var(--primary) 26%,transparent),transparent 62%),linear-gradient(170deg,var(--reference-top),var(--reference-bottom) 70%);}
+.gift-box-original-host .reference-gifts {display:flex;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;cursor:grab;}
+.gift-box-original-host .reference-gifts:active {cursor:grabbing;}
+.gift-box-original-host .gift-page {flex:0 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:7px 6px;align-content:start;padding:8px 10px 4px;scroll-snap-align:start;scroll-snap-stop:always;}
+.gift-box-original-host .gift-dots {display:flex;justify-content:center;align-items:center;gap:5px;height:16px;flex-shrink:0;}
+.gift-box-original-host .gift-dots span {width:5px;height:5px;border-radius:50%;background:color-mix(in oklch,var(--foreground) 22%,transparent);transition:width .2s,background-color .2s;}
+.gift-box-original-host .gift-dots span.active {width:14px;border-radius:3px;background:var(--ring);}
+.gift-box-original-host .reference-handle {position:absolute;top:6px;left:calc(50% - 18px);width:36px;height:4px;border-radius:2px;background:color-mix(in oklch,var(--foreground) 22%,transparent);}
+.gift-box-original-host.gift-stage {background:radial-gradient(90% 55% at 50% 100%,color-mix(in oklch,var(--primary) 22%,transparent),transparent 70%),var(--background);}
+.gift-box-original-host .recipient-slots > button {display:grid;place-items:center;background:linear-gradient(160deg,var(--accent),var(--gift-deep));border:1.5px solid color-mix(in oklch,var(--ring) 40%,transparent);color:color-mix(in oklch,var(--foreground) 55%,transparent);}
+.gift-box-original-host .recipient-slots > button.selected {color:var(--foreground);}
+.gift-box-original-host .recipient-all {font-family:var(--font-display);background:color-mix(in oklch,var(--primary) 18%,transparent);}
+.gift-box-original-host .reference-quantities {border:1px solid color-mix(in oklch,var(--foreground) 8%,transparent);}
+.gift-box-original-host .reference-gift {position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;width:100%;padding:8px 2px 7px;border:1px solid color-mix(in oklch,var(--foreground) 7%,transparent);border-radius:14px;background:linear-gradient(180deg,color-mix(in oklch,var(--foreground) 6%,transparent),color-mix(in oklch,var(--foreground) 2%,transparent));color:var(--foreground);transition:border-color .16s,box-shadow .16s,transform .16s;}
+.gift-box-original-host .reference-gift:active {transform:scale(.96);}
+.gift-box-original-host .reference-gift[aria-pressed=true] {border-color:var(--ring);background:linear-gradient(180deg,color-mix(in oklch,var(--primary) 34%,transparent),color-mix(in oklch,var(--primary) 10%,transparent));box-shadow:0 0 0 1px color-mix(in oklch,var(--ring) 45%,transparent),0 6px 18px color-mix(in oklch,var(--primary) 40%,transparent);}
+.gift-box-original-host .reference-gift img:not(.yaman-coin) {width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 4px 6px var(--gift-shadow));transition:transform .2s;}
+.gift-box-original-host .reference-gift[aria-pressed=true] img:not(.yaman-coin) {transform:scale(1.1);}
+.gift-box-original-host .gift-name {max-width:100%;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:500;}
+.gift-box-original-host .gift-price {display:flex;direction:ltr;align-items:center;gap:3px;font-family:var(--font-display);font-size:11.5px;font-weight:500;color:var(--coin-mid);}
+.gift-box-original-host .gift-badge,.gift-box-original-host .gift-owned {position:absolute;top:4px;z-index:1;padding:0 6px;border-radius:8px;font-size:9px;font-weight:700;line-height:1.7;}
+.gift-box-original-host .gift-badge {right:4px;background:linear-gradient(135deg,var(--coin-light),var(--coin-mid));color:var(--coin-ink);}
+.gift-box-original-host .gift-owned {left:4px;direction:ltr;background:var(--primary);color:var(--primary-foreground);font-family:var(--font-display);}
+.gift-box-original-host .bag-note {margin:6px 14px 0;font-size:12px;color:var(--reference-muted);}
+.gift-box-original-host .reference-bag[aria-pressed=true] {color:var(--coin-mid);}
+.gift-box-original-host .reference-balance {gap:4px;}
+.gift-box-original-host .reference-balance strong,.gift-box-original-host .reference-quantities button {font-family:var(--font-display);}
+.gift-box-original-host .reference-footer {border-top:1px solid color-mix(in oklch,var(--foreground) 8%,transparent);}
+.gift-box-original-host .reference-send {font-family:var(--font-display);font-weight:600;white-space:nowrap;background:linear-gradient(135deg,var(--combo-hot),var(--primary));box-shadow:0 4px 14px color-mix(in oklch,var(--primary) 55%,transparent);}
+
+.gift-box-original-host .combo-stage {display:grid;place-items:end center;flex-shrink:0;width:100%;max-width:480px;height:min(356px,100svh);padding-bottom:28px;}
+.gift-box-original-host .combo-button {position:relative;display:grid;place-items:center;width:88px;height:88px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--primary-foreground);font-family:var(--font-display);touch-action:manipulation;user-select:none;animation:combo-in .28s cubic-bezier(.2,1.5,.4,1);}
+.gift-box-original-host .combo-button:active .combo-core {transform:scale(.9);}
+.gift-box-original-host .combo-ring {position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none;filter:drop-shadow(0 0 5px color-mix(in oklch,var(--coin-mid) 70%,transparent));}
+.gift-box-original-host .combo-ring circle {fill:none;stroke-width:5;}
+.gift-box-original-host .combo-track {stroke:color-mix(in oklch,var(--gift-deep) 85%,transparent);}
+.gift-box-original-host .combo-progress {stroke:var(--coin-mid);stroke-linecap:round;stroke-dasharray:289;animation:combo-drain var(--combo-ms) linear forwards;}
+.gift-box-original-host .combo-core {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:70px;height:70px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 115%,var(--coin-mid) 0,transparent 55%),linear-gradient(160deg,var(--combo-hot),var(--primary) 60%,var(--gift-deep) 130%);border:1.5px solid color-mix(in oklch,var(--coin-light) 75%,transparent);box-shadow:inset 0 -6px 12px color-mix(in oklch,var(--gift-deep) 55%,transparent),0 6px 20px color-mix(in oklch,var(--combo-hot) 55%,transparent);transition:transform .1s;}
+.gift-box-original-host .combo-core::before {content:'';position:absolute;top:3px;left:12%;right:12%;height:42%;border-radius:50%;background:linear-gradient(180deg,color-mix(in oklch,var(--primary-foreground) 42%,transparent),transparent);pointer-events:none;}
+.gift-box-original-host .combo-count {position:relative;display:flex;align-items:baseline;direction:ltr;font-size:27px;font-weight:700;line-height:1;text-shadow:0 2px 0 color-mix(in oklch,var(--gift-deep) 70%,transparent),0 0 10px color-mix(in oklch,var(--coin-light) 60%,transparent);animation:combo-pop .3s cubic-bezier(.2,1.6,.4,1);}
+.gift-box-original-host .combo-count small {font-size:15px;font-style:normal;margin-right:1px;color:var(--coin-light);}
+.gift-box-original-host .combo-label {position:relative;margin-top:2px;padding:0 8px;border-radius:9px;font-size:10px;font-weight:600;line-height:1.5;letter-spacing:0;background:color-mix(in oklch,var(--gift-deep) 55%,transparent);color:var(--coin-light);}
+.gift-box-original-host .combo-burst {position:absolute;inset:8px;border-radius:50%;border:2px solid var(--coin-light);opacity:0;pointer-events:none;animation:combo-burst .5s ease-out;}
+@keyframes combo-drain {to {stroke-dashoffset:289;}}
+@keyframes combo-pop {from {transform:scale(1.8);}}
+@keyframes combo-in {from {transform:scale(.4);opacity:0;}}
+@keyframes combo-burst {from {transform:scale(.9);opacity:.9;} to {transform:scale(1.55);opacity:0;}}
+@media(min-width:601px) {.gift-box-original-host .gift-page {padding:12px 14px 4px;gap:9px;} .gift-box-original-host .combo-stage {height:500px;} .gift-box-original-host .reference-gift img:not(.yaman-coin) {width:84px;height:84px;} .gift-box-original-host .gift-name,.gift-box-original-host .gift-price {font-size:13.5px;} .gift-box-original-host .gift-badge,.gift-box-original-host .gift-owned {font-size:11px;} .gift-box-original-host .bag-note {font-size:14px;} .gift-box-original-host .combo-button {width:104px;height:104px;} .gift-box-original-host .combo-core {width:84px;height:84px;} .gift-box-original-host .combo-count {font-size:32px;} .gift-box-original-host .combo-label {font-size:12px;}}
+@media(prefers-reduced-motion:reduce) {.gift-box-original-host .reference-gift,.gift-box-original-host .reference-gift img,.gift-box-original-host .combo-core,.gift-box-original-host .gift-dots span {transition:none;} .gift-box-original-host .combo-button,.gift-box-original-host .combo-progress,.gift-box-original-host .combo-count,.gift-box-original-host .combo-burst {animation:none;} .gift-box-original-host .reference-gift:active,.gift-box-original-host .combo-button:active .combo-core,.gift-box-original-host .reference-gift[aria-pressed=true] img:not(.yaman-coin) {transform:none;}}
+
+/* Tighter spacing and a shorter box. */
+.reference-box {height:min(356px,100svh);}
+.gift-box-original-host .reference-recipients {padding:14px 12px 6px;min-height:50px;font-size:14px;}
+.gift-box-original-host .recipient-slots > button {width:28px;height:28px;}
+.gift-box-original-host .recipient-all {padding:4px 9px;}
+.gift-box-original-host .reference-tabs {height:34px!important;}
+.gift-box-original-host .reference-tab {padding-bottom:8px!important;}
+.gift-box-original-host .gift-page {gap:5px;padding:5px 9px 2px;}
+.gift-box-original-host .reference-gift {padding:5px 2px 5px;border-radius:12px;gap:0;}
+.gift-box-original-host .reference-gift img:not(.yaman-coin) {width:54px;height:54px;}
+.gift-box-original-host .gift-name {margin-top:2px;}
+.gift-box-original-host .gift-dots {height:12px;}
+.gift-box-original-host .bag-note {margin:3px 14px 0;font-size:11px;}
+.gift-box-original-host .reference-footer {min-height:46px;padding:6px 11px;}
+@media(min-width:601px) {.gift-box-original-host .reference-box {height:500px;} .gift-box-original-host .reference-recipients {padding:18px 16px 8px;min-height:66px;font-size:16px;} .gift-box-original-host .recipient-slots > button {width:36px;height:36px;} .gift-box-original-host .reference-tabs {height:42px!important;} .gift-box-original-host .gift-page {gap:7px;padding:8px 14px 2px;} .gift-box-original-host .reference-gift img:not(.yaman-coin) {width:76px;height:76px;} .gift-box-original-host .reference-footer {min-height:58px;padding:8px 15px;}}
+
+.gift-box-original-overlay{position:fixed;inset:0;z-index:80;background:rgba(4,3,12,.76);display:flex;align-items:stretch;justify-content:center;}
+.gift-box-original-host.gift-stage{width:100%;height:100dvh;min-height:100%;}
+.gift-box-original-close{position:absolute;z-index:5;top:12px;right:12px;display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(255,255,255,.22);border-radius:50%;background:rgba(15,10,28,.75);color:#fff;font-size:24px;line-height:1;}
+
+/* Keep the live room visible above the original gift drawer. */
+.gift-box-original-overlay{background:transparent!important;pointer-events:none;align-items:stretch;}
+.gift-box-original-host.gift-stage{background:transparent!important;pointer-events:none;align-items:flex-end;justify-content:center;}
+.gift-box-original-host .reference-box{pointer-events:auto;}
+.gift-box-original-close{pointer-events:auto;top:calc(env(safe-area-inset-top,0px) + 12px)!important;z-index:90;}
+.gift-box-original-host .recipient-slots{max-width:min(58vw,260px);overflow-x:auto;scrollbar-width:none;}
+.gift-box-original-host .recipient-slots>button{position:relative;overflow:visible;flex:0 0 34px;background:transparent;}
+.gift-box-original-host .recipient-slots>button img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+.gift-box-original-host .reference-gift>img,.gift-box-original-host .reference-gift>video{width:100%;height:72px;object-fit:contain;}
+.gift-box-original-host .reference-gift .svga-player{width:100%;height:72px;}
+.gift-box-original-host .gift-box-empty{align-self:center;margin:auto;padding:16px;text-align:center;color:var(--reference-muted);font-size:13px;}
+.gift-box-original-host .gift-box-balance-warning{margin:0;padding:3px 12px 7px;color:#ffd18b;text-align:center;font-size:11px;background:var(--reference-footer);}
+.gift-box-original-host .reference-send:disabled{opacity:.4;filter:grayscale(.6);cursor:not-allowed;}
+
+/* Static, silent preview: preserve each gift's intrinsic proportions. */
+.gift-box-original-host .reference-gift>img:not(.yaman-coin),
+.gift-box-original-host .reference-gift>video.gift-preview-art{
+  width:auto!important;height:auto!important;max-width:100%;max-height:72px;
+  object-fit:contain;flex:0 0 auto;
+}
+.gift-box-original-host .reference-gift>.gift-preview-art{
+  display:block;width:100%;max-width:100%;max-height:72px;height:auto;
+  object-fit:contain;overflow:visible;
+}
+.gift-box-original-host .reference-gift>video.gift-preview-art{width:auto!important;height:auto!important;}
+.gift-box-original-host .reference-gift>img:not(.yaman-coin){aspect-ratio:auto;}
+.gift-box-original-host .reference-gift{contain:layout paint;}
+
+/* Snapshot canvas: captures the first decoded image/GIF frame without animation. */
+.gift-box-original-host .reference-gift canvas.gift-preview-canvas {
+  display:block;width:auto!important;height:auto!important;max-width:100%;max-height:72px;
+  object-fit:contain;flex:0 0 auto;aspect-ratio:auto;
+}
+
+/* Final compact layout: one consistent gift-box size on phones and desktop. */
+.gift-box-original-host .reference-box {
+  box-sizing:border-box;
+  height:min(326px,calc(100dvh - env(safe-area-inset-top) - 24px)) !important;
+  min-height:286px;
+  max-height:326px;
+  border-radius:18px 18px 0 0;
+}
+.gift-box-original-host .reference-recipients {
+  box-sizing:border-box;
+  min-height:44px;
+  height:44px;
+  padding:5px 10px;
+  gap:7px;
+  font-size:12px;
+  flex-shrink:0;
+}
+.gift-box-original-host .recipient-slots {
+  min-width:0;
+  max-width:min(68vw,320px);
+  overflow-x:auto;
+  overflow-y:hidden;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  scrollbar-width:none;
+}
+.gift-box-original-host .recipient-slots::-webkit-scrollbar {display:none;}
+.gift-box-original-host .recipient-slots>button {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  min-width:30px;
+  overflow:hidden;
+  border-radius:50%;
+  border:1.5px solid color-mix(in oklch,var(--foreground) 28%,transparent);
+  background:var(--secondary);
+}
+.gift-box-original-host .recipient-slots>button img {
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  object-fit:cover;
+}
+.gift-box-original-host .reference-tabs {height:34px!important;min-height:34px;flex-shrink:0;}
+.gift-box-original-host .reference-tab {padding-bottom:6px!important;font-size:13px!important;}
+.gift-box-original-host .reference-gifts {min-height:0;flex:1 1 auto;}
+.gift-box-original-host .gift-page {gap:4px 5px;padding:4px 8px 2px;}
+.gift-box-original-host .reference-gift {padding:3px 2px 4px;gap:0;}
+.gift-box-original-host .reference-gift>img:not(.yaman-coin),
+.gift-box-original-host .reference-gift>video.gift-preview-art,
+.gift-box-original-host .reference-gift>.gift-preview-art {max-height:56px;max-width:100%;}
+.gift-box-original-host .reference-footer {min-height:44px;padding:5px 9px;gap:4px;}
+.gift-box-original-host .gift-dots {height:10px;min-height:10px;}
+.gift-box-original-host .gift-box-balance-warning {padding:2px 8px;font-size:10px;}
+@media(min-width:601px) {
+ .gift-box-original-host .reference-box {height:326px!important;min-height:326px;max-height:326px;}
+ .gift-box-original-host .reference-recipients {height:44px;min-height:44px;padding:5px 12px;}
+ .gift-box-original-host .recipient-slots>button {width:30px;height:30px;min-width:30px;}
+ .gift-box-original-host .reference-tabs {height:34px!important;}
+ .gift-box-original-host .reference-gift>img:not(.yaman-coin) {width:56px;height:56px;}
+ .gift-box-original-host .reference-footer {min-height:44px;padding:5px 10px;}
+}
+
+
+/* Final gift grid: equal cards, complete artwork and always-visible prices. */
+.gift-box-original-host .gift-page {
+  box-sizing:border-box;
+  height:100%;
+  min-height:0;
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  align-content:stretch;
+  gap:5px;
+}
+.gift-box-original-host .reference-gift {
+  box-sizing:border-box;
+  width:100%;
+  height:100%;
+  min-height:0;
+  max-height:none;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) 17px 18px;
+  justify-items:center;
+  align-items:center;
+  gap:0;
+  padding:3px 4px;
+  overflow:visible;
+  contain:layout;
+}
+.gift-box-original-host .reference-gift>img:not(.yaman-coin),
+.gift-box-original-host .reference-gift>video.gift-preview-art,
+.gift-box-original-host .reference-gift>.gift-preview-art,
+.gift-box-original-host .reference-gift canvas.gift-preview-canvas,
+.gift-box-original-host .reference-gift .svga-player {
+  box-sizing:border-box;
+  width:100%!important;
+  height:100%!important;
+  min-width:0;
+  min-height:0;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  overflow:visible;
+  grid-row:1;
+}
+.gift-box-original-host .reference-gift .gift-name {
+  grid-row:2;
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  height:17px;
+  line-height:17px;
+  margin:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  font-size:10px;
+}
+.gift-box-original-host .reference-gift .gift-price {
+  grid-row:3;
+  display:flex;
+  width:100%;
+  min-width:0;
+  height:18px;
+  line-height:18px;
+  margin:0;
+  justify-content:center;
+  align-items:center;
+  gap:3px;
+  white-space:nowrap;
+  overflow:visible;
+  font-size:10px;
+  font-weight:700;
+}
+.gift-box-original-host .reference-gift .gift-price svg,
+.gift-box-original-host .reference-gift .gift-price img {
+  width:13px!important;
+  height:13px!important;
+  min-width:13px;
+  flex:0 0 13px;
+}
+.gift-box-original-host .reference-gift .gift-badge {
+  z-index:2;
+  top:2px;
+  right:2px;
+  font-size:9px;
+  line-height:13px;
+  padding:0 4px;
+}
+.gift-box-original-host .gift-dots {flex:0 0 10px;}
+
+/* The empty bag uses the available content area instead of leaving an unused grid below its message. */
+.gift-box-original-host .reference-box:has(.bag-note) .reference-gifts,
+.gift-box-original-host .reference-box:has(.bag-note) .gift-dots { display:none; }
+.gift-box-original-host .reference-box:has(.bag-note) .bag-note {
+  display:grid;
+  flex:1 1 auto;
+  place-items:center;
+  min-height:0;
+  margin:0;
+  padding:0 14px;
+  text-align:center;
+}
+
+/* The dimmer is intentionally transparent: taps outside the sheet must reach
+   this full-screen layer and close the gift box; taps inside the box are stopped
+   by GiftBox's section handler. */
+.gift-box-original-overlay {
+  background: transparent !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+.gift-box-original-host.gift-stage {
+  pointer-events: auto !important;
+  background: transparent !important;
+}
+.gift-box-original-host .reference-box {
+  pointer-events: auto;
+}
+
+/* Keep recipient accounts visible and individually tappable, even in crowded rooms. */
+.gift-box-original-host .reference-recipients { min-width:0; }
+.gift-box-original-host .recipient-slots {
+  flex:1 1 auto;
+  min-width:0;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x;
+  padding:4px 2px;
+}
+.gift-box-original-host .recipient-slots::-webkit-scrollbar { display:none; }
+.gift-box-original-host .recipient-slots > button {
+  position:relative;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  overflow:hidden;
+  padding:0;
+}
+.gift-box-original-host .recipient-slots > button > img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
+.gift-box-original-host .recipient-empty {
+  display:block;
+  white-space:nowrap;
+  color:var(--reference-muted);
+  font-size:11px;
+}

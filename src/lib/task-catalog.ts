@@ -20,9 +20,28 @@ export const DAILY_TASKS: Task[] = [
   { id: "recharge3000", title: "الشحن التراكمي ليوم واحد 3000 العملات الذهبية", reward: "عزف على الطبول", amount: 3, days: 3, go: "wallet" },
 ];
 
-/** The tasks the app can already tell are finished: following three people, and today's sign-in. */
-export function taskDone(id: TaskId, state: { following: number; checkedInToday: boolean }): boolean {
-  if (id === "follow3") return state.following >= FOLLOW_TASK_TARGET;
-  if (id === "checkin") return state.checkedInToday;
-  return false;
+/** Progress comes from the signed-in user's own Supabase activity and ledgers. */
+export type TaskProgress = {
+  following: number;
+  checkedInToday: boolean;
+  giftsSent: number;
+  roomSeconds: number;
+  micSeconds: number;
+  coinsSpent: number;
+  rechargeCount: number;
+  rechargeCoins: number;
+};
+
+export function taskDone(id: TaskId, state: TaskProgress): boolean {
+  switch (id) {
+    case "mic3": return state.micSeconds >= 180;
+    case "gift1": return state.giftsSent >= 1;
+    case "follow3": return state.following >= FOLLOW_TASK_TARGET;
+    case "checkin": return state.checkedInToday;
+    case "room10": return state.roomSeconds >= 600;
+    case "mic10": return state.micSeconds >= 600;
+    case "spend100": return state.coinsSpent >= 100;
+    case "recharge1": return state.rechargeCount >= 1;
+    case "recharge3000": return state.rechargeCoins >= 3000;
+  }
 }

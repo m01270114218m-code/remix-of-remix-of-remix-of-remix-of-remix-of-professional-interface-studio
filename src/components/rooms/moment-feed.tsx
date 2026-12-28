@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { deleteMoment, fetchMoments, keys, setMomentLike, timeAgo, type Moment } from "@/lib/rooms-data";
-import { EmptyPanel } from "./bits";
+import { EmptyPanel, UserDisplayName } from "./bits";
 
 /** `group` shows the moments of several authors at once, such as a family's members; its `key` names the group in the cache. */
 export function MomentFeed({ authorId, group, topic, emptyText }: { authorId?: string; group?: { key: string; ids: string[] }; topic?: string | undefined; emptyText: string }) {
@@ -65,7 +65,7 @@ export function MomentFeed({ authorId, group, topic, emptyText }: { authorId?: s
                   />
                 </Link>
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-bold text-ink">{p.authorName}</p>
+                  <UserDisplayName name={p.authorName} className="text-start text-[15px]" />
                   <p className="text-xs text-ink-soft">{timeAgo(p.createdAt, now)}</p>
                 </div>
                 {p.authorId === userId || isAdmin ? (

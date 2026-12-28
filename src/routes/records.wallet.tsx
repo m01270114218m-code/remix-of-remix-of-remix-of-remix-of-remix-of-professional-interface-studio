@@ -1,13 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CircleHelp } from "lucide-react";
-import { toast } from "sonner";
-
 import coin from "@/assets/coin.webp";
+import diamond from "@/assets/diamond.webp";
 import { RecordsEmpty, RecordsScreen, TabMark, recordTabClass, recordTabsClass } from "@/components/rooms/records-screen";
 import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
-import { fetchMyRecharges, keys } from "@/lib/rooms-data";
+import { fetchMyDiamondTransactions, fetchMyRecharges, keys } from "@/lib/rooms-data";
 import { RECHARGE_STATUS_LABEL, asRechargeStatus, formatEgp, priceForCoins, type RechargeStatus } from "@/lib/wallet-catalog";
 
 export const Route = createFileRoute("/records/wallet")({
@@ -25,11 +23,6 @@ function WalletRecords() {
       title="سجلات العملات الذهبية للشحن"
       back="wallet"
       tinted
-      action={
-        <button type="button" onClick={() => toast("هنا تظهر عمليات شحن العملات وحركة الماس في حسابك")} aria-label="مساعدة" className="grid size-9 place-items-center">
-          <CircleHelp className="size-6" />
-        </button>
-      }
     >
       <nav className={recordTabsClass} aria-label="أقسام السجل">
         <Link to="/records/wallet" search={{}} replace aria-current={diamond ? undefined : "page"} className={recordTabClass(!diamond)}>
@@ -41,14 +34,50 @@ function WalletRecords() {
           {diamond ? <TabMark smile /> : null}
         </Link>
       </nav>
-      {/* Diamond movements are not stored yet, so that record is empty for every account. */}
-      {diamond ? <RecordsEmpty text="لا يوجد السجل حاليا" /> : <Recharges />}
+      {diamond ? <DiamondHistory /> : <Recharges />}
     </RecordsScreen>
   );
 }
 
 const statusClass: Record<RechargeStatus, string> = { pending: "text-ink-soft", approved: "text-teal", rejected: "text-destructive" };
 const dateTime = new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" });
+
+function DiamondHistory() {
+  const { user, loading } = useAuthUser();
+  const userId = user?.id ?? "";
+  const history = useQuery({
+    queryKey: ["wallet-diamond-transactions", userId],
+    queryFn: () => fetchMyDiamondTransactions(userId),
+    enabled: !!user,
+  });
+  if (loading || (user && history.isPending)) return <p className="py-10 text-center text-sm text-ink-soft">جارٍ التحميل…</p>;
+  if (!user) return <RecordsEmpty text="سجّل الدخول لعرض سجل الماس" />;
+  if (history.isError) return <p role="alert" className="py-10 text-center text-sm text-destructive">تعذّر تحميل سجل الماس، حاول مرة أخرى.</p>;
+  const rows = history.data ?? [];
+  if (!rows.length) return <RecordsEmpty text="لا توجد حركات ماس حتى الآن" />;
+  return (
+    <ul className="space-y-2 px-3.5 pt-3">
+      {rows.map((row) => {
+        const amount = Number(row.amount ?? 0);
+        const debit = amount < 0;
+        return (
+          <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-chip-border bg-surface px-3.5 py-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-base font-bold text-ink">
+                <img src={diamond} alt="" className="size-5 object-contain" />
+                {debit ? "خصم ماس للصرف" : "إضافة ماس"}
+              </p>
+              <p className="mt-0.5 truncate text-xs text-ink-soft">{dateTime.format(new Date(row.created_at))}</p>
+            </div>
+            <span className={`text-lg font-bold tabular-nums ${debit ? "text-destructive" : "text-teal"}`}>
+              {debit ? "−" : "+"}{Math.abs(amount).toLocaleString("en-US")}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function Recharges() {
   const { user, loading } = useAuthUser();
