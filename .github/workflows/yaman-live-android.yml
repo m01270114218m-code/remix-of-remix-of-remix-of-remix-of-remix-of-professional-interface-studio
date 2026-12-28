@@ -73,8 +73,7 @@ jobs:
           import com.getcapacitor.annotation.CapacitorPlugin;
           import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
           import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-          import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
-          import java.util.concurrent.Executor;
+                    import java.util.concurrent.Executor;
 
           @CapacitorPlugin(name = "NativeGoogleAuth")
           public class NativeGoogleAuthPlugin extends Plugin {
@@ -133,7 +132,7 @@ jobs:
                                   JSObject result = new JSObject();
                                   result.put("idToken", googleCredential.getIdToken());
                                   call.resolve(result);
-                              } catch (GoogleIdTokenParsingException exception) {
+                              } catch (Exception exception) {
                                   call.reject("Could not read the Google ID token: " + exception.getMessage());
                               }
                           }
