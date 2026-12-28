@@ -3,6 +3,7 @@ import { Bell, Search, UserPlus, Users, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Avatar, Screen } from "@/components/messenger-demo-ui";
+import { UserName } from "@/components/app/ui";
 import { searchPeople, useChatStore, type Person } from "@/lib/messenger-demo-store";
 import { useSystemNotices } from "@/lib/system-notices";
 
