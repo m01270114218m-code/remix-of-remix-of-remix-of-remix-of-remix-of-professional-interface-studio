@@ -39,7 +39,7 @@ jobs:
           npm install --global npm@10.8.2
           npm install --legacy-peer-deps --no-audit --no-fund --package-lock=false
           CAPACITOR=1 npm run build
-          WEB_DIR="dist"
+          WEB_DIR=".output/public"
           test -d "$WEB_DIR"
           SHELL_HTML=""
           for candidate in "$WEB_DIR/_shell.html" "$WEB_DIR/index.html"; do
