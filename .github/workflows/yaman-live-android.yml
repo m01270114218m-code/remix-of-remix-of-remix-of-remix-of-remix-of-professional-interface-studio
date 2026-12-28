@@ -161,15 +161,39 @@ jobs:
           cat > android/app/src/main/java/com/yamanlive/app/MainActivity.java <<'JAVA'
           package com.yamanlive.app;
 
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.view.WindowManager;
           import android.webkit.WebView;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
+              private static final int NOTIFICATION_PERMISSION_REQUEST = 4102;
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(NativeGoogleAuthPlugin.class);
+                  registerPlugin(NativeMicrophonePermissionPlugin.class);
                   super.onCreate(savedInstanceState);
+
+                  // Keep the display awake only while Yaman Live is in the foreground.
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+                  // Ask Android for notification permission using its native system dialog.
+                  if (Build.VERSION.SDK_INT >= 33
+                      && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                          != PackageManager.PERMISSION_GRANTED) {
+                      ActivityCompat.requestPermissions(
+                          this,
+                          new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                          NOTIFICATION_PERMISSION_REQUEST
+                      );
+                  }
+
                   // Prevent Android WebView's native long-press link/image popup.
                   WebView webView = getBridge() != null ? getBridge().getWebView() : null;
                   if (webView != null) {
@@ -231,12 +255,17 @@ jobs:
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
-          permission = '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\\n'
-          if "android.permission.RECORD_AUDIO" not in content:
-              content = content.replace("<manifest", "<manifest", 1)
-              marker = content.find(">") + 1
-              content = content[:marker] + "\\n" + permission + content[marker:]
-              manifest.write_text(content)
+          permissions = [
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.WAKE_LOCK" />',
+          ]
+          marker = content.find(">") + 1
+          for permission in permissions:
+              if permission.split('"')[1] not in content:
+                  content = content[:marker] + "\\n" + permission + content[marker:]
+                  marker += len(permission) + 1
+          manifest.write_text(content)
           activity = Path("android/app/src/main/java/com/yamanlive/app/MainActivity.java")
           source = activity.read_text()
           marker = "registerPlugin(NativeGoogleAuthPlugin.class);"
