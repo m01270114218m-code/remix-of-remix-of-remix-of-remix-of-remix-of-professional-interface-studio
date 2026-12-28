@@ -318,7 +318,12 @@ jobs:
               '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
               '    <uses-permission android:name="android.permission.WAKE_LOCK" />',
           ]
-          marker = content.find(">") + 1
+          root_start = content.find("<manifest")
+          if root_start < 0:
+              raise SystemExit("Android manifest root element not found")
+          marker = content.find(">", root_start) + 1
+          if marker <= root_start:
+              raise SystemExit("Android manifest opening tag is incomplete")
           for permission in permissions:
               if permission.split('"')[1] not in content:
                   content = content[:marker] + "\n" + permission + content[marker:]
@@ -328,7 +333,7 @@ jobs:
           source = activity.read_text()
           marker = "registerPlugin(NativeGoogleAuthPlugin.class);"
           if "registerPlugin(NativeMicrophonePermissionPlugin.class);" not in source:
-              source = source.replace(marker, marker + "\\n                  registerPlugin(NativeMicrophonePermissionPlugin.class);", 1)
+              source = source.replace(marker, marker + "\n                  registerPlugin(NativeMicrophonePermissionPlugin.class);", 1)
               activity.write_text(source)
           PY
           python3 - <<'PY'
