@@ -4,13 +4,8 @@ const config: CapacitorConfig = {
   appId: 'com.yamanlive.app',
   appName: 'Yaman Live',
   webDir: 'www',
-  server: {
-    // Keep the existing web application and its backend untouched.
-    // Production builds load the same deployed Yaman Live application.
-    url: 'https://yaman-live-native-packaging.voice-rooms-integration-preview.pages.dev',
-    cleartext: false,
-    allowNavigation: ['yaman-live-native-packaging.voice-rooms-integration-preview.pages.dev', 'voice-rooms-integration-preview.pages.dev', '*.supabase.co'],
-  },
+  // Start from the bundled local bootstrap screen. It checks connectivity before
+  // navigating to the hosted app, so an offline launch never exposes a WebView URL.
   android: {
     allowMixedContent: false,
   },
