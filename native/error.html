@@ -7,7 +7,7 @@
     <title>Yaman Live</title>
     <style>
       * { box-sizing: border-box; }
-      html, body { min-height: 100%; margin: 0; }
+      html, body { width: 100%; min-height: 100%; margin: 0; }
       body { min-height: 100dvh; display: grid; place-items: center; padding: 24px; overflow: hidden; background: #101014; color: #fff; font: 16px/1.7 system-ui, -apple-system, sans-serif; }
       main { width: 100%; max-width: 380px; text-align: center; }
       .logo { display: block; width: 172px; height: 172px; object-fit: contain; margin: 0 auto; animation: pulse 1.64s ease-in-out infinite; }
@@ -21,12 +21,25 @@
   </head>
   <body>
     <main role="status" aria-live="polite">
-      <img class="logo" src="./yaman-live-logo.webp" alt="Yaman Live" />
+      <img class="logo" src="./yaman-live-logo.webp" alt="" />
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
     </main>
     <script>
-      // Keep the branded loading screen visible while offline, then retry the app silently.
-      window.setInterval(() => window.location.replace(window.location.origin + "/"), 5000);
+      // The native app must keep this branded loading screen visible while offline.
+      // Retry only after Android reports that connectivity has returned.
+      (() => {
+        let retrying = false;
+        const retry = () => {
+          if (retrying || !navigator.onLine) return;
+          retrying = true;
+          window.location.reload();
+        };
+        window.addEventListener('online', retry);
+        // Some Android WebViews do not consistently dispatch the online event.
+        window.setInterval(() => {
+          if (navigator.onLine) retry();
+        }, 3000);
+      })();
     </script>
   </body>
 </html>
