@@ -290,6 +290,26 @@ function RootComponent() {
   }, [retryCount]);
 
   useEffect(() => {
+    // External destinations are disabled throughout the app except for the
+    // explicitly approved event and home-banner links.
+    const blockUnapprovedExternalLinks = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      if (anchor.dataset.appExternalDestination === "event" || anchor.dataset.appExternalDestination === "banner") return;
+      let destination: URL;
+      try { destination = new URL(anchor.href, window.location.href); } catch { return; }
+      if (destination.origin === window.location.origin) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    };
+    document.addEventListener("click", blockUnapprovedExternalLinks, true);
+    return () => document.removeEventListener("click", blockUnapprovedExternalLinks, true);
+  }, []);
+
+  useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       queryClient.setQueryData(AUTH_KEY, session?.user ?? null);
