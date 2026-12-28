@@ -133,7 +133,7 @@ export function PersistentRoomHost() {
       <p className="text-sm text-muted-foreground">سبب الخطأ والتشخيص</p>
       <pre dir="auto" className="max-h-[45dvh] w-full max-w-md overflow-auto whitespace-pre-wrap break-words rounded-xl border border-destructive/30 bg-black/35 p-3 text-start text-xs leading-6">{diagnostic}</pre>
       <button type="button" onClick={() => void room.refetch()} className="rounded-full bg-primary px-7 py-3 font-bold text-primary-foreground">إعادة المحاولة</button>
-      <button type="button" onClick={cancelRoomEntry} className="rounded-full border border-border px-7 py-3 font-bold">رجوع</button>
+      <button type="button" onClick={() => { cancelRoomEntry(); void navigate({ to: "/" }); }} className="rounded-full border border-border px-7 py-3 font-bold">رجوع</button>
     </main>;
   }
   const profileData = profile.data;
