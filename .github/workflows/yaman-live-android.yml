@@ -17,20 +17,6 @@ jobs:
         working-directory: native
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-      - name: Refresh and commit root Bun lockfile
-        working-directory: .
-        run: |
-          bun install --lockfile-only
-          git add bun.lock
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Update Bun lockfile for Capacitor OAuth"
-            git push
-          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -38,8 +24,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install wrapper dependencies
-        run: npm install
       - name: Build and bundle the complete Yaman Live interface locally
         working-directory: .
         env:
@@ -49,8 +33,8 @@ jobs:
           set -euo pipefail
           test -n "$VITE_SUPABASE_URL" || { echo "::error::Add YAMAN_SUPABASE_URL to repository Actions secrets."; exit 1; }
           test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Add YAMAN_SUPABASE_PUBLISHABLE_KEY to repository Actions secrets."; exit 1; }
-          bun install --frozen-lockfile
-          CAPACITOR=1 bun run build
+          npm install --no-audit --no-fund --package-lock=false
+          CAPACITOR=1 npm run build
           WEB_DIR=".output/public"
           test -d "$WEB_DIR"
           SHELL_HTML=""
