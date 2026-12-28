@@ -1862,8 +1862,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       <main className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground">
         <Lock className="size-10 text-destructive" aria-hidden />
         <h1 className="text-xl font-bold">تعذر دخول الغرفة</h1>
-        <p className="text-sm text-muted-foreground">{roomSync.syncError}</p>
-        <button type="button" onClick={onExitRoom} className="gold-button mt-2 rounded-full px-8 py-2.5 font-bold">رجوع</button>
+        <p className="text-sm font-semibold text-destructive">سبب الخطأ والتشخيص</p>
+        <pre dir="auto" className="max-h-[38dvh] w-full overflow-auto whitespace-pre-wrap break-words rounded-xl border border-destructive/30 bg-black/35 p-3 text-start text-xs leading-6 text-foreground">{roomSync.syncError}</pre>
+        <button type="button" onClick={() => window.location.reload()} className="gold-button mt-2 rounded-full px-8 py-2.5 font-bold">إعادة المحاولة</button>
+        <button type="button" onClick={onExitRoom} className="rounded-full border border-border px-8 py-2.5 font-bold">رجوع</button>
       </main>
     );
   }
