@@ -1834,10 +1834,40 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     .filter((member) => member.hearts > 0)
     .sort((a, b) => b.hearts - a.hearts || a.uid.localeCompare(b.uid));
   const seatCount = room.seats.length;
+  // Each room mode has its own microphone seating arrangement, not just a different seat count.
+  const seatRowsByMode: Record<string, number[]> = {
+    chat: [5, 5, 5, 5],
+    cp: [2, 3, 3, 2],
+    music: [3, 5, 3],
+    party: [4, 4],
+    fun: [3, 3, 3, 3],
+    event: [5, 5],
+    video: [2, 2, 2, 2],
+  };
+  const desiredRows = seatRowsByMode[modeId] ?? [5, 5];
+  const seatRows: number[] = [];
+  let seatsRemaining = seatCount;
+  for (const rowSize of desiredRows) {
+    if (seatsRemaining <= 0) break;
+    const actualRowSize = Math.min(rowSize, seatsRemaining);
+    seatRows.push(actualRowSize);
+    seatsRemaining -= actualRowSize;
+  }
+  while (seatsRemaining > 0) {
+    const actualRowSize = Math.min(Math.max(...desiredRows), seatsRemaining);
+    seatRows.push(actualRowSize);
+    seatsRemaining -= actualRowSize;
+  }
+  const seatColumns = Math.max(...seatRows);
+  const seatGridPositions = seatRows.flatMap((rowSize, rowIndex) =>
+    Array.from({ length: rowSize }, (_, columnIndex) => ({
+      gridColumnStart: Math.floor((seatColumns - rowSize) / 2) + columnIndex + 1,
+      gridRowStart: rowIndex + 1,
+    })),
+  );
   // Count occupied microphone seats, not all people present in the room.
   const activeMicCount = new Set(roomSync.seats.filter((seat) => seat.seat_number >= 0 && seat.seat_number < seatCount && !!seat.user_id && !banned.includes(seat.user_id) && !kicked.includes(seat.user_id)).map((seat) => seat.user_id)).size;
-  const fiveCols = seatCount % 5 === 0;
-  const compact = seatCount > 8 && !fiveCols;
+  const compact = seatCount > 8;
   // Room notices (join/share/system) are not chat messages; keep only user chat and real gift activity.
   const visible = msgs.filter((m) => {
     if (m.kind !== "chat" && m.kind !== "gift" && m.kind !== "lucky") return false;
@@ -2023,10 +2053,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </div>
 
       {/* Seats */}
-      <section aria-label="المقاعد" className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[46%] shrink-0 overflow-y-auto overflow-x-hidden pb-1 pt-2.5", fiveCols ? "grid-cols-5" : "grid-cols-4", compact || seatCount > 10 ? "gap-y-2" : "gap-y-[19px]")}>
-        {room.seats.map((s) => (
+      <section
+        aria-label="المقاعد"
+        dir="ltr"
+        className={cn("no-scrollbar relative z-10 mt-1 grid max-h-[46%] shrink-0 overflow-y-auto overflow-x-hidden gap-x-1.5 pb-1 pt-2.5", compact ? "gap-y-2" : "gap-y-[19px]")}
+        style={{ gridTemplateColumns: "repeat(" + seatColumns + ", minmax(0, 1fr))" }}
+      >
+        {room.seats.map((s, seatIndex) => (
+          <div key={s.no} dir="rtl" className="flex min-w-0 justify-center" style={seatGridPositions[seatIndex]}>
           <SeatView
-            key={s.no}
             seat={s}
             compact={compact}
             guest={s.no === room.mySeat ? undefined : guestAt(s.no)}
@@ -2045,6 +2080,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             supportValue={(() => { const uid = s.no === room.mySeat ? authUserId : guestAt(s.no)?.uid; return uid ? Math.max(0, (roomSync.giftStats.byReceiver[uid] ?? 0) - (seatGiftBaseline.current[uid] ?? (roomSync.giftStats.byReceiver[uid] ?? 0))) : 0; })()}
             onClick={() => onSeat(s)}
           />
+          </div>
         ))}
       </section>
 
