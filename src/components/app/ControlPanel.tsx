@@ -1868,6 +1868,7 @@ function Style({ d, uid, setUid, refresh }: P) {
   const [nameColor, setNameColor] = useState("#ffffff");
   const [idColor, setIdColor] = useState("#4fc3f7");
   const [gradientEnabled, setGradientEnabled] = useState(false);
+  const [idGradientEnabled, setIdGradientEnabled] = useState(false);
   const [gradientColors, setGradientColors] = useState(["#ff3b81", "#4f8cff", "#8b5cf6"]);
   const [direction, setDirection] = useState("horizontal");
   const [animation, setAnimation] = useState("shift");
@@ -1879,13 +1880,14 @@ function Style({ d, uid, setUid, refresh }: P) {
     setIdColor(/^#[0-9a-f]{6}$/i.test(String(user?.id_color ?? "")) ? user.id_color : "#4fc3f7");
     const saved = user?.name_gradient;
     setGradientEnabled(!!saved?.enabled && Array.isArray(saved?.colors) && saved.colors.length >= 2);
+    setIdGradientEnabled(!!saved?.id_enabled);
     setGradientColors(Array.isArray(saved?.colors) && saved.colors.length >= 2
       ? [...saved.colors, "#8b5cf6"].slice(0, 3)
       : ["#ff3b81", "#4f8cff", "#8b5cf6"]);
     setDirection(["horizontal", "vertical", "diagonal", "radial"].includes(saved?.direction) ? saved.direction : "horizontal");
     setAnimation(["shift", "flow", "pulse", "none"].includes(saved?.animation) ? saved.animation : "shift");
     setSpeed(String(Math.max(.4, Math.min(10, Number(saved?.speed) || 2.5))));
-  }, [uid, user?.uid, user?.name_color, user?.id_color, user?.name_gradient?.enabled, user?.name_gradient?.direction, user?.name_gradient?.animation, user?.name_gradient?.speed, user?.name_gradient?.colors?.join(",")]);
+  }, [uid, user?.uid, user?.name_color, user?.id_color, user?.name_gradient?.enabled, user?.name_gradient?.id_enabled, user?.name_gradient?.direction, user?.name_gradient?.animation, user?.name_gradient?.speed, user?.name_gradient?.colors?.join(",")]);
 
   const validGradientColors = gradientColors.filter(color => /^#[0-9a-f]{6}$/i.test(color));
   const previewDirection = direction === "vertical" ? "180deg" : direction === "diagonal" ? "135deg" : direction === "radial" ? "radial" : "90deg";
@@ -1909,6 +1911,7 @@ function Style({ d, uid, setUid, refresh }: P) {
     try {
       const gradient = clear || !gradientEnabled ? null : {
         enabled: true,
+        id_enabled: idGradientEnabled,
         colors: validGradientColors,
         direction,
         animation,
@@ -1941,6 +1944,10 @@ function Style({ d, uid, setUid, refresh }: P) {
         <span>تفعيل التدرج المتحرك للاسم</span>
         <input type="checkbox" checked={gradientEnabled} onChange={e => setGradientEnabled(e.target.checked)} className="size-5 accent-primary" />
       </label>
+      <label className="flex items-center justify-between rounded-xl bg-muted px-3 py-3 text-sm font-bold">
+        <span>تفعيل نفس التدرج المتحرك على الـ ID</span>
+        <input type="checkbox" checked={idGradientEnabled} onChange={e => setIdGradientEnabled(e.target.checked)} disabled={!gradientEnabled} className="size-5 accent-primary" />
+      </label>
       <div className="grid grid-cols-3 gap-2">
         {gradientColors.map((color, index) => <Field key={index} label={`لون ${index + 1}`}><input type="color" className="h-10 w-full rounded-xl bg-secondary p-1" value={color} onChange={e => setGradientColors(current => current.map((item, i) => i === index ? e.target.value : item))} /></Field>)}
       </div>
@@ -1952,6 +1959,10 @@ function Style({ d, uid, setUid, refresh }: P) {
       <div className="rounded-xl bg-muted px-3 py-5 text-center">
         <span className={`inline-block text-xl font-black drop-shadow-sm ${previewClass}`} style={previewStyle}>{user?.name ?? "معاينة اسم المستخدم"}</span>
         <p className="mt-2 text-[10px] text-muted-foreground">معاينة مباشرة للشكل الذي سيظهر في المايك والدردشة والرسائل والملف الشخصي</p>
+        <div className="mt-3 flex items-center justify-center gap-2 text-lg font-black" dir="ltr">
+          <span className={idGradientEnabled && gradientEnabled ? previewClass : ""} style={idGradientEnabled && gradientEnabled ? previewStyle : { color: idColor }}>UID:10000</span>
+          <span className="text-[10px] text-muted-foreground">{idGradientEnabled && gradientEnabled ? "التدرج مفعّل" : "لون ثابت"}</span>
+        </div>
       </div>
     </Block>
     <div className="grid grid-cols-2 gap-2">
