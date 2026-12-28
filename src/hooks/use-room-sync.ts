@@ -12,6 +12,17 @@ type RoomGiftStats = { total: number; byReceiver: Record<string, number> };
 type RoomGiftEvent = { id: string; senderId: string; receiverId: string; catalogId: string; giftName: string; quantity: number; totalPrice: number; createdAt: string; senderName: string; receiverName: string; batchId: string; batchTotal: number };
 type RoomMessage = { id: string; senderId: string; text: string; senderName: string; createdAt: string };
 
+function roomDiagnostic(error: unknown, phase: string) {
+  const value = error as { message?: string; code?: string; details?: string; hint?: string } | null;
+  const parts = [
+    value?.message || (error instanceof Error ? error.message : String(error ?? "")),
+    value?.code ? `الكود: ${value.code}` : "",
+    value?.details ? `التفاصيل: ${value.details}` : "",
+    value?.hint ? `اقتراح الخادم: ${value.hint}` : "",
+  ].filter(Boolean);
+  return `المرحلة: ${phase}\n${parts.join("\n") || "لم يرجع الخادم تفاصيل إضافية."}`;
+}
+
 export function useRoomSync(roomId: string, userId: string, password: string | null = null, passwordAttempt = 0) {
   const [seats, setSeats] = useState<SeatRow[]>([]);
   const [members, setMembers] = useState<Guest[]>([]);
@@ -267,7 +278,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       if (!active || !joinedRoom) return;
       const beat = await supabase.rpc("heartbeat_room", { p_room_id: roomId });
       if (beat.error) {
-        if (active) setSyncError(beat.error.message);
+        if (active) setSyncError(roomDiagnostic(beat.error, "heartbeat_room"));
         return;
       }
       // A false heartbeat means this client no longer has a room_members row.
@@ -368,7 +379,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => {
         if (!active) return;
         void refreshGiftStats().catch((e) => console.warn("Room gift totals refresh failed", e));
-        void refresh().catch((e) => setSyncError(e.message));
+        void refresh().catch((e) => setSyncError(roomDiagnostic(e, "room_realtime_refresh")));
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "room_gift_events", filter: `room_id=eq.${roomId}` }, () => {
         if (!active) return;
@@ -390,6 +401,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       });
     });
 
+    let phase = "realtime_subscribe";
     void (async () => {
       setReady(false);
       setJoinedAt(null);
@@ -397,6 +409,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       setSyncError(null);
       // Password retries call the authoritative join RPC immediately; do not wait for a new realtime handshake.
       if (passwordAttempt === 0) await waitForSubscription();
+      phase = "join_room";
       const result = await supabase.rpc("join_room", { p_room_id: roomId, p_password: password });
       const joinPayload = result.data as { ok?: boolean; error?: string } | null;
       const returnedError = String(joinPayload?.error ?? "");
@@ -408,7 +421,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           setReady(false);
           return;
         }
-        throw result.error;
+        throw new Error(roomDiagnostic(result.error ?? new Error(message), "join_room"));
       }
       setPasswordRequired(false);
       setPasswordError(null);
@@ -422,6 +435,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       rosterRefreshTimer = window.setInterval(() => {
         if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
       }, 15000);
+      phase = "room_background_initialization";
       void (async () => {
         const [visit] = await Promise.all([
           (supabase as any).rpc("record_room_visit", { p_room_id: roomId }),
@@ -446,8 +460,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         setReady(false);
         setPasswordRequired(false);
         setPasswordError(null);
-        setSyncError(message || "تعذر دخول الغرفة ومزامنة بياناتها.");
-        console.error("Room sync initialization failed", error);
+        setSyncError(message.includes("المرحلة:") ? message : roomDiagnostic(error, phase));
+        console.error("Room sync initialization failed", { phase, roomId, code: (error as any)?.code, message, error });
       }
     });
 
