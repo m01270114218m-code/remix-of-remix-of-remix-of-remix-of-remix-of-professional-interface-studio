@@ -9,6 +9,7 @@ import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { UserName } from "@/components/app/ui";
 
 export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma" | "bh" | "sd" | "so" | "kw" | "tr" | "tn" | "km" | "dj" | "sy" | "om" | "ps" | "qa" | "lb" | "ly" | "mr";
 
@@ -201,27 +202,13 @@ export function FamilyLogo({ url, name, className = "" }: { url: string | null |
 
 /** One shared name treatment for every profile surface in the app. */
 export function UserDisplayName({ name, vip = 0, className = "", uid }: { name: string; vip?: number; className?: string; uid?: string | number | null }) {
-  const cleanName = name.normalize("NFKC").replace(/[\u0640\u23BD\u23AF\u2500-\u257F\uFFFD\u25A1\u25AF\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]/gu, "").replace(/\p{M}/gu, "").replace(/\s+/gu, " ").trim() || "مستخدم";
-  const [nameColor, setNameColor] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    const key = String(uid ?? "").trim();
-    if (!key) { setNameColor(null); return; }
-    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key);
-    const lookup = supabase.from("profiles").select("name_color").eq(uuid ? "id" : "uid", uuid ? key : Number(key)).maybeSingle();
-    void lookup.then(({ data, error }) => {
-      if (active) setNameColor(!error && data?.name_color ? data.name_color : null);
-    }).catch(() => { if (active) setNameColor(null); });
-    return () => { active = false; };
-  }, [uid]);
-  return (
-    <span className={`block min-w-0 max-w-full truncate text-center font-semibold leading-tight text-gold-light drop-shadow-[0_1px_2px_rgba(0,0,0,.85)] ${className}`} dir="auto" title={cleanName} style={nameColor ? { color: nameColor } : undefined}>
-      {cleanName}
-    </span>
-  );
+  const cleanName = name.normalize("NFKC").replace(/[\\u0640\\u23BD\\u23AF\\u2500-\\u257F\\uFFFD\\u25A1\\u25AF\\uE000-\\uF8FF\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]/gu, "").replace(/\\p{M}/gu, "").replace(/\\s+/gu, " ").trim() || "مستخدم";
+  const displayClass = `block min-w-0 max-w-full truncate text-center font-semibold leading-tight text-gold-light drop-shadow-[0_1px_2px_rgba(0,0,0,.85)] ${className}`;
+  if (uid !== null && uid !== undefined && String(uid).trim() !== "") {
+    return <UserName uid={String(uid)} name={cleanName} className={displayClass} />;
+  }
+  return <span className={displayClass} dir="auto" title={cleanName}>{cleanName}</span>;
 }
-
-
 
 
 /** Public account ID with its dashboard-controlled color. */
