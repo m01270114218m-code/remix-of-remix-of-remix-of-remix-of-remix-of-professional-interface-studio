@@ -250,15 +250,21 @@ function RootComponent() {
       }
 
       const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 7000);
+      const startedAt = Date.now();
+      // Use a same-origin reachability probe so a weak connection is treated
+      // the same as an unavailable connection before any app page is rendered.
+      const timeout = window.setTimeout(() => controller.abort(), 5000);
       try {
-        const response = await fetch("https://www.cloudflare.com/cdn-cgi/trace", {
+        const response = await fetch(`/?yaman-connectivity=${startedAt}`, {
           method: "GET",
-          mode: "no-cors",
           cache: "no-store",
+          credentials: "same-origin",
           signal: controller.signal,
+          headers: { "Cache-Control": "no-cache" },
         });
-        if (!disposed) setIsOnline(response.type === "opaque" || response.ok);
+        const elapsed = Date.now() - startedAt;
+        const reachable = response.ok && elapsed <= 4500;
+        if (!disposed) setIsOnline(reachable);
       } catch {
         if (!disposed) setIsOnline(false);
       } finally {
@@ -273,8 +279,8 @@ function RootComponent() {
     window.addEventListener("offline", handleOffline);
     void checkInternet();
 
-    // navigator.onLine only reports network-interface state; verify real reachability.
-    const interval = window.setInterval(() => { void checkInternet(); }, 15000);
+    // Re-check frequently so a slow or lost connection hides every app route.
+    const interval = window.setInterval(() => { void checkInternet(); }, 8000);
     return () => {
       disposed = true;
       window.clearInterval(interval);
