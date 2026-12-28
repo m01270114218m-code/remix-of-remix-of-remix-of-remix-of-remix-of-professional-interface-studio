@@ -501,6 +501,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
   const comboCountsRef = useRef(new Map<number, number>());
   const [draft, setDraft] = useState("");
+  const [chatSendError, setChatSendError] = useState<string | null>(null);
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
@@ -1586,7 +1587,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const sendChat = () => {
     const text = draft.trim().slice(0, 200);
     if (!text) return;
-    void roomSync.sendMessage(text).then(() => { setDraft(""); close(); }).catch((error) => toast.error(error.message));
+    setChatSendError(null);
+    void roomSync.sendMessage(text).then(() => { setDraft(""); close(); }).catch((error) => {
+      const message = error instanceof Error ? error.message : "تعذر إرسال الرسالة. تحقق من الاتصال وحاول مرة أخرى.";
+      setChatSendError(message);
+      toast.error(message);
+    });
   };
 
   const pickBg = async (bg: Background) => {
@@ -1857,7 +1863,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     );
   }
   if (isEntryOverlay && !roomSync.syncError) return null;
-  if (roomSync.syncError && !roomSync.ready) {
+  if (roomSync.syncError) {
     return (
       <main className={isEntryOverlay
         ? "pointer-events-auto fixed inset-0 z-[461] flex h-dvh w-full max-w-none flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground"
@@ -2191,9 +2197,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
               placeholder="لندردش"
               maxLength={200}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => { setDraft(e.target.value); setChatSendError(null); }}
               className="min-w-0 flex-1 bg-transparent py-2 text-lg text-sheet-foreground outline-hidden placeholder:text-sheet-muted"
             />
+            {chatSendError && (
+              <p role="alert" dir="auto" className="absolute bottom-full right-3 left-3 mb-2 max-h-24 overflow-auto rounded-lg border border-destructive/40 bg-background p-2 text-start text-xs text-destructive">
+                تعذر إرسال الرسالة: {chatSendError}
+              </p>
+            )}
             <button
               type="submit"
               aria-label="إرسال"
