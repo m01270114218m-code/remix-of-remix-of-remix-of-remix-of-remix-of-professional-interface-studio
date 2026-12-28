@@ -68,6 +68,7 @@ begin
         when p_name_gradient is null or not gradient_enabled then null
         else jsonb_build_object(
           'enabled', true,
+          'id_enabled', coalesce((p_name_gradient->>'id_enabled')::boolean, false),
           'colors', p_name_gradient->'colors',
           'direction', coalesce(p_name_gradient->>'direction','horizontal'),
           'animation', coalesce(p_name_gradient->>'animation','shift'),
