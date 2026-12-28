@@ -507,6 +507,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const comboCountsRef = useRef(new Map<number, number>());
   const [draft, setDraft] = useState("");
   const [chatSendError, setChatSendError] = useState<string | null>(null);
+  const [errorReportSending, setErrorReportSending] = useState(false);
+  const [errorReported, setErrorReported] = useState(false);
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
