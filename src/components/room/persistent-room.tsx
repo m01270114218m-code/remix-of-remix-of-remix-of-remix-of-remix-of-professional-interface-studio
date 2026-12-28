@@ -48,6 +48,8 @@ export function PersistentRoomHost() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [miniPosition, setMiniPosition] = useState({ x: 12, y: 12 });
+  const [errorReportSending, setErrorReportSending] = useState(false);
+  const [errorReported, setErrorReported] = useState(false);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
   const suppressMiniClick = useRef(false);
   const restoreTargetRef = useRef<string | null>(null);
@@ -120,21 +122,70 @@ export function PersistentRoomHost() {
   // Profile, wallet and gift totals hydrate from cache/background without delaying restore.
   if (!activeRoomId || loading || !user || room.isPending) return null;
   if (room.isError || !room.data) {
-    const error = room.error as { message?: string; code?: string; details?: string; hint?: string } | null;
-    const diagnostic = [
-      error?.message || "لم يتم العثور على بيانات الغرفة.",
-      error?.code ? `الكود: ${error.code}` : "",
-      error?.details ? `التفاصيل: ${error.details}` : "",
-      error?.hint ? `اقتراح الخادم: ${error.hint}` : "",
-      `Room ID: ${activeRoomId}`,
-    ].filter(Boolean).join("\n");
-    return <main dir="rtl" className="fixed inset-0 z-[500] flex flex-col items-center justify-center gap-3 bg-background px-5 text-center text-foreground">
-      <h1 className="text-xl font-black">تعذر تحميل بيانات الغرفة</h1>
-      <p className="text-sm text-muted-foreground">سبب الخطأ والتشخيص</p>
-      <pre dir="auto" className="max-h-[45dvh] w-full max-w-md overflow-auto whitespace-pre-wrap break-words rounded-xl border border-destructive/30 bg-black/35 p-3 text-start text-xs leading-6">{diagnostic}</pre>
-      <button type="button" onClick={() => void room.refetch()} className="rounded-full bg-primary px-7 py-3 font-bold text-primary-foreground">إعادة المحاولة</button>
-      <button type="button" onClick={() => { cancelRoomEntry(); void navigate({ to: "/" }); }} className="rounded-full border border-border px-7 py-3 font-bold">رجوع</button>
-    </main>;
+    return (
+      <main
+        dir="rtl"
+        className="fixed inset-0 z-[9999] flex min-h-dvh w-full items-center justify-center bg-black/60 px-5 py-6"
+      >
+        <section
+          role="alertdialog"
+          aria-modal="true"
+          className="w-full max-w-[360px] rounded-[26px] bg-white p-5 text-center text-slate-900 shadow-2xl"
+        >
+          <div className="mx-auto grid size-14 place-items-center rounded-full bg-rose-50 text-rose-600">
+            <span className="text-2xl font-black" aria-hidden="true">!</span>
+          </div>
+          <h1 className="mt-3 text-lg font-bold">تعذر دخول الغرفة</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            حدثت مشكلة أثناء الدخول. يمكنك إبلاغ الإدارة للمساعدة.
+          </p>
+          {errorReported ? (
+            <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
+              تم إرسال البلاغ إلى الإدارة بنجاح.
+            </p>
+          ) : (
+            <button
+              type="button"
+              disabled={errorReportSending}
+              onClick={async () => {
+                setErrorReportSending(true);
+                try {
+                  const { error } = await (supabase as any).from("user_reports").insert({
+                    reporter_id: user.id,
+                    room_id: activeRoomId,
+                    category: "app_error",
+                    details: [
+                      "تعذر تحميل بيانات الغرفة",
+                      (room.error as { message?: string; code?: string; details?: string; hint?: string } | null)?.message ?? "Unknown room loading error",
+                      (room.error as { code?: string } | null)?.code ?? "",
+                      (room.error as { details?: string } | null)?.details ?? "",
+                      (room.error as { hint?: string } | null)?.hint ?? "",
+                    ].filter(Boolean).join("\\n").slice(0, 5000),
+                    status: "open",
+                  });
+                  if (error) throw error;
+                  setErrorReported(true);
+                } catch {
+                  setErrorReported(false);
+                } finally {
+                  setErrorReportSending(false);
+                }
+              }}
+              className="mt-5 flex min-h-11 w-full items-center justify-center rounded-xl bg-[#2563eb] px-4 text-sm font-bold text-white disabled:opacity-60"
+            >
+              {errorReportSending ? "جارٍ إرسال البلاغ..." : "إبلاغ الإدارة"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => { cancelRoomEntry(); void navigate({ to: "/" }); }}
+            className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
+          >
+            رجوع
+          </button>
+        </section>
+      </main>
+    );
   }
   const profileData = profile.data;
   const metadata = user.user_metadata ?? {};
