@@ -309,7 +309,7 @@ function RootComponent() {
       const element = root.nodeType === Node.ELEMENT_NODE ? root as Element : null;
       if (element?.tagName === "A" && !isApproved(element)) {
         const href = (element as HTMLAnchorElement).href;
-        if (/^(https?:)?\\/\\//i.test(href)) {
+        if (/^(https?:)?\/\//i.test(href)) {
           element.removeAttribute("href");
           if (/^(?:https?:\/\/|www\.)/i.test(element.textContent || "")) element.textContent = "";
         }
