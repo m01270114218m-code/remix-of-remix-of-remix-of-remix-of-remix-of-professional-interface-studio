@@ -26,7 +26,8 @@ function useProfileColors(uid: string) {
     let request = profileColorRequests.get(uid);
     if (!request) {
       request = (async () => {
-        const { data, error } = await supabase.from("profiles").select("name_color,id_color").eq("uid", Number(uid)).maybeSingle();
+        const isAuthId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uid);
+        const { data, error } = await supabase.from("profiles").select("name_color,id_color").eq(isAuthId ? "id" : "uid", isAuthId ? uid : Number(uid)).maybeSingle();
         if (error) throw error;
         const result = { name_color: data?.name_color ?? null, id_color: data?.id_color ?? null };
         profileColorCache.set(uid, result);
