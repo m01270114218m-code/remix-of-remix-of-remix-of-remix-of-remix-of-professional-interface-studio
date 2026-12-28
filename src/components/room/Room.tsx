@@ -1160,7 +1160,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }, [roomSync.ready, roomSync.room]);
 
   useEffect(() => {
-    if (roomSync.syncError) toast.error("تعذر الاتصال بالغرفة. يمكنك إبلاغ الإدارة من الشاشة الظاهرة.");
+    if (roomSync.syncError) toast.error(roomSync.syncError);
   }, [roomSync.syncError]);
 
   useEffect(() => {
