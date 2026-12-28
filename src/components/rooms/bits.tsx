@@ -224,6 +224,21 @@ export function UserDisplayName({ name, vip = 0, className = "", uid }: { name: 
 
 
 
+/** Public account ID with its dashboard-controlled color. */
+export function UserPublicId({ uid, className = "" }: { uid: string | number; className?: string }) {
+  const [idColor, setIdColor] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    const value = String(uid).trim();
+    if (!value) return;
+    void supabase.from("profiles").select("id_color").eq("uid", Number(value)).maybeSingle()
+      .then(({ data, error }) => { if (active) setIdColor(!error && data?.id_color ? data.id_color : null); })
+      .catch(() => { if (active) setIdColor(null); });
+    return () => { active = false; };
+  }, [uid]);
+  return <span dir="ltr" className={className} style={idColor ? { color: idColor } : undefined}>UID:{uid}</span>;
+}
+
 /** The equipped picture frame drawn around an avatar; the parent must be relative. */
 export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
   if (!asset?.url) return null;
