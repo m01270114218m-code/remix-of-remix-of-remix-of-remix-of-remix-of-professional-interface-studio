@@ -742,7 +742,7 @@ export function InboxPanel({ onClose, userId }: { onClose: () => void; userId: s
         error ? <p className="py-8 text-center text-xs text-destructive">{error}</p> :
         thread ? <div className="max-h-[52dvh] space-y-2 overflow-y-auto">
           {thread.messages.map((m) => <div key={m.id} className={cn("max-w-[88%] rounded-xl px-3 py-2 text-sm",m.sender_id===userId?"ms-auto bg-primary text-primary-foreground":"me-auto bg-panel-soft")}>
-            {m.body || (m.media_url ? <a href={m.media_url} target="_blank" rel="noreferrer" className="text-gold underline">عرض المرفق</a> : "رسالة")}
+            {m.body || (m.media_url ? "مرفق" : "رسالة")}
             <time className="mt-1 block text-[9px] opacity-60" dir="ltr">{new Date(m.created_at).toLocaleString("ar-EG")}</time>
           </div>)}
         </div> :
