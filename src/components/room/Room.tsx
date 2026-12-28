@@ -350,7 +350,7 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
       <span className="relative z-10 grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-1" dir="rtl">
         <span className="flex min-w-0 items-center gap-1.5">
           <img src={winner.avatar || IMG.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-amber-300/80" />
-          <span className="min-w-0 truncate text-right text-[12px] font-medium"><UserDisplayName name={winner.name} className="inline text-[12px] font-medium" /><span className="block text-[10px] font-normal text-white/85">الفائز</span></span>
+          <span className="min-w-0 truncate text-right text-[12px] font-medium"><UserDisplayName name={winner.name} uid={(winner as any).uid ?? (winner as any).user_id} className="inline text-[12px] font-medium" /><span className="block text-[10px] font-normal text-white/85">الفائز</span></span>
         </span>
         <span className="flex min-w-0 flex-col items-center justify-center gap-0.5 px-2 py-1">
           <span className="inline-flex items-center gap-1 font-semibold text-amber-100" dir="ltr"><Coin className="size-4" />{winner.amount.toLocaleString("en-US")}</span>
@@ -2254,7 +2254,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
               <li key={member.uid} className="flex items-center gap-3 rounded-xl bg-panel-soft px-3 py-2">
                 <span className={cn("w-5 text-center font-black", i === 0 ? "text-gold" : "text-foreground/60")} dir="ltr">{i + 1}</span>
                 <img src={member.img || IMG.avatar} alt="" className="size-9 rounded-full object-cover" />
-                <UserDisplayName name={member.name} className="min-w-0 flex-1 text-start text-sm" />
+                <UserDisplayName name={member.name} uid={member.uid} className="min-w-0 flex-1 text-start text-sm" />
                 <span className="flex items-center gap-1 text-sm" dir="ltr">
                   {member.hearts.toLocaleString("en-US")} <Heart className="size-4 fill-heart text-heart" aria-hidden />
                 </span>
