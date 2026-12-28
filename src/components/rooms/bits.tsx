@@ -9,7 +9,7 @@ import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { UserName } from "@/components/app/ui";
+import { UserName, SpecialId } from "@/components/app/ui";
 
 export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma" | "bh" | "sd" | "so" | "kw" | "tr" | "tn" | "km" | "dj" | "sy" | "om" | "ps" | "qa" | "lb" | "ly" | "mr";
 
@@ -213,17 +213,7 @@ export function UserDisplayName({ name, vip = 0, className = "", uid }: { name: 
 
 /** Public account ID with its dashboard-controlled color. */
 export function UserPublicId({ uid, className = "" }: { uid: string | number; className?: string }) {
-  const [idColor, setIdColor] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    const value = String(uid).trim();
-    if (!value) return;
-    void supabase.from("profiles").select("id_color").eq("uid", Number(value)).maybeSingle()
-      .then(({ data, error }) => { if (active) setIdColor(!error && data?.id_color ? data.id_color : null); })
-      .catch(() => { if (active) setIdColor(null); });
-    return () => { active = false; };
-  }, [uid]);
-  return <span dir="ltr" className={className} style={idColor ? { color: idColor } : undefined}>UID:{uid}</span>;
+  return <SpecialId uid={String(uid)} sid={`UID:${uid}`} className={className} />;
 }
 
 /** The equipped picture frame drawn around an avatar; the parent must be relative. */
