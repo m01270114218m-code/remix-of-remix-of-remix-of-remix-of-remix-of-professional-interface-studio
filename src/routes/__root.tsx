@@ -16,6 +16,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
+import { useIsAdmin } from "@/hooks/use-admin";
 import { RoomWarmupGate } from "@/components/room/room-warmup";
 import { PersistentRoomHost, PersistentRoomProvider } from "@/components/room/persistent-room";
 
@@ -48,35 +49,58 @@ function getVisibleErrorDetails(error: unknown): string {
   }
 }
 
+function getVisibleErrorDetails(error: unknown): string {
+  if (error instanceof Error) {
+    const cause = error.cause instanceof Error ? `\\n\\nالسبب الأصلي: ${error.cause.message}` : "";
+    const stack = error.stack ? `\\n\\nالتفاصيل التقنية:\\n${error.stack.split("\\n").slice(0, 8).join("\\n")}` : "";
+    return `${error.name}: ${error.message || "خطأ غير معروف"}${cause}${stack}`
+      .replace(/(sb_(?:secret|publishable)_[A-Za-z0-9_-]+)/g, "[مفتاح محجوب]")
+      .replace(/(Bearer\\s+)[A-Za-z0-9._~-]+/gi, "$1[محجوب]")
+      .slice(0, 3500);
+  }
+  try { return JSON.stringify(error, null, 2).slice(0, 3500) || "لم تصل تفاصيل إضافية من النظام."; }
+  catch { return String(error).slice(0, 3500); }
+}
+
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error("[Yaman Live page error]", error);
   const router = useRouter();
+  const { isAdmin, loading: adminLoading } = useIsAdmin();
   const details = getVisibleErrorDetails(error);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
+  // Fail closed: diagnostics stay hidden until the admin role is confirmed.
+  const showDiagnostics = isAdmin && !adminLoading;
+
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background px-5 py-6" dir="rtl">
-      <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
-        <div className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-2xl text-destructive" aria-hidden="true">!</div>
-        <h1 className="mt-4 text-lg font-bold text-foreground">حصل خطأ</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر تحميل الصفحة. سبب الخطأ ظاهر بالأسفل لمساعدتنا في إصلاحه.</p>
-        <details open className="mt-4 rounded-xl border border-destructive/30 bg-muted/50 p-3 text-start">
-          <summary className="cursor-pointer text-sm font-bold text-foreground">تفاصيل سبب الخطأ</summary>
-          <pre dir="ltr" className="mt-3 max-h-52 overflow-auto whitespace-pre-wrap break-words text-left text-xs leading-5 text-destructive">{details}</pre>
-        </details>
+    <div className="flex min-h-dvh items-center justify-center bg-white px-5 py-6" dir="rtl">
+      <section role="alertdialog" aria-modal="true" className="w-full max-w-[620px] rounded-[32px] border border-slate-200 bg-white px-6 py-8 text-center shadow-[0_24px_60px_rgba(15,23,42,0.12)] sm:px-10">
+        <div className="mx-auto grid size-20 place-items-center rounded-full bg-rose-100 text-4xl font-bold text-rose-600" aria-hidden="true">!</div>
+        <h1 className="mt-6 text-2xl font-bold text-slate-950">حصل خطأ</h1>
+        <p className="mt-4 text-base leading-7 text-slate-500">
+          {showDiagnostics
+            ? "تعذر تحميل الصفحة. تفاصيل الخطأ التشخيصية متاحة لحساب المدير فقط."
+            : "تعذر تحميل الصفحة. حاول مرة أخرى."}
+        </p>
+        {showDiagnostics ? (
+          <details open className="mt-5 rounded-xl border border-rose-200 bg-slate-50 p-3 text-start">
+            <summary className="cursor-pointer text-sm font-bold text-slate-900">تفاصيل سبب الخطأ (للمدير فقط)</summary>
+            <pre dir="ltr" className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap break-words text-left text-xs leading-5 text-rose-700">{details}</pre>
+          </details>
+        ) : null}
         <button
           type="button"
           onClick={() => {
             router.invalidate();
             reset();
           }}
-          className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
+          className="mt-7 min-h-[58px] w-full rounded-full bg-slate-900 px-5 text-base font-bold text-white active:scale-[0.98]"
         >
           إعادة المحاولة
         </button>
-        <button type="button" onClick={() => { window.location.href = "/"; }} className="mt-2 min-h-10 w-full rounded-full border border-border px-5 text-sm font-semibold text-foreground">
+        <button type="button" onClick={() => { window.location.href = "/"; }} className="mt-3 min-h-11 w-full rounded-full border border-slate-200 px-5 text-sm font-semibold text-slate-700">
           العودة للرئيسية
         </button>
       </section>
