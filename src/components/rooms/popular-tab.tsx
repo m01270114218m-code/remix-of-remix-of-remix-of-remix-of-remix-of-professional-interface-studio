@@ -238,24 +238,10 @@ function PublishedBannerCarousel() {
         onPointerUp={(event) => swipe(event.clientX)}
         onPointerCancel={() => { pointerStart.current = null; }}
       >
-        {current.link ? (
-          <a
-            href={current.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="فتح رابط البنر"
-            className="absolute inset-0 z-0 block"
-          >
-            {current.mime.toLowerCase().startsWith("video/") ? (
-              <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
-            ) : (
-              <img key={current.id} src={current.url} alt="" loading="eager" fetchPriority="high" decoding="async" draggable={false} className="size-full select-none object-cover" />
-            )}
-          </a>
-        ) : current.mime.toLowerCase().startsWith("video/") ? (
+        {current.mime.toLowerCase().startsWith("video/") ? (
           <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
         ) : (
-          <img key={current.id} src={current.url} alt="" draggable={false} className="size-full select-none object-cover" />
+          <img key={current.id} src={current.url} alt="" loading="eager" fetchPriority="high" decoding="async" draggable={false} className="size-full select-none object-cover" />
         )}
         {items.length > 1 ? (
           <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
