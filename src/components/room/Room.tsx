@@ -1856,10 +1856,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       </main>
     );
   }
-  if (isEntryOverlay) return null;
+  if (isEntryOverlay && !roomSync.syncError) return null;
   if (roomSync.syncError && !roomSync.ready) {
     return (
-      <main className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground">
+      <main className={isEntryOverlay
+        ? "pointer-events-auto fixed inset-0 z-[461] flex h-dvh w-full max-w-none flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground"
+        : "relative mx-auto flex h-dvh w-full max-w-[430px] flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground"}>
         <Lock className="size-10 text-destructive" aria-hidden />
         <h1 className="text-xl font-bold">تعذر دخول الغرفة</h1>
         <p className="text-sm font-semibold text-destructive">سبب الخطأ والتشخيص</p>
