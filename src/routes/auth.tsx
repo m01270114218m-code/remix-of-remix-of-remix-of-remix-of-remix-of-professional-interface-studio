@@ -153,7 +153,8 @@ function ReferenceSignIn() {
       ref={frameRef}
       title="صفحة تسجيل الدخول"
       src={REFERENCE_ORIGIN + "/"}
-      className="fixed inset-0 z-[10000] block h-[100dvh] w-screen border-0 bg-transparent"
+      className="fixed inset-x-0 z-[10000] block w-screen border-0 bg-transparent"
+      style={{ top: "env(safe-area-inset-top, 0px)", bottom: "env(safe-area-inset-bottom, 0px)", height: "auto" }}
       allow="camera; microphone; clipboard-read; clipboard-write"
       allowFullScreen
       onLoad={() => {
