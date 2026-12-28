@@ -154,6 +154,7 @@ function ReferenceSignIn() {
       title="صفحة تسجيل الدخول"
       src={REFERENCE_ORIGIN + "/"}
       className="fixed inset-0 z-[10000] block h-[100dvh] w-screen border-0 bg-transparent"
+      style={{ transform: "translateY(-8px)" }}
       allow="camera; microphone; clipboard-read; clipboard-write"
       allowFullScreen
       onLoad={() => {
