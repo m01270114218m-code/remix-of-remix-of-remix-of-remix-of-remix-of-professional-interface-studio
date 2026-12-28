@@ -79,6 +79,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "preconnect", href: "https://google-id-sign-in.pages.dev" },
+      { rel: "dns-prefetch", href: "https://pkqcxcfuelubonlkjgoq.supabase.co" },
+      { rel: "preconnect", href: "https://pkqcxcfuelubonlkjgoq.supabase.co", crossOrigin: "anonymous" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
