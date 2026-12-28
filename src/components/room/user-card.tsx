@@ -2,7 +2,7 @@ import { Armchair, AtSign, Ban, ChevronLeft, LogOut, MapPin, MicOff, Mic, Settin
 import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
+import { AvatarFrame, UserDisplayName, UserPublicId } from "@/components/rooms/bits";
 import { WealthEmblem } from "@/components/rooms/wealth-emblem";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
@@ -110,9 +110,9 @@ export function UserCard({
         )}
 
         <div className="pt-[84px] text-center">
-          <UserDisplayName name={user.name} vip={0} className="text-lg" />
+          <UserDisplayName name={user.name} uid={user.uid} vip={0} className="text-lg" />
           <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-foreground/75">
-            <span dir="ltr">UID:{user.publicId ?? "—"}</span>
+            {user.publicId != null ? <UserPublicId uid={user.publicId} /> : <span dir="ltr">UID:—</span>}
             <span className="flex items-center gap-1 text-gold">
               <MapPin className="size-3.5" aria-hidden /> {user.city}
             </span>
