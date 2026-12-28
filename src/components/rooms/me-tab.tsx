@@ -11,7 +11,7 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useCoinBalance, useFrame } from "@/hooks/use-wallet";
 import { DAILY_WAIT_MS, dailyAvailable, fetchAgent, fetchDaily, fetchDiamondBalance, fetchIsBanned, fetchMyAgency, fetchMyRechargeAgency, fetchProfile, fetchSentGiftWealth, fetchUserFollowersCount, fetchUserFollowingCount, keys } from "@/lib/rooms-data";
-import { AvatarFrame, UserBadges, UserDisplayName } from "./bits";
+import { AvatarFrame, UserBadges, UserDisplayName, UserPublicId } from "./bits";
 import { DailyDialog } from "./daily-dialog";
 import { icon3d } from "./icons3d";
 import { wealthLevel } from "@/lib/wealth-catalog";
@@ -146,7 +146,7 @@ export function MeTab() {
         <div className="min-w-0 flex-1">
           {user ? (
             <Link to="/profile/$userId" params={{ userId }} className="block min-w-0">
-              <UserDisplayName name={name} vip={0} className="text-start text-xl" />
+              <UserDisplayName name={name} uid={uid ?? userId} vip={0} className="text-start text-xl" />
             </Link>
           ) : (
             <>
@@ -168,7 +168,7 @@ export function MeTab() {
                   dir="ltr"
                 >
                   <Copy className="size-3.5" />
-                  UID:{uid}
+                  <UserPublicId uid={uid} />
                 </button>
               ) : null}
               <UserBadges userId={userId} vip={vipLevel} level={wealthLevel(Number(profile.data?.gift_value ?? 0))} />
