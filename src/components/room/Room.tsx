@@ -1834,38 +1834,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     .filter((member) => member.hearts > 0)
     .sort((a, b) => b.hearts - a.hearts || a.uid.localeCompare(b.uid));
   const seatCount = room.seats.length;
-  // Each room mode has its own microphone seating arrangement, not just a different seat count.
-  const seatRowsByMode: Record<string, number[]> = {
-    chat: [5, 5, 5, 5],
-    cp: [2, 3, 3, 2],
-    music: [3, 5, 3],
-    party: [4, 4],
-    fun: [3, 3, 3, 3],
-    event: [5, 5],
-    video: [2, 2, 2, 2],
-  };
-  const desiredRows = seatRowsByMode[modeId] ?? [5, 5];
-  const seatRows: number[] = [];
-  let seatsRemaining = seatCount;
-  for (const rowSize of desiredRows) {
-    if (seatsRemaining <= 0) break;
-    const actualRowSize = Math.min(rowSize, seatsRemaining);
-    seatRows.push(actualRowSize);
-    seatsRemaining -= actualRowSize;
-  }
-  while (seatsRemaining > 0) {
-    const actualRowSize = Math.min(Math.max(...desiredRows), seatsRemaining);
-    seatRows.push(actualRowSize);
-    seatsRemaining -= actualRowSize;
-  }
-  const seatColumns = Math.max(...seatRows);
-  const seatGridPositions = seatRows.flatMap((rowSize, rowIndex) =>
-    Array.from({ length: rowSize }, (_, columnIndex) => ({
-      // Seat order starts at the right edge on iPad and other screen sizes.
-      gridColumnStart: seatColumns - Math.floor((seatColumns - rowSize) / 2) - columnIndex,
-      gridRowStart: rowIndex + 1,
-    })),
-  );
+  // Show every microphone in one horizontal row, numbered from 1 through the configured seat count.
+  const seatColumns = Math.max(1, seatCount);
+  const seatGridPositions = room.seats.map((_, seatIndex) => ({
+    gridColumnStart: seatIndex + 1,
+    gridRowStart: 1,
+  }));
   // Count occupied microphone seats, not all people present in the room.
   const activeMicCount = new Set(roomSync.seats.filter((seat) => seat.seat_number >= 0 && seat.seat_number < seatCount && !!seat.user_id && !banned.includes(seat.user_id) && !kicked.includes(seat.user_id)).map((seat) => seat.user_id)).size;
   const compact = seatCount > 8;
