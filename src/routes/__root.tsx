@@ -19,6 +19,7 @@ import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
 import { RoomWarmupGate } from "@/components/room/room-warmup";
 import { PersistentRoomHost, PersistentRoomProvider } from "@/components/room/persistent-room";
 import { ErrorReportButton } from "@/components/app/ErrorReportButton";
+import logo from "@/assets/yaman-live-logo.png";
 
 function NotFoundComponent() {
   return (
@@ -33,7 +34,21 @@ function NotFoundComponent() {
   );
 }
 
-function OfflineNotice() {
+function ConnectivitySplash() {
+  return (
+    <div role="status" aria-live="polite" aria-label="جارٍ التحقق من الاتصال" className="fixed inset-0 z-[20001] flex min-h-dvh items-center justify-center overflow-hidden bg-black">
+      <div className="flex flex-col items-center">
+        <img src={logo} alt="Yaman Live" className="h-[172px] w-[172px] animate-[yaman-root-logo-pulse_1640ms_ease-in-out_infinite] object-contain" />
+        <div className="mt-4 flex items-center gap-2" aria-hidden="true">
+          {[0, 1, 2].map((dot) => <span key={dot} className="size-1.5 rounded-full bg-[#ffc72c] animate-pulse" style={{ animationDelay: dot * 170 + "ms" }} />)}
+        </div>
+      </div>
+      <style>{`@keyframes yaman-root-logo-pulse { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.035); } }`}</style>
+    </div>
+  );
+}
+
+function OfflineNotice({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="fixed inset-0 z-[20000] flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
       <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
@@ -42,7 +57,7 @@ function OfflineNotice() {
         <p className="mt-2 text-sm leading-6 text-muted-foreground">تحقق من اتصالك بالإنترنت ثم أعد المحاولة.</p>
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          onClick={onRetry}
           className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
         >
           إعادة التحميل
@@ -217,7 +232,8 @@ function AuthenticatedRoutes() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
+  const [isOnline, setIsOnline] = useState<boolean | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let disposed = false;
@@ -225,22 +241,23 @@ function RootComponent() {
 
     const checkInternet = async () => {
       if (checking || disposed) return;
+      checking = true;
       if (!navigator.onLine) {
-        setIsOnline(false);
+        if (!disposed) setIsOnline(false);
+        checking = false;
         return;
       }
 
-      checking = true;
       const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 5000);
+      const timeout = window.setTimeout(() => controller.abort(), 7000);
       try {
-        const response = await fetch(`/favicon.ico?connectivity=${Date.now()}`, {
+        const response = await fetch("https://pkqcxcfuelubonlkjgoq.supabase.co/auth/v1/health", {
           method: "GET",
+          mode: "no-cors",
           cache: "no-store",
-          credentials: "same-origin",
           signal: controller.signal,
         });
-        if (!disposed) setIsOnline(response.ok);
+        if (!disposed) setIsOnline(response.type === "opaque" || response.ok);
       } catch {
         if (!disposed) setIsOnline(false);
       } finally {
@@ -263,7 +280,7 @@ function RootComponent() {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
-  }, []);
+  }, [retryCount]);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -277,15 +294,21 @@ function RootComponent() {
 
   return (
     <>
-      {!isOnline ? <OfflineNotice /> : null}
-      <QueryClientProvider client={queryClient}>
-      <PersistentRoomProvider>
-        <AuthenticatedRoutes />
-        <BanNotice />
-        <PersistentRoomHost />
-      </PersistentRoomProvider>
-        <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
-      </QueryClientProvider>
+      {isOnline === null ? <ConnectivitySplash /> : null}
+      {isOnline === false ? <OfflineNotice onRetry={() => {
+        setIsOnline(null);
+        setRetryCount((count) => count + 1);
+      }} /> : null}
+      {isOnline === true ? (
+        <QueryClientProvider client={queryClient}>
+          <PersistentRoomProvider>
+            <AuthenticatedRoutes />
+            <BanNotice />
+            <PersistentRoomHost />
+          </PersistentRoomProvider>
+          <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
+        </QueryClientProvider>
+      ) : null}
     </>
   );
 }
