@@ -204,7 +204,7 @@ jobs:
           p = Path("app/build.gradle")
           s = p.read_text()
           if "signingConfigs {" not in s:
-              s = s.replace("    buildTypes {", """    signingConfigs {
+              signing_block = """    signingConfigs {
                   release {
                       storeFile file("yaman-upload-key.jks")
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
@@ -212,9 +212,21 @@ jobs:
                       keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                   }
               }
-              buildTypes {""", 1)
-              s = s.replace("        debug {", "        debug {\n            signingConfig signingConfigs.release", 1)
-              s = s.replace("        release {", "        release {\n            signingConfig signingConfigs.release", 1)
+              buildTypes {"""
+              if "    buildTypes {" not in s:
+                  raise SystemExit("Android buildTypes block not found")
+              s = s.replace("    buildTypes {", signing_block, 1)
+              build_types_start = s.find("    buildTypes {")
+              before = s[:build_types_start]
+              build_types = s[build_types_start:]
+              if "        release {" not in build_types:
+                  raise SystemExit("Android release build type not found")
+              build_types = build_types.replace(
+                  "        release {",
+                  "        release {\n            signingConfig signingConfigs.release",
+                  1
+              )
+              s = before + build_types
               p.write_text(s)
           PY
       - name: Build APK and Google Play bundle
