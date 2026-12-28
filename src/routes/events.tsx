@@ -95,6 +95,7 @@ function Events() {
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate font-bold text-ink">{e.title}</h3>
                       {e.description ? <p className="mt-1 text-xs leading-5">{e.description}</p> : null}
+                    {e.link ? <a href={e.link} target="_blank" rel="noreferrer" className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">التفاصيل</a> : null}
                     </div>
                   </div>
                 </li>
