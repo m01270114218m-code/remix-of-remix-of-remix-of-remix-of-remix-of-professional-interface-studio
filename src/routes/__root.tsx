@@ -231,6 +231,31 @@ function AuthenticatedRoutes() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Keep every navigation inside the app. External destinations are never opened
+  // from user content, event cards, messages, or dynamically supplied links.
+  useEffect(() => {
+    const blockExternalNavigation = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      try {
+        const destination = new URL(anchor.href, window.location.href);
+        if (destination.origin !== window.location.origin) {
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+        }
+      } catch {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+      }
+    };
+    document.addEventListener("click", blockExternalNavigation, true);
+    return () => document.removeEventListener("click", blockExternalNavigation, true);
+  }, []);
   const router = useRouter();
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
   const [retryCount, setRetryCount] = useState(0);
