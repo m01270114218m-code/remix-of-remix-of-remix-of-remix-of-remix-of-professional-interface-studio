@@ -1854,22 +1854,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   // Keep the complete room DOM and audio elements mounted while docked.
   // Moving the visual surface off-screen avoids a room remount on instant restore.
-  if (roomSync.passwordRequired) {
-    return (
-      <main className={isEntryOverlay
-        ? "pointer-events-auto fixed inset-0 z-[461] flex items-center justify-center bg-black/[0.12] px-4 py-6 text-white backdrop-blur-[1.5px]"
-        : "relative isolate mx-auto flex h-dvh w-full max-w-[430px] items-center justify-center overflow-hidden bg-black/[0.12] px-5 text-white backdrop-blur-[2px]"}>
-        <RoomEntryPasswordDialog
-          roomName={roomSync.room?.name?.trim() || roomSync.room?.title?.trim() || "غرفة خاصة"}
-          coverUrl={currentCoverUrl}
-          error={roomSync.passwordError}
-          onSubmit={submitEntryPassword}
-          onCancel={isEntryOverlay ? (onCancelRoomEntry ?? onExitRoom) : onExitRoom}
-        />
-      </main>
-    );
-  }
-  if (isEntryOverlay && !roomSync.syncError) return null;
   if (roomSync.syncError) {
     return (
       <main
