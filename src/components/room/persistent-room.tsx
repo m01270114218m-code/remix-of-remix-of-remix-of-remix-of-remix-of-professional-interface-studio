@@ -50,6 +50,7 @@ export function PersistentRoomHost() {
   const [miniPosition, setMiniPosition] = useState({ x: 12, y: 12 });
   const [errorReportSending, setErrorReportSending] = useState(false);
   const [errorReported, setErrorReported] = useState(false);
+  const [errorReportFailed, setErrorReportFailed] = useState(false);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
   const suppressMiniClick = useRef(false);
   const restoreTargetRef = useRef<string | null>(null);
@@ -165,8 +166,10 @@ export function PersistentRoomHost() {
                   });
                   if (error) throw error;
                   setErrorReported(true);
+                  setErrorReportFailed(false);
                 } catch {
                   setErrorReported(false);
+                  setErrorReportFailed(true);
                 } finally {
                   setErrorReportSending(false);
                 }
@@ -176,6 +179,7 @@ export function PersistentRoomHost() {
               {errorReportSending ? "جارٍ إرسال البلاغ..." : "إبلاغ الإدارة"}
             </button>
           )}
+          {errorReportFailed && <p role="alert" className="mt-2 text-xs font-semibold text-rose-600">تعذر إرسال البلاغ. تحقق من اتصالك وحاول مرة أخرى.</p>}
           <button
             type="button"
             onClick={() => { cancelRoomEntry(); void navigate({ to: "/" }); }}
