@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Avatar, GenderBadge, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
 import { useChatStore } from "@/lib/messenger-demo-store";
+import { UserName } from "@/components/app/ui";
 
 export const Route = createFileRoute("/messages/friends")({
   head: () => ({
@@ -41,7 +42,7 @@ function FriendsPage() {
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[17px] font-bold leading-snug text-foreground">
                     {person.flag && <span className="shrink-0">{person.flag}</span>}
-                    <span className="truncate">{person.name}</span>
+                    <UserName uid={person.id} name={person.name} className="block min-w-0 truncate text-start text-[17px] font-bold leading-snug text-foreground" />
                   </p>
                   <div className="mt-1.5 flex items-center gap-2">
                     <GenderBadge person={person} />
