@@ -220,12 +220,46 @@ function RootComponent() {
   const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
+    let disposed = false;
+    let checking = false;
+
+    const checkInternet = async () => {
+      if (checking || disposed) return;
+      if (!navigator.onLine) {
+        setIsOnline(false);
+        return;
+      }
+
+      checking = true;
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch(`/favicon.ico?connectivity=${Date.now()}`, {
+          method: "GET",
+          cache: "no-store",
+          credentials: "same-origin",
+          signal: controller.signal,
+        });
+        if (!disposed) setIsOnline(response.ok);
+      } catch {
+        if (!disposed) setIsOnline(false);
+      } finally {
+        window.clearTimeout(timeout);
+        checking = false;
+      }
+    };
+
+    const handleOnline = () => { void checkInternet(); };
     const handleOffline = () => setIsOnline(false);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
-    setIsOnline(navigator.onLine);
+    void checkInternet();
+
+    // navigator.onLine only reports network-interface state; verify real reachability.
+    const interval = window.setInterval(() => { void checkInternet(); }, 15000);
     return () => {
+      disposed = true;
+      window.clearInterval(interval);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
