@@ -297,7 +297,7 @@ function RootComponent() {
       const element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
       return !!element?.closest(approvedSelector);
     };
-    const urlText = /(?:https?:\\/\\/|ftp:\\/\\/|www\\.)[^\\s<>"']+|(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:\\/[^\\s<>"']*)?/gi;
+    const urlText = /(?:https?:\/\/|ftp:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
     const scrub = (root: Node) => {
       if (root.nodeType === Node.TEXT_NODE) {
         if (!isApproved(root)) {
