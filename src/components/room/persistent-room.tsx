@@ -88,6 +88,8 @@ export function PersistentRoomHost() {
     refetchInterval: false,
     refetchOnWindowFocus: false,
     staleTime: 60_000,
+    retry: false,
+    refetchOnMount: "always",
   });
   useEffect(() => {
     if (!activeRoomId || !user?.id) return;
@@ -121,17 +123,29 @@ export function PersistentRoomHost() {
 
   // Only the room record is required to reveal the already-mounted room UI.
   // Profile, wallet and gift totals hydrate from cache/background without delaying restore.
-  if (!activeRoomId || loading || !user || room.isPending) return null;
+  if (!activeRoomId || loading || !user) return null;
+  if (room.isPending) {
+    return (
+      <main dir="rtl" style={{ position: "fixed", inset: 0, zIndex: 99999, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,.58)", padding: 20 }}>
+        <section role="status" style={{ width: "100%", maxWidth: 360, borderRadius: 24, background: "#ffffff", color: "#0f172a", padding: 24, textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,.3)" }}>
+          <div style={{ margin: "0 auto 12px", width: 36, height: 36, border: "3px solid #dbeafe", borderTopColor: "#2563eb", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+          <h1 style={{ fontSize: 18, fontWeight: 700 }}>جارٍ فتح الغرفة</h1>
+          <p style={{ marginTop: 8, color: "#475569", fontSize: 14 }}>يرجى الانتظار لحظات...</p>
+          <button type="button" onClick={() => { cancelRoomEntry(); void navigate({ to: "/" }); }} style={{ marginTop: 18, minHeight: 44, width: "100%", borderRadius: 12, border: "1px solid #cbd5e1", background: "#fff", color: "#334155", fontWeight: 700 }}>رجوع</button>
+        </section>
+      </main>
+    );
+  }
   if (room.isError || !room.data) {
     return (
       <main
         dir="rtl"
-        className="fixed inset-0 z-[9999] flex min-h-dvh w-full items-center justify-center bg-black/60 px-5 py-6"
+        style={{ position: "fixed", inset: 0, zIndex: 99999, display: "flex", minHeight: "100dvh", width: "100%", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,.58)", padding: "24px 20px" }}
       >
         <section
           role="alertdialog"
           aria-modal="true"
-          className="w-full max-w-[360px] rounded-[26px] bg-white p-5 text-center text-slate-900 shadow-2xl"
+          style={{ width: "100%", maxWidth: 360, borderRadius: 26, background: "#ffffff", color: "#0f172a", padding: 20, textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,.3)" }}
         >
           <div className="mx-auto grid size-14 place-items-center rounded-full bg-rose-50 text-rose-600">
             <span className="text-2xl font-black" aria-hidden="true">!</span>
