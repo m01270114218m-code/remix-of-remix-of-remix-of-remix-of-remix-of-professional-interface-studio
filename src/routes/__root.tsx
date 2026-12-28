@@ -230,7 +230,6 @@ function RootComponent() {
       }
 
       const controller = new AbortController();
-      const startedAt = Date.now();
       // Probe the live Supabase backend, not the local Capacitor file origin.
       // A locally packaged WebView can load its own files while the device is offline.
       const timeout = window.setTimeout(() => controller.abort(), 5000);
