@@ -1869,6 +1869,53 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   }
   if (isEntryOverlay && !roomSync.syncError) return null;
   if (roomSync.syncError) {
+    if (!isAppAdmin) {
+      return (
+        <main className={isEntryOverlay
+          ? "pointer-events-auto fixed inset-0 z-[461] flex h-dvh w-full max-w-none items-center justify-center bg-black/45 px-5"
+          : "relative mx-auto flex h-dvh w-full max-w-[430px] items-center justify-center bg-black/45 px-5"} dir="rtl">
+          <section role="alertdialog" aria-modal="true" className="w-full max-w-[360px] rounded-[26px] bg-white p-5 text-center text-slate-900 shadow-2xl">
+            <div className="mx-auto grid size-14 place-items-center rounded-full bg-rose-50 text-rose-600">
+              <Lock className="size-7" aria-hidden />
+            </div>
+            <h1 className="mt-3 text-lg font-bold">تعذر دخول الغرفة</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">حدث خطأ أثناء الاتصال بالغرفة. يمكنك إبلاغ الإدارة للمساعدة في حل المشكلة.</p>
+            {errorReported ? (
+              <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">تم إرسال البلاغ إلى الإدارة بنجاح.</p>
+            ) : (
+              <button
+                type="button"
+                disabled={errorReportSending}
+                onClick={async () => {
+                  setErrorReportSending(true);
+                  try {
+                    const { data: authData, error: authError } = await supabase.auth.getUser();
+                    if (authError || !authData.user) throw new Error("انتهت جلسة الدخول. سجّل الدخول ثم أعد المحاولة.");
+                    const { error } = await (supabase as any).from("user_reports").insert({
+                      reporter_id: authData.user.id,
+                      room_id: roomId || null,
+                      category: "app_error",
+                      details: String(roomSync.syncError ?? "تعذر دخول الغرفة").slice(0, 5000),
+                    });
+                    if (error) throw error;
+                    setErrorReported(true);
+                    toast.success("تم إرسال البلاغ إلى الإدارة");
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : "تعذر إرسال البلاغ. حاول مرة أخرى.");
+                  } finally {
+                    setErrorReportSending(false);
+                  }
+                }}
+                className="mt-5 flex min-h-11 w-full items-center justify-center rounded-xl bg-[#2563eb] px-4 text-sm font-bold text-white disabled:opacity-60"
+              >
+                {errorReportSending ? "جارٍ إرسال البلاغ..." : "إبلاغ الإدارة"}
+              </button>
+            )}
+            <button type="button" onClick={onExitRoom} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700">خروج</button>
+          </section>
+        </main>
+      );
+    }
     return (
       <main className={isEntryOverlay
         ? "pointer-events-auto fixed inset-0 z-[461] flex h-dvh w-full max-w-none flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground"
@@ -1876,21 +1923,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         <Lock className="size-10 text-destructive" aria-hidden />
         <h1 className="text-xl font-bold">تعذر دخول الغرفة</h1>
         <p className="text-sm font-semibold text-destructive">سبب الخطأ والتشخيص</p>
-        {isAppAdmin && (
-          <button
-            type="button"
-            onClick={() => {
-              void navigator.clipboard.writeText(roomSync.syncError ?? "").then(
-                () => toast.success("تم نسخ تفاصيل الخطأ"),
-                () => toast.error("تعذر نسخ الخطأ"),
-              );
-            }}
-            className="flex items-center gap-2 rounded-full border border-border px-5 py-2.5 font-bold"
-          >
-            <Copy className="size-4" aria-hidden />
-            نسخ الخطأ
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard.writeText(roomSync.syncError ?? "").then(
+              () => toast.success("تم نسخ تفاصيل الخطأ"),
+              () => toast.error("تعذر نسخ الخطأ"),
+            );
+          }}
+          className="flex items-center gap-2 rounded-full border border-border px-5 py-2.5 font-bold"
+        >
+          <Copy className="size-4" aria-hidden />
+          نسخ الخطأ
+        </button>
         <pre dir="auto" className="max-h-[38dvh] w-full overflow-auto whitespace-pre-wrap break-words rounded-xl border border-destructive/30 bg-black/35 p-3 text-start text-xs leading-6 text-foreground">{roomSync.syncError}</pre>
         <button type="button" onClick={() => window.location.reload()} className="gold-button mt-2 rounded-full px-8 py-2.5 font-bold">إعادة المحاولة</button>
         <button type="button" onClick={onExitRoom} className="rounded-full border border-border px-8 py-2.5 font-bold">رجوع</button>
