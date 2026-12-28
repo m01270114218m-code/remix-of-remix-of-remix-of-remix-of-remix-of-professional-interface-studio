@@ -1,5 +1,6 @@
 import {
   Flame,
+  Copy,
   Heart,
   Home,
   LayoutGrid,
@@ -1871,6 +1872,21 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         <Lock className="size-10 text-destructive" aria-hidden />
         <h1 className="text-xl font-bold">تعذر دخول الغرفة</h1>
         <p className="text-sm font-semibold text-destructive">سبب الخطأ والتشخيص</p>
+        {(authUserId === roomOwnerId || admins.includes(authUserId)) && (
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard.writeText(roomSync.syncError ?? "").then(
+                () => toast.success("تم نسخ تفاصيل الخطأ"),
+                () => toast.error("تعذر نسخ الخطأ"),
+              );
+            }}
+            className="flex items-center gap-2 rounded-full border border-border px-5 py-2.5 font-bold"
+          >
+            <Copy className="size-4" aria-hidden />
+            نسخ الخطأ
+          </button>
+        )}
         <pre dir="auto" className="max-h-[38dvh] w-full overflow-auto whitespace-pre-wrap break-words rounded-xl border border-destructive/30 bg-black/35 p-3 text-start text-xs leading-6 text-foreground">{roomSync.syncError}</pre>
         <button type="button" onClick={() => window.location.reload()} className="gold-button mt-2 rounded-full px-8 py-2.5 font-bold">إعادة المحاولة</button>
         <button type="button" onClick={onExitRoom} className="rounded-full border border-border px-8 py-2.5 font-bold">رجوع</button>
