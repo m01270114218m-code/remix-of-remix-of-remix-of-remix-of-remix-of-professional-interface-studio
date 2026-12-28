@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { X } from "lucide-react";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
@@ -106,7 +106,7 @@ export function UserName({ uid, name, className = "" }: { uid: string; name: str
     ? `radial-gradient(circle, ${validColors.join(", ")})`
     : `linear-gradient(${direction}, ${validColors.join(", ")})`;
   const animation = enabled && gradient?.animation && gradient.animation !== "none" ? `yaman-name-gradient yaman-gradient-${gradient.animation}` : enabled ? "yaman-name-gradient" : "";
-  const style: React.CSSProperties = enabled
+  const style: CSSProperties = enabled
     ? { backgroundImage, backgroundSize: gradient?.animation === "pulse" ? "100% 100%" : "220% 220%", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent", ["--yaman-gradient-duration" as string]: `${Math.max(0.4, Math.min(10, Number(gradient?.speed) || 2.5))}s` }
     : colors.name_color ? { color: colors.name_color } : {};
   return <span className={`${className} ${animation}`.trim()} data-user-id={uid} style={style}>{name}</span>;
