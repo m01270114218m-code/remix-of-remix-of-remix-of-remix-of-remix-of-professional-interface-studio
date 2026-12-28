@@ -257,7 +257,7 @@ function RootComponent() {
       try {
         const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
         if (!supabaseUrl) throw new Error("Connectivity endpoint unavailable");
-        const response = await fetch(`${supabaseUrl.replace(/\\/+$/, "")}/auth/v1/health`, {
+        const response = await fetch(supabaseUrl.replace(/\/+$/, "") + "/auth/v1/health", {
           method: "GET",
           cache: "no-store",
           signal: controller.signal,
