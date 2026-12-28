@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AUTH_KEY, useAuthUser } from "@/hooks/use-auth";
 import { RoomWarmupGate } from "@/components/room/room-warmup";
 import { PersistentRoomHost, PersistentRoomProvider } from "@/components/room/persistent-room";
+import { ErrorReportButton } from "@/components/app/ErrorReportButton";
 
 function NotFoundComponent() {
   return (
@@ -55,6 +56,11 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         >
           إعادة المحاولة
         </button>
+        <ErrorReportButton
+          error={error}
+          source="root_page_error"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-amber-500/50 bg-amber-500/10 px-5 text-sm font-bold text-amber-700 disabled:opacity-70"
+        />
       </section>
     </div>
   );
