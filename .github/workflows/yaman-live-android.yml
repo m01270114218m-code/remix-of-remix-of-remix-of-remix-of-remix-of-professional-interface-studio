@@ -184,6 +184,61 @@ jobs:
               }
           }
           JAVA
+          cat > android/app/src/main/java/com/yamanlive/app/NativeMicrophonePermissionPlugin.java <<'JAVA'
+          package com.yamanlive.app;
+
+          import android.Manifest;
+          import com.getcapacitor.PermissionState;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import com.getcapacitor.JSObject;
+
+          @CapacitorPlugin(name = "NativeMicrophonePermission", permissions = {
+              @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
+          })
+          public class NativeMicrophonePermissionPlugin extends Plugin {
+              @PluginMethod
+              public void requestPermission(PluginCall call) {
+                  if (getPermissionState("microphone") == PermissionState.GRANTED) {
+                      JSObject result = new JSObject();
+                      result.put("granted", true);
+                      call.resolve(result);
+                      return;
+                  }
+                  requestPermissionForAlias("microphone", call, "microphonePermissionCallback");
+              }
+
+              @PermissionCallback
+              private void microphonePermissionCallback(PluginCall call) {
+                  boolean granted = getPermissionState("microphone") == PermissionState.GRANTED;
+                  JSObject result = new JSObject();
+                  result.put("granted", granted);
+                  if (granted) call.resolve(result);
+                  else call.resolve(result);
+              }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\\n'
+          if "android.permission.RECORD_AUDIO" not in content:
+              content = content.replace("<manifest", "<manifest", 1)
+              marker = content.find(">") + 1
+              content = content[:marker] + "\\n" + permission + content[marker:]
+              manifest.write_text(content)
+          activity = Path("android/app/src/main/java/com/yamanlive/app/MainActivity.java")
+          source = activity.read_text()
+          marker = "registerPlugin(NativeGoogleAuthPlugin.class);"
+          if "registerPlugin(NativeMicrophonePermissionPlugin.class);" not in source:
+              source = source.replace(marker, marker + "\\n                  registerPlugin(NativeMicrophonePermissionPlugin.class);", 1)
+              activity.write_text(source)
+          PY
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle")
