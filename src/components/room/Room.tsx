@@ -193,7 +193,7 @@ function SeatView({
         {mine && emoji && <span key={emojiKey} className="absolute inset-0 z-20 flex animate-pop-in items-center justify-center">{emoji.startsWith("http") ? <img src={emoji} alt="" className="size-10 object-contain drop-shadow-lg" /> : <span className="text-4xl">{emoji}</span>}</span>}
       </button>
       <div className={cn("flex w-full max-w-full items-center justify-center gap-1 px-0.5 leading-[14px] text-white", compact ? "mt-1 text-[12px] font-medium" : "mt-1.5 text-[12px] font-medium")}>
-        <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} vip={0} className="text-[12px] font-medium" />
+        <UserDisplayName name={(mine ? ME.name : guest?.name)?.trim() || `No.${seat.no}`} uid={mine ? authUserId : guest?.uid} vip={0} className="text-[12px] font-medium" />
         {guestAdmin && (
           <span className="shrink-0 rounded-full border border-sky-200/70 bg-sky-500/90 px-1 py-px text-[8px] font-bold leading-[10px] text-white shadow-sm">
             مشرف
