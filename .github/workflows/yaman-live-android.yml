@@ -72,7 +72,11 @@ jobs:
             const href = attrs.match(/\bhref=["']([^"']+)["']/i)?.[1];
             const rel = attrs.match(/\brel=["']([^"']+)["']/i)?.[1] ?? "";
             const ref = tag === "script" ? src : /stylesheet|modulepreload|preload/i.test(rel) ? href : null;
-            if (!ref || /^(https?:|data:|blob:|#|\/\/)/i.test(ref)) continue;
+            if (!ref) continue;
+            if (/^(https?:|\/\/)/i.test(ref)) {
+              throw new Error("Native app entry depends on a remote script/style asset: " + ref);
+            }
+            if (/^(data:|blob:|#)/i.test(ref)) continue;
             refs.push(ref);
           }
           if (!refs.length) throw new Error("No local JavaScript/CSS entry assets found.");
@@ -83,10 +87,6 @@ jobs:
           if (missing.length) throw new Error("Missing bundled entry assets: " + missing.join(", "));
           console.log("Verified bundled Yaman Live entry assets:", refs.join(", "));
           NODE
-          if grep -Eq 'voice-rooms-integration-preview|pages\.dev' native/www/index.html; then
-            echo "::error::The native app shell must not point to a preview website."
-            exit 1
-          fi
       - name: Install native Capacitor toolchain
         run: npm install --legacy-peer-deps --no-audit --no-fund --package-lock=false
       - name: Prepare Android platform
