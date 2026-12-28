@@ -263,7 +263,7 @@ jobs:
           marker = content.find(">") + 1
           for permission in permissions:
               if permission.split('"')[1] not in content:
-                  content = content[:marker] + "\\n" + permission + content[marker:]
+                  content = content[:marker] + "\n" + permission + content[marker:]
                   marker += len(permission) + 1
           manifest.write_text(content)
           activity = Path("android/app/src/main/java/com/yamanlive/app/MainActivity.java")
