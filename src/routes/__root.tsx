@@ -300,7 +300,7 @@ function RootComponent() {
       if (root.nodeType === Node.TEXT_NODE) {
         if (!isApproved(root)) {
           const value = root.nodeValue || "";
-          const cleaned = value.replace(/(?:https?:\\/\\/|www\\.)[^\\s<>"']+/gi, "");
+          const cleaned = value.replace(/(?:https?:\/\/|www\.)[^\s<>"']+/gi, "");
           if (cleaned !== value) root.nodeValue = cleaned;
         }
         return;
@@ -311,7 +311,7 @@ function RootComponent() {
         const href = (element as HTMLAnchorElement).href;
         if (/^(https?:)?\\/\\//i.test(href)) {
           element.removeAttribute("href");
-          if (/^(?:https?:\\/\\/|www\\.)/i.test(element.textContent || "")) element.textContent = "";
+          if (/^(?:https?:\/\/|www\.)/i.test(element.textContent || "")) element.textContent = "";
         }
       }
       for (const child of Array.from(root.childNodes)) scrub(child);
