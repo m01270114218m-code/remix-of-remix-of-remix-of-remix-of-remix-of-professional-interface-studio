@@ -11,6 +11,7 @@ import { fetchChatPerson, getChatBlockStatus, areMutualFriends, loadChat, nowTim
 import { cn } from "@/lib/utils";
 import { useAuthUser } from "@/hooks/use-auth";
 import { fetchBubble } from "@/lib/rooms-data";
+import { UserDisplayName } from "@/components/rooms/bits";
 
 export const Route = createFileRoute("/messages/$userId")({
   head: () => ({
@@ -121,7 +122,7 @@ function ChatPage() {
   return (
     <Screen>
       <TopBar
-        title={person.name}
+        title={<UserDisplayName name={person.name} uid={person.id} className="inline text-base font-bold text-foreground" />}
         subtitle={
           <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] font-medium text-muted-foreground">
             <Presence person={person} />
