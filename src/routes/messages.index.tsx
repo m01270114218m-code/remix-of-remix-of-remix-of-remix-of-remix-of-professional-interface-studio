@@ -28,7 +28,7 @@ function Row({
   badge,
 }: {
   icon: ReactNode;
-  title: string;
+  title: ReactNode;
   preview: string;
   time: string;
   badge?: number;
@@ -157,7 +157,7 @@ function MessagesPage() {
             <Link key={friend.id} to="/messages/$userId" params={{ userId: friend.id }} className="block">
               <Row
                 icon={<Avatar person={friend} showOnline />}
-                title={friend.name}
+                title={<UserName uid={friend.id} name={friend.name} className="block truncate text-start text-[17px] font-bold leading-snug text-foreground" />}
                 preview={q ? `ID: ${friend.uid}` : (last?.text ?? "")}
                 time={last?.time ?? ""}
               />
