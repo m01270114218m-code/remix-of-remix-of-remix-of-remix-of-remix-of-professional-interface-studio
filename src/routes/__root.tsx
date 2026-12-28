@@ -251,7 +251,7 @@ function RootComponent() {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 7000);
       try {
-        const response = await fetch("https://pkqcxcfuelubonlkjgoq.supabase.co/auth/v1/health", {
+        const response = await fetch("https://www.cloudflare.com/cdn-cgi/trace", {
           method: "GET",
           mode: "no-cors",
           cache: "no-store",
