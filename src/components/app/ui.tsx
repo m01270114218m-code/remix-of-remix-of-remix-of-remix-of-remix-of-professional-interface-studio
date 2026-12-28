@@ -14,30 +14,81 @@ export function Media({ src, mime = "", alt = "", className = "", controls = fal
   if (kind === "application/pdf") return <iframe src={src} title={alt || "معاينة PDF"} className={className} />;
   return <img src={src} alt={alt} className={className} loading="lazy" />;
 }
-type ProfileColors = { name_color: string | null; id_color: string | null };
+type NameGradient = { enabled?: boolean; colors?: string[]; direction?: "horizontal" | "vertical" | "diagonal" | "radial"; animation?: "shift" | "flow" | "pulse" | "none"; speed?: number } | null;
+type ProfileColors = { name_color: string | null; id_color: string | null; name_gradient: NameGradient };
 const profileColorCache = new Map<string, ProfileColors>();
 const profileColorRequests = new Map<string, Promise<ProfileColors>>();
+const profileColorListeners = new Map<string, Set<(value: ProfileColors) => void>>();
+let profileColorChannelStarted = false;
+const emptyProfileColors: ProfileColors = { name_color: null, id_color: null, name_gradient: null };
+function publishProfileColors(keys: string[], value: ProfileColors) {
+  for (const key of keys.filter(Boolean)) {
+    profileColorCache.set(key, value);
+    profileColorListeners.get(key)?.forEach(listener => listener(value));
+  }
+}
+function ensureProfileColorRealtime() {
+  if (profileColorChannelStarted) return;
+  profileColorChannelStarted = true;
+  supabase.channel("yaman-profile-name-colors")
+    .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, (payload: any) => {
+      const row = payload.new as Record<string, any> | undefined;
+      const old = payload.old as Record<string, any> | undefined;
+      const keys = [row?.id, row?.uid, row?.public_id, row?.special_id, old?.id, old?.uid, old?.public_id, old?.special_id]
+        .filter(value => value !== null && value !== undefined && String(value).trim() !== "")
+        .map(String);
+      if (!row || payload.eventType === "DELETE") {
+        for (const key of keys) profileColorCache.delete(key);
+        return;
+      }
+      publishProfileColors(keys, {
+        name_color: typeof row.name_color === "string" ? row.name_color : null,
+        id_color: typeof row.id_color === "string" ? row.id_color : null,
+        name_gradient: row.name_gradient && typeof row.name_gradient === "object" ? row.name_gradient as NameGradient : null,
+      });
+    }).subscribe((status) => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") profileColorChannelStarted = false;
+    });
+}
 function useProfileColors(uid: string) {
-  const [colors, setColors] = useState<ProfileColors>(() => profileColorCache.get(uid) ?? { name_color: null, id_color: null });
+  const [colors, setColors] = useState<ProfileColors>(() => profileColorCache.get(uid) ?? emptyProfileColors);
   useEffect(() => {
     let active = true;
+    ensureProfileColorRealtime();
+    const listener = (value: ProfileColors) => { if (active) setColors(value); };
+    const listeners = profileColorListeners.get(uid) ?? new Set<(value: ProfileColors) => void>();
+    listeners.add(listener);
+    profileColorListeners.set(uid, listeners);
     const cached = profileColorCache.get(uid);
-    if (cached) { setColors(cached); return () => { active = false; }; }
-    let request = profileColorRequests.get(uid);
-    if (!request) {
-      request = (async () => {
-        const isAuthId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uid);
-        const { data, error } = await supabase.from("profiles").select("name_color,id_color").eq(isAuthId ? "id" : "uid", isAuthId ? uid : Number(uid)).maybeSingle();
-        if (error) throw error;
-        const result = { name_color: data?.name_color ?? null, id_color: data?.id_color ?? null };
-        profileColorCache.set(uid, result);
-        return result;
-      })();
-      profileColorRequests.set(uid, request);
-      request.finally(() => profileColorRequests.delete(uid)).catch(() => {});
+    if (cached) {
+      setColors(cached);
+    } else {
+      setColors(emptyProfileColors);
+      let request = profileColorRequests.get(uid);
+      if (!request) {
+        request = (async () => {
+          const isAuthId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uid);
+          const { data, error } = await supabase.from("profiles").select("id,uid,public_id,special_id,name_color,id_color,name_gradient").eq(isAuthId ? "id" : "uid", isAuthId ? uid : Number(uid)).maybeSingle();
+          if (error) throw error;
+          const result: ProfileColors = {
+            name_color: data?.name_color ?? null,
+            id_color: data?.id_color ?? null,
+            name_gradient: (data as any)?.name_gradient ?? null,
+          };
+          if (data) publishProfileColors([uid, data.id, data.uid, data.public_id, data.special_id].filter(v => v !== null && v !== undefined).map(String), result);
+          return result;
+        })();
+        profileColorRequests.set(uid, request);
+        request.finally(() => profileColorRequests.delete(uid)).catch(() => {});
+      }
+      request.then(result => { if (active) setColors(result); })
+        .catch(error => console.warn("[profile-colors] Could not load colors", error));
     }
-    request.then((result) => { if (active) setColors(result); }).catch((error) => console.warn("[profile-colors] Could not load colors", error));
-    return () => { active = false; };
+    return () => {
+      active = false;
+      listeners.delete(listener);
+      if (!listeners.size) profileColorListeners.delete(uid);
+    };
   }, [uid]);
   return colors;
 }
@@ -47,5 +98,16 @@ export function SpecialId({ uid, sid, className = "" }: { uid: string; sid: stri
 }
 export function UserName({ uid, name, className = "" }: { uid: string; name: string; className?: string }) {
   const colors = useProfileColors(uid);
-  return <span className={className} data-user-id={uid} style={colors.name_color ? { color: colors.name_color } : undefined}>{name}</span>;
+  const gradient = colors.name_gradient;
+  const validColors = Array.isArray(gradient?.colors) ? gradient.colors.filter((color): color is string => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)).slice(0, 4) : [];
+  const enabled = !!gradient?.enabled && validColors.length >= 2;
+  const direction = gradient?.direction === "vertical" ? "180deg" : gradient?.direction === "diagonal" ? "135deg" : gradient?.direction === "radial" ? "radial" : "90deg";
+  const backgroundImage = direction === "radial"
+    ? `radial-gradient(circle, ${validColors.join(", ")})`
+    : `linear-gradient(${direction}, ${validColors.join(", ")})`;
+  const animation = enabled && gradient?.animation && gradient.animation !== "none" ? `yaman-name-gradient yaman-gradient-${gradient.animation}` : enabled ? "yaman-name-gradient" : "";
+  const style: React.CSSProperties = enabled
+    ? { backgroundImage, backgroundSize: gradient?.animation === "pulse" ? "100% 100%" : "220% 220%", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent", ["--yaman-gradient-duration" as string]: `${Math.max(0.4, Math.min(10, Number(gradient?.speed) || 2.5))}s` }
+    : colors.name_color ? { color: colors.name_color } : {};
+  return <span className={`${className} ${animation}`.trim()} data-user-id={uid} style={style}>{name}</span>;
 }
