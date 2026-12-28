@@ -11,8 +11,11 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
   tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
+    // Generate a real static client shell for the locally bundled Android WebView.
+    // This removes the Android app's dependency on a remote SSR document while
+    // preserving client-side Supabase/API calls and the Cloudflare server build.
+    spa: { enabled: true },
+    // Keep the existing Nitro server entry for hosted Cloudflare deployments.
     server: { entry: "server" },
   },
 });
