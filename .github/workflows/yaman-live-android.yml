@@ -40,6 +40,11 @@ jobs:
           java-version: '21'
       - name: Install wrapper dependencies
         run: npm install
+      - name: Bundle the original Yaman Live loading logo for offline startup
+        run: |
+          mkdir -p www
+          cp ../public/yaman-live-logo.webp www/yaman-live-logo.webp
+          test -s www/yaman-live-logo.webp
       - name: Prepare Android platform
         run: npx cap add android
       - name: Generate the original Yaman Live launcher icon
