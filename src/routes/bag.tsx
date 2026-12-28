@@ -53,7 +53,13 @@ function Bag() {
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "تعذر تغيير العنصر"),
   });
-  const catalogById = new Map((catalog.data ?? []).map((item) => [item.id, item]));
+  const isVideoEntry = (item: { kind: StoreCatalogKind; mimeType: string; image: string }) => {
+    if (item.kind !== "entry") return false;
+    const mime = String(item.mimeType ?? "").toLowerCase();
+    const image = String(item.image ?? "").toLowerCase();
+    return mime.startsWith("video/") || /\\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(image);
+  };
+  const catalogById = new Map((catalog.data ?? []).filter((item) => !isVideoEntry(item)).map((item) => [item.id, item]));
   const now = Date.now();
   const owned = (bag.data ?? []).flatMap((row) => {
     const item = catalogById.get(row.catalog_id);
