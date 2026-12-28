@@ -1861,7 +1861,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const seatColumns = Math.max(...seatRows);
   const seatGridPositions = seatRows.flatMap((rowSize, rowIndex) =>
     Array.from({ length: rowSize }, (_, columnIndex) => ({
-      gridColumnStart: Math.floor((seatColumns - rowSize) / 2) + columnIndex + 1,
+      // Seat order starts at the right edge on iPad and other screen sizes.
+      gridColumnStart: seatColumns - Math.floor((seatColumns - rowSize) / 2) - columnIndex,
       gridRowStart: rowIndex + 1,
     })),
   );
