@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ArrowDown, ArrowUp, Pin, Armchair, Award, BadgeDollarSign, Bell, Building2, CalendarDays, ChevronLeft, CircleDashed, Coins, Crown, DoorOpen, FlaskConical, FolderUp, Gift, Hash, Image as ImageIcon, MessageCircle, Music2, Volume2, Palette, PartyPopper, Rocket, ScrollText, Search, Send, ShieldCheck, SquareDashed, Trash2, TrendingUp, Upload, Users, Wallet, Wrench, SlidersHorizontal, CheckCircle2, XCircle, Loader2, KeyRound, Smile, Activity, type LucideIcon } from 'lucide-react';
@@ -1895,7 +1895,7 @@ function Style({ d, uid, setUid, refresh }: P) {
   const previewClass = gradientEnabled && validGradientColors.length >= 2
     ? `yaman-name-gradient yaman-gradient-${animation}`
     : "";
-  const previewStyle: React.CSSProperties = gradientEnabled && validGradientColors.length >= 2
+  const previewStyle: CSSProperties = gradientEnabled && validGradientColors.length >= 2
     ? { backgroundImage: previewBackground, backgroundSize: animation === "pulse" ? "100% 100%" : "220% 220%", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent", ["--yaman-gradient-duration" as string]: `${Math.max(.4, Math.min(10, Number(speed) || 2.5))}s` }
     : { color: nameColor };
 
