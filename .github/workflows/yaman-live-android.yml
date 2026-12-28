@@ -85,6 +85,8 @@ jobs:
             echo "::error::The native app shell must not point to a preview website."
             exit 1
           fi
+      - name: Install native Capacitor toolchain
+        run: npm install --no-audit --no-fund --package-lock=false
       - name: Prepare Android platform
         run: npx cap add android
       - name: Generate the original Yaman Live launcher icon
