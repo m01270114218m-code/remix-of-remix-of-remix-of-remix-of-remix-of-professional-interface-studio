@@ -1437,9 +1437,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     flightId.current += 1;
     const id = flightId.current;
     const nextFlight = { id, gift, targets, fast, qty, recipientAvatars };
-    // Queue every send in arrival order. Never replace or discard a send:
-    // each gift gets its own full on-screen display before the next begins.
-    setFlights((current) => [...current, nextFlight]);
+    // Keep the animation layer bounded on low-memory Android devices.
+    // Payments and realtime gift records continue independently; only the oldest
+    // visual effect is retired when a burst exceeds the three-flight render budget.
+    setFlights((current) => {
+      if (current.length < 3) return [...current, nextFlight];
+      const [retired, ...visible] = current;
+      pendingGiftFlights.current.delete(retired.id);
+      finishedGiftFlights.current.delete(retired.id);
+      return [...visible, nextFlight];
+    });
     return id;
   };
 
