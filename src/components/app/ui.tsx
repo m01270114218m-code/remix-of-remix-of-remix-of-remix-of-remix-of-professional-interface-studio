@@ -94,7 +94,16 @@ function useProfileColors(uid: string) {
 }
 export function SpecialId({ uid, sid, className = "" }: { uid: string; sid: string | null; className?: string }) {
   const colors = useProfileColors(uid);
-  return <span className={className} dir="ltr" style={colors.id_color ? { color: colors.id_color } : undefined}>{sid || uid}</span>;
+  const gradient = colors.name_gradient;
+  const validColors = Array.isArray(gradient?.colors) ? gradient.colors.filter((color): color is string => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)).slice(0, 4) : [];
+  const enabled = !!gradient?.enabled && !!(gradient as any)?.id_enabled && validColors.length >= 2;
+  const direction = gradient?.direction === "vertical" ? "180deg" : gradient?.direction === "diagonal" ? "135deg" : gradient?.direction === "radial" ? "radial" : "90deg";
+  const backgroundImage = direction === "radial" ? `radial-gradient(circle, ${validColors.join(", ")})` : `linear-gradient(${direction}, ${validColors.join(", ")})`;
+  const animation = enabled && gradient?.animation && gradient.animation !== "none" ? `yaman-name-gradient yaman-gradient-${gradient.animation}` : "";
+  const style: CSSProperties = enabled
+    ? { backgroundImage, backgroundSize: gradient?.animation === "pulse" ? "100% 100%" : "220% 220%", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent", ["--yaman-gradient-duration" as string]: `${Math.max(0.4, Math.min(10, Number(gradient?.speed) || 2.5))}s` }
+    : colors.id_color ? { color: colors.id_color } : {};
+  return <span className={`${className} ${enabled ? animation : ""}`.trim()} dir="ltr" style={style}>{sid || uid}</span>;
 }
 export function UserName({ uid, name, className = "" }: { uid: string; name: string; className?: string }) {
   const colors = useProfileColors(uid);
