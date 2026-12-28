@@ -1081,8 +1081,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
     const mine = roomSync.seats.find((row) => row.user_id === authUserId);
     setRoom((current) => {
-      // Keep the configured seat grid stable if a moderation RPC removes a room_seats row.
-      const count = Math.max(current.seats.length, mapped.length);
+      // The room pattern is authoritative: never keep stale seats beyond its configured count.
+      const count = Math.max(1, Number(roomSync.room?.seat_count ?? ROOM_MODES.find((item) => item.id === roomSync.room?.mode_id)?.seats ?? current.seats.length));
       const seats = Array.from({ length: count }, (_, index) =>
         mapped.find((seat) => seat.no === index + 1) ?? {
           no: index + 1,
@@ -1835,7 +1835,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     .sort((a, b) => b.hearts - a.hearts || a.uid.localeCompare(b.uid));
   const seatCount = room.seats.length;
   // Count occupied microphone seats, not all people present in the room.
-  const activeMicCount = new Set(roomSync.seats.filter((seat) => !!seat.user_id && !banned.includes(seat.user_id) && !kicked.includes(seat.user_id)).map((seat) => seat.user_id)).size;
+  const activeMicCount = new Set(roomSync.seats.filter((seat) => seat.seat_number >= 0 && seat.seat_number < seatCount && !!seat.user_id && !banned.includes(seat.user_id) && !kicked.includes(seat.user_id)).map((seat) => seat.user_id)).size;
   const fiveCols = seatCount % 5 === 0;
   const compact = seatCount > 8 && !fiveCols;
   // Room notices (join/share/system) are not chat messages; keep only user chat and real gift activity.
