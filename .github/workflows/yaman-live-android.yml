@@ -73,7 +73,10 @@ jobs:
             const rel = attrs.match(/\brel=["']([^"']+)["']/i)?.[1] ?? "";
             const ref = tag === "script" ? src : /stylesheet|modulepreload|preload/i.test(rel) ? href : null;
             if (!ref) continue;
-            if (/^(https?:|\/\/)/i.test(ref)) {
+            // Google Fonts is optional typography; Android uses system fallback fonts offline.
+            // Remote JavaScript and application stylesheets remain forbidden.
+            if (/^(https?:|\\/\\/)/i.test(ref)) {
+              if (tag === "link" && /fonts\\.googleapis\\.com/i.test(ref)) continue;
               throw new Error("Native app entry depends on a remote script/style asset: " + ref);
             }
             if (/^(data:|blob:|#)/i.test(ref)) continue;
