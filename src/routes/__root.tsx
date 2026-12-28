@@ -10,7 +10,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -28,6 +28,25 @@ function NotFoundComponent() {
         <h1 className="mt-4 text-lg font-bold text-foreground">الصفحة غير موجودة</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر العثور على الصفحة المطلوبة.</p>
         <button type="button" onClick={() => { window.location.href = "/"; }} className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]">العودة للتطبيق</button>
+      </section>
+    </div>
+  );
+}
+
+function OfflineNotice() {
+  return (
+    <div className="fixed inset-0 z-[20000] flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
+      <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
+        <div className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-2xl text-destructive" aria-hidden="true">!</div>
+        <h1 className="mt-4 text-lg font-bold text-foreground">لا يوجد اتصال بالإنترنت</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر الاتصال بالشبكة. تحقق من الإنترنت ثم أعد المحاولة.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
+        >
+          إعادة التحميل
+        </button>
       </section>
     </div>
   );
