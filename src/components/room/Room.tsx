@@ -35,6 +35,8 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
+import { useCloud } from "@/components/app/cloud";
+import { canAdmin } from "@/components/app/control-rules";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, GUESTS, IMG, LEVELS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity, giftBoxTabForGift } from "./data";
@@ -368,6 +370,8 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
 
 export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMinimize, isMinimized = false, isEntryOverlay = false, onEntryAccepted, onCancelRoomEntry }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void; onMinimize: () => void; isMinimized?: boolean; isEntryOverlay?: boolean; onEntryAccepted?: () => void; onCancelRoomEntry?: () => void }) {
   setRoomUser(user);
+  const cloud = useCloud();
+  const isAppAdmin = canAdmin(cloud.data?.roles ?? []);
   const navigate = useNavigate();
   // Initialize the room subscription before reading any of its state below.
   const [entryPassword, setEntryPassword] = useState<string | null>(null);
@@ -1872,7 +1876,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         <Lock className="size-10 text-destructive" aria-hidden />
         <h1 className="text-xl font-bold">تعذر دخول الغرفة</h1>
         <p className="text-sm font-semibold text-destructive">سبب الخطأ والتشخيص</p>
-        {(authUserId === roomOwnerId || admins.includes(authUserId)) && (
+        {isAppAdmin && (
           <button
             type="button"
             onClick={() => {
