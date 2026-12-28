@@ -115,6 +115,7 @@ function SeatView({
   guest,
   compact,
   mine,
+  authUserId,
   guestAdmin,
   guestMuted,
   micOn,
@@ -132,6 +133,7 @@ function SeatView({
   guest: Guest | undefined;
   compact: boolean;
   mine: boolean;
+  authUserId: string;
   guestAdmin: boolean;
   guestMuted: boolean;
   micOn: boolean;
@@ -2027,6 +2029,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             compact={compact}
             guest={s.no === room.mySeat ? undefined : guestAt(s.no)}
             mine={s.no === room.mySeat}
+            authUserId={authUserId}
             guestAdmin={admins.includes(guestAt(s.no)?.uid ?? "")}
             guestMuted={micMuted.includes(guestAt(s.no)?.uid ?? "")}
             micOn={room.micOn}
