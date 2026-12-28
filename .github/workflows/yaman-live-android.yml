@@ -157,6 +157,7 @@ jobs:
           package com.yamanlive.app;
 
           import android.os.Bundle;
+          import android.webkit.WebView;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
@@ -164,6 +165,12 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(NativeGoogleAuthPlugin.class);
                   super.onCreate(savedInstanceState);
+                  // Prevent Android WebView's native long-press link/image popup.
+                  WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                  if (webView != null) {
+                      webView.setLongClickable(false);
+                      webView.setOnLongClickListener(view -> true);
+                  }
               }
 
               @Override
