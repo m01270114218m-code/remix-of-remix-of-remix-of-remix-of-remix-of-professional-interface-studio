@@ -1834,6 +1834,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     .filter((member) => member.hearts > 0)
     .sort((a, b) => b.hearts - a.hearts || a.uid.localeCompare(b.uid));
   const seatCount = room.seats.length;
+  // Count occupied microphone seats, not all people present in the room.
+  const activeMicCount = roomSync.seats.filter((seat) => !!seat.user_id && !banned.includes(seat.user_id) && !kicked.includes(seat.user_id)).length;
   const fiveCols = seatCount % 5 === 0;
   const compact = seatCount > 8 && !fiveCols;
   // Room notices (join/share/system) are not chat messages; keep only user chat and real gift activity.
@@ -2016,7 +2018,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         </div>
         <span className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 ps-0.5 pe-2 text-[10px]">
           <img src={IMG.avatar} alt="" className="size-4 rounded-full object-cover" />
-          <Users className="size-3" aria-hidden /> {members.filter((m) => !kicked.includes(m.id)).length}
+          <Users className="size-3" aria-hidden /> {activeMicCount}
         </span>
       </div>
 
