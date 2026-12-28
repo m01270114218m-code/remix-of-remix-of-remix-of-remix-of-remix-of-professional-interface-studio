@@ -1863,18 +1863,104 @@ function Roles(p: P) {
   return <><Pills value={role} onChange={setRole} options={Object.entries(roleNames).map(([k, n]) => ({ k, n }))} /><RoleToggle key={role} role={role} title={`صلاحية: ${roleNames[role]}`} {...p} />{role === 'supervisor' && <SupervisorPanel mode="permissions" profiles={p.d.profiles} roles={p.d.allRoles} adminId={p.d.profile?.id ?? ''} />}</>;
 }
 
-function Style({ d, action, uid, setUid }: P) {
-  const [nameColor, setNameColor] = useState('#f5c542');
-  const [idColor, setIdColor] = useState('#4fc3f7');
-  const user = findProfile(d.profiles, uid);
-  return <Block title="تلوين الاسم والـ ID"><UserPick uid={uid} setUid={setUid} profiles={d.profiles} />
-    <div className="grid grid-cols-2 gap-2"><Field label="لون الاسم"><input type="color" className="h-10 w-full rounded-xl bg-secondary p-1" value={nameColor} onChange={e => setNameColor(e.target.value)} /></Field><Field label="لون الـ ID"><input type="color" className="h-10 w-full rounded-xl bg-secondary p-1" value={idColor} onChange={e => setIdColor(e.target.value)} /></Field></div>
-    <div className="flex flex-col items-center gap-2 rounded-xl bg-muted py-4"><b className="name-tinted text-[16px]" style={{ ['--nc' as string]: nameColor }}>{user?.name ?? 'اسم المستخدم'}</b><span className="id-glass inline-flex rounded-full px-3 text-[12px] font-black leading-[22px]" style={{ ['--idc' as string]: idColor }} dir="ltr">ID {user?.special_id ?? user?.uid ?? '0000'}</span></div>
-    <div className="grid grid-cols-2 gap-2"><Button disabled={!user} onClick={() => void action('style', { uid, name_color: nameColor, id_color: idColor })}>نشر الألوان</Button><Button variant="outline" disabled={!user} onClick={() => void action('style', { uid, name_color: '', id_color: '' })}>إزالة الألوان</Button></div>
-    {user && <p className="text-center text-[11px] text-muted-foreground">الحالي: <UserName uid={String(user.uid)} name={user.name} /> · <SpecialId uid={String(user.uid)} sid={user.special_id} /></p>}
+function Style({ d, uid, setUid, refresh }: P) {
+  const user = findProfile(d.profiles, uid) as any;
+  const [nameColor, setNameColor] = useState("#ffffff");
+  const [idColor, setIdColor] = useState("#4fc3f7");
+  const [gradientEnabled, setGradientEnabled] = useState(false);
+  const [gradientColors, setGradientColors] = useState(["#ff3b81", "#4f8cff", "#8b5cf6"]);
+  const [direction, setDirection] = useState("horizontal");
+  const [animation, setAnimation] = useState("shift");
+  const [speed, setSpeed] = useState("2.5");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setNameColor(/^#[0-9a-f]{6}$/i.test(String(user?.name_color ?? "")) ? user.name_color : "#ffffff");
+    setIdColor(/^#[0-9a-f]{6}$/i.test(String(user?.id_color ?? "")) ? user.id_color : "#4fc3f7");
+    const saved = user?.name_gradient;
+    setGradientEnabled(!!saved?.enabled && Array.isArray(saved?.colors) && saved.colors.length >= 2);
+    setGradientColors(Array.isArray(saved?.colors) && saved.colors.length >= 2
+      ? [...saved.colors, "#8b5cf6"].slice(0, 3)
+      : ["#ff3b81", "#4f8cff", "#8b5cf6"]);
+    setDirection(["horizontal", "vertical", "diagonal", "radial"].includes(saved?.direction) ? saved.direction : "horizontal");
+    setAnimation(["shift", "flow", "pulse", "none"].includes(saved?.animation) ? saved.animation : "shift");
+    setSpeed(String(Math.max(.4, Math.min(10, Number(saved?.speed) || 2.5))));
+  }, [uid, user?.uid]);
+
+  const validGradientColors = gradientColors.filter(color => /^#[0-9a-f]{6}$/i.test(color));
+  const previewDirection = direction === "vertical" ? "180deg" : direction === "diagonal" ? "135deg" : direction === "radial" ? "radial" : "90deg";
+  const previewBackground = previewDirection === "radial"
+    ? `radial-gradient(circle, ${validGradientColors.join(", ")})`
+    : `linear-gradient(${previewDirection}, ${validGradientColors.join(", ")})`;
+  const previewClass = gradientEnabled && validGradientColors.length >= 2
+    ? `yaman-name-gradient yaman-gradient-${animation}`
+    : "";
+  const previewStyle: React.CSSProperties = gradientEnabled && validGradientColors.length >= 2
+    ? { backgroundImage: previewBackground, backgroundSize: animation === "pulse" ? "100% 100%" : "220% 220%", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent", ["--yaman-gradient-duration" as string]: `${Math.max(.4, Math.min(10, Number(speed) || 2.5))}s` }
+    : { color: nameColor };
+
+  const saveStyle = async (clear = false) => {
+    if (!user || saving) return;
+    if (!clear && gradientEnabled && validGradientColors.length < 2) {
+      toast("اختر لونين صحيحين على الأقل للتدرج");
+      return;
+    }
+    setSaving(true);
+    try {
+      const gradient = clear || !gradientEnabled ? null : {
+        enabled: true,
+        colors: validGradientColors,
+        direction,
+        animation,
+        speed: Math.max(.4, Math.min(10, Number(speed) || 2.5)),
+      };
+      const { error } = await (supabase as any).rpc("admin_set_profile_style", {
+        p_uid: String(user.uid),
+        p_name_color: clear ? null : nameColor,
+        p_id_color: clear ? null : idColor,
+        p_name_gradient: gradient,
+      });
+      if (error) throw new Error(error.message);
+      toast.success(clear ? "تمت إزالة ألوان الاسم والإيدي" : "تم حفظ ألوان الاسم والحركة");
+      await refresh();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "تعذّر حفظ الألوان");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return <Block title="تعيين ألوان الاسم والـ ID">
+    <UserPick uid={uid} setUid={setUid} profiles={d.profiles} />
+    <div className="grid grid-cols-2 gap-2">
+      <Field label="اللون الأساسي للاسم"><input type="color" className="h-10 w-full rounded-xl bg-secondary p-1" value={nameColor} onChange={e => setNameColor(e.target.value)} /></Field>
+      <Field label="لون الـ ID"><input type="color" className="h-10 w-full rounded-xl bg-secondary p-1" value={idColor} onChange={e => setIdColor(e.target.value)} /></Field>
+    </div>
+    <Block title="التدرج اللوني المتحرك">
+      <label className="flex items-center justify-between rounded-xl bg-muted px-3 py-3 text-sm font-bold">
+        <span>تفعيل التدرج المتحرك للاسم</span>
+        <input type="checkbox" checked={gradientEnabled} onChange={e => setGradientEnabled(e.target.checked)} className="size-5 accent-primary" />
+      </label>
+      <div className="grid grid-cols-3 gap-2">
+        {gradientColors.map((color, index) => <Field key={index} label={`لون ${index + 1}`}><input type="color" className="h-10 w-full rounded-xl bg-secondary p-1" value={color} onChange={e => setGradientColors(current => current.map((item, i) => i === index ? e.target.value : item))} /></Field>)}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="اتجاه التدرج"><select className={fieldClass} value={direction} onChange={e => setDirection(e.target.value)}><option value="horizontal">أفقي</option><option value="vertical">رأسي</option><option value="diagonal">قطري</option><option value="radial">دائري</option></select></Field>
+        <Field label="طريقة الحركة"><select className={fieldClass} value={animation} onChange={e => setAnimation(e.target.value)}><option value="shift">انسياب الألوان</option><option value="flow">تحريك متواصل</option><option value="pulse">نبض لوني</option><option value="none">ثابت بدون حركة</option></select></Field>
+      </div>
+      <Field label={`سرعة الحركة: ${speed} ثانية`}><input type="range" min="0.4" max="10" step="0.1" value={speed} onChange={e => setSpeed(e.target.value)} className="w-full accent-primary" /></Field>
+      <div className="rounded-xl bg-muted px-3 py-5 text-center">
+        <span className={`inline-block text-xl font-black drop-shadow-sm ${previewClass}`} style={previewStyle}>{user?.name ?? "معاينة اسم المستخدم"}</span>
+        <p className="mt-2 text-[10px] text-muted-foreground">معاينة مباشرة للشكل الذي سيظهر في المايك والدردشة والرسائل والملف الشخصي</p>
+      </div>
+    </Block>
+    <div className="grid grid-cols-2 gap-2">
+      <Button disabled={!user || saving} onClick={() => void saveStyle(false)}>{saving ? "جارٍ الحفظ..." : "حفظ وتطبيق الألوان"}</Button>
+      <Button variant="outline" disabled={!user || saving} onClick={() => void saveStyle(true)}>إزالة الألوان</Button>
+    </div>
+    {user && <p className="text-center text-[11px] text-muted-foreground">المطبق حاليًا: <UserName uid={String(user.uid)} name={user.name} /> · <SpecialId uid={String(user.uid)} sid={user.special_id} /></p>}
   </Block>;
 }
-
 function Agencies({ d, action, uid, setUid }: P) {
   const [name, setName] = useState('');
   const user = findProfile(d.profiles, uid);
