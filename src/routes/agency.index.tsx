@@ -89,7 +89,6 @@ function AgencyCard({ agency }: { agency: Agency }) {
       </div>
       {agency.description ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">{agency.description}</p> : null}
       {agency.contact_phone ? <p className="mt-2 rounded-xl bg-hall-box px-3 py-2 text-sm" dir="ltr">التواصل: {agency.contact_phone}</p> : null}
-      {agency.contact_url ? <a href={agency.contact_url} target="_blank" rel="noreferrer" className="mt-2 block break-all rounded-xl bg-hall-box px-3 py-2 text-sm text-gold" dir="ltr">{agency.contact_url}</a> : null}
       {agency.join_requirements ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">شروط الانضمام: {agency.join_requirements}</p> : null}
       {agency.announcement ? <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-hall-box px-3 py-2 text-sm leading-6">{agency.announcement}</p> : null}
     </HallPanel>
