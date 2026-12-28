@@ -40,11 +40,60 @@ jobs:
           java-version: '21'
       - name: Install wrapper dependencies
         run: npm install
-      - name: Bundle the original Yaman Live loading logo for offline startup
+      - name: Build and bundle the complete Yaman Live interface locally
+        working-directory: .
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.YAMAN_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.YAMAN_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          mkdir -p www
-          cp ../public/yaman-live-logo.webp www/yaman-live-logo.webp
-          test -s www/yaman-live-logo.webp
+          set -euo pipefail
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::Add YAMAN_SUPABASE_URL to repository Actions secrets."; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Add YAMAN_SUPABASE_PUBLISHABLE_KEY to repository Actions secrets."; exit 1; }
+          bun install --frozen-lockfile
+          CAPACITOR=1 bun run build
+          WEB_DIR=".output/public"
+          test -d "$WEB_DIR"
+          SHELL_HTML=""
+          for candidate in "$WEB_DIR/_shell.html" "$WEB_DIR/index.html"; do
+            if [ -s "$candidate" ]; then SHELL_HTML="$candidate"; break; fi
+          done
+          test -n "$SHELL_HTML" || { echo "::error::No built Yaman Live HTML shell found."; exit 1; }
+          rm -rf native/www
+          mkdir -p native/www
+          cp -a "$WEB_DIR/." native/www/
+          if [ "$SHELL_HTML" != "$WEB_DIR/index.html" ]; then
+            cp "$SHELL_HTML" native/www/index.html
+          fi
+          test -s native/www/index.html
+          test -d native/www/assets
+          node - native/www/index.html native/www <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const [htmlPath, webRoot] = process.argv.slice(2);
+          const html = fs.readFileSync(htmlPath, "utf8");
+          const refs = [];
+          for (const match of html.matchAll(/<(script|link)\\b([^>]*)>/gi)) {
+            const tag = match[1].toLowerCase();
+            const attrs = match[2];
+            const src = attrs.match(/\\bsrc=["']([^"']+)["']/i)?.[1];
+            const href = attrs.match(/\\bhref=["']([^"']+)["']/i)?.[1];
+            const rel = attrs.match(/\\brel=["']([^"']+)["']/i)?.[1] ?? "";
+            const ref = tag === "script" ? src : /stylesheet|modulepreload|preload/i.test(rel) ? href : null;
+            if (!ref || /^(https?:|data:|blob:|#|\\/\\/)/i.test(ref)) continue;
+            refs.push(ref);
+          }
+          if (!refs.length) throw new Error("No local JavaScript/CSS entry assets found.");
+          const missing = refs.filter(ref => {
+            const pathname = decodeURIComponent(ref.split(/[?#]/, 1)[0]).replace(/^\\//, "");
+            return !fs.existsSync(path.join(webRoot, pathname));
+          });
+          if (missing.length) throw new Error("Missing bundled entry assets: " + missing.join(", "));
+          console.log("Verified bundled Yaman Live entry assets:", refs.join(", "));
+          NODE
+          if grep -Eq 'voice-rooms-integration-preview|pages\\.dev' native/www/index.html; then
+            echo "::error::The native app shell must not point to a preview website."
+            exit 1
+          fi
       - name: Prepare Android platform
         run: npx cap add android
       - name: Generate the original Yaman Live launcher icon
