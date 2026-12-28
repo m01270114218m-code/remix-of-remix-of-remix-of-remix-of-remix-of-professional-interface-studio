@@ -75,8 +75,8 @@ jobs:
             if (!ref) continue;
             // Google Fonts is optional typography; Android uses system fallback fonts offline.
             // Remote JavaScript and application stylesheets remain forbidden.
-            if (/^(https?:|\\/\\/)/i.test(ref)) {
-              if (tag === "link" && /fonts\\.googleapis\\.com/i.test(ref)) continue;
+            if (ref.startsWith("http:") || ref.startsWith("https:") || ref.startsWith("//")) {
+              if (tag === "link" && ref.includes("fonts.googleapis.com")) continue;
               throw new Error("Native app entry depends on a remote script/style asset: " + ref);
             }
             if (/^(data:|blob:|#)/i.test(ref)) continue;
