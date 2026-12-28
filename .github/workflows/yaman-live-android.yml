@@ -26,13 +26,15 @@ jobs:
           java-version: '21'
       - name: Build and bundle the complete Yaman Live interface locally
         working-directory: .
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.YAMAN_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.YAMAN_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
-          test -n "$VITE_SUPABASE_URL" || { echo "::error::Add YAMAN_SUPABASE_URL to repository Actions secrets."; exit 1; }
-          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Add YAMAN_SUPABASE_PUBLISHABLE_KEY to repository Actions secrets."; exit 1; }
+          set -a
+          source .env
+          set +a
+          export VITE_SUPABASE_URL="${VITE_SUPABASE_URL:-${SUPABASE_URL:-}}"
+          export VITE_SUPABASE_PUBLISHABLE_KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:-${SUPABASE_PUBLISHABLE_KEY:-}}"
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::The repository .env is missing VITE_SUPABASE_URL."; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::The repository .env is missing VITE_SUPABASE_PUBLISHABLE_KEY."; exit 1; }
           npm install --no-audit --no-fund --package-lock=false
           CAPACITOR=1 npm run build
           WEB_DIR=".output/public"
