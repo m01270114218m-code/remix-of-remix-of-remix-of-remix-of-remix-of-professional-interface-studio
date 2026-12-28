@@ -1857,13 +1857,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   if (roomSync.syncError) {
     return (
       <main
-        className="pointer-events-auto fixed inset-0 z-[9999] flex min-h-dvh w-full items-center justify-center bg-black/60 px-5 py-6"
         dir="rtl"
+        style={{ position: "fixed", inset: 0, zIndex: 99999, display: "flex", minHeight: "100dvh", width: "100%", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,.58)", padding: "24px 20px", pointerEvents: "auto" }}
       >
         <section
           role="alertdialog"
           aria-modal="true"
-          className="w-full max-w-[360px] rounded-[26px] bg-white p-5 text-center text-slate-900 shadow-2xl"
+          style={{ width: "100%", maxWidth: 360, borderRadius: 26, background: "#ffffff", color: "#0f172a", padding: 20, textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,.3)" }}
         >
           <div className="mx-auto grid size-14 place-items-center rounded-full bg-rose-50 text-rose-600">
             <Lock className="size-7" aria-hidden />
