@@ -37,7 +37,7 @@ jobs:
           test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::The repository .env is missing VITE_SUPABASE_PUBLISHABLE_KEY."; exit 1; }
           npm install --no-audit --no-fund --package-lock=false
           CAPACITOR=1 npm run build
-          WEB_DIR=".output/public"
+          WEB_DIR="dist"
           test -d "$WEB_DIR"
           SHELL_HTML=""
           for candidate in "$WEB_DIR/_shell.html" "$WEB_DIR/index.html"; do
