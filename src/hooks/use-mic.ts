@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 const NativeMicPermission = registerPlugin<{ requestPermission: () => Promise<{ granted: boolean }> }>("NativeMicrophonePermission");
+const NativeAudio = registerPlugin<{ activateVoiceMode: () => Promise<{ active: boolean }>; deactivateVoiceMode: () => Promise<void> }>("NativeAudio");
 
 type Signal = { from: string; to: string; kind: "offer" | "answer" | "candidate" | "request-offer"; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
 const rtcConfig: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
@@ -19,6 +20,23 @@ export function useMic(roomId: string, userId: string) {
   const audioRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const pendingRef = useRef(new Map<string, RTCIceCandidateInit[]>());
+
+  // Android owns voice-call audio routing/focus for the lifetime of the room.
+  // WebRTC media capture remains inside Android WebView and uses Android's native permission bridge.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let mounted = true;
+    void NativeAudio.activateVoiceMode().catch((error) => {
+      console.warn("Android voice audio mode could not be activated", error);
+    });
+    return () => {
+      if (!mounted) return;
+      mounted = false;
+      void NativeAudio.deactivateVoiceMode().catch((error) => {
+        console.warn("Android voice audio mode could not be restored", error);
+      });
+    };
+  }, []);
 
   const send = useCallback((signal: Signal) => {
     void channelRef.current?.send({ type: "broadcast", event: "signal", payload: signal });
@@ -167,6 +185,9 @@ export function useMic(roomId: string, userId: string) {
       if (!permission?.granted) {
         throw new Error("تم رفض إذن استخدام الميكروفون. يمكنك السماح به من إعدادات التطبيق.");
       }
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("خدمة الميكروفون غير متاحة في WebView الخاص بأندرويد. حدّث Android System WebView ثم أعد فتح التطبيق.");
     }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     streamRef.current = stream;
