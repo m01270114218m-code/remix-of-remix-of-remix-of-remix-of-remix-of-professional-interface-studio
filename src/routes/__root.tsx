@@ -9,7 +9,9 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Capacitor } from "@capacitor/core";
+import { Network } from "@capacitor/network";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -146,7 +148,93 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <NativeNetworkGuard />
       <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
     </QueryClientProvider>
+  );
+}
+
+/**
+ * Native-only connection guard. It deliberately leaves the web preview unchanged.
+ * The Android shell has no remote server.url; this overlay covers the app only when
+ * Android reports that the device has no network connection.
+ */
+function NativeNetworkGuard() {
+  const [offline, setOffline] = useState(false);
+  const [checking, setChecking] = useState(false);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let disposed = false;
+    let wasOffline = false;
+    let listener: { remove: () => Promise<void> } | undefined;
+
+    const applyStatus = (connected: boolean) => {
+      if (disposed) return;
+      if (!connected) {
+        wasOffline = true;
+        setOffline(true);
+        return;
+      }
+      setOffline(false);
+      if (wasOffline) {
+        wasOffline = false;
+        window.location.reload();
+      }
+    };
+
+    void Network.getStatus()
+      .then((status) => applyStatus(status.connected))
+      .catch(() => setOffline(true));
+
+    void Network.addListener("networkStatusChange", (status) => {
+      applyStatus(status.connected);
+    }).then((handle) => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    });
+
+    return () => {
+      disposed = true;
+      if (listener) void listener.remove();
+    };
+  }, []);
+
+  if (!offline) return null;
+
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="fixed inset-0 z-[99999] flex min-h-screen items-center justify-center bg-[#101820] px-6 text-center text-white"
+      dir="rtl"
+    >
+      <div className="w-full max-w-sm">
+        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-4xl">
+          <span aria-hidden="true">⌁</span>
+        </div>
+        <h2 className="text-2xl font-bold">الإنترنت غير متصل</h2>
+        <p className="mt-3 text-sm leading-7 text-white/75">
+          اتأكد من اتصال الإنترنت، وبعدها اضغط إعادة المحاولة.
+        </p>
+        <button
+          type="button"
+          disabled={checking}
+          onClick={async () => {
+            setChecking(true);
+            try {
+              const status = await Network.getStatus();
+              if (status.connected) window.location.reload();
+            } finally {
+              setChecking(false);
+            }
+          }}
+          className="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-5 py-3 font-bold text-[#101820] disabled:opacity-60"
+        >
+          {checking ? "جارٍ التحقق..." : "إعادة المحاولة"}
+        </button>
+      </div>
+    </div>
   );
 }
