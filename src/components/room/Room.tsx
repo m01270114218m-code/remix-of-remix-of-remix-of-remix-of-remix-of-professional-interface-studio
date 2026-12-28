@@ -1,6 +1,5 @@
 import {
   Flame,
-  Copy,
   Heart,
   Home,
   LayoutGrid,
@@ -35,8 +34,6 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
-import { useCloud } from "@/components/app/cloud";
-import { canAdmin } from "@/components/app/control-rules";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
 import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, GUESTS, IMG, LEVELS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity, giftBoxTabForGift } from "./data";
@@ -370,8 +367,6 @@ function WinBanner({ wins, luxury, own, winner, onHide, onGiftDone, onWinnerDone
 
 export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMinimize, isMinimized = false, isEntryOverlay = false, onEntryAccepted, onCancelRoomEntry }: { roomId: string; user: RoomIdentity; authUserId: string; roomOwnerId: string; onExitRoom: () => void; onMinimize: () => void; isMinimized?: boolean; isEntryOverlay?: boolean; onEntryAccepted?: () => void; onCancelRoomEntry?: () => void }) {
   setRoomUser(user);
-  const cloud = useCloud();
-  const isAppAdmin = canAdmin(cloud.data?.roles ?? []);
   const navigate = useNavigate();
   // Initialize the room subscription before reading any of its state below.
   const [entryPassword, setEntryPassword] = useState<string | null>(null);
@@ -506,9 +501,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [combo, setCombo] = useState<{ gift: Gift; qty: number; targets: number[]; recipientIds: string[]; recipientNames: string[]; count: number; msgId: number } | null>(null);
   const comboCountsRef = useRef(new Map<number, number>());
   const [draft, setDraft] = useState("");
-  const [chatSendError, setChatSendError] = useState<string | null>(null);
-  const [errorReportSending, setErrorReportSending] = useState(false);
-  const [errorReported, setErrorReported] = useState(false);
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId);
@@ -1594,12 +1586,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const sendChat = () => {
     const text = draft.trim().slice(0, 200);
     if (!text) return;
-    setChatSendError(null);
-    void roomSync.sendMessage(text).then(() => { setDraft(""); close(); }).catch((error) => {
-      const message = error instanceof Error ? error.message : "تعذر إرسال الرسالة. تحقق من الاتصال وحاول مرة أخرى.";
-      setChatSendError(message);
-      toast.error(message);
-    });
+    void roomSync.sendMessage(text).then(() => { setDraft(""); close(); }).catch((error) => toast.error(error.message));
   };
 
   const pickBg = async (bg: Background) => {
@@ -1854,69 +1841,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   // Keep the complete room DOM and audio elements mounted while docked.
   // Moving the visual surface off-screen avoids a room remount on instant restore.
-  if (roomSync.syncError) {
-    return (
-      <main
-        dir="rtl"
-        style={{ position: "fixed", inset: 0, zIndex: 99999, display: "flex", minHeight: "100dvh", width: "100%", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,.58)", padding: "24px 20px", pointerEvents: "auto" }}
-      >
-        <section
-          role="alertdialog"
-          aria-modal="true"
-          style={{ width: "100%", maxWidth: 360, borderRadius: 26, background: "#ffffff", color: "#0f172a", padding: 20, textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,.3)" }}
-        >
-          <div className="mx-auto grid size-14 place-items-center rounded-full bg-rose-50 text-rose-600">
-            <Lock className="size-7" aria-hidden />
-          </div>
-          <h1 className="mt-3 text-lg font-bold">تعذر دخول الغرفة</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            حدثت مشكلة أثناء الدخول. يمكنك إبلاغ الإدارة للمساعدة.
-          </p>
-          {errorReported ? (
-            <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
-              تم إرسال البلاغ إلى الإدارة بنجاح.
-            </p>
-          ) : (
-            <button
-              type="button"
-              disabled={errorReportSending}
-              onClick={async () => {
-                setErrorReportSending(true);
-                try {
-                  const { data: authData, error: authError } = await supabase.auth.getUser();
-                  if (authError || !authData.user) throw new Error("انتهت جلسة الدخول. سجّل الدخول ثم أعد المحاولة.");
-                  const { error } = await (supabase as any).from("user_reports").insert({
-                    reporter_id: authData.user.id,
-                    room_id: roomId || null,
-                    category: "app_error",
-                    details: String(roomSync.syncError ?? "تعذر دخول الغرفة").slice(0, 5000),
-                  });
-                  if (error) throw error;
-                  setErrorReported(true);
-                  toast.success("تم إرسال البلاغ إلى الإدارة");
-                } catch (error) {
-                  toast.error(error instanceof Error ? error.message : "تعذر إرسال البلاغ. حاول مرة أخرى.");
-                } finally {
-                  setErrorReportSending(false);
-                }
-              }}
-              className="mt-5 flex min-h-11 w-full items-center justify-center rounded-xl bg-[#2563eb] px-4 text-sm font-bold text-white disabled:opacity-60"
-            >
-              {errorReportSending ? "جارٍ إرسال البلاغ..." : "إبلاغ الإدارة"}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onExitRoom}
-            className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
-          >
-            رجوع
-          </button>
-        </section>
-      </main>
-    );
-  }
-
   if (roomSync.passwordRequired) {
     return (
       <main className={isEntryOverlay
@@ -1933,6 +1857,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     );
   }
   if (isEntryOverlay) return null;
+  if (roomSync.syncError && !roomSync.ready) {
+    return (
+      <main className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground">
+        <Lock className="size-10 text-destructive" aria-hidden />
+        <h1 className="text-xl font-bold">تعذر دخول الغرفة</h1>
+        <p className="text-sm font-semibold text-destructive">سبب الخطأ والتشخيص</p>
+        <pre dir="auto" className="max-h-[38dvh] w-full overflow-auto whitespace-pre-wrap break-words rounded-xl border border-destructive/30 bg-black/35 p-3 text-start text-xs leading-6 text-foreground">{roomSync.syncError}</pre>
+        <button type="button" onClick={() => window.location.reload()} className="gold-button mt-2 rounded-full px-8 py-2.5 font-bold">إعادة المحاولة</button>
+        <button type="button" onClick={onExitRoom} className="rounded-full border border-border px-8 py-2.5 font-bold">رجوع</button>
+      </main>
+    );
+  }
 
   return (
     <main data-room-mini={isMinimized ? "true" : "false"} aria-hidden={isMinimized || undefined} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", "h-dvh min-h-[100dvh]")} style={isMinimized ? { position: "fixed", left: "-10000px", top: 0, width: "1px", height: "1px", minHeight: 0, maxHeight: "1px", overflow: "hidden", opacity: 0, pointerEvents: "none", zIndex: -1 } : undefined}>
@@ -2253,14 +2189,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
               placeholder="لندردش"
               maxLength={200}
               value={draft}
-              onChange={(e) => { setDraft(e.target.value); setChatSendError(null); }}
+              onChange={(e) => setDraft(e.target.value)}
               className="min-w-0 flex-1 bg-transparent py-2 text-lg text-sheet-foreground outline-hidden placeholder:text-sheet-muted"
             />
-            {chatSendError && (
-              <p role="alert" dir="auto" className="absolute bottom-full right-3 left-3 mb-2 max-h-24 overflow-auto rounded-lg border border-destructive/40 bg-background p-2 text-start text-xs text-destructive">
-                تعذر إرسال الرسالة: {chatSendError}
-              </p>
-            )}
             <button
               type="submit"
               aria-label="إرسال"

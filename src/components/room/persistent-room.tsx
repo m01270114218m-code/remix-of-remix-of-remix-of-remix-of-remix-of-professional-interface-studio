@@ -85,8 +85,6 @@ export function PersistentRoomHost() {
     refetchInterval: false,
     refetchOnWindowFocus: false,
     staleTime: 60_000,
-    retry: false,
-    refetchOnMount: "always",
   });
   useEffect(() => {
     if (!activeRoomId || !user?.id) return;
@@ -120,22 +118,7 @@ export function PersistentRoomHost() {
 
   // Only the room record is required to reveal the already-mounted room UI.
   // Profile, wallet and gift totals hydrate from cache/background without delaying restore.
-  if (!activeRoomId) return null;
-  if (loading || (!!user && room.isPending)) {
-    return <main dir="rtl" className="fixed inset-0 z-[500] flex flex-col items-center justify-center gap-4 bg-background px-5 text-center text-foreground">
-      <span aria-hidden="true" className="size-9 animate-spin rounded-full border-4 border-current/20 border-t-current" />
-      <h1 className="text-lg font-black">جاري تحميل الغرفة...</h1>
-      <p className="text-sm text-muted-foreground">يرجى الانتظار حتى تكتمل عملية الاتصال.</p>
-      <button type="button" onClick={() => { cancelRoomEntry(); void navigate({ to: "/" }); }} className="rounded-full border border-border px-7 py-3 font-bold">رجوع</button>
-    </main>;
-  }
-  if (!user) {
-    return <main dir="rtl" className="fixed inset-0 z-[500] flex flex-col items-center justify-center gap-3 bg-background px-5 text-center text-foreground">
-      <h1 className="text-xl font-black">تعذر التحقق من الحساب</h1>
-      <p className="text-sm text-muted-foreground">انتهت جلسة تسجيل الدخول أو تعذر تحميلها. ارجع وسجل الدخول ثم حاول مرة أخرى.</p>
-      <button type="button" onClick={() => { cancelRoomEntry(); void navigate({ to: "/" }); }} className="rounded-full border border-border px-7 py-3 font-bold">رجوع</button>
-    </main>;
-  }
+  if (!activeRoomId || loading || !user || room.isPending) return null;
   if (room.isError || !room.data) {
     const error = room.error as { message?: string; code?: string; details?: string; hint?: string } | null;
     const diagnostic = [
@@ -144,13 +127,13 @@ export function PersistentRoomHost() {
       error?.details ? `التفاصيل: ${error.details}` : "",
       error?.hint ? `اقتراح الخادم: ${error.hint}` : "",
       `Room ID: ${activeRoomId}`,
-    ].filter(Boolean).join("\\n");
+    ].filter(Boolean).join("\n");
     return <main dir="rtl" className="fixed inset-0 z-[500] flex flex-col items-center justify-center gap-3 bg-background px-5 text-center text-foreground">
       <h1 className="text-xl font-black">تعذر تحميل بيانات الغرفة</h1>
       <p className="text-sm text-muted-foreground">سبب الخطأ والتشخيص</p>
       <pre dir="auto" className="max-h-[45dvh] w-full max-w-md overflow-auto whitespace-pre-wrap break-words rounded-xl border border-destructive/30 bg-black/35 p-3 text-start text-xs leading-6">{diagnostic}</pre>
       <button type="button" onClick={() => void room.refetch()} className="rounded-full bg-primary px-7 py-3 font-bold text-primary-foreground">إعادة المحاولة</button>
-      <button type="button" onClick={() => { cancelRoomEntry(); void navigate({ to: "/" }); }} className="rounded-full border border-border px-7 py-3 font-bold">رجوع</button>
+      <button type="button" onClick={cancelRoomEntry} className="rounded-full border border-border px-7 py-3 font-bold">رجوع</button>
     </main>;
   }
   const profileData = profile.data;

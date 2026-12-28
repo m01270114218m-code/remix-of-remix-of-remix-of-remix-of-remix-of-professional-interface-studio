@@ -298,7 +298,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           if (active && (joinFailure.includes("ROOM_PASSWORD_REQUIRED") || joinFailure.includes("ROOM_PASSWORD_INVALID") || joinFailure.includes("ROOM_PASSWORD_RATE_LIMIT"))) {
             setPasswordRequired(true);
             setPasswordError(joinFailure.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : joinFailure.includes("ROOM_PASSWORD_RATE_LIMIT") ? "تم إيقاف المحاولات 5 دقائق بعد 5 كلمات مرور خاطئة." : null);
-          } else if (active) setSyncError(roomDiagnostic(joined.error ?? new Error(joinFailure || "تعذر إعادة دخول الغرفة."), "heartbeat_rejoin"));
+          } else if (active) setSyncError(joinFailure || "تعذر إعادة دخول الغرفة.");
           return;
         }
         if (active && previousSeat?.seat_status === "occupied") {
@@ -444,10 +444,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           refreshGiftStats().catch((error) => console.warn("Room gift totals could not be loaded", error)),
         ]);
         if (visit?.error) console.warn("Room visit history could not be recorded", visit.error);
-      })().catch((error) => {
-        if (active) setSyncError(roomDiagnostic(error, "room_background_initialization"));
-        console.warn("Room background initialization failed", error);
-      });
+      })().catch((error) => console.warn("Room background initialization failed", error));
     })().catch((error) => {
       if (active) {
         const message = error instanceof Error ? error.message : "";

@@ -130,7 +130,7 @@ export function ControlPanel() {
       {section === 'supervisor_items' && supervisor && supervisorPermissions['send_items'] && <SupervisorPanel mode="items" />}
       {section === 'supervisor_notifications' && supervisor && supervisorPermissions['send_notifications'] && <SupervisorPanel mode="notifications" canSendCoins={!!supervisorPermissions['send_coins']} />}
       {supervisor && supervisorSections.length === 0 && <Block title="صلاحيات المشرف"><Empty text="لم يتم تعيين أي صلاحية إرسال لهذا الحساب بعد." /></Block>}
-      {section === 'diagnostics' && admin && <Diagnostics />}
+      {section === 'diagnostics' && <Diagnostics />}
       {section === 'assets' && <Assets {...p} />}
       {section === 'room_assets' && <RoomAssetsSettings {...p} />}
       {section === 'room_games' && <RoomGamesSettings {...p} />}
@@ -2614,44 +2614,7 @@ function Notify({ d, action, uid, setUid, refresh }: P) {
 
 
 type DiagnosticItem = { name: string; detail: string; state: 'ok' | 'error' | 'checking' };
-type AppErrorReport = { id: string; reporter_id: string; room_id: string | null; details: string | null; created_at: string };
-
 function Diagnostics() {
-  const [reports, setReports] = useState<AppErrorReport[]>([]);
-  const [reportsLoading, setReportsLoading] = useState(true);
-  const [resolvingReport, setResolvingReport] = useState("");
-  const loadReports = async () => {
-    const { data, error } = await (supabase as any).from("user_reports")
-      .select("id,reporter_id,room_id,details,created_at")
-      .eq("category", "app_error")
-      .eq("status", "open")
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (error) toast.error("تعذر تحميل بلاغات أخطاء المستخدمين: " + error.message);
-    else setReports((data ?? []) as AppErrorReport[]);
-    setReportsLoading(false);
-  };
-  const resolveReport = async (id: string) => {
-    setResolvingReport(id);
-    const { error } = await (supabase as any).from("user_reports")
-      .update({ status: "resolved" })
-      .eq("id", id)
-      .eq("category", "app_error")
-      .eq("status", "open");
-    if (error) toast.error("تعذر إغلاق البلاغ: " + error.message);
-    else {
-      setReports((current) => current.filter((report) => report.id !== id));
-      toast.success("تم إغلاق البلاغ وإخفاؤه من القائمة");
-    }
-    setResolvingReport("");
-  };
-  useEffect(() => {
-    void loadReports();
-    const channel = supabase.channel("admin-app-error-reports")
-      .on("postgres_changes", { event: "*", schema: "public", table: "user_reports" }, () => { void loadReports(); })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, []);
   const [items, setItems] = useState<DiagnosticItem[]>([]);
   const [running, setRunning] = useState(false);
   const [checkedAt, setCheckedAt] = useState('');
@@ -2678,34 +2641,10 @@ function Diagnostics() {
   };
   useEffect(() => { void run(); }, []);
   const failed = items.filter((item) => item.state === 'error').length;
-  return <>
-  <Block title="بلاغات أخطاء المستخدمين">
-    <div className="mb-3 flex items-center justify-between gap-2">
-      <p className="text-[11px] leading-5 text-muted-foreground">تصل البلاغات هنا فور إرسالها من شاشة الخطأ داخل الغرفة.</p>
-      <Button variant="outline" size="sm" onClick={() => { setReportsLoading(true); void loadReports(); }}>تحديث</Button>
-    </div>
-    {reportsLoading ? <div className="py-5 text-center text-sm text-muted-foreground">جارٍ تحميل البلاغات...</div> : reports.length ? (
-      <div className="space-y-2">
-        {reports.map((report) => <div key={report.id} className="rounded-xl border border-rose-200/70 bg-card p-3">
-          <div className="flex items-center justify-between gap-2">
-            <b className="text-xs text-navy">بلاغ خطأ غرفة</b>
-            <span className="text-[10px] text-muted-foreground">{when(report.created_at)}</span>
-          </div>
-          <p className="mt-1 text-[10px] text-muted-foreground">المستخدم: {report.reporter_id.slice(0, 8)} · الغرفة: {report.room_id ? report.room_id.slice(0, 8) : "غير محددة"}</p>
-          <pre dir="auto" className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted/60 p-2 text-[10px] leading-5 text-foreground">{report.details || "لا توجد تفاصيل إضافية"}</pre>
-          <Button className="mt-2 w-full" size="sm" disabled={resolvingReport === report.id} onClick={() => void resolveReport(report.id)}>
-            {resolvingReport === report.id ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="me-1 size-4" />}
-            تم الإصلاح وإخفاء البلاغ
-          </Button>
-        </div>)}
-      </div>
-    ) : <Empty text="لا توجد بلاغات أخطاء مفتوحة حالياً" />}
-  </Block>
-  <Block title='فحص ربط التطبيق وقاعدة البيانات'>
+  return <Block title='فحص ربط التطبيق وقاعدة البيانات'>
     <p className='mb-3 text-[11px] leading-6 text-muted-foreground'>يفحص اتصال الحساب والجداول الأساسية وواجهات المحادثات وتخزين الصور والصوت. يعرض الجزء الذي فشل ورسالة الخطأ من الخدمة، ولا يجري أي تعديل على البيانات.</p>
     <div className='mb-3 flex items-center justify-between gap-2 rounded-xl bg-primary/5 p-3'><div><b className='block text-sm text-navy'>{items.length ? (failed ? 'يوجد ' + failed + ' خلل يحتاج مراجعة' : running ? 'الفحص جارٍ…' : 'الفحوصات المكتملة سليمة') : 'لم يبدأ الفحص'}</b><span className='text-[10px] text-muted-foreground'>{checkedAt ? 'آخر فحص: ' + checkedAt : 'فحص اتصال مباشر'}</span></div><Button disabled={running} onClick={() => void run()}>{running ? <Loader2 className='size-4 animate-spin' /> : <Activity className='me-1 size-4' />}إعادة الفحص</Button></div>
     <div className='space-y-2'>{items.map((item) => <div key={item.name} className='flex items-start gap-2 rounded-xl border border-border/70 bg-card p-3'><span className={item.state === 'ok' ? 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600' : item.state === 'error' ? 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-rose-500/10 text-rose-600' : 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground'}>{item.state === 'ok' ? <CheckCircle2 className='size-4' /> : item.state === 'error' ? <XCircle className='size-4' /> : <Loader2 className='size-4 animate-spin' />}</span><div className='min-w-0 flex-1'><b className='block text-[12px] text-navy'>{item.name}</b><p className={item.state === 'error' ? 'mt-0.5 break-words text-[10.5px] leading-5 text-rose-600' : 'mt-0.5 break-words text-[10.5px] leading-5 text-muted-foreground'}>{item.detail}</p></div><span className={item.state === 'ok' ? 'text-[10px] font-bold text-emerald-600' : item.state === 'error' ? 'text-[10px] font-bold text-rose-600' : 'text-[10px] text-muted-foreground'}>{item.state === 'ok' ? 'سليم' : item.state === 'error' ? 'خلل' : 'يفحص'}</span></div>)}</div>
     <p className='mt-3 text-[10px] leading-5 text-muted-foreground'>هذا الفحص يختبر الربط المتاح من حساب الإدارة. لا يكشف وحده كل أخطاء العرض على أجهزة المستخدمين أو أخطاء الشبكة المؤقتة.</p>
-  </Block>
-  </>;
+  </Block>;
 }
