@@ -1870,27 +1870,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           </div>
           <h1 className="mt-3 text-lg font-bold">تعذر دخول الغرفة</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            حدث خطأ أثناء الاتصال بالغرفة. يمكنك إبلاغ الإدارة للمساعدة في حل المشكلة.
+            حدثت مشكلة أثناء الدخول. يمكنك إبلاغ الإدارة للمساعدة.
           </p>
-          {isAppAdmin && (
-            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-right">
-              <p className="mb-2 text-xs font-bold text-rose-700">تفاصيل الخطأ (للمدير فقط)</p>
-              <pre dir="auto" className="max-h-[24dvh] overflow-auto whitespace-pre-wrap break-words text-xs leading-5 text-slate-800">{String(roomSync.syncError)}</pre>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard.writeText(String(roomSync.syncError ?? "")).then(
-                    () => toast.success("تم نسخ تفاصيل الخطأ"),
-                    () => toast.error("تعذر نسخ الخطأ"),
-                  );
-                }}
-                className="mt-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
-              >
-                نسخ الخطأ
-              </button>
-            </div>
-          )}
-          {!isAppAdmin && (errorReported ? (
+          {errorReported ? (
             <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
               تم إرسال البلاغ إلى الإدارة بنجاح.
             </p>
@@ -1922,22 +1904,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             >
               {errorReportSending ? "جارٍ إرسال البلاغ..." : "إبلاغ الإدارة"}
             </button>
-          ))}
-          {isAppAdmin && (
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="mt-5 min-h-11 w-full rounded-xl bg-[#2563eb] px-4 text-sm font-bold text-white"
-            >
-              إعادة المحاولة
-            </button>
           )}
           <button
             type="button"
             onClick={onExitRoom}
             className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
           >
-            {isAppAdmin ? "رجوع" : "خروج"}
+            رجوع
           </button>
         </section>
       </main>
