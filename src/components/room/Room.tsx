@@ -35,6 +35,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
+import { ErrorReportButton } from "@/components/app/ErrorReportButton";
 
 import { BACKGROUNDS, DEFAULT_MODE, DEFAULT_TAG, GUESTS, IMG, LEVELS, ME, setRoomUser, OFF_MIC, ROOM_MODES, type Background, type Gift, type Guest, type RoomIdentity, giftBoxTabForGift } from "./data";
 import {
@@ -1864,6 +1865,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         <h1 className="text-xl font-bold">تعذر دخول الغرفة</h1>
         <p className="text-sm font-semibold text-destructive">سبب الخطأ والتشخيص</p>
         <pre dir="auto" className="max-h-[38dvh] w-full overflow-auto whitespace-pre-wrap break-words rounded-xl border border-destructive/30 bg-black/35 p-3 text-start text-xs leading-6 text-foreground">{roomSync.syncError}</pre>
+        <ErrorReportButton
+          error={roomSync.syncError}
+          source="room_entry_error"
+          roomId={roomId}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-amber-500/50 bg-amber-500/10 px-8 py-2.5 font-bold text-amber-300 disabled:opacity-70"
+        />
         <button type="button" onClick={() => window.location.reload()} className="gold-button mt-2 rounded-full px-8 py-2.5 font-bold">إعادة المحاولة</button>
         <button type="button" onClick={onExitRoom} className="rounded-full border border-border px-8 py-2.5 font-bold">رجوع</button>
       </main>
