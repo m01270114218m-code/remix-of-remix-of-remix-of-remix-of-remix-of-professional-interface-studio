@@ -19,7 +19,8 @@ type ProfileColors = { name_color: string | null; id_color: string | null; name_
 const profileColorCache = new Map<string, ProfileColors>();
 const profileColorRequests = new Map<string, Promise<ProfileColors>>();
 const profileColorListeners = new Map<string, Set<(value: ProfileColors) => void>>();
-let profileColorChannelStarted = false;
+let profileColorChannel: ReturnType<typeof supabase.channel> | null = null;
+let profileColorChannelStarting = false;
 const emptyProfileColors: ProfileColors = { name_color: null, id_color: null, name_gradient: null };
 function publishProfileColors(keys: string[], value: ProfileColors) {
   for (const key of keys.filter(Boolean)) {
@@ -28,27 +29,39 @@ function publishProfileColors(keys: string[], value: ProfileColors) {
   }
 }
 function ensureProfileColorRealtime() {
-  if (profileColorChannelStarted) return;
-  profileColorChannelStarted = true;
-  supabase.channel("yaman-profile-name-colors")
-    .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, (payload: any) => {
-      const row = payload.new as Record<string, any> | undefined;
-      const old = payload.old as Record<string, any> | undefined;
-      const keys = [row?.id, row?.uid, row?.public_id, row?.special_id, old?.id, old?.uid, old?.public_id, old?.special_id]
-        .filter(value => value !== null && value !== undefined && String(value).trim() !== "")
-        .map(String);
-      if (!row || payload.eventType === "DELETE") {
-        for (const key of keys) profileColorCache.delete(key);
-        return;
+  // Keep one channel instance and register every callback before subscribe().
+  if (profileColorChannel || profileColorChannelStarting) return;
+  profileColorChannelStarting = true;
+  const channel = supabase.channel("yaman-profile-name-colors");
+  channel.on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, (payload: any) => {
+    const row = payload.new as Record<string, any> | undefined;
+    const old = payload.old as Record<string, any> | undefined;
+    const keys = [row?.id, row?.uid, row?.public_id, row?.special_id, old?.id, old?.uid, old?.public_id, old?.special_id]
+      .filter(value => value !== null && value !== undefined && String(value).trim() !== "")
+      .map(String);
+    if (!row || payload.eventType === "DELETE") {
+      for (const key of keys) {
+        profileColorCache.delete(key);
+        profileColorListeners.get(key)?.forEach(listener => listener(emptyProfileColors));
       }
-      publishProfileColors(keys, {
-        name_color: typeof row.name_color === "string" ? row.name_color : null,
-        id_color: typeof row.id_color === "string" ? row.id_color : null,
-        name_gradient: row.name_gradient && typeof row.name_gradient === "object" ? row.name_gradient as NameGradient : null,
-      });
-    }).subscribe((status) => {
-      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") profileColorChannelStarted = false;
+      return;
+    }
+    publishProfileColors(keys, {
+      name_color: typeof row.name_color === "string" ? row.name_color : null,
+      id_color: typeof row.id_color === "string" ? row.id_color : null,
+      name_gradient: row.name_gradient && typeof row.name_gradient === "object" ? row.name_gradient as NameGradient : null,
     });
+  });
+  profileColorChannel = channel;
+  profileColorChannelStarting = false;
+  void channel.subscribe((status) => {
+    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+      if (profileColorChannel === channel) {
+        profileColorChannel = null;
+        void supabase.removeChannel(channel);
+      }
+    }
+  });
 }
 function useProfileColors(uid: string) {
   const [colors, setColors] = useState<ProfileColors>(() => profileColorCache.get(uid) ?? emptyProfileColors);
