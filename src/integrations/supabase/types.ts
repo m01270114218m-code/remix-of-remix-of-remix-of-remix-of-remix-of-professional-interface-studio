@@ -740,6 +740,9 @@ export type Database = {
           gender?: string | null
           id?: string
           public_id?: number
+          uid?: number
+          name_color?: string | null
+          id_color?: string | null
         }
         Relationships: []
       }
