@@ -21,6 +21,7 @@ import { PersistentRoomHost, PersistentRoomProvider } from "@/components/room/pe
 import { ErrorReportButton } from "@/components/app/ErrorReportButton";
 import logo from "@/assets/yaman-live-logo.png";
 
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
@@ -215,6 +216,13 @@ function RootComponent() {
 
   const router = useRouter();
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+    void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+      console.warn("Yaman Live offline shell registration failed:", error);
+    });
+  }, []);
 
   useEffect(() => {
     let disposed = false;
