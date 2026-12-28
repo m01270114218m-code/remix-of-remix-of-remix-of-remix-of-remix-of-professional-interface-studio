@@ -5,7 +5,7 @@ This folder is an isolated Capacitor wrapper. It does not modify the existing Re
 ## App identity
 - Display name: Yaman Live
 - Android/iOS bundle identifier: com.yamanlive.app
-- Existing web app origin: https://voice-rooms-integration-preview.pages.dev
+- The complete frontend is bundled into the APK under `native/www`; the APK does not use a preview URL as its app entry point.
 
 Before store submission, confirm that the Pages origin above is the intended production host and that the bundle identifier is available/owned by the publisher.
 
@@ -43,4 +43,4 @@ For iOS distribution, configure an Apple Developer Team, App Store Connect API c
 - Android release builds should enable R8 minification/resource shrinking and be signed.
 - iOS release builds should use App Store signing and standard platform hardening.
 - Client-side assets needed to render the UI can always be extracted by a sufficiently capable device owner. Obfuscation and packaging raise the effort but cannot make client assets impossible to inspect.
-- The app currently loads the existing hosted web app inside a native WebView. This preserves the existing UI and behavior, but requires network access and is not an offline bundle. Review Apple/Google store policies for minimum native functionality and user-generated-content requirements before submission.
+- The Android package embeds the built frontend locally inside the APK, so startup and navigation do not depend on a hosted preview URL. Live rooms, messages, account data, games, and Supabase Storage content still require an internet connection to reach their backend. Review Apple/Google store policies for minimum native functionality and user-generated-content requirements before submission.
