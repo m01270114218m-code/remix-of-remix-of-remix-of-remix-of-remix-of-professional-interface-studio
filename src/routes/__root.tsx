@@ -38,8 +38,8 @@ function OfflineNotice() {
     <div className="fixed inset-0 z-[20000] flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
       <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
         <div className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-2xl text-destructive" aria-hidden="true">!</div>
-        <h1 className="mt-4 text-lg font-bold text-foreground">لا يوجد اتصال بالإنترنت</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر الاتصال بالشبكة. تحقق من الإنترنت ثم أعد المحاولة.</p>
+        <h1 className="mt-4 text-lg font-bold text-foreground">اتصال الإنترنت منقطع</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">تحقق من اتصالك بالإنترنت ثم أعد المحاولة.</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
@@ -217,6 +217,19 @@ function AuthenticatedRoutes() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    setIsOnline(navigator.onLine);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -229,13 +242,16 @@ function RootComponent() {
   }, [queryClient, router]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <>
+      {!isOnline ? <OfflineNotice /> : null}
+      <QueryClientProvider client={queryClient}>
       <PersistentRoomProvider>
         <AuthenticatedRoutes />
         <BanNotice />
         <PersistentRoomHost />
       </PersistentRoomProvider>
-      <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
-    </QueryClientProvider>
+        <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
+      </QueryClientProvider>
+    </>
   );
 }
