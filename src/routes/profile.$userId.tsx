@@ -10,7 +10,7 @@ import { useGoBack } from "@/hooks/use-back";
 import bg from "@/assets/bg.webp";
 import crest from "@/assets/gift-crest.webp";
 import defaultAvatar from "@/assets/avatar.jpg.asset.json";
-import { AvatarFrame, EmptyPanel, FamilyLogo, Flag, UserBadges, UserDisplayName, countryFlagCode } from "@/components/rooms/bits";
+import { AvatarFrame, EmptyPanel, FamilyLogo, Flag, UserBadges, UserDisplayName, UserPublicId, countryFlagCode } from "@/components/rooms/bits";
 import { RoomBadge } from "@/components/messenger-demo-ui";
 import { getChatBlockStatus, blockUser as blockChatUser, unblockUser as unblockChatUser } from "@/lib/messenger-demo-store";
 import { MomentFeed } from "@/components/rooms/moment-feed";
@@ -238,7 +238,7 @@ function ProfilePage() {
               <Link to="/" search={{ tab: "me" }} onClick={goBack} aria-label="رجوع" className="grid size-9 place-items-center">
                 <ChevronRight className="size-7" strokeWidth={2.6} />
               </Link>
-              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={0} className="text-[17px] text-ink" />
+              <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} uid={p.uid ?? p.id} vip={0} className="text-[17px] text-ink" />
               {own ? (
                 <Link to="/profile/info" aria-label="تعديل الملف الشخصي" className="grid size-9 place-items-center">
                   <SquarePen className="size-6" />
@@ -305,7 +305,7 @@ function ProfilePage() {
 
             <div className="flex flex-col items-center px-4 text-center">
               <div className="mt-5 flex items-center justify-center gap-2">
-                <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} vip={0} className="text-xl text-ink" />
+                <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} uid={p.uid ?? p.id} vip={0} className="text-xl text-ink" />
                 {p.country && countryFlagCode(p.country) ? (
                   <span className="flex items-center gap-1.5 text-xs text-ink-soft">
                     <Flag country={countryFlagCode(p.country)!} />
@@ -325,7 +325,7 @@ function ProfilePage() {
                   dir="ltr"
                 >
                   <Copy className="size-3.5" />
-                  UID:{p.uid}
+                  <UserPublicId uid={p.uid} />
                 </button>
                 <UserBadges className="justify-center" userId={profileId} level={wealthLevel(Number(p.gift_value ?? 0))} />
               </div>
@@ -400,7 +400,7 @@ function ProfilePage() {
                   <div className="plate-cp grid h-28 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-2xl px-5">
                     <div className="flex w-16 min-w-0 flex-col items-center gap-1 justify-self-start">
                       <img src={p.avatar_url || p.avatar || defaultAvatar.url} alt="" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} loading="lazy" className="size-14 rounded-full object-cover ring-2 ring-female" />
-                      <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} className="w-full text-xs" />
+                      <UserDisplayName name={p.display_name ?? p.name ?? "مستخدم"} uid={p.uid ?? p.id} className="w-full text-xs" />
                     </div>
                     <span className="frame-gold grid size-16 place-items-center rounded-full shadow-md" aria-hidden="true">
                       <Heart className="size-9 text-female" fill="currentColor" />
