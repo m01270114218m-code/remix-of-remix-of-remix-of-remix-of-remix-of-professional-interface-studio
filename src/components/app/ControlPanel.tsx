@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowDown, ArrowUp, Pin, Armchair, Award, BadgeDollarSign, Bell, Building2, CalendarDays, ChevronLeft, CircleDashed, Coins, Crown, DoorOpen, FlaskConical, FolderUp, Gift, Hash, Image as ImageIcon, MessageCircle, Music2, Volume2, Palette, PartyPopper, Rocket, ScrollText, Search, Send, ShieldCheck, SquareDashed, Trash2, TrendingUp, Upload, Users, Wallet, Wrench, SlidersHorizontal, CheckCircle2, XCircle, Loader2, KeyRound, Smile, Activity, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pin, Armchair, Award, BadgeDollarSign, Bell, Bug, Copy, Building2, CalendarDays, ChevronLeft, CircleDashed, Coins, Crown, DoorOpen, FlaskConical, FolderUp, Gift, Hash, Image as ImageIcon, MessageCircle, Music2, Volume2, Palette, PartyPopper, Rocket, ScrollText, Search, Send, ShieldCheck, SquareDashed, Trash2, TrendingUp, Upload, Users, Wallet, Wrench, SlidersHorizontal, CheckCircle2, XCircle, Loader2, KeyRound, Smile, Activity, type LucideIcon } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
@@ -28,7 +28,7 @@ const groups: { n: string; items: Sec[] }[] = [
   { n: 'الصوت وموجات الحركة', items: [{ k: 'voice_wave', n: 'موجات الصوت', i: Volume2 }, { k: 'music', n: 'أغاني الغرف', i: Music2 }, { k: 'asset_sounds', n: 'أصوات الأصول', i: Volume2 }] },
   { n: 'واجهة التطبيق ومكتبة الأصول', items: [{ k: 'assets', n: 'مكتبة الأصول', i: FolderUp }, { k: 'room_assets', n: 'أصول الغرفة', i: DoorOpen }, { k: 'profile_card', n: 'بطاقة ملف تعريف المستخدم', i: ImageIcon }, { k: 'banner', n: 'البنرات', i: ImageIcon }, { k: 'event', n: 'الفعاليات', i: CalendarDays }, { k: 'welcome', n: 'الترحيب', i: PartyPopper }, { k: 'room_frame', n: 'إطارات الغرف', i: SquareDashed }, { k: 'asset_display', n: 'مظهر الأصول والحركة', i: SlidersHorizontal }, { k: 'typography', n: 'زخرفة الكتابة', i: Palette }, { k: 'rooms', n: 'الغرف', i: DoorOpen }] },
   { n: 'الألعاب', items: [{ k: 'room_games', n: 'بطاقة زر الألعاب وخلفيتها', i: CircleDashed }, { k: 'roulette', n: 'إعدادات روليت 77', i: CircleDashed }, { k: 'farm_wheel', n: 'إعدادات عجلة المزرعة', i: CircleDashed }] },
-  { n: 'النظام', items: [{ k: 'diagnostics', n: 'فحص التطبيق والأخطاء', i: Activity }, { k: 'policy', n: 'سياسة التطبيق', i: ShieldCheck }, { k: 'updates', n: 'الصيانة والتحديث', i: Wrench }, { k: 'development', n: 'تشغيل الميزات', i: FlaskConical }, { k: 'audit', n: 'سجل الإدارة', i: ScrollText }] },
+  { n: 'النظام', items: [{ k: 'diagnostics', n: 'فحص التطبيق والأخطاء', i: Activity }, { k: 'error_reports', n: 'بلاغات المستخدمين', i: Bug }, { k: 'policy', n: 'سياسة التطبيق', i: ShieldCheck }, { k: 'updates', n: 'الصيانة والتحديث', i: Wrench }, { k: 'development', n: 'تشغيل الميزات', i: FlaskConical }, { k: 'audit', n: 'سجل الإدارة', i: ScrollText }] },
 ];
 const allSections = groups.flatMap(g => g.items);
 const catalogKinds = ['gift', 'entry', 'frame', 'sid', 'bubble', 'seat', 'badge', 'level', 'welcome', 'banner', 'room_frame', 'event', 'music'];
@@ -131,6 +131,7 @@ export function ControlPanel() {
       {section === 'supervisor_notifications' && supervisor && supervisorPermissions['send_notifications'] && <SupervisorPanel mode="notifications" canSendCoins={!!supervisorPermissions['send_coins']} />}
       {supervisor && supervisorSections.length === 0 && <Block title="صلاحيات المشرف"><Empty text="لم يتم تعيين أي صلاحية إرسال لهذا الحساب بعد." /></Block>}
       {section === 'diagnostics' && <Diagnostics />}
+      {section === 'error_reports' && admin && <ErrorReports />}
       {section === 'assets' && <Assets {...p} />}
       {section === 'room_assets' && <RoomAssetsSettings {...p} />}
       {section === 'room_games' && <RoomGamesSettings {...p} />}
@@ -2612,6 +2613,128 @@ function Notify({ d, action, uid, setUid, refresh }: P) {
     <Block title="المرسلة سابقًا"><div className="mb-3 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">القسم المحدد: {kindNames.find(k => k.k === kind)?.n}</span><Button variant="outline" size="sm" className="text-destructive" onClick={() => void removeAll()}><Trash2 className="me-1 size-4" />حذف كل رسائل القسم</Button></div>{d.notifications.map(n => { const to = d.profiles.find(x => x.id === n.user_id); return <div key={n.id} className="border-b border-border/60 py-2 text-[11.5px] last:border-0"><div className="flex items-center gap-1.5"><span className="rounded-full bg-primary/10 px-1.5 text-[9.5px] font-bold text-primary">{kindNames.find(k => k.k === n.kind)?.n ?? 'رسمي'}</span><b className="min-w-0 flex-1 truncate text-navy">{n.title}</b><button type="button" aria-label="حذف الرسالة لدى الجميع" title="حذف لدى الجميع" onClick={() => void remove(n.id)} className="grid size-8 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /></button></div><p className="mt-0.5 text-navy/80">{n.body}</p><p className="text-[10.5px] text-muted-foreground">{n.user_id ? `إلى ${to?.name ?? 'مستخدم'} · ID ${to?.uid ?? ''}` : 'للجميع'} · {when(n.created_at)}</p></div>; })}{!d.notifications.length && <Empty text="لا توجد رسائل مرسلة" />}</Block></>;
 }
 
+
+type ErrorReportRow = {
+  id: string;
+  reporter_name: string | null;
+  reporter_uid: string | null;
+  source: string;
+  page_path: string;
+  room_id: string | null;
+  error_message: string;
+  created_at: string;
+};
+
+function ErrorReports() {
+  const [items, setItems] = useState<ErrorReportRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await (supabase as any).from("app_error_reports")
+        .select("id,reporter_name,reporter_uid,source,page_path,room_id,error_message,created_at")
+        .eq("status", "open")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      setItems((data ?? []) as ErrorReportRow[]);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "تعذر تحميل البلاغات");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => void load(), 15000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const copyReport = async (item: ErrorReportRow) => {
+    const value = [
+      "بلاغ خطأ - Yaman Live",
+      "المستخدم: " + (item.reporter_name || "غير محدد"),
+      "ID: " + (item.reporter_uid || "غير متاح"),
+      "المصدر: " + item.source,
+      "الصفحة: " + item.page_path,
+      "الغرفة: " + (item.room_id || "لا يوجد"),
+      "التاريخ: " + when(item.created_at),
+      "",
+      "تفاصيل الخطأ:",
+      item.error_message,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success("تم نسخ البلاغ");
+    } catch {
+      toast("تعذر النسخ من هذا الجهاز");
+    }
+  };
+
+  const resolve = async (item: ErrorReportRow) => {
+    setBusyId(item.id);
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError || !auth.user) throw new Error("انتهت جلسة الإدارة، سجّل الدخول مرة أخرى");
+      const { data, error } = await (supabase as any).from("app_error_reports")
+        .update({ status: "resolved", resolved_at: new Date().toISOString(), resolved_by: auth.user.id })
+        .eq("id", item.id)
+        .eq("status", "open")
+        .select("id")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("لم يتم تحديث البلاغ؛ حدّث القائمة وحاول مرة أخرى");
+      toast.success("تم إغلاق البلاغ وإخفاؤه من القائمة");
+      await load();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "تعذر تحديث البلاغ");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  return (
+    <Block title="بلاغات المستخدمين المفتوحة">
+      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-primary/5 p-3">
+        <div>
+          <b className="block text-sm text-navy">{items.length} بلاغ مفتوح</b>
+          <span className="text-[10px] text-muted-foreground">تتحدث القائمة تلقائياً كل 15 ثانية</span>
+        </div>
+        <Button size="sm" variant="outline" disabled={loading} onClick={() => void load()}>
+          {loading ? <Loader2 className="size-4 animate-spin" /> : <Activity className="me-1 size-4" />}
+          تحديث
+        </Button>
+      </div>
+      {items.map((item) => (
+        <div key={item.id} className="mb-3 rounded-xl border border-border/70 bg-card p-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <b className="block truncate text-[13px] text-navy">{item.reporter_name || "مستخدم"}</b>
+              <p className="text-[10px] text-muted-foreground">ID: {item.reporter_uid || "غير متاح"} · {when(item.created_at)}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-600">مفتوح</span>
+          </div>
+          <p className="mt-2 text-[10.5px] leading-5 text-muted-foreground">المصدر: {item.source} · الصفحة: {item.page_path || "غير محددة"}{item.room_id ? " · الغرفة: " + item.room_id : ""}</p>
+          <pre dir="auto" className="mt-2 max-h-52 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/5 p-2 text-start text-[10px] leading-5 text-foreground">{item.error_message}</pre>
+          <div className="mt-3 flex gap-2">
+            <Button size="sm" variant="outline" className="flex-1" onClick={() => void copyReport(item)}>
+              <Copy className="me-1 size-4" />نسخ البلاغ
+            </Button>
+            <Button size="sm" className="flex-1" disabled={busyId === item.id} onClick={() => void resolve(item)}>
+              {busyId === item.id ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="me-1 size-4" />}
+              تم الحل
+            </Button>
+          </div>
+        </div>
+      ))}
+      {!items.length && !loading && <Empty text="لا توجد بلاغات مفتوحة حالياً" />}
+      {loading && !items.length && <div className="py-6 text-center text-xs text-muted-foreground"><Loader2 className="mx-auto mb-2 size-5 animate-spin" />جارٍ تحميل البلاغات…</div>}
+    </Block>
+  );
+}
 
 type DiagnosticItem = { name: string; detail: string; state: 'ok' | 'error' | 'checking' };
 function Diagnostics() {
