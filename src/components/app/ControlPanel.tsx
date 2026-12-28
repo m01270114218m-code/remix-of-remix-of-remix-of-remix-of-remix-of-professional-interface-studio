@@ -1885,7 +1885,7 @@ function Style({ d, uid, setUid, refresh }: P) {
     setDirection(["horizontal", "vertical", "diagonal", "radial"].includes(saved?.direction) ? saved.direction : "horizontal");
     setAnimation(["shift", "flow", "pulse", "none"].includes(saved?.animation) ? saved.animation : "shift");
     setSpeed(String(Math.max(.4, Math.min(10, Number(saved?.speed) || 2.5))));
-  }, [uid, user?.uid]);
+  }, [uid, user?.uid, user?.name_color, user?.id_color, user?.name_gradient?.enabled, user?.name_gradient?.direction, user?.name_gradient?.animation, user?.name_gradient?.speed, user?.name_gradient?.colors?.join(",")]);
 
   const validGradientColors = gradientColors.filter(color => /^#[0-9a-f]{6}$/i.test(color));
   const previewDirection = direction === "vertical" ? "180deg" : direction === "diagonal" ? "135deg" : direction === "radial" ? "radial" : "90deg";
