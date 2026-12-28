@@ -25,20 +25,32 @@
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
     </main>
     <script>
-      // The native app must keep this branded loading screen visible while offline.
-      // Retry only after Android reports that connectivity has returned.
+      // Return to the locally bundled app entry point; reloading this fallback
+      // page would only reload the fallback and leave the user stuck here.
       (() => {
-        let retrying = false;
-        const retry = () => {
-          if (retrying || !navigator.onLine) return;
-          retrying = true;
-          window.location.reload();
+        let openingApp = false;
+        const openApp = async () => {
+          if (openingApp || !navigator.onLine) return;
+          openingApp = true;
+          try {
+            const entry = new URL('./index.html', window.location.href);
+            const check = await fetch(entry.href + '?recovery=' + Date.now(), {
+              method: 'GET',
+              cache: 'no-store'
+            });
+            if (!check.ok) throw new Error('App entry is not available');
+            window.location.replace(entry.href);
+          } catch (_) {
+            openingApp = false;
+          }
         };
-        window.addEventListener('online', retry);
-        // Some Android WebViews do not consistently dispatch the online event.
-        window.setInterval(() => {
-          if (navigator.onLine) retry();
-        }, 3000);
+        window.addEventListener('online', openApp);
+        window.addEventListener('focus', openApp);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') openApp();
+        });
+        window.setInterval(openApp, 2000);
+        openApp();
       })();
     </script>
   </body>
