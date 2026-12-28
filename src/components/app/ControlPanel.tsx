@@ -219,7 +219,7 @@ function AccountRequests() {
         </div>
       </div>)}
     </div> : <Empty text="لا توجد طلبات حسابات معلقة" />}
-  </Block>\n  </>;
+  </Block>;
 }
 
 function Overview({ d, go }: P) {
