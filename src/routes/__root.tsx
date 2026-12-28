@@ -142,7 +142,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body style={{ backgroundColor: "#000", margin: 0 }}>
         {children}
         <Scripts />
       </body>
@@ -290,17 +290,19 @@ function RootComponent() {
   }, [retryCount]);
 
   useEffect(() => {
-    // Keep external/preview URLs from being displayed anywhere in app content.
-    // Explicit event and banner destinations remain visible and usable.
+    // Remove every unapproved external URL from rendered app text and links.
+    // Only event and banner destinations are exempt.
+    const approvedSelector = '[data-app-external-destination="event"], [data-app-external-destination="banner"]';
     const isApproved = (node: Node) => {
       const element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
-      return !!element?.closest('[data-app-external-destination="event"], [data-app-external-destination="banner"]');
+      return !!element?.closest(approvedSelector);
     };
+    const urlText = /(?:https?:\\/\\/|ftp:\\/\\/|www\\.)[^\\s<>"']+|(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:\\/[^\\s<>"']*)?/gi;
     const scrub = (root: Node) => {
       if (root.nodeType === Node.TEXT_NODE) {
         if (!isApproved(root)) {
           const value = root.nodeValue || "";
-          const cleaned = value.replace(/(?:https?:\/\/|www\.)[^\s<>"']+/gi, "");
+          const cleaned = value.replace(urlText, "");
           if (cleaned !== value) root.nodeValue = cleaned;
         }
         return;
@@ -308,10 +310,14 @@ function RootComponent() {
       if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
       const element = root.nodeType === Node.ELEMENT_NODE ? root as Element : null;
       if (element?.tagName === "A" && !isApproved(element)) {
-        const href = (element as HTMLAnchorElement).href;
-        if (/^(https?:)?\/\//i.test(href)) {
-          element.removeAttribute("href");
-          if (/^(?:https?:\/\/|www\.)/i.test(element.textContent || "")) element.textContent = "";
+        const anchor = element as HTMLAnchorElement;
+        let external = false;
+        try { external = new URL(anchor.href, window.location.href).origin !== window.location.origin; } catch { /* ignore malformed href */ }
+        if (external) {
+          anchor.removeAttribute("href");
+          anchor.removeAttribute("target");
+          anchor.removeAttribute("rel");
+          anchor.textContent = "";
         }
       }
       for (const child of Array.from(root.childNodes)) scrub(child);
@@ -323,7 +329,7 @@ function RootComponent() {
         if (record.type === "characterData") scrub(record.target);
       }
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["href"] });
     return () => observer.disconnect();
   }, []);
 
