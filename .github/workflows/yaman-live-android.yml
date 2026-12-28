@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Build and bundle the complete Yaman Live interface locally
-        working-directory: .
+        working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
           set -a
