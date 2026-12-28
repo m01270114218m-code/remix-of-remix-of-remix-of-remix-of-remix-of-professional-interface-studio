@@ -239,7 +239,7 @@ function PublishedBannerCarousel() {
         onPointerCancel={() => { pointerStart.current = null; }}
       >
         {current.link ? (
-          <a href={current.link} target="_blank" rel="noopener noreferrer" aria-label="فتح رابط البنر" className="absolute inset-0 z-0 block">
+          <a data-app-external-destination="banner" href={current.link} target="_blank" rel="noopener noreferrer" aria-label="فتح رابط البنر" className="absolute inset-0 z-0 block">
             {current.mime.toLowerCase().startsWith("video/") ? (
               <video key={current.id} src={current.url} autoPlay muted playsInline loop className="size-full object-cover" />
             ) : (
