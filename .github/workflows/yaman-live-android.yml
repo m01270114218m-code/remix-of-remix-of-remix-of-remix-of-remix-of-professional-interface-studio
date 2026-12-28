@@ -50,6 +50,11 @@ jobs:
           if [ "$SHELL_HTML" != "$WEB_DIR/index.html" ]; then
             cp "$SHELL_HTML" native/www/index.html
           fi
+          # Package the same branded loading screen as Capacitor's native WebView error page.
+          cp native/error.html native/www/error.html
+          cp public/yaman-live-logo.webp native/www/yaman-live-logo.webp
+          test -s native/www/error.html
+          test -s native/www/yaman-live-logo.webp
           test -s native/www/index.html
           test -d native/www/assets
           node - native/www/index.html native/www <<'NODE'
