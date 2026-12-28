@@ -7,6 +7,7 @@ const config: CapacitorConfig = {
   // The complete Yaman Live web bundle is packaged in native/www.
   // No preview or hosted app origin is used as the WebView entry point.
   server: {
+    errorPath: 'error.html',
     cleartext: false,
     allowNavigation: ['*.supabase.co'],
   },
