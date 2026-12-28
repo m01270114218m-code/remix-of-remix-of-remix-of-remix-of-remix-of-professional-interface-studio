@@ -48,25 +48,6 @@ function ConnectivitySplash() {
   );
 }
 
-function OfflineNotice({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="fixed inset-0 z-[20000] flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
-      <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
-        <div className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-2xl text-destructive" aria-hidden="true">!</div>
-        <h1 className="mt-4 text-lg font-bold text-foreground">اتصال الإنترنت منقطع</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">تحقق من اتصالك بالإنترنت ثم أعد المحاولة.</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
-        >
-          إعادة المحاولة
-        </button>
-      </section>
-    </div>
-  );
-}
-
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
@@ -234,7 +215,6 @@ function RootComponent() {
 
   const router = useRouter();
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let disposed = false;
@@ -257,15 +237,15 @@ function RootComponent() {
       try {
         const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
         if (!supabaseUrl) throw new Error("Connectivity endpoint unavailable");
-        const response = await fetch(supabaseUrl.replace(/\/+$/, "") + "/auth/v1/health", {
+        await fetch(supabaseUrl.replace(/\/+$/, "") + "/auth/v1/health", {
           method: "GET",
+          mode: "no-cors",
           cache: "no-store",
           signal: controller.signal,
-          headers: { "Cache-Control": "no-cache" },
         });
-        const elapsed = Date.now() - startedAt;
-        const reachable = response.ok && elapsed <= 4500;
-        if (!disposed) setIsOnline(reachable);
+        // A resolved opaque response proves DNS/TLS/network reachability.
+        // Do not require HTTP 2xx: gateways may answer 401/404 to health probes.
+        if (!disposed) setIsOnline(true);
       } catch {
         if (!disposed) setIsOnline(false);
       } finally {
@@ -288,7 +268,7 @@ function RootComponent() {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
-  }, [retryCount]);
+  }, []);
 
   useEffect(() => {
     // Remove every unapproved external URL from rendered app text and links.
@@ -367,7 +347,7 @@ function RootComponent() {
   return (
     <>
       {isOnline === null ? <ConnectivitySplash /> : null}
-      {isOnline === false ? <OfflineNotice onRetry={() => setRetryCount((count) => count + 1)} /> : null}
+      {isOnline === false ? <ConnectivitySplash /> : null}
       {isOnline === true ? (
         <QueryClientProvider client={queryClient}>
           <PersistentRoomProvider>
