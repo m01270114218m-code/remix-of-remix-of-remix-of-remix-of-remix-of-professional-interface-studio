@@ -32,19 +32,40 @@ function NotFoundComponent() {
   );
 }
 
+function getVisibleErrorDetails(error: unknown): string {
+  if (error instanceof Error) {
+    const cause = error.cause instanceof Error ? `\\n\\nالسبب الأصلي: ${error.cause.message}` : "";
+    const stack = error.stack ? `\\n\\nالتفاصيل التقنية:\\n${error.stack.split("\\n").slice(0, 8).join("\\n")}` : "";
+    return `${error.name}: ${error.message || "خطأ غير معروف"}${cause}${stack}`
+      .replace(/(sb_(?:secret|publishable)_[A-Za-z0-9_-]+)/g, "[مفتاح محجوب]")
+      .replace(/(Bearer\\s+)[A-Za-z0-9._~-]+/gi, "$1[محجوب]")
+      .slice(0, 3500);
+  }
+  try {
+    return JSON.stringify(error, null, 2).slice(0, 3500) || "لم تصل تفاصيل إضافية من النظام.";
+  } catch {
+    return String(error).slice(0, 3500);
+  }
+}
+
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
+  console.error("[Yaman Live page error]", error);
   const router = useRouter();
+  const details = getVisibleErrorDetails(error);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background px-5" dir="rtl">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-5 py-6" dir="rtl">
       <section role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[26px] bg-card px-6 py-7 text-center shadow-2xl ring-1 ring-border">
         <div className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-2xl text-destructive" aria-hidden="true">!</div>
         <h1 className="mt-4 text-lg font-bold text-foreground">حصل خطأ</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر تحميل الصفحة. حاول مرة أخرى.</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">تعذر تحميل الصفحة. سبب الخطأ ظاهر بالأسفل لمساعدتنا في إصلاحه.</p>
+        <details open className="mt-4 rounded-xl border border-destructive/30 bg-muted/50 p-3 text-start">
+          <summary className="cursor-pointer text-sm font-bold text-foreground">تفاصيل سبب الخطأ</summary>
+          <pre dir="ltr" className="mt-3 max-h-52 overflow-auto whitespace-pre-wrap break-words text-left text-xs leading-5 text-destructive">{details}</pre>
+        </details>
         <button
           type="button"
           onClick={() => {
@@ -54,6 +75,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           className="mt-5 min-h-11 w-full rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground active:scale-[0.98]"
         >
           إعادة المحاولة
+        </button>
+        <button type="button" onClick={() => { window.location.href = "/"; }} className="mt-2 min-h-10 w-full rounded-full border border-border px-5 text-sm font-semibold text-foreground">
+          العودة للرئيسية
         </button>
       </section>
     </div>
