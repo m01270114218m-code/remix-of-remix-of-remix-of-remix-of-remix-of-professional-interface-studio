@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { X } from "lucide-react";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 export function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: ReactNode; title?: string; dark?: boolean; transparent?: boolean }) {
@@ -13,5 +14,37 @@ export function Media({ src, mime = "", alt = "", className = "", controls = fal
   if (kind === "application/pdf") return <iframe src={src} title={alt || "معاينة PDF"} className={className} />;
   return <img src={src} alt={alt} className={className} loading="lazy" />;
 }
-export function SpecialId({ uid, sid, className = "" }: { uid: string; sid: string | null; className?: string }) { return <span className={className} dir="ltr">{sid || uid}</span>; }
-export function UserName({ uid, name, className = "" }: { uid: string; name: string; className?: string }) { return <span className={className} data-user-id={uid}>{name}</span>; }
+type ProfileColors = { name_color: string | null; id_color: string | null };
+const profileColorCache = new Map<string, ProfileColors>();
+const profileColorRequests = new Map<string, Promise<ProfileColors>>();
+function useProfileColors(uid: string) {
+  const [colors, setColors] = useState<ProfileColors>(() => profileColorCache.get(uid) ?? { name_color: null, id_color: null });
+  useEffect(() => {
+    let active = true;
+    const cached = profileColorCache.get(uid);
+    if (cached) { setColors(cached); return () => { active = false; }; }
+    let request = profileColorRequests.get(uid);
+    if (!request) {
+      request = (async () => {
+        const { data, error } = await supabase.from("profiles").select("name_color,id_color").eq("uid", Number(uid)).maybeSingle();
+        if (error) throw error;
+        const result = { name_color: data?.name_color ?? null, id_color: data?.id_color ?? null };
+        profileColorCache.set(uid, result);
+        return result;
+      })();
+      profileColorRequests.set(uid, request);
+      request.finally(() => profileColorRequests.delete(uid)).catch(() => {});
+    }
+    request.then((result) => { if (active) setColors(result); }).catch((error) => console.warn("[profile-colors] Could not load colors", error));
+    return () => { active = false; };
+  }, [uid]);
+  return colors;
+}
+export function SpecialId({ uid, sid, className = "" }: { uid: string; sid: string | null; className?: string }) {
+  const colors = useProfileColors(uid);
+  return <span className={className} dir="ltr" style={colors.id_color ? { color: colors.id_color } : undefined}>{sid || uid}</span>;
+}
+export function UserName({ uid, name, className = "" }: { uid: string; name: string; className?: string }) {
+  const colors = useProfileColors(uid);
+  return <span className={className} data-user-id={uid} style={colors.name_color ? { color: colors.name_color } : undefined}>{name}</span>;
+}
