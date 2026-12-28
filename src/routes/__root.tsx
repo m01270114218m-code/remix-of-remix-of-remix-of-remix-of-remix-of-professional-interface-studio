@@ -49,19 +49,6 @@ function getVisibleErrorDetails(error: unknown): string {
   }
 }
 
-function getVisibleErrorDetails(error: unknown): string {
-  if (error instanceof Error) {
-    const cause = error.cause instanceof Error ? `\\n\\nالسبب الأصلي: ${error.cause.message}` : "";
-    const stack = error.stack ? `\\n\\nالتفاصيل التقنية:\\n${error.stack.split("\\n").slice(0, 8).join("\\n")}` : "";
-    return `${error.name}: ${error.message || "خطأ غير معروف"}${cause}${stack}`
-      .replace(/(sb_(?:secret|publishable)_[A-Za-z0-9_-]+)/g, "[مفتاح محجوب]")
-      .replace(/(Bearer\\s+)[A-Za-z0-9._~-]+/gi, "$1[محجوب]")
-      .slice(0, 3500);
-  }
-  try { return JSON.stringify(error, null, 2).slice(0, 3500) || "لم تصل تفاصيل إضافية من النظام."; }
-  catch { return String(error).slice(0, 3500); }
-}
-
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error("[Yaman Live page error]", error);
   const router = useRouter();
