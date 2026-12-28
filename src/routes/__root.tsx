@@ -251,14 +251,15 @@ function RootComponent() {
 
       const controller = new AbortController();
       const startedAt = Date.now();
-      // Use a same-origin reachability probe so a weak connection is treated
-      // the same as an unavailable connection before any app page is rendered.
+      // Probe the live Supabase backend, not the local Capacitor file origin.
+      // A locally packaged WebView can load its own files while the device is offline.
       const timeout = window.setTimeout(() => controller.abort(), 5000);
       try {
-        const response = await fetch(`/?yaman-connectivity=${startedAt}`, {
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+        if (!supabaseUrl) throw new Error("Connectivity endpoint unavailable");
+        const response = await fetch(`${supabaseUrl.replace(/\\/+$/, "")}/auth/v1/health`, {
           method: "GET",
           cache: "no-store",
-          credentials: "same-origin",
           signal: controller.signal,
           headers: { "Cache-Control": "no-cache" },
         });
@@ -366,7 +367,7 @@ function RootComponent() {
   return (
     <>
       {isOnline === null ? <ConnectivitySplash /> : null}
-      {isOnline === false ? <ConnectivitySplash /> : null}
+      {isOnline === false ? <OfflineNotice onRetry={() => setRetryCount((count) => count + 1)} /> : null}
       {isOnline === true ? (
         <QueryClientProvider client={queryClient}>
           <PersistentRoomProvider>
