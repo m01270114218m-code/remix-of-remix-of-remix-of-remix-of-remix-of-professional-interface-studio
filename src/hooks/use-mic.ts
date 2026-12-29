@@ -179,7 +179,6 @@ export function useMic(roomId: string, userId: string) {
       renegotiateForLocalMic();
     };
     pc.oniceconnectionstatechange = () => console.info("[voice-diag] ICE state", { remoteId, state: pc.iceConnectionState });
-    pc.onconnectionstatechange = () => console.info("[voice-diag] peer state", { remoteId, state: pc.connectionState });
     const statsTimer = setInterval(() => {
       void pc.getStats().then((stats) => {
         const inbound = Array.from(stats.values()).filter((item) => item.type === "inbound-rtp" && (item as any).kind === "audio").map((item) => ({ packetsReceived: (item as any).packetsReceived, bytesReceived: (item as any).bytesReceived, packetsLost: (item as any).packetsLost, jitter: (item as any).jitter, audioLevel: (item as any).audioLevel }));
@@ -192,6 +191,7 @@ export function useMic(roomId: string, userId: string) {
       if (event.candidate) send({ from: userId, to: remoteId, kind: "candidate", candidate: event.candidate.toJSON() });
     };
     pc.onconnectionstatechange = () => {
+      console.info("[voice-diag] peer state", { remoteId, state: pc.connectionState });
       if (pc.connectionState === "failed" || pc.connectionState === "closed") {
         const timer = peerStatsTimersRef.current.get(remoteId);
         if (timer) clearInterval(timer);
