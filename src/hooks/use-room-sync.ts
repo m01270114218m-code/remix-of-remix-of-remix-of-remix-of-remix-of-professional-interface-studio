@@ -280,6 +280,15 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     let joinedRoom = false;
     let heartbeat: number | undefined;
     let rosterRefreshTimer: number | undefined;
+    let rosterDebounceTimer: number | undefined;
+    const scheduleRosterRefresh = () => {
+      if (!active) return;
+      if (rosterDebounceTimer !== undefined) window.clearTimeout(rosterDebounceTimer);
+      rosterDebounceTimer = window.setTimeout(() => {
+        rosterDebounceTimer = undefined;
+        if (active) void refreshRoster().catch((error) => console.warn("Live room roster refresh failed", error));
+      }, 120);
+    };
     // Refresh this user's room presence immediately after joining and whenever
     // the app returns to the foreground. Waiting for the first 25s interval
     // left a newly joined member with an old heartbeat during gift selection.
@@ -330,8 +339,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     const channel = supabase.channel(`room-state:${roomId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => { if (active) void refreshRoster().catch((e) => console.warn("Room seat roster refresh failed", e)); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } if (active) void refreshRoster().catch((e) => console.warn("Room presence roster update failed", e)); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => scheduleRosterRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } scheduleRosterRefresh(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `room_id=eq.${roomId}` }, async (payload) => {
         if (!active) return;
         if (payload.eventType === "DELETE") {
@@ -447,9 +456,11 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       joinedRoom = true;
       setReady(true);
       heartbeat = window.setInterval(() => { if (active) void pulseRoom(); }, 15000);
+      // Realtime delivers immediate roster changes; keep a slower fallback poll
+      // only for missed mobile/background events to reduce repeated database reads.
       rosterRefreshTimer = window.setInterval(() => {
-        if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
-      }, 15000);
+        if (active) scheduleRosterRefresh();
+      }, 60000);
       phase = "room_background_initialization";
       void (async () => {
         const [visit] = await Promise.all([
@@ -484,6 +495,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       active = false;
       if (heartbeat !== undefined) window.clearInterval(heartbeat);
       if (rosterRefreshTimer !== undefined) window.clearInterval(rosterRefreshTimer);
+      if (rosterDebounceTimer !== undefined) window.clearTimeout(rosterDebounceTimer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       void supabase.removeChannel(channel);
       if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
