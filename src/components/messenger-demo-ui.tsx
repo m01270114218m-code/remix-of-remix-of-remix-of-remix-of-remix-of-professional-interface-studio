@@ -131,7 +131,7 @@ export function Avatar({
     <span
       aria-hidden
       className={cn(
-        "relative flex size-[52px] shrink-0 items-center justify-center rounded-full text-2xl shadow-soft ring-2 ring-card",
+        "relative flex size-12 shrink-0 items-center justify-center rounded-full text-2xl shadow-soft ring-2 ring-card",
         className,
       )}
       style={{
