@@ -86,12 +86,11 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
 
   const refresh = useCallback(async () => {
     const rosterRequest = ++rosterRequestSequence.current;
-    const [seatResult, memberResult, chatResult, moderatorResult, banResult, roomResult, giftResult, recipientResult] = await Promise.all([
+    const [seatResult, memberResult, chatResult, moderatorResult, roomResult, giftResult, recipientResult] = await Promise.all([
       supabase.from("room_seats").select("seat_number,user_id,seat_status,mic_enabled").eq("room_id", roomId).order("seat_number"),
       supabase.from("room_members").select("user_id,role,last_seen_at").eq("room_id", roomId),
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
       supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
-      supabase.from("room_bans").select("user_id,action_type,expires_at").eq("room_id", roomId),
       supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,room_type,status,mode_id,seat_count,member_tag_text,member_tag_style,updated_at").eq("id", roomId).single(),
       supabase.from("room_gift_events").select("id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,created_at,metadata").eq("room_id", roomId).order("created_at", { ascending: false }).limit(100),
       (supabase as any).rpc("get_room_gift_recipient_ids", { p_room_id: roomId }),
@@ -100,9 +99,12 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     if (memberResult.error) console.warn("Room member table is not directly readable; using the guarded recipient RPC", memberResult.error.message);
     if (chatResult.error) throw chatResult.error;
     if (moderatorResult.error) throw moderatorResult.error;
-    if (banResult.error) throw banResult.error;
     if (roomResult.error) throw roomResult.error;
     if (giftResult.error) throw giftResult.error;
+    const banResult = roomResult.data.owner_id === userId
+      ? await supabase.from("room_bans").select("user_id,action_type,expires_at").eq("room_id", roomId)
+      : { data: [], error: null };
+    if (banResult.error) throw banResult.error;
 
     const seatRows = (seatResult.data ?? []) as SeatRow[];
     const chatRows = (chatResult.data ?? []) as ChatRow[];
