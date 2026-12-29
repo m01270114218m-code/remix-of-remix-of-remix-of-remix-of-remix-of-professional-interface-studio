@@ -1339,20 +1339,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }
       return;
     }
-    if (room.mySeat === null) {
-      const free = room.seats.find((s) => !s.locked && !s.occupied);
-      if (!free) {
-        toast("لا يوجد مقعد متاح");
-        return;
-      }
-      try {
-        await roomSync.take(free.no - 1);
-        setRoom((current) => takeSeat(current, free.no));
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "تعذر حجز المقعد");
-        return;
-      }
-    }
+    if (room.mySeat === null || !roomSync.seats.some((seat) => seat.user_id === authUserId)) return;
     try {
       // Commit the mic-seat state first; the Agora token service only grants publish rights to active speakers.
       await roomSync.setMicEnabled(true);
@@ -2329,16 +2316,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       <nav aria-label="أدوات الغرفة" className="relative z-10 flex items-center gap-[15px] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] ps-[18px] pe-[11px] pt-2">
         <button type="button" aria-label="اكتب رسالة" onClick={() => setPanel("input")}><MessageCircleMore className="size-[26px] drop-shadow-md" /></button>
         <button type="button" aria-label="الإيموجي" onClick={() => setPanel("emoji")}><Smile className="size-[26px] drop-shadow-md" /></button>
-        <button
-          type="button"
-          aria-label={room.micOn ? "إغلاق الميكروفون" : "فتح الميكروفون"}
-          aria-pressed={room.micOn}
-          onClick={() => void toggleMic()}
-          className="relative"
-        >
-          <Mic className="size-[26px] drop-shadow-md" />
-          {!room.micOn && <span className="absolute inset-y-0 start-1/2 w-[3px] -translate-x-1/2 -rotate-45 rounded bg-destructive rtl:translate-x-1/2" aria-hidden />}
-        </button>
+        {room.mySeat !== null && roomSync.seats.some((seat) => seat.user_id === authUserId) && (
+          <button
+            type="button"
+            aria-label={room.micOn ? "كتم الميكروفون" : "فتح الصوت"}
+            aria-pressed={room.micOn}
+            onClick={() => void toggleMic()}
+            className="relative"
+          >
+            <Mic className="size-[26px] drop-shadow-md" />
+            {!room.micOn && <span className="absolute inset-y-0 start-1/2 w-[3px] -translate-x-1/2 -rotate-45 rounded bg-destructive rtl:translate-x-1/2" aria-hidden />}
+          </button>
+        )}
         <button type="button" aria-label="الأدوات" onClick={() => setPanel("tools")}><LayoutGrid className="size-[26px] drop-shadow-md" /></button>
         <span className="flex-1" />
         {gameMenuEnabled && <button type="button" aria-label="الألعاب" onClick={() => setPanel("games")}><img src={IMG.gamepad} alt="" className="h-[35px] w-[35px] object-contain" /></button>}
