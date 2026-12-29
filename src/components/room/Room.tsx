@@ -1,5 +1,6 @@
 import {
   Flame,
+  ChevronUp,
   Heart,
   Home,
   LayoutGrid,
