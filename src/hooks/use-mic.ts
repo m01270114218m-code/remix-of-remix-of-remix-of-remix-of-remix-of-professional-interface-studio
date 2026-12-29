@@ -96,6 +96,15 @@ export function useMic(roomId: string, userId: string) {
     if (pc.signalingState !== "stable") return;
     makingOfferRef.current.add(remoteId);
     try {
+      // Recompute the local audio direction immediately before every offer.
+      // This prevents a stale recvonly transceiver from producing a one-way SDP
+      // after a participant enables their microphone.
+      const audioTransceiver = pc.getTransceivers().find((item) => item.receiver.track.kind === "audio");
+      if (audioTransceiver) {
+        const localTrack = streamRef.current?.getAudioTracks()[0] ?? null;
+        audioTransceiver.direction = localTrack ? "sendrecv" : "recvonly";
+        if (audioTransceiver.sender.track !== localTrack) await audioTransceiver.sender.replaceTrack(localTrack);
+      }
       const offer = await pc.createOffer({ iceRestart: pc.iceConnectionState === "failed" });
       await pc.setLocalDescription(offer);
       send({ from: userId, to: remoteId, kind: "offer", sdp: pc.localDescription ?? offer });
@@ -217,6 +226,15 @@ export function useMic(roomId: string, userId: string) {
           await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
           for (const candidate of pendingRef.current.get(signal.from) ?? []) await pc.addIceCandidate(candidate);
           pendingRef.current.delete(signal.from);
+          // Apply this participant's current mic state before creating the answer.
+          // Otherwise an existing recvonly transceiver can answer a sendrecv offer
+          // as one-way audio even though the local microphone is already active.
+          const audioTransceiver = pc.getTransceivers().find((item) => item.receiver.track.kind === "audio");
+          if (audioTransceiver) {
+            const localTrack = streamRef.current?.getAudioTracks()[0] ?? null;
+            audioTransceiver.direction = localTrack ? "sendrecv" : "recvonly";
+            if (audioTransceiver.sender.track !== localTrack) await audioTransceiver.sender.replaceTrack(localTrack);
+          }
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           send({ from: userId, to: signal.from, kind: "answer", sdp: pc.localDescription ?? answer });
