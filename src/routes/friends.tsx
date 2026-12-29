@@ -16,8 +16,12 @@ function Friends({ userId }: { userId: string }) {
   const friendsQuery = useQuery({ queryKey: ["messages-friends", userId], queryFn: fetchFriends });
   const friends = (friendsQuery.data ?? []) as any[];
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return friends.filter((friend) => String(friend.display_name ?? friend.name ?? "").toLowerCase().includes(q) || String(friend.uid ?? friend.public_id ?? "").includes(q));
+    const q = query.trim();
+    if (!q) return friends;
+    const numericId = q.match(/^(?:(?:uid|id)\s*[:#-]?\s*)?(\d+)$/i)?.[1];
+    if (numericId) return friends.filter((friend) => String(friend.uid ?? friend.public_id ?? "") === numericId);
+    const normalized = q.toLocaleLowerCase();
+    return friends.filter((friend) => String(friend.display_name ?? friend.name ?? "").toLocaleLowerCase().includes(normalized));
   }, [friends, query]);
   return <div className="min-h-dvh bg-surface"><div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background shadow-soft">
     <header className="flex items-center gap-3 px-3 pb-3 pt-4"><Link to="/messages" aria-label="رجوع" className="grid size-10 place-items-center rounded-full active:bg-muted"><ChevronRight className="size-7" /></Link><h1 className="flex-1 text-[24px] font-extrabold text-foreground">الأصدقاء</h1></header>
