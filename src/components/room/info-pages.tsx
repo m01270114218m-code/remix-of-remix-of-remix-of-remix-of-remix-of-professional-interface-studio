@@ -265,10 +265,10 @@ export function RoomInfo({
 
   if (view === "members") {
     return (
-      <div className="fixed inset-0 z-[500] flex items-end justify-center bg-black/35 px-4 pb-24 pt-8" onClick={onClose}>
-        <section role="dialog" aria-label="أعضاء أونلاين في الغرفة" onClick={(event) => event.stopPropagation()} className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/15 bg-sheet text-sheet-foreground shadow-2xl animate-pop-in">
+      <div className="fixed inset-0 z-[500] flex items-end justify-center bg-transparent px-4 pb-[18vh] pt-8" onClick={onClose}>
+        <section role="dialog" aria-label="أعضاء أونلاين" onClick={(event) => event.stopPropagation()} className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/15 bg-sheet text-sheet-foreground shadow-2xl animate-pop-in">
           <header className="flex items-center justify-between px-4 pb-2 pt-4">
-            <h2 className="flex items-center gap-2 text-base font-bold"><Users className="size-4" aria-hidden /> أعضاء أونلاين في الغرفة</h2>
+            <h2 className="flex items-center gap-2 text-base font-bold"><Users className="size-4" aria-hidden /> أعضاء أونلاين</h2>
             <span className="text-xs text-sheet-muted">{members.length} عضو</span>
           </header>
           <div className="no-scrollbar flex max-w-full gap-3 overflow-x-auto overscroll-x-contain px-4 pb-4 pt-2 touch-pan-x" aria-label="التنقل بين أعضاء الغرفة">
