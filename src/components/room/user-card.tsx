@@ -32,7 +32,7 @@ export type OwnerControls = {
   onMute: () => void;
   onUnseat: () => void;
   onAdmin: () => void;
-  onKick: () => void;
+  onKick: (durationMinutes: number | null) => void;
   onBan: () => void;
 };
 
@@ -83,6 +83,7 @@ export function UserCard({
 }) {
   const [managing, setManaging] = useState(false);
   const [ask, setAsk] = useState<null | "kick" | "ban">(null);
+  const [kickDuration, setKickDuration] = useState("60");
   const [reporting, setReporting] = useState(false);
   const [reportCategory, setReportCategory] = useState("inappropriate_content");
   const [reportDetails, setReportDetails] = useState("");
@@ -188,9 +189,24 @@ export function UserCard({
         <ConfirmDialog
           label={ask === "kick" ? "طرد من الغرفة" : "حظر من الغرفة"}
           onClose={() => setAsk(null)}
-          onConfirm={ask === "kick" ? manage.onKick : manage.onBan}
+          onConfirm={() => {
+            if (ask === "kick") manage.onKick(kickDuration === "permanent" ? null : Number(kickDuration));
+            else manage.onBan();
+            setAsk(null);
+          }}
         >
-          {ask === "kick" ? "هل تريد طرد" : "هل تريد حظر"} <bdi>{user.name}</bdi> {ask === "kick" ? "من الغرفة؟" : "؟ لن يستطيع دخول الغرفة."}
+          {ask === "kick" ? (
+            <div className="space-y-3">
+              <p>هل تريد طرد <bdi>{user.name}</bdi> من الغرفة؟</p>
+              <label htmlFor="room-kick-duration" className="block text-sm text-muted-foreground">مدة الطرد</label>
+              <select id="room-kick-duration" value={kickDuration} onChange={(event) => setKickDuration(event.target.value)} className="h-11 w-full rounded-xl border border-chip-border bg-surface px-3 text-sm text-foreground">
+                <option value="60">ساعة</option>
+                <option value="1440">يوم</option>
+                <option value="2880">يومين</option>
+                <option value="permanent">دائم</option>
+              </select>
+            </div>
+          ) : <>هل تريد حظر <bdi>{user.name}</bdi>؟ لن يستطيع دخول الغرفة.</>}
         </ConfirmDialog>
       )}
       {reporting && (
