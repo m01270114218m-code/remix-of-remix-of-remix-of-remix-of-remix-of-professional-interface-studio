@@ -1135,6 +1135,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return () => { active = false; void supabase.removeChannel(channel); };
   }, [frameUsersKey, roomId]);
 
+  // Enforce the authoritative server seat state on this client. If the owner
+  // removes or mutes this user, stop the physical Agora publisher as soon as
+  // the room_seats realtime update is reconciled.
+  useEffect(() => {
+    if (!roomSync.ready) return;
+    const mySeat = roomSync.seats.find((seat) => seat.user_id === authUserId);
+    if (!mySeat || !mySeat.mic_enabled || mySeat.seat_status === "muted") {
+      mic.stop();
+      setRoom((current) => current.micOn ? setMic(current, false) : current);
+      void mic.refreshRole().catch((error) => console.warn("[Agora] subscriber role refresh after seat restriction failed", error));
+    }
+  }, [roomSync.ready, roomSync.seats, authUserId, mic.stop, mic.refreshRole]);
+
   useEffect(() => {
     if (!roomSync.ready) return;
     const mapped = roomSync.seats.map((row) => ({ no: row.seat_number + 1, occupied: !!row.user_id, locked: row.seat_status === "locked", hearts: 0 }));
