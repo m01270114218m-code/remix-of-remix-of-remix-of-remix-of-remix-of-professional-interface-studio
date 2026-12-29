@@ -320,55 +320,15 @@ function RootComponent() {
   }, []);
 
   useEffect(() => {
-    let disposed = false;
-    let checking = false;
-
-    const checkInternet = async () => {
-      if (checking || disposed) return;
-      checking = true;
-      if (!navigator.onLine) {
-        if (!disposed) setIsOnline(false);
-        checking = false;
-        return;
-      }
-
-      const controller = new AbortController();
-      // Probe the live Supabase backend, not the local Capacitor file origin.
-      // A locally packaged WebView can load its own files while the device is offline.
-      const timeout = window.setTimeout(() => controller.abort(), 5000);
-      try {
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-        if (!supabaseUrl) throw new Error("Connectivity endpoint unavailable");
-        await fetch(supabaseUrl.replace(/\/+$/, "") + "/auth/v1/health", {
-          method: "GET",
-          mode: "no-cors",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        // A resolved opaque response proves DNS/TLS/network reachability.
-        // Do not require HTTP 2xx: gateways may answer 401/404 to health probes.
-        if (!disposed) setIsOnline(true);
-      } catch {
-        if (!disposed) setIsOnline(false);
-      } finally {
-        window.clearTimeout(timeout);
-        checking = false;
-      }
-    };
-
-    const handleOnline = () => { void checkInternet(); };
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-    void checkInternet();
-
-    // Re-check frequently so a slow or lost connection hides every app route.
-    const interval = window.setInterval(() => { void checkInternet(); }, 8000);
+    // Render the app shell immediately when the device reports a network.
+    // A slow Supabase health probe must not hold every route behind a splash.
+    const syncNetworkState = () => setIsOnline(navigator.onLine);
+    window.addEventListener("online", syncNetworkState);
+    window.addEventListener("offline", syncNetworkState);
+    syncNetworkState();
     return () => {
-      disposed = true;
-      window.clearInterval(interval);
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", syncNetworkState);
+      window.removeEventListener("offline", syncNetworkState);
     };
   }, []);
 
