@@ -120,6 +120,7 @@ export function RestrictionsSheet({ onClose, logs }: {
     member_banned: "حظر عضو",
     member_unbanned: "إلغاء الحظر",
     room_info_updated: "تعديل بيانات الغرفة",
+    room_mode_changed: "تغيير نمط الغرفة",
     room_privacy_changed: "تغيير خصوصية الغرفة",
     member_muted: "كتم الميك",
     member_unmuted: "إلغاء كتم الميك",
