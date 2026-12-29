@@ -401,7 +401,7 @@ export async function searchPeople(query: string): Promise<Person[]> {
   const db = supabase as any;
   // Numeric searches are exact identity lookups, never partial name matches.
   // The public account UID is the canonical ID shown throughout the app.
-  const numericId = value.match(/^(?:(?:uid|id)\\s*[:#-]?\\s*)?(\\d+)$/i)?.[1];
+  const numericId = value.match(/^(?:(?:uid|id)\s*[:#-]?\s*)?(\d+)$/i)?.[1];
   if (numericId) {
     const { data: byUid, error: uidError } = await db.from("profiles").select("*")
       .eq("uid", Number(numericId)).maybeSingle();
@@ -414,20 +414,7 @@ export async function searchPeople(query: string): Promise<Person[]> {
   }
   // Query optional name fields independently so a missing column does not
   // suppress matches from the other supported profile fields.
-  const pattern = value.replace(/[\\%_]/g, "\\  const db = supabase as any;
-  // Query each optional identity field independently. A missing column must not
-  // turn otherwise successful profile matches into a generic search failure.
   const pattern = value.replace(/[\\%_]/g, "\\$&");
-  const requests: Promise<any>[] = [
-    db.from("profiles").select("*").ilike("display_name", "%" + pattern + "%").limit(30),
-    db.from("profiles").select("*").ilike("name", "%" + pattern + "%").limit(30),
-    db.from("profiles").select("*").ilike("username", "%" + pattern + "%").limit(30),
-  ];
-  if (/^\\d+$/.test(value)) {
-    requests.push(db.from("profiles").select("*").eq("uid", Number(value)).limit(10));
-    requests.push(db.from("profiles").select("*").eq("public_id", value).limit(10));
-    requests.push(db.from("profiles").select("*").eq("id", value).limit(10));
-  }");
   const requests: Promise<any>[] = [
     db.from("profiles").select("*").ilike("display_name", "%" + pattern + "%").limit(30),
     db.from("profiles").select("*").ilike("name", "%" + pattern + "%").limit(30),
@@ -449,7 +436,7 @@ export function searchFriendsById(friends: Person[], query: string) {
   const digits = query.replace(/\D/g, "");
   if (!query.trim()) return friends;
   if (!digits) return [];
-  return friends.filter((friend) => friend.uid.includes(digits));
+  return friends.filter((friend) => friend.uid === digits);
 }
 
 function subscribe(listener: () => void) {
