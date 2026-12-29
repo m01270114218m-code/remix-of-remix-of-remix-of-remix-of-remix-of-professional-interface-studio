@@ -1381,7 +1381,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const offMic = roomSync.guests.filter((g) => g.uid !== authUserId && !banned.includes(g.uid) && !kicked.includes(g.uid) && !seatOf[g.uid]);
   const everyone: Member[] = [
     { id: authUserId, publicId: user.uid, name: ME.name, img: IMG.avatar, owner: authUserId === roomOwnerId },
-    ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, publicId: g.publicId, name: g.name, img: g.img || IMG.avatar, owner: false })),
+    ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, publicId: g.publicId, name: g.name, img: g.img || IMG.avatar, owner: g.uid === roomOwnerId })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id)).map((m) => ({ ...m, followsRoom: roomFollowers.includes(m.id) }));
   const recordRoomAction = async (actionKey: string, targetUserId: string | null = null, metadata: Record<string, unknown> = {}) => {
