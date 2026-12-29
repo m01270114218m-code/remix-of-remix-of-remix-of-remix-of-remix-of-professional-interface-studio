@@ -20,6 +20,8 @@ export function useMic(roomId: string, userId: string) {
   const audioRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const pendingRef = useRef(new Map<string, RTCIceCandidateInit[]>());
+  // Prevent overlapping offers when presence and ICE recovery events race.
+  const makingOfferRef = useRef(new Set<string>());
 
   // Android owns voice-call audio routing/focus for the lifetime of the room.
   // WebRTC media capture remains inside Android WebView and uses Android's native permission bridge.
@@ -44,12 +46,15 @@ export function useMic(roomId: string, userId: string) {
 
   const makeOffer = useCallback(async (remoteId: string) => {
     const pc = peersRef.current.get(remoteId);
-    if (!pc || userId.localeCompare(remoteId) > 0) return;
+    if (!pc || userId.localeCompare(remoteId) > 0 || makingOfferRef.current.has(remoteId)) return;
+    if (pc.signalingState !== "stable") return;
+    makingOfferRef.current.add(remoteId);
     try {
       const offer = await pc.createOffer({ iceRestart: pc.iceConnectionState === "failed" });
       await pc.setLocalDescription(offer);
       send({ from: userId, to: remoteId, kind: "offer", sdp: pc.localDescription ?? offer });
     } catch (error) { console.warn("Room voice offer failed", error); }
+    finally { makingOfferRef.current.delete(remoteId); }
   }, [send, userId]);
 
   const ensurePeer = useCallback((remoteId: string) => {
@@ -113,6 +118,19 @@ export function useMic(roomId: string, userId: string) {
     if (!roomId || !userId) return;
     const channel = supabase.channel(`voice-room:${roomId}`, { config: { presence: { key: userId }, broadcast: { ack: true } } });
     channelRef.current = channel;
+    // Reconcile the full presence snapshot on every sync and after our own
+    // subscription is tracked, closing the initial-subscription race.
+    const syncPresentPeers = () => {
+      const members = channel.presenceState();
+      for (const remoteId of Object.keys(members)) {
+        if (remoteId === userId) continue;
+        ensurePeer(remoteId);
+        if (streamRef.current) {
+          if (userId.localeCompare(remoteId) < 0) void makeOffer(remoteId);
+          else send({ from: userId, to: remoteId, kind: "request-offer" });
+        }
+      }
+    };
     channel.on("broadcast", { event: "signal" }, async ({ payload }) => {
       const signal = payload as Signal;
       if (!signal || signal.to !== userId || signal.from === userId) return;
@@ -135,16 +153,12 @@ export function useMic(roomId: string, userId: string) {
         }
       } catch (error) { console.warn("Room voice signaling failed", error); }
     });
-    channel.on("presence", { event: "sync" }, () => {
-      const members = channel.presenceState();
-      for (const remoteId of Object.keys(members)) {
-        if (remoteId === userId) continue;
-        ensurePeer(remoteId);
-        if (streamRef.current && userId.localeCompare(remoteId) < 0) void makeOffer(remoteId);
-      }
-    });
+    channel.on("presence", { event: "sync" }, syncPresentPeers);
     void channel.subscribe(async (status) => {
-      if (status === "SUBSCRIBED") await channel.track({ user_id: userId, joined_at: new Date().toISOString() });
+      if (status === "SUBSCRIBED") {
+        await channel.track({ user_id: userId, joined_at: new Date().toISOString() });
+        syncPresentPeers();
+      }
     });
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -157,6 +171,8 @@ export function useMic(roomId: string, userId: string) {
         pc.close();
       }
       peersRef.current.clear();
+      makingOfferRef.current.clear();
+      pendingRef.current.clear();
       setRemoteStreams({});
       setRemoteSpeaking({});
       for (const analyzer of remoteAnalyzersRef.current.values()) { cancelAnimationFrame(analyzer.frame); void analyzer.context.close(); }
