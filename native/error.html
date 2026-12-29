@@ -26,28 +26,24 @@
     </main>
     <script>
       (() => {
-        const appUrl = 'https://e0f3b339.voice-rooms-integration-preview.pages.dev/';
+        const appUrl = 'https://yaman-live-native-packaging.voice-rooms-integration-preview.pages.dev/';
         let navigating = false;
         let lastAttempt = 0;
-
         const reconnect = () => {
           if (navigating || !navigator.onLine) return;
           const now = Date.now();
-          if (now - lastAttempt < 2500) return;
+          if (now - lastAttempt < 5000) return;
           lastAttempt = now;
           navigating = true;
-          // If the preview is still unreachable, Capacitor returns to this
-          // local branded loading screen instead of showing a browser error.
           window.location.replace(appUrl);
-          window.setTimeout(() => { navigating = false; }, 5000);
+          window.setTimeout(() => { navigating = false; }, 7000);
         };
-
         window.addEventListener('online', reconnect);
         window.addEventListener('focus', reconnect);
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') reconnect();
         });
-        window.setInterval(reconnect, 3000);
+        window.setInterval(reconnect, 5000);
       })();
     </script>
   </body>
