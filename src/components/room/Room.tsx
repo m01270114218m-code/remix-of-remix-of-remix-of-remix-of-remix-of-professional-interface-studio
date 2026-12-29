@@ -506,7 +506,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [draft, setDraft] = useState("");
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
-  const mic = useMic(roomId, authUserId);
+  const mic = useMic(roomId, authUserId, roomSync.ready);
   const [voiceWaveConfig, setVoiceWaveConfig] = useState<Record<string, any>>({});
   const [voiceWaveAssets, setVoiceWaveAssets] = useState<Record<string, { url: string; mime: string }>>({});
   useEffect(() => {
