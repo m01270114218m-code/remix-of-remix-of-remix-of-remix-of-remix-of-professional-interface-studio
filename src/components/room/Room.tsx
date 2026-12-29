@@ -1387,6 +1387,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, publicId: g.publicId, name: g.name, img: g.img || IMG.avatar, owner: g.uid === roomOwnerId })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id)).map((m) => ({ ...m, followsRoom: roomFollowers.includes(m.id) }));
+  // Declare ownership before effects that read it in their dependency arrays.
+  const isRoomOwner = authUserId === roomOwnerId;
   useEffect(() => {
     if (!roomSync.ready) return;
     const currentIds = roomSync.guests.map((guest) => guest.uid);
@@ -1880,7 +1882,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     toast.success("تم حفظ صورة الغرفة ومزامنتها للجميع");
   };
 
-  const isRoomOwner = authUserId === roomOwnerId;
   const isRoomAdmin = admins.includes(authUserId);
   const canManageRoomSeats = isRoomOwner || isRoomAdmin;
   const onTool = (a: ToolAction) => {
