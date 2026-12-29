@@ -1,4 +1,4 @@
-import { Ban, Check, ChevronLeft, ChevronRight, Crown, Heart, Lock, ShieldOff, Users, Clock } from "lucide-react";
+import { Ban, Check, ChevronLeft, ChevronRight, Crown, Heart, Lock, ShieldCheck, ShieldOff, Users, Clock } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { isValidPassword } from "@/lib/room";
@@ -21,12 +21,12 @@ export function TagBadge({ tag, className }: { tag: MemberTag; className?: strin
 
 function Shell({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   return (
-    <div role="dialog" aria-label={title} className="absolute inset-0 z-50 flex flex-col bg-sheet text-sheet-foreground">
+    <div role="dialog" aria-label={title} className="fixed inset-0 z-[500] flex flex-col bg-sheet text-sheet-foreground">
       <header className="relative flex h-14 shrink-0 items-center justify-center">
         <button type="button" aria-label="رجوع" onClick={onBack} className="absolute start-4"><ChevronRight className="size-7" /></button>
         <h1 className="text-xl font-bold">{title}</h1>
       </header>
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">{children}</div>
+      <div className="no-scrollbar min-h-0 flex-1 touch-pan-y overscroll-contain overflow-y-auto">{children}</div>
     </div>
   );
 }
@@ -181,13 +181,15 @@ function MemberRow({ m, tag, admin, children, onOpen }: { m: Member; tag: Member
         <p className="flex min-w-0 items-center gap-1.5 text-base" dir="auto"><span className="truncate">{m.name}</span>{m.followsRoom ? <Heart className="size-3.5 shrink-0 fill-current text-like" aria-label="يتابع هذه الغرفة" /> : null}</p>
         <p className="mt-1 flex items-center gap-2">
           {m.owner ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 text-[9px] leading-[14px] text-primary-foreground">
-              <Crown className="size-2.5" aria-hidden /> صاحب الغرفة
+            <span aria-label="صاحب الغرفة" title="صاحب الغرفة" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-700 text-amber-950 shadow-[0_1px_5px_rgba(180,120,20,.4)]">
+              <Crown className="size-3.5 fill-current" aria-hidden />
             </span>
           ) : (
-            <TagBadge tag={tag} />
+            <span aria-label="عضو" title="عضو" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-sky-200/80 bg-gradient-to-br from-sky-300 via-blue-500 to-indigo-700 text-white shadow-[0_1px_5px_rgba(30,90,180,.35)]">
+              <ShieldCheck className="size-3.5" aria-hidden />
+            </span>
           )}
-          {admin && <span className="rounded-full bg-primary px-2 text-[9px] leading-[14px] text-primary-foreground">مشرف</span>}
+          {admin && <span aria-label="مشرف" title="مشرف" className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-violet-200/80 bg-gradient-to-br from-violet-300 to-indigo-700 text-white"><ShieldCheck className="size-3" aria-hidden /></span>}
           <span className="text-[10px] text-sheet-muted" dir="ltr">ID:{m.publicId ?? "—"}</span>
         </p>
       </div>
