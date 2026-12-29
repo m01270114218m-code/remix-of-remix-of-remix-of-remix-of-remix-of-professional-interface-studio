@@ -222,6 +222,7 @@ export function RoomInfo({
   onBan,
   onUnban,
   onTag,
+  initialView = "main",
 }: {
   info: RoomInfoState;
   level: number;
@@ -240,8 +241,9 @@ export function RoomInfo({
   onBan: (id: string) => void;
   onUnban: (id: string) => void;
   onTag: (tag: MemberTag) => void;
+  initialView?: "main" | "members";
 }) {
-  const [view, setView] = useState<"main" | "members" | "tag" | "bans">("main");
+  const [view, setView] = useState<"main" | "members" | "tag" | "bans">(initialView);
   const [edit, setEdit] = useState<null | { key: "name" | "topic" | "notice"; label: string; value: string }>(null);
   const [askBan, setAskBan] = useState<Member | null>(null);
   const [draftTag, setDraftTag] = useState(tag);
