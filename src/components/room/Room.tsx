@@ -2521,6 +2521,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           initialView={panel === "members" ? "members" : "main"}
           info={info}
           level={level}
+          roomUid={roomSync.room?.room_uid ?? null}
           coverUrl={currentCoverUrl}
           members={members}
           banned={roomSync.bannedMembers}
