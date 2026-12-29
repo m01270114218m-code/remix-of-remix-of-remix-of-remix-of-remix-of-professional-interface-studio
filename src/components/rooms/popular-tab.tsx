@@ -35,9 +35,9 @@ const categories = [
 
 // ornate frames for the first three rooms: art, aspect, cover inset [left, top, right, bottom] in %
 const rankFrames = [
-  { art: roomFrame1, aspect: "1012 / 975", inset: [5, 6, 6.5, 8] },
-  { art: roomFrame2, aspect: "1003 / 981", inset: [7.5, 8.5, 8, 8.5] },
-  { art: roomFrame3, aspect: "1004 / 992", inset: [10.5, 13, 11, 12] },
+  { art: roomFrame1, aspect: "1 / 1", inset: [5, 6, 6.5, 8] },
+  { art: roomFrame2, aspect: "1 / 1", inset: [7.5, 8.5, 8, 8.5] },
+  { art: roomFrame3, aspect: "1 / 1", inset: [10.5, 13, 11, 12] },
 ] as const;
 
 type Card = {
@@ -104,11 +104,11 @@ function RoomCard({
               <ProfileAvatar
                 userId={card.ownerId}
                 src={card.avatar}
-                className="size-7 rounded-full border border-white/90 bg-black/30 p-[1px] shadow-[0_1px_5px_rgba(0,0,0,.75)]"
+                className="size-6 rounded-full border border-white/90 bg-black/30 p-[1px] shadow-[0_1px_5px_rgba(0,0,0,.75)]"
                 imageClassName="border border-white/70"
               />
             ) : (
-              <span className="size-7 shrink-0 overflow-hidden rounded-full border border-white/90 bg-black/30 p-[1px] shadow-[0_1px_5px_rgba(0,0,0,.75)]">
+              <span className="size-6 shrink-0 overflow-hidden rounded-full border border-white/90 bg-black/30 p-[1px] shadow-[0_1px_5px_rgba(0,0,0,.75)]">
                 <img src={card.avatar} alt="" className="size-full rounded-full object-cover" />
               </span>
             )}
@@ -484,7 +484,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
       ) : null}
       {idSearchMatch && exactIdSearch.isPending ? <p className="px-4 py-6 text-center text-sm text-on-media/80">جارٍ البحث عن المعرّف المطابق…</p> : null}
 
-      <section className="mt-3 grid grid-cols-2 items-end gap-x-2.5 gap-y-3 px-3" aria-label="الغرف">
+      <section className="mt-3 grid grid-cols-2 items-start gap-x-2.5 gap-y-3 px-3" aria-label="الغرف">
         {visibleCards.map((card, i) => {
           const roomId = card.roomId;
           const canFollow = roomId !== undefined && card.ownerId !== userId;
