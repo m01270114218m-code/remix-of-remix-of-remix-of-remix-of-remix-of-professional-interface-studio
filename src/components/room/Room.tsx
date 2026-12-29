@@ -1824,6 +1824,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const { error } = await supabase.rpc("set_room_password", { p_room_id: roomId, p_password: pass });
     if (error) return toast.error(error.message);
     setInfo((i) => ({ ...i, isPrivate: true }));
+    void recordRoomAction("room_privacy_changed", null, { isPrivate: true });
     setAskPassword(false);
     await roomSync.refresh();
     toast.success("تم قفل الغرفة وحفظ كلمة المرور للجميع");
@@ -1837,6 +1838,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const { error } = await supabase.rpc("set_room_password", { p_room_id: roomId, p_password: null });
     if (error) return toast.error(error.message);
     setInfo((i) => ({ ...i, isPrivate: false }));
+    void recordRoomAction("room_privacy_changed", null, { isPrivate: false });
     await roomSync.refresh();
     toast.success("تم فتح الغرفة للجميع");
   };
@@ -2358,6 +2360,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             if (room.mySeat !== null && room.mySeat > m.seats) mic.stop();
             setRoom((current) => setSeatCount(current, m.seats));
             setModeId(m.id);
+            void recordRoomAction("room_mode_changed", null, { modeId: m.id, label: m.label });
             close();
             toast.success(`تم حفظ نمط الغرفة ومزامنته: ${m.label}`);
             void roomSync.refresh().catch((refreshError) => console.warn("Room mode refresh failed", refreshError));
