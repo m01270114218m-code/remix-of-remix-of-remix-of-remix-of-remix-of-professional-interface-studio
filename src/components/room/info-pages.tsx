@@ -210,6 +210,7 @@ function Empty({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 export function RoomInfo({
   info,
   level,
+  roomUid,
   coverUrl,
   members,
   banned,
@@ -233,6 +234,7 @@ export function RoomInfo({
 }: {
   info: RoomInfoState;
   level: number;
+  roomUid: string | number | null;
   coverUrl: string | null;
   members: Member[];
   banned: Member[];
@@ -429,7 +431,7 @@ export function RoomInfo({
             <span className="flex size-12 items-center justify-center rounded bg-cover text-2xl text-primary-foreground">م</span>
           )}
         </InfoRow>
-        <InfoRow label="الغرفةID" value="—" />
+        <InfoRow label="الغرفةID" value={roomUid == null ? "—" : String(roomUid)} />
         <InfoRow label="اسم الغرفة" value={info.name} onClick={canEditRoom ? () => setEdit({ key: "name", label: "اسم الغرفة", value: info.name }) : undefined} />
         <InfoRow label="مستوى الغرفة" value={`Lv.${level}`} />
       </Group>
