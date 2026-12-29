@@ -28,7 +28,7 @@ export function useMic(roomId: string, userId: string) {
     audio.volume = 1;
     const playback = audio.play();
     if (playback && typeof playback.catch === "function") {
-      void playback.catch((error) => console.warn("Remote participant audio is waiting for playback permission", { remoteId, error }));
+      void playback.catch((error) => console.warn("[voice-diag] audio.play rejected", { remoteId, name: error?.name, message: error?.message }));
     }
   }, []);
   const connectRemotePlayback = useCallback((remoteId: string, stream: MediaStream) => {
@@ -49,7 +49,7 @@ export function useMic(roomId: string, userId: string) {
         position: "fixed", width: "1px", height: "1px", opacity: "0",
         pointerEvents: "none", left: "-10px", bottom: "0",
       });
-      audio.onplaying = () => console.info("Remote participant audio playback started", remoteId);
+      audio.onplaying = () => console.info("[voice-diag] remote audio element playing", { remoteId, paused: audio?.paused, muted: audio?.muted, volume: audio?.volume, readyState: audio?.readyState });
       audio.onstalled = () => console.warn("Remote participant audio playback stalled", remoteId);
       document.body.appendChild(audio);
       remoteAudioElementsRef.current.set(remoteId, audio);
@@ -68,6 +68,8 @@ export function useMic(roomId: string, userId: string) {
   const pendingRef = useRef(new Map<string, RTCIceCandidateInit[]>());
   // Prevent overlapping offers when presence and ICE recovery events race.
   const makingOfferRef = useRef(new Set<string>());
+  const pendingOfferRef = useRef(new Set<string>());
+  const peerStatsTimersRef = useRef(new Map<string, ReturnType<typeof setInterval>>());
 
   // Android owns voice-call audio routing/focus for the lifetime of the room.
   // WebRTC media capture remains inside Android WebView and uses Android's native permission bridge.
@@ -93,7 +95,8 @@ export function useMic(roomId: string, userId: string) {
   const makeOffer = useCallback(async (remoteId: string) => {
     const pc = peersRef.current.get(remoteId);
     if (!pc || userId.localeCompare(remoteId) > 0 || makingOfferRef.current.has(remoteId)) return;
-    if (pc.signalingState !== "stable") return;
+    if (pc.signalingState !== "stable") { pendingOfferRef.current.add(remoteId); return; }
+    pendingOfferRef.current.delete(remoteId);
     makingOfferRef.current.add(remoteId);
     try {
       // Recompute the local audio direction immediately before every offer.
@@ -122,6 +125,9 @@ export function useMic(roomId: string, userId: string) {
       if (track) void audioTransceiver.sender.replaceTrack(track);
     }
     pc.ontrack = (event) => {
+      console.info("[voice-diag] remote track", { remoteId, kind: event.track.kind, readyState: event.track.readyState, muted: event.track.muted, streams: event.streams.length });
+      event.track.onmute = () => console.warn("[voice-diag] remote track muted", { remoteId, kind: event.track.kind });
+      event.track.onended = () => console.warn("[voice-diag] remote track ended", { remoteId, kind: event.track.kind });
       const stream = event.streams[0] ?? new MediaStream([event.track]);
       event.track.enabled = true;
       event.track.onunmute = () => {
@@ -167,12 +173,29 @@ export function useMic(roomId: string, userId: string) {
       else send({ from: userId, to: remoteId, kind: "request-offer" });
     };
     pc.onnegotiationneeded = renegotiateForLocalMic;
-    pc.onsignalingstatechange = renegotiateForLocalMic;
+    pc.onsignalingstatechange = () => {
+      console.info("[voice-diag] signaling state", { remoteId, state: pc.signalingState });
+      if (pc.signalingState === "stable" && pendingOfferRef.current.has(remoteId)) void makeOffer(remoteId);
+      renegotiateForLocalMic();
+    };
+    pc.oniceconnectionstatechange = () => console.info("[voice-diag] ICE state", { remoteId, state: pc.iceConnectionState });
+    pc.onconnectionstatechange = () => console.info("[voice-diag] peer state", { remoteId, state: pc.connectionState });
+    const statsTimer = setInterval(() => {
+      void pc.getStats().then((stats) => {
+        const inbound = Array.from(stats.values()).filter((item) => item.type === "inbound-rtp" && (item as any).kind === "audio").map((item) => ({ packetsReceived: (item as any).packetsReceived, bytesReceived: (item as any).bytesReceived, packetsLost: (item as any).packetsLost, jitter: (item as any).jitter, audioLevel: (item as any).audioLevel }));
+        const outbound = Array.from(stats.values()).filter((item) => item.type === "outbound-rtp" && (item as any).kind === "audio").map((item) => ({ packetsSent: (item as any).packetsSent, bytesSent: (item as any).bytesSent }));
+        if (inbound.length || outbound.length) console.info("[voice-diag] RTP", { remoteId, inbound, outbound });
+      }).catch((error) => console.warn("[voice-diag] getStats failed", { remoteId, error }));
+    }, 5000);
+    peerStatsTimersRef.current.set(remoteId, statsTimer);
     pc.onicecandidate = (event) => {
       if (event.candidate) send({ from: userId, to: remoteId, kind: "candidate", candidate: event.candidate.toJSON() });
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        const timer = peerStatsTimersRef.current.get(remoteId);
+        if (timer) clearInterval(timer);
+        peerStatsTimersRef.current.delete(remoteId);
         const remoteAudio = remoteAudioElementsRef.current.get(remoteId);
         if (remoteAudio) {
           remoteAudio.pause();
@@ -270,6 +293,9 @@ export function useMic(roomId: string, userId: string) {
       }
       peersRef.current.clear();
       makingOfferRef.current.clear();
+      pendingOfferRef.current.clear();
+      for (const timer of peerStatsTimersRef.current.values()) clearInterval(timer);
+      peerStatsTimersRef.current.clear();
       for (const audio of remoteAudioElementsRef.current.values()) {
         audio.pause();
         audio.srcObject = null;
