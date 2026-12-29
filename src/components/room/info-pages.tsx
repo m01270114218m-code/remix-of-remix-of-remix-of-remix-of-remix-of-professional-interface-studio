@@ -19,9 +19,9 @@ export function TagBadge({ tag, className }: { tag: MemberTag; className?: strin
   return <span className={cn("inline-block rounded-full px-2 text-[9px] leading-[14px] text-primary-foreground", tagClass(tag), className)}>{tag.text}</span>;
 }
 
-function Shell({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+function Shell({ title, onBack, children, fullScreen = false }: { title: string; onBack: () => void; children: ReactNode; fullScreen?: boolean }) {
   return (
-    <div role="dialog" aria-label={title} className="fixed inset-0 z-[500] flex flex-col bg-sheet text-sheet-foreground">
+    <div role="dialog" aria-label={title} className={cn(fullScreen ? "fixed inset-0 z-[500]" : "absolute inset-0 z-50", "flex flex-col bg-sheet text-sheet-foreground")}>
       <header className="relative flex h-14 shrink-0 items-center justify-center">
         <button type="button" aria-label="رجوع" onClick={onBack} className="absolute start-4"><ChevronRight className="size-7" /></button>
         <h1 className="text-xl font-bold">{title}</h1>
@@ -265,7 +265,7 @@ export function RoomInfo({
 
   if (view === "members") {
     return (
-      <Shell title="قائمة الأعضاء" onBack={onClose}>
+      <Shell title="قائمة الأعضاء" onBack={onClose} fullScreen>
         <p className="flex items-center gap-1.5 px-5 pb-1 text-xs text-sheet-muted">
           <Users className="size-4" aria-hidden /> <span>{members.length} عضو</span>
         </p>
