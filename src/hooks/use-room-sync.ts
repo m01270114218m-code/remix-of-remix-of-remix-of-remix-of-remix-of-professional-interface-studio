@@ -138,8 +138,16 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // room_members membership before charging the sender.
     const roomUserIds = [...new Set([...liveRecipientIds, ...activeMemberIds])]
       .filter((id) => !!id);
-    const profileIds = [...new Set([
+    // Keep the visible member roster resilient to heartbeat/RPC gaps by also
+    // including authenticated occupied seats and the room owner. Gift recipients
+    // remain restricted to roomUserIds below.
+    const rosterIds = [...new Set([
       ...roomUserIds,
+      roomResult.data.owner_id,
+      ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
+    ])].filter((id) => !!id);
+    const profileIds = [...new Set([
+      ...rosterIds,
       ...chatRows.map((message) => message.sender_id),
       ...giftRows.flatMap((event) => [event.sender_id, event.receiver_id]),
     ])];
@@ -171,7 +179,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
 
     if (rosterRequest !== rosterRequestSequence.current) return;
     setGiftRecipientIds(roomUserIds);
-    const rows = roomUserIds.map((memberId) => {
+    const rows = rosterIds.map((memberId) => {
       const p = profiles.get(memberId);
       const occupiedSeat = seatRows.find((seat) => seat.user_id === memberId);
       return {
@@ -232,19 +240,24 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // The RPC applies stealth and recent-heartbeat rules. Merge it with the
     // authenticated room_members view: the gift transaction validates membership,
     // and mobile browsers can pause timers long enough to miss the short RPC window.
-    const ids = [...new Set([...liveRecipientIds, ...activeMemberIds])]
+    const giftIds = [...new Set([...liveRecipientIds, ...activeMemberIds])]
       .filter((id) => !!id);
-    const profileResult = ids.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid,public_id,special_id,gift_value").in("id", ids)
+    const rosterIds = [...new Set([
+      ...giftIds,
+      userId,
+      ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
+    ])].filter((id) => !!id);
+    const profileResult = rosterIds.length
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid,public_id,special_id,gift_value").in("id", rosterIds)
       : { data: [], error: null };
     if (profileResult.error) console.warn("Gift recipient profile details unavailable; retaining recipient identities", profileResult.error.message);
     if (rosterRequest !== rosterRequestSequence.current) return;
     const profiles = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile]));
-    setGiftRecipientIds(ids);
+    setGiftRecipientIds(giftIds);
     setSeats(seatRows);
     setMembers((current) => {
       const previous = new Map(current.map((member) => [member.uid, member]));
-      return ids.map((id) => {
+      return rosterIds.map((id) => {
         const profile = profiles.get(id);
         const old = previous.get(id);
         const seat = seatRows.find((row) => row.user_id === id);
