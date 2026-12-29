@@ -85,7 +85,7 @@ function RoomCard({
         tabIndex={onOpen ? 0 : undefined}
         onClick={onOpen}
         onKeyDown={(event) => { if (onOpen && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(); } }}
-        className={`relative ${frame ? "" : "frame-plain overflow-hidden rounded-2xl p-[2px] shadow-[var(--shadow-card)]"} ${onOpen ? "cursor-pointer" : ""}`}
+        className={`relative ${onOpen ? "cursor-pointer" : ""}`}
         style={{ aspectRatio: "1 / 1" }}
       >
         <div
