@@ -394,8 +394,7 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
         : []
     : normalizedSearch
       ? sortedCards.filter((card) =>
-          card.title.toLocaleLowerCase().includes(normalizedSearch) ||
-          card.owner.toLocaleLowerCase().includes(normalizedSearch)
+          card.title.trim().toLocaleLowerCase() === normalizedSearch
         )
       : sortedCards;
 
