@@ -440,6 +440,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [playing, setPlaying] = useState<string | null>(null);
   const [musicStartedAt, setMusicStartedAt] = useState<number | null>(null);
   const musicChannelRef = useRef<any>(null);
+  const musicChannelReadyRef = useRef(false);
+  const pendingMusicCommandRef = useRef<{ action: "play"; trackId: string; startedAt: number } | { action: "pause" } | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const currentTrack = tracks.find((t) => t.id === playing)?.url;
   const [followed, setFollowed] = useState(false);
@@ -617,8 +619,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         setPlaying(null);
         setMusicStartedAt(null);
       }
-    }).subscribe();
+    }).subscribe((status: string) => {
+      if (status !== "SUBSCRIBED") return;
+      musicChannelReadyRef.current = true;
+      const pending = pendingMusicCommandRef.current;
+      if (pending) {
+        pendingMusicCommandRef.current = null;
+        void channel.send({ type: "broadcast", event: "music-control", payload: pending });
+      }
+    });
     return () => {
+      musicChannelReadyRef.current = false;
+      pendingMusicCommandRef.current = null;
       if (musicChannelRef.current === channel) musicChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
@@ -628,13 +640,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (playing === id) {
       setPlaying(null);
       setMusicStartedAt(null);
-      void musicChannelRef.current?.send({ type: "broadcast", event: "music-control", payload: { action: "pause" } });
+      const command = { action: "pause" as const };
+      if (musicChannelReadyRef.current) void musicChannelRef.current?.send({ type: "broadcast", event: "music-control", payload: command });
+      else pendingMusicCommandRef.current = command;
       return;
     }
     const startedAt = Date.now();
     setPlaying(id);
     setMusicStartedAt(startedAt);
-    void musicChannelRef.current?.send({ type: "broadcast", event: "music-control", payload: { action: "play", trackId: id, startedAt } });
+    const command = { action: "play" as const, trackId: id, startedAt };
+    if (musicChannelReadyRef.current) void musicChannelRef.current?.send({ type: "broadcast", event: "music-control", payload: command });
+    else pendingMusicCommandRef.current = command;
   };
 
   useEffect(() => {
