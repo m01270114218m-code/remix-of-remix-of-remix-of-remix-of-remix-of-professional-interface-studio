@@ -134,30 +134,43 @@ function RootShell({ children }: { children: ReactNode }) {
 
 
 function DevelopmentNotice() {
+  const [visible, setVisible] = useState(true);
+  if (!visible) return null;
+
   return (
     <div
       dir="rtl"
-      role="status"
-      aria-live="polite"
       className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+10px)] z-[20002] flex justify-center px-3"
     >
-      <div className="flex max-w-[min(94vw,390px)] items-center gap-2.5 rounded-full border border-red-200/50 bg-gradient-to-l from-red-700 via-red-600 to-rose-700 px-4 py-2.5 text-white shadow-[0_8px_28px_rgba(127,29,29,0.38)] ring-1 ring-white/15">
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-auto flex max-w-[min(94vw,390px)] items-center gap-2.5 rounded-full border border-red-200/50 bg-gradient-to-l from-red-700 via-red-600 to-rose-700 px-3 py-2.5 text-white shadow-[0_8px_28px_rgba(127,29,29,0.38)] ring-1 ring-white/15"
+      >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
             <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
             <path d="M12 7.5v5.2m0 3.6h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </span>
-        <span className="min-w-0 text-center leading-tight">
+        <span className="min-w-0 flex-1 text-center leading-tight">
           <span className="block text-sm font-extrabold tracking-wide">التطبيق قيد التطوير</span>
           <span className="mt-0.5 block text-[10px] font-medium text-red-50/90">نعمل على تحسين تجربتكم — شكراً لانتظاركم</span>
         </span>
         <span className="mr-0.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.9)]" />
+        <button
+          type="button"
+          onClick={() => setVisible(false)}
+          aria-label="إغلاق تنبيه التطبيق قيد التطوير"
+          title="إغلاق التنبيه"
+          className="mr-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-xl font-bold leading-none text-white ring-1 ring-white/25 transition hover:bg-white/25 active:scale-95"
+        >
+          ×
+        </button>
       </div>
     </div>
   );
 }
-
 function BanNotice() {
   const { user } = useAuthUser();
   const ban = useQuery({
