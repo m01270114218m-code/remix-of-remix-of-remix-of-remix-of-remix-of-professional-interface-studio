@@ -229,14 +229,24 @@ export function useMic(roomId: string, userId: string) {
     }
   }, [makeOffer, send, userId]);
 
+  const activateRemotePlayback = useCallback(() => {
+    const context = remotePlaybackContextRef.current ?? new AudioContext();
+    remotePlaybackContextRef.current = context;
+    void context.resume().catch((error) => console.warn("Could not activate room speaker audio", error));
+    for (const [remoteId, stream] of remoteStreamsRef.current) connectRemotePlayback(remoteId, stream);
+  }, [connectRemotePlayback]);
+
+  useEffect(() => {
+    // Any in-room touch/click is a user gesture that can unlock Android WebView audio.
+    document.addEventListener("pointerdown", activateRemotePlayback, { passive: true });
+    return () => document.removeEventListener("pointerdown", activateRemotePlayback);
+  }, [activateRemotePlayback]);
+
   const start = useCallback(async () => {
     if (streamRef.current) return;
     // Resume output synchronously from the microphone button gesture before
     // awaiting Android permission/media capture, then attach all active peers.
-    const playbackContext = remotePlaybackContextRef.current ?? new AudioContext();
-    remotePlaybackContextRef.current = playbackContext;
-    void playbackContext.resume().catch((error) => console.warn("Could not resume room speaker audio", error));
-    for (const [remoteId, remoteStream] of remoteStreamsRef.current) connectRemotePlayback(remoteId, remoteStream);
+    activateRemotePlayback();
     if (Capacitor.isNativePlatform()) {
       const permission = await NativeMicPermission.requestPermission();
       if (!permission?.granted) {
@@ -282,7 +292,7 @@ export function useMic(roomId: string, userId: string) {
       if (userId.localeCompare(remoteId) < 0) await makeOffer(remoteId);
       else send({ from: userId, to: remoteId, kind: "request-offer" });
     }
-  }, [ensurePeer, makeOffer, send, userId, connectRemotePlayback]);
+  }, [ensurePeer, makeOffer, send, userId, connectRemotePlayback, activateRemotePlayback]);
 
   useEffect(() => stop, [stop]);
   return { start, stop, speaking, remoteStreams, remoteSpeaking };
