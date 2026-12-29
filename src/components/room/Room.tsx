@@ -1925,7 +1925,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           </span>
         </div>
       ) : null}
-      {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline className="hidden" ref={(node) => { if (node && node.srcObject !== stream) node.srcObject = stream; }} />)}
+      {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline muted={false} className="hidden" ref={(node) => { if (!node) return; if (node.srcObject !== stream) node.srcObject = stream; node.muted = false; node.volume = 1; if (node.paused) void node.play().catch((error) => console.warn("Remote room audio playback was blocked", { userId: id, error })); }} />)}
       <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
       <img
         src={bgSrc}
