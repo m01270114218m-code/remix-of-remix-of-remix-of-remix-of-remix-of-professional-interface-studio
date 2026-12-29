@@ -2442,6 +2442,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                 const nextStatus = micMuted.includes(cardUser.uid) ? "occupied" : "muted";
                 void (supabase as any).rpc("set_room_seat", { p_room_id: roomId, p_seat_number: seat.seat_number, p_user_id: cardUser.uid, p_seat_status: nextStatus }).then(async ({ error }: { error: { message: string } | null }) => {
                   if (error) return toast.error(error.message);
+                  void recordRoomAction(nextStatus === "muted" ? "member_muted" : "member_unmuted", cardUser.uid);
                   toast.success(nextStatus === "muted" ? "تم كتم الميك" : "تم إلغاء كتم الميك");
                   await roomSync.refresh();
                 });
@@ -2451,6 +2452,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                 const enabled = !admins.includes(cardUser.uid);
                 void (supabase as any).rpc("set_room_admin", { p_room_id: roomId, p_user_id: cardUser.uid, p_enabled: enabled }).then(async ({ error }: { error: { message: string } | null }) => {
                   if (error) return toast.error(error.message);
+                  void recordRoomAction(enabled ? "admin_granted" : "admin_revoked", cardUser.uid);
                   toast.success(enabled ? cardUser.name + " أصبح مشرفًا" : cardUser.name + " لم يعد مشرفًا");
                   await roomSync.refresh();
                 });
@@ -2461,6 +2463,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                 void (supabase as any).rpc("set_room_seat", { p_room_id: roomId, p_seat_number: seat.seat_number, p_user_id: null, p_seat_status: "available" }).then(async ({ error }: { error: { message: string } | null }) => {
                   if (error) return toast.error(error.message);
                   setCardSeat(null);
+                  void recordRoomAction("member_unseated", cardUser.uid);
                   toast.success("تم إنزال " + cardUser.name + " من الميك");
                   await roomSync.refresh();
                 });
