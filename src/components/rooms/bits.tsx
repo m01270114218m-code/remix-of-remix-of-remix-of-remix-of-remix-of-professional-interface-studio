@@ -217,10 +217,10 @@ export function UserPublicId({ uid, className = "" }: { uid: string | number; cl
 }
 
 /** The equipped picture frame drawn around an avatar; the parent must be relative. */
-export function AvatarFrame({ asset }: { asset: ProfileCatalogAsset | null }) {
+export function AvatarFrame({ asset, mic = false }: { asset: ProfileCatalogAsset | null; mic?: boolean }) {
   if (!asset?.url) return null;
   const mime = String(asset.mimeType ?? "").toLowerCase();
-  const mediaClass = "pointer-events-none absolute -inset-[18%] z-10 size-[136%]";
+  const mediaClass = mic ? "pointer-events-none absolute -inset-[22%] z-10 size-[144%]" : "pointer-events-none absolute -inset-[18%] z-10 size-[136%]";
   if (mime.includes("svga") || asset.url.toLowerCase().includes(".svga")) {
     return <SvgaAssetPlayer src={asset.url} className={mediaClass} loops={0} muteAudio contentMode="AspectFit" />;
   }
