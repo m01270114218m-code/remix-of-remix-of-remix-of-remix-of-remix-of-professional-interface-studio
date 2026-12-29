@@ -33,20 +33,35 @@ export function useMic(roomId: string, userId: string, enabled = true) {
   const remoteUsersRef = useRef(new Map<string, AgoraRemoteUser>());
   const joinedUidRef = useRef<number | null>(null);
   const connectPromiseRef = useRef<Promise<void> | null>(null);
+  const connectErrorRef = useRef<Error | null>(null);
   const [ready, setReady] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [remoteSpeaking, setRemoteSpeaking] = useState<Record<string, boolean>>({});
 
   const getToken = useCallback(async (): Promise<AgoraCredentials> => {
-    const { data, error } = await supabase.functions.invoke("agora-token", { body: { roomId } });
-    if (error) {
-      const detail = typeof data?.error === "string" ? data.error : error.message;
-      throw new Error(detail || "تعذّر إصدار رمز الصوت");
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const { data, error } = await supabase.functions.invoke("agora-token", { body: { roomId } });
+      if (error) {
+        let serverMessage = typeof data?.error === "string" ? data.error : "";
+        const response = (error as { context?: unknown }).context;
+        if (!serverMessage && response instanceof Response) {
+          const payload = await response.clone().json().catch(() => null) as { error?: unknown } | null;
+          if (typeof payload?.error === "string") serverMessage = payload.error;
+        }
+        const detail = serverMessage || error.message || "تعذّر إصدار رمز الصوت";
+        const membershipNotReady = /يجب دخول الغرفة أولاً|room membership|not a member/i.test(detail);
+        if (membershipNotReady && attempt < 3) {
+          await new Promise(resolve => window.setTimeout(resolve, 250 * (attempt + 1)));
+          continue;
+        }
+        throw new Error(detail);
+      }
+      if (!data?.appId || !data?.channel || !data?.token || !Number.isSafeInteger(Number(data?.uid))) {
+        throw new Error(data?.error || "بيانات اتصال الصوت غير مكتملة");
+      }
+      return data as AgoraCredentials;
     }
-    if (!data?.appId || !data?.channel || !data?.token || !Number.isSafeInteger(Number(data?.uid))) {
-      throw new Error(data?.error || "بيانات اتصال الصوت غير مكتملة");
-    }
-    return data as AgoraCredentials;
+    throw new Error("تعذّر تأكيد دخول الغرفة لإصدار رمز الصوت، حاول مرة أخرى");
   }, [roomId]);
 
   useEffect(() => {
@@ -56,6 +71,7 @@ export function useMic(roomId: string, userId: string, enabled = true) {
     let client: AgoraClient | null = null;
 
     const connect = async () => {
+      connectErrorRef.current = null;
       try {
         const credentials = await getToken();
         const AgoraRTC = (await import("agora-rtc-sdk-ng")).default;
@@ -136,7 +152,10 @@ export function useMic(roomId: string, userId: string, enabled = true) {
         }, 150);
         setReady(true);
       } catch (error) {
-        if (!disposed) console.error("[Agora] room connection failed", error);
+        if (!disposed) {
+          connectErrorRef.current = error instanceof Error ? error : new Error("تعذّر الاتصال بصوت الغرفة");
+          console.error("[Agora] room connection failed", error);
+        }
       }
     };
 
@@ -177,7 +196,7 @@ export function useMic(roomId: string, userId: string, enabled = true) {
     }
     await connectPromiseRef.current;
     const client = clientRef.current;
-    if (!client) throw new Error("اتصال الصوت بالغرفة لم يكتمل، حاول مرة أخرى.");
+    if (!client) throw connectErrorRef.current ?? new Error("اتصال الصوت بالغرفة لم يكتمل، حاول مرة أخرى.");
     // The room-seat RPC must be committed before this call so the Edge Function issues a publisher token.
     const credentials = await getToken();
     if (credentials.role !== "publisher") {
