@@ -99,12 +99,12 @@ function SeatPhoto({ src, name, frame }: { src: string; name: string; frame?: Pr
     return (
       <span className="relative block size-full rounded-full">
         <img src={src || IMG.avatar} alt={name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = IMG.avatar; }} className="relative z-0 size-full rounded-full object-cover" />
-        <AvatarFrame asset={frame} />
+        <AvatarFrame asset={frame} mic />
       </span>
     );
   }
   return (
-    <span className="gold-ring block size-full rounded-full p-[2px]">
+    <span className="gold-ring absolute left-1/2 top-1/2 block size-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full p-[2px]">
       <img src={src || IMG.avatar} alt={name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = IMG.avatar; }} className="size-full rounded-full object-cover" />
     </span>
   );
