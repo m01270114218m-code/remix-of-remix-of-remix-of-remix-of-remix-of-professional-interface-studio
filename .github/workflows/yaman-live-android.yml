@@ -217,6 +217,8 @@ jobs:
           import android.webkit.WebResourceError;
           import android.webkit.WebResourceRequest;
           import android.webkit.WebResourceResponse;
+          import android.webkit.SslErrorHandler;
+          import android.net.http.SslError;
           import com.getcapacitor.BridgeWebViewClient;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
@@ -289,9 +291,15 @@ jobs:
                           }
 
                           @Override
-                          @SuppressWarnings("deprecation")
-                          public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                              showYamanLoadingScreen(view);
+                          public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                              handler.cancel();
+                              // Only replace the page when the failed certificate belongs to
+                              // the currently displayed top-level document, not an image/API asset.
+                              String failedUrl = error != null ? error.getUrl() : null;
+                              String currentUrl = view.getUrl();
+                              if (failedUrl != null && currentUrl != null && failedUrl.equals(currentUrl)) {
+                                  showYamanLoadingScreen(view);
+                              }
                           }
                       });
                   }
