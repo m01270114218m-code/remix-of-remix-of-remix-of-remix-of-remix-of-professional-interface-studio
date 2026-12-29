@@ -46,7 +46,7 @@ export function useMic(roomId: string, userId: string) {
     const pc = peersRef.current.get(remoteId);
     if (!pc || userId.localeCompare(remoteId) > 0) return;
     try {
-      const offer = await pc.createOffer();
+      const offer = await pc.createOffer({ iceRestart: pc.iceConnectionState === "failed" });
       await pc.setLocalDescription(offer);
       send({ from: userId, to: remoteId, kind: "offer", sdp: pc.localDescription ?? offer });
     } catch (error) { console.warn("Room voice offer failed", error); }
@@ -97,6 +97,12 @@ export function useMic(roomId: string, userId: string) {
         setRemoteSpeaking((current) => { const next = { ...current }; delete next[remoteId]; return next; });
         const analyzer = remoteAnalyzersRef.current.get(remoteId);
         if (analyzer) { cancelAnimationFrame(analyzer.frame); void analyzer.context.close(); remoteAnalyzersRef.current.delete(remoteId); }
+        if (pc.connectionState === "failed") {
+          // Recover the mesh link after NAT/network changes. The lower user ID
+          // remains the deterministic offerer, preventing offer glare.
+          if (userId.localeCompare(remoteId) < 0) void makeOffer(remoteId);
+          else send({ from: userId, to: remoteId, kind: "request-offer" });
+        }
       }
     };
     peersRef.current.set(remoteId, pc);
