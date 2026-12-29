@@ -7,7 +7,7 @@ const NativeAudio = registerPlugin<{ activateVoiceMode: () => Promise<{ active: 
 
 type AgoraRemoteAudioTrack = { play: () => void; getVolumeLevel?: () => number };
 type AgoraLocalAudioTrack = { stop: () => void; close: () => void; getVolumeLevel?: () => number };
-type AgoraRemoteUser = { uid: string | number; audioTrack?: AgoraRemoteAudioTrack };
+type AgoraRemoteUser = { uid: string | number; hasAudio?: boolean; audioTrack?: AgoraRemoteAudioTrack };
 type AgoraClient = {
   join: (appId: string, channel: string, token: string, uid: number) => Promise<unknown>;
   leave: () => Promise<void>;
@@ -158,7 +158,7 @@ export function useMic(roomId: string, userId: string, enabled = true) {
         // A listener can join after other users have already published. Process
         // Agora's current remote-user snapshot as well as future user-published events.
         for (const remoteUser of instance.remoteUsers ?? []) {
-          if (remoteUser.audioTrack) void subscribeRemoteAudio(remoteUser);
+          if (remoteUser.hasAudio || remoteUser.audioTrack) void subscribeRemoteAudio(remoteUser);
         }
         speakingTimer = setInterval(() => {
           if (disposed) return;
