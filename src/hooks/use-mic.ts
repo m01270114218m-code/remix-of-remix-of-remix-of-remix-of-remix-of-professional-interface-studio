@@ -27,7 +27,7 @@ function normalizeLevel(value: unknown): number {
 }
 
 /** Agora RTC room audio. The server issues publisher/subscriber tokens from the confirmed mic-seat state. */
-export function useMic(roomId: string, userId: string) {
+export function useMic(roomId: string, userId: string, enabled = true) {
   const clientRef = useRef<AgoraClient | null>(null);
   const trackRef = useRef<AgoraLocalAudioTrack | null>(null);
   const remoteUsersRef = useRef(new Map<string, AgoraRemoteUser>());
@@ -50,7 +50,7 @@ export function useMic(roomId: string, userId: string) {
   }, [roomId]);
 
   useEffect(() => {
-    if (!roomId || !userId) return;
+    if (!enabled || !roomId || !userId) return;
     let disposed = false;
     let speakingTimer: ReturnType<typeof setInterval> | null = null;
     let client: AgoraClient | null = null;
@@ -167,7 +167,7 @@ export function useMic(roomId: string, userId: string) {
         void NativeAudio.deactivateVoiceMode().catch(error => console.warn("Android voice mode restore failed", error));
       }
     };
-  }, [roomId, userId, getToken]);
+  }, [roomId, userId, enabled, getToken]);
 
   const start = useCallback(async () => {
     if (trackRef.current) return;
