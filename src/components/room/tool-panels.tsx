@@ -106,34 +106,69 @@ export function FramesSheet({
   );
 }
 
-/* ---------- Restrictions log ---------- */
-export function RestrictionsSheet({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState(0);
+/* ---------- Room operation and kick logs ---------- */
+export function RestrictionsSheet({ onClose, logs }: {
+  onClose: () => void;
+  logs: { id: string; actor_name: string; target_name: string; action_key: string; metadata: Record<string, unknown>; created_at: string }[];
+}) {
+  const [tab, setTab] = useState<"kicks" | "operations">("kicks");
+  const kickActions = new Set(["member_kicked", "kick_lifted"]);
+  const rows = logs.filter((row) => tab === "kicks" ? kickActions.has(row.action_key) : !kickActions.has(row.action_key));
+  const labels: Record<string, string> = {
+    member_kicked: "طرد عضو",
+    kick_lifted: "إلغاء الطرد",
+    member_banned: "حظر عضو",
+    member_unbanned: "إلغاء الحظر",
+    room_info_updated: "تعديل بيانات الغرفة",
+    room_privacy_changed: "تغيير خصوصية الغرفة",
+    member_muted: "كتم الميك",
+    member_unmuted: "إلغاء كتم الميك",
+    admin_granted: "تعيين مشرف",
+    admin_revoked: "إزالة مشرف",
+    member_unseated: "إنزال عضو من الميك",
+  };
+  const duration = (value: unknown) => value === null || value === undefined ? "دائم" : Number(value) === 60 ? "ساعة" : Number(value) === 1440 ? "يوم" : Number(value) === 2880 ? "يومين" : "";
   return (
-    <Sheet label="سجل القيود" onClose={onClose} className="flex h-[58%] flex-col pb-8">
+    <Sheet label="سجلات الغرفة" onClose={onClose} className="flex h-[68%] flex-col pb-8">
       <header className="relative flex h-16 shrink-0 items-center justify-center">
         <button type="button" aria-label="رجوع" onClick={onClose} className="absolute start-4">
           <ChevronRight className="size-7" />
         </button>
-        <h2 className="text-lg font-bold">سجل القيود</h2>
+        <h2 className="text-lg font-bold">سجلات الغرفة</h2>
       </header>
       <div role="tablist" className="flex gap-8 px-5">
-        {["صاحب الغرفة", "المسؤول"].map((t, i) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === i}
-            onClick={() => setTab(i)}
-            className={cn("flex flex-col items-center gap-1.5 text-base", tab === i ? "text-foreground" : "text-muted-foreground")}
-          >
-            {t}
-            <span className={cn("h-0.5 w-4 rounded-full", tab === i ? "bg-foreground" : "bg-transparent")} />
+        {([{id:"kicks",label:"سجلات الطرد"},{id:"operations",label:"سجلات التشغيل"}] as const).map((item) => (
+          <button key={item.id} type="button" role="tab" aria-selected={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={cn("flex flex-col items-center gap-1.5 text-base", tab === item.id ? "text-foreground" : "text-muted-foreground")}>
+            {item.label}
+            <span className={cn("h-0.5 w-4 rounded-full", tab === item.id ? "bg-foreground" : "bg-transparent")} />
           </button>
         ))}
       </div>
-      <p className="flex flex-1 items-center justify-center text-sm text-muted-foreground">لا يوجد بيانات الان</p>
-      <p className="text-center text-xs text-muted-foreground">يتم الاحتفاظ بسجلات قيود الغرفة لآخر 30 يومًا فقط.</p>
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-3">
+        {rows.length ? (
+          <ul className="divide-y divide-border">
+            {rows.map((row) => (
+              <li key={row.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-semibold">{labels[row.action_key] ?? row.action_key}</p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">
+                    {row.actor_name}{row.target_name ? " ← " + row.target_name : ""}
+                    {tab === "kicks" && row.action_key === "member_kicked" ? " · " + duration(row.metadata?.duration_minutes) : ""}
+                  </p>
+                </div>
+                <time className="shrink-0 text-[10px] text-muted-foreground" dir="ltr">
+                  {new Date(row.created_at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" })}
+                </time>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="flex h-full items-center justify-center text-sm text-muted-foreground">لا توجد سجلات حالياً</p>
+        )}
+      </div>
+      <p className="pt-2 text-center text-xs text-muted-foreground">السجلات محفوظة في قاعدة بيانات التطبيق.</p>
     </Sheet>
   );
 }
