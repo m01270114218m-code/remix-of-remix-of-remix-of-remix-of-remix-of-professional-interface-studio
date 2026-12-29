@@ -2044,7 +2044,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             guestAdmin={admins.includes(guestAt(s.no)?.uid ?? "")}
             guestMuted={micMuted.includes(guestAt(s.no)?.uid ?? "")}
             micOn={room.micOn}
-            speaking={s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[guestAt(s.no)?.uid ?? ""]}
+            speaking={s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[String(guestAt(s.no)?.publicId ?? "")]}
             staticFrame={staticFrames}
             frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
             voiceWave={waveFor(s.no === room.mySeat ? authUserId : (guestAt(s.no)?.uid ?? ""), s.no === room.mySeat ? user.uid : guestAt(s.no)?.publicId, s.no === room.mySeat ? user.specialId : guestAt(s.no)?.specialId)}
