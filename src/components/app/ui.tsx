@@ -53,13 +53,18 @@ function ensureProfileColorRealtime() {
     });
   });
   profileColorChannel = channel;
-  profileColorChannelStarting = false;
+  // Keep initialization locked until Supabase confirms the subscription state.
+  // This prevents concurrent name/ID components from trying to attach callbacks
+  // to a channel while its subscribe transition is still in progress.
   void channel.subscribe((status) => {
+    if (status === "SUBSCRIBED") {
+      profileColorChannelStarting = false;
+      return;
+    }
     if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-      if (profileColorChannel === channel) {
-        profileColorChannel = null;
-        void supabase.removeChannel(channel);
-      }
+      profileColorChannelStarting = false;
+      if (profileColorChannel === channel) profileColorChannel = null;
+      void supabase.removeChannel(channel);
     }
   });
 }
