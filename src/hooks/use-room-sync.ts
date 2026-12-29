@@ -324,7 +324,8 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           }
         }
       }
-      if (active) void refreshRoster().catch((error) => console.warn("Live gift recipient refresh failed", error));
+      // Room membership/seat Realtime events schedule the roster refresh. Avoid
+      // issuing another full roster query after every 5-second heartbeat.
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void pulseRoom();
@@ -459,7 +460,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       // every 5 seconds as one batched refresh for all members.
       rosterRefreshTimer = window.setInterval(() => {
         if (active) scheduleRosterRefresh();
-      }, 5000);
+      }, 15000);
       phase = "room_background_initialization";
       void (async () => {
         const [visit] = await Promise.all([
