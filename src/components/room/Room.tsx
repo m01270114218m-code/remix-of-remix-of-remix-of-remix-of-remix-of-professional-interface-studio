@@ -55,7 +55,7 @@ import {
 
 import { RoomModeSheet } from "./fun-panels";
 import { Sheet } from "./panels";
-import { PasswordDialog, RoomEntryPasswordDialog, RoomInfo, TagBadge, type Member, type RoomInfoState } from "./info-pages";
+import { PasswordDialog, RoomEntryPasswordDialog, RoomInfo, TagBadge, type KickedMember, type Member, type RoomInfoState } from "./info-pages";
 import { UserCard, type CardUser } from "./user-card";
 import { InviteSheet } from "./invite-sheet";
 import { WorldGiftBanner, type Broadcast } from "./world-banner";
@@ -420,6 +420,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [askPassword, setAskPassword] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const banned = roomSync.banned;
+  const [roomKicks, setRoomKicks] = useState<KickedMember[]>([]);
+  const [roomLogs, setRoomLogs] = useState<{ id: string; actor_name: string; target_name: string; action_key: string; metadata: Record<string, unknown>; created_at: string }[]>([]);
   const [tag, setTag] = useState(DEFAULT_TAG);
   useEffect(() => {
     if (!roomSync.room) return;
@@ -1382,15 +1384,51 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, publicId: g.publicId, name: g.name, img: g.img || IMG.avatar, owner: false })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id)).map((m) => ({ ...m, followsRoom: roomFollowers.includes(m.id) }));
+  const recordRoomAction = async (actionKey: string, targetUserId: string | null = null, metadata: Record<string, unknown> = {}) => {
+    const { error } = await (supabase as any).rpc("record_room_action", {
+      p_room_id: roomId, p_action_key: actionKey, p_target_user_id: targetUserId, p_metadata: metadata,
+    });
+    if (error) console.warn("[room-action-log]", error.message);
+  };
+  const refreshRoomKicks = async () => {
+    if (authUserId !== roomOwnerId) return;
+    const { data, error } = await (supabase as any).rpc("list_room_kicks", { p_room_id: roomId });
+    if (error) { console.warn("[room-kicks]", error.message); return; }
+    setRoomKicks((data ?? []).map((row: any) => ({
+      id: row.user_id, publicId: row.public_uid ?? row.public_id ?? null,
+      name: row.user_name || "مستخدم", img: row.avatar_url || IMG.avatar, owner: false,
+      kickedAt: row.created_at, expiresAt: row.expires_at, durationMinutes: row.duration_minutes,
+    })));
+  };
+  const refreshRoomLogs = async () => {
+    if (authUserId !== roomOwnerId) return;
+    const { data, error } = await (supabase as any).rpc("list_room_action_logs", { p_room_id: roomId });
+    if (error) { console.warn("[room-action-log]", error.message); return; }
+    setRoomLogs(data ?? []);
+  };
+  const unkickRoomMember = async (id: string) => {
+    const { error } = await (supabase as any).rpc("moderate_room_ban", { p_room_id: roomId, p_user_id: id, p_banned: false });
+    if (error) return toast.error(error.message);
+    void recordRoomAction("kick_lifted", id);
+    setRoomKicks((items) => items.filter((item) => item.id !== id));
+    await roomSync.refresh();
+    toast.success("تم إلغاء الطرد");
+  };
+  useEffect(() => {
+    if (panel === "info" && authUserId === roomOwnerId) void refreshRoomKicks();
+    if (panel === "log" && authUserId === roomOwnerId) void refreshRoomLogs();
+  }, [panel, roomId, authUserId, roomOwnerId]);
   const banFromRoom = async (id: string) => {
     const { error } = await (supabase as any).rpc("moderate_room_ban", { p_room_id: roomId, p_user_id: id, p_banned: true });
     if (error) return toast.error(error.message);
+    void recordRoomAction("member_banned", id);
     await roomSync.refresh();
     toast("تم حظر العضو من الغرفة");
   };
   const unban = async (id: string) => {
     const { error } = await (supabase as any).rpc("moderate_room_ban", { p_room_id: roomId, p_user_id: id, p_banned: false });
     if (error) return toast.error(error.message);
+    void recordRoomAction("member_unbanned", id);
     setKicked((k) => k.filter((x) => x !== id));
     await roomSync.refresh();
     toast("تم إلغاء الحظر");
@@ -1401,6 +1439,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const { data, error } = await supabase.from("rooms").update({ name: next.name, title: next.name, description: next.topic, notice: next.notice, updated_at: new Date().toISOString() }).eq("id", roomId).eq("owner_id", authUserId).select("id").maybeSingle();
     if (error || !data) return toast.error(error?.message ?? "لم يتم حفظ بيانات الغرفة");
     setInfo(next);
+    void recordRoomAction("room_info_updated", null, { name: next.name, topic: next.topic, notice: next.notice });
     await roomSync.refresh();
     toast.success("تم حفظ بيانات الغرفة ومزامنتها");
   };
@@ -1835,8 +1874,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       toast.error("إعدادات الغرفة من صلاحية صاحب الغرفة فقط");
       return;
     }
-    if (["chat", "log", "settings"].includes(a) && !canManageRoomSeats) {
-      toast.error("إدارة الدردشة وسجل القيود من صلاحية صاحب الغرفة والمشرف فقط");
+    if (a === "log" && !isRoomOwner) {
+      toast.error("سجلات الغرفة متاحة لصاحب الغرفة فقط");
+      return;
+    }
+    if (["chat", "settings"].includes(a) && !canManageRoomSeats) {
+      toast.error("إدارة الدردشة من صلاحية صاحب الغرفة والمشرف فقط");
       return;
     }
     switch (a) {
@@ -2422,20 +2465,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                   await roomSync.refresh();
                 });
               },
-              onKick: () => {
+              onKick: (durationMinutes) => {
                 void (async () => {
-                  const occupiedSeat = roomSync.seats.find((row) => row.user_id === cardUser.uid);
-                  // Free the occupant without deleting or collapsing the seat itself.
-                  if (occupiedSeat) {
-                    const freed = await (supabase as any).rpc("set_room_seat", {
-                      p_room_id: roomId,
-                      p_seat_number: occupiedSeat.seat_number,
-                      p_user_id: null,
-                      p_seat_status: "available",
-                    });
-                    if (freed.error) return toast.error(freed.error.message);
-                  }
-                  const result = await (supabase as any).rpc("kick_room_member", { p_room_id: roomId, p_user_id: cardUser.uid });
+                  const result = await (supabase as any).rpc("kick_room_member", {
+                    p_room_id: roomId, p_user_id: cardUser.uid, p_duration_minutes: durationMinutes,
+                  });
                   if (result.error) return toast.error(result.error.message);
                   setCardSeat(null);
                   toast("تم طرد " + cardUser.name + " من الغرفة");
@@ -2462,7 +2496,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       )}
       {panel === "effects" && <EffectsSheet onClose={close} flags={fx} onChange={setFx} />}
       {panel === "frames" && <FramesSheet onClose={close} checked={staticFrames} onChange={setStaticFrames} />}
-      {panel === "log" && <RestrictionsSheet onClose={close} />}
+      {panel === "log" && <RestrictionsSheet onClose={close} logs={roomLogs} />}
       {panel === "chatSettings" && (
         <ChatSettingsSheet
           onClose={close}
@@ -2484,6 +2518,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           coverUrl={currentCoverUrl}
           members={members}
           banned={roomSync.bannedMembers}
+          kickedMembers={roomKicks}
+          onUnkick={unkickRoomMember}
           admins={admins}
           canManageMembers={canManageRoomSeats}
           isOwner={isRoomOwner}
