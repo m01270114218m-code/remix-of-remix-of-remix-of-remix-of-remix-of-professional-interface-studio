@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { TAG_STYLES, type MemberTag } from "./data";
 
 export type RoomInfoState = { name: string; topic: string; notice: string; isPrivate: boolean };
-export type Member = { id: string; name: string; img: string; owner: boolean; followsRoom?: boolean };
+export type Member = { id: string; publicId?: string | number | null; name: string; img: string; owner: boolean; followsRoom?: boolean };
 
 export function tagClass(tag: MemberTag) {
   return TAG_STYLES.find((s) => s.id === tag.style)?.cls ?? "member-badge";
@@ -172,7 +172,7 @@ export function PasswordDialog({ onClose, onConfirm }: { onClose: () => void; on
   );
 }
 
-function MemberRow({ m, tag, admin, children }: { m: Member; tag: MemberTag; admin?: boolean; children?: ReactNode }) {
+function MemberRow({ m, tag, admin, children, onOpen }: { m: Member; tag: MemberTag; admin?: boolean; children?: ReactNode; onOpen?: () => void }) {
   return (
     <li className="flex items-center gap-3 px-5 py-3">
       <ProfileAvatar userId={m.id} src={m.img} className="size-12 shrink-0 rounded-full" />
@@ -187,7 +187,7 @@ function MemberRow({ m, tag, admin, children }: { m: Member; tag: MemberTag; adm
             <TagBadge tag={tag} />
           )}
           {admin && <span className="rounded-full bg-primary px-2 text-[9px] leading-[14px] text-primary-foreground">مشرف</span>}
-          <span className="text-[10px] text-sheet-muted" dir="ltr">ID:{m.id}</span>
+          <span className="text-[10px] text-sheet-muted" dir="ltr">ID:{m.publicId ?? "—"}</span>
         </p>
       </div>
       {children}
@@ -252,14 +252,14 @@ export function RoomInfo({
 
   if (view === "members") {
     return (
-      <Shell title="قائمة الأعضاء" onBack={back}>
+      <Shell title="قائمة الأعضاء" onBack={onClose}>
         <p className="flex items-center gap-1.5 px-5 pb-1 text-xs text-sheet-muted">
           <Users className="size-4" aria-hidden /> <span>{members.length} عضو</span>
         </p>
         <Group>
           <ul className="divide-y divide-sheet-line">
             {members.map((m) => (
-              <MemberRow key={m.id} m={m} tag={tag} admin={admins.includes(m.id)}>
+              <MemberRow key={m.id} m={m} tag={tag} admin={admins.includes(m.id)} onOpen={() => onMemberClick(m)}>
                 {canManageMembers && !m.owner && (
                   <button
                     type="button"
@@ -394,7 +394,7 @@ export function RoomInfo({
             <span className="flex size-12 items-center justify-center rounded bg-cover text-2xl text-primary-foreground">م</span>
           )}
         </InfoRow>
-        <InfoRow label="الغرفةID" value="1016349" />
+        <InfoRow label="الغرفةID" value="—" />
         <InfoRow label="اسم الغرفة" value={info.name} onClick={canEditRoom ? () => setEdit({ key: "name", label: "اسم الغرفة", value: info.name }) : undefined} />
         <InfoRow label="مستوى الغرفة" value={`Lv.${level}`} />
       </Group>
