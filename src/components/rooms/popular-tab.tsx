@@ -35,9 +35,9 @@ const categories = [
 
 // ornate frames for the first three rooms: art, aspect, cover inset [left, top, right, bottom] in %
 const rankFrames = [
-  { art: roomFrame1, aspect: "1 / 1", inset: [5, 6, 6.5, 8] },
-  { art: roomFrame2, aspect: "1 / 1", inset: [7.5, 8.5, 8, 8.5] },
-  { art: roomFrame3, aspect: "1 / 1", inset: [10.5, 13, 11, 12] },
+  { art: roomFrame1, aspect: "1 / 1", inset: [8, 8, 8, 8] },
+  { art: roomFrame2, aspect: "1 / 1", inset: [8, 8, 8, 8] },
+  { art: roomFrame3, aspect: "1 / 1", inset: [8, 8, 8, 8] },
 ] as const;
 
 type Card = {
@@ -77,7 +77,7 @@ function RoomCard({
   onOpen?: () => void;
 }) {
   const frame = rank !== null ? rankFrames[rank] : undefined;
-  const inset = frame?.inset ?? [0, 0, 0, 0];
+  const inset = frame?.inset ?? [8, 8, 8, 8];
   return (
     <article className="min-w-0">
       <div
@@ -86,11 +86,11 @@ function RoomCard({
         onClick={onOpen}
         onKeyDown={(event) => { if (onOpen && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(); } }}
         className={`relative ${frame ? "" : "frame-plain overflow-hidden rounded-2xl p-[2px] shadow-[var(--shadow-card)]"} ${onOpen ? "cursor-pointer" : ""}`}
-        style={{ aspectRatio: frame?.aspect ?? "1 / 1" }}
+        style={{ aspectRatio: "1 / 1" }}
       >
         <div
-          className={`absolute overflow-hidden bg-surface ${frame ? "rounded-md" : "inset-[2px] rounded-[14px]"}`}
-          style={frame ? { left: `${inset[0]}%`, top: `${inset[1]}%`, right: `${inset[2]}%`, bottom: `${inset[3]}%` } : undefined}
+          className={`absolute overflow-hidden bg-surface ${frame ? "rounded-md" : "rounded-[14px]"}`}
+          style={{ left: `${inset[0]}%`, top: `${inset[1]}%`, right: `${inset[2]}%`, bottom: `${inset[3]}%` }}
         >
           {card.cover ? (
             <img src={card.cover} alt="" loading={rank !== null ? "eager" : "lazy"} fetchPriority={rank !== null ? "high" : "auto"} decoding="async" className="size-full object-cover" />
