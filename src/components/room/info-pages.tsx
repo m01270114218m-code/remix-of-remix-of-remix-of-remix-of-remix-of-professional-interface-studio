@@ -175,7 +175,7 @@ export function PasswordDialog({ onClose, onConfirm }: { onClose: () => void; on
 function MemberRow({ m, tag, admin, children, onOpen }: { m: Member; tag: MemberTag; admin?: boolean; children?: ReactNode; onOpen?: () => void }) {
   return (
     <li className="flex items-center gap-3 px-5 py-3">
-      <ProfileAvatar userId={m.id} src={m.img} className="size-12 shrink-0 rounded-full" />
+      <button type="button" onClick={onOpen} disabled={!onOpen} aria-label={`فتح ملف ${m.name}`} className="shrink-0 rounded-full disabled:cursor-default"><ProfileAvatar userId={m.id} src={m.img} className="size-12 rounded-full" /></button>
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-center gap-1.5 text-base" dir="auto"><span className="truncate">{m.name}</span>{m.followsRoom ? <Heart className="size-3.5 shrink-0 fill-current text-like" aria-label="يتابع هذه الغرفة" /> : null}</p>
         <p className="mt-1 flex items-center gap-2">
@@ -222,6 +222,8 @@ export function RoomInfo({
   onBan,
   onUnban,
   onTag,
+  onMemberClick,
+  isOwner,
   initialView = "main",
 }: {
   info: RoomInfoState;
@@ -241,6 +243,8 @@ export function RoomInfo({
   onBan: (id: string) => void;
   onUnban: (id: string) => void;
   onTag: (tag: MemberTag) => void;
+  onMemberClick: (member: Member) => void;
+  isOwner: boolean;
   initialView?: "main" | "members";
 }) {
   const [view, setView] = useState<"main" | "members" | "tag" | "bans">(initialView);
@@ -294,7 +298,7 @@ export function RoomInfo({
     );
   }
 
-  if (view === "bans") {
+  if (view === "bans" && isOwner) {
     return (
       <Shell title="قائمة الحظر" onBack={back}>
         {banned.length === 0 ? (
@@ -429,7 +433,7 @@ export function RoomInfo({
           <TagBadge tag={tag} />
         </InfoRow>
         <InfoRow label="دولة الغرفة" value="الجزائر 🇩🇿" />
-        <InfoRow label="قائمة الحظر" value={banned.length ? `${banned.length} شخص` : ""} onClick={() => setView("bans")} />
+        {isOwner && <InfoRow label="قائمة الحظر" value={banned.length ? `${banned.length} شخص` : ""} onClick={() => setView("bans")} />}
       </Group>
 
       {edit && (
