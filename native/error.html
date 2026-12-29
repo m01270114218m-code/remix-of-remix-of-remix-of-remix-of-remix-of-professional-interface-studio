@@ -27,23 +27,35 @@
     <script>
       (() => {
         const appUrl = 'https://yaman-live-native-packaging.voice-rooms-integration-preview.pages.dev/';
-        let navigating = false;
+        let checking = false;
         let lastAttempt = 0;
+
+        // navigator.onLine can be true even when DNS/Cloudflare is unreachable.
+        // Probe a real packaged asset first; never navigate to a dead URL.
         const reconnect = () => {
-          if (navigating || !navigator.onLine) return;
+          if (checking || !navigator.onLine) return;
           const now = Date.now();
-          if (now - lastAttempt < 5000) return;
+          if (now - lastAttempt < 7000) return;
           lastAttempt = now;
-          navigating = true;
-          window.location.replace(appUrl);
-          window.setTimeout(() => { navigating = false; }, 7000);
+          checking = true;
+
+          const probe = new Image();
+          const finish = () => { checking = false; };
+          probe.onload = () => {
+            window.location.replace(appUrl);
+            window.setTimeout(finish, 8000);
+          };
+          probe.onerror = finish;
+          probe.src = appUrl + 'yaman-live-logo.webp?connectivity=' + now;
+          window.setTimeout(finish, 6000);
         };
+
         window.addEventListener('online', reconnect);
         window.addEventListener('focus', reconnect);
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') reconnect();
         });
-        window.setInterval(reconnect, 5000);
+        window.setInterval(reconnect, 7000);
       })();
     </script>
   </body>
