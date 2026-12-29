@@ -28,7 +28,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
   const [members, setMembers] = useState<Guest[]>([]);
   const [admins, setAdmins] = useState<string[]>([]);
   const [banned, setBanned] = useState<string[]>([]);
-  const [bannedMembers, setBannedMembers] = useState<{ id: string; name: string; img: string }[]>([]);
+  const [bannedMembers, setBannedMembers] = useState<{ id: string; publicId?: string | number | null; name: string; img: string; owner: boolean }[]>([]);
   const [room, setRoom] = useState<RoomRow | null>(null);
   const [ready, setReady] = useState(false);
   const [joinedAt, setJoinedAt] = useState<string | null>(null);
@@ -114,10 +114,10 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     setBanned(bannedIds);
     const permanentBanIds = activeBanRows.filter((row) => row.action_type !== "kick").map((row) => row.user_id);
     const bannedProfiles = permanentBanIds.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar").in("id", permanentBanIds)
+      ? await supabase.from("profiles").select("id,uid,public_id,display_name,name,avatar_url,avatar").in("id", permanentBanIds)
       : { data: [], error: null };
     if (bannedProfiles.error) throw bannedProfiles.error;
-    setBannedMembers((bannedProfiles.data ?? []).map((profile) => ({ id: profile.id, name: profile.display_name || profile.name || "مستخدم", img: profile.avatar_url || profile.avatar || "" })));
+    setBannedMembers((bannedProfiles.data ?? []).map((profile) => ({ id: profile.id, publicId: profile.uid ?? profile.public_id ?? null, name: profile.display_name || profile.name || "مستخدم", img: profile.avatar_url || profile.avatar || "", owner: false })));
     setRoom(roomResult.data as RoomRow);
     // Build the room roster from both authoritative live membership and occupied seats.
     // The RPC applies visibility rules; the authenticated membership query is merged
