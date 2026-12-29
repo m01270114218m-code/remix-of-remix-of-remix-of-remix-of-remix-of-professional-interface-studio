@@ -113,10 +113,18 @@ export function useMic(roomId: string, userId: string) {
       } catch (error) { console.warn("Remote voice activity detection unavailable", error); }
     };
     // If the mic is enabled while an earlier recv-only offer is still being
-    // answered, renegotiate as soon as signaling returns to stable.
-    pc.onnegotiationneeded = () => {
-      if (streamRef.current) void makeOffer(remoteId);
+    // answered, negotiationneeded can fire while signaling is unstable. Retry
+    // when the answer returns the peer to stable, but only if sendrecv was not
+    // actually negotiated yet.
+    const renegotiateForLocalMic = () => {
+      if (!streamRef.current || pc.signalingState !== "stable") return;
+      const audio = pc.getTransceivers().find((item) => item.receiver.track.kind === "audio");
+      if (!audio || audio.direction !== "sendrecv" || audio.currentDirection === "sendrecv") return;
+      if (userId.localeCompare(remoteId) < 0) void makeOffer(remoteId);
+      else send({ from: userId, to: remoteId, kind: "request-offer" });
     };
+    pc.onnegotiationneeded = renegotiateForLocalMic;
+    pc.onsignalingstatechange = renegotiateForLocalMic;
     pc.onicecandidate = (event) => {
       if (event.candidate) send({ from: userId, to: remoteId, kind: "candidate", candidate: event.candidate.toJSON() });
     };
