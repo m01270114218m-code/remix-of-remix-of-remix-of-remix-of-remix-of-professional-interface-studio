@@ -1,4 +1,4 @@
-const CACHE_NAME = "yaman-live-shell-v1";
+const CACHE_NAME = "yaman-live-shell-v2";
 const OFFLINE_URL = "/offline.html";
 const CORE_ASSETS = [OFFLINE_URL, "/yaman-live-logo.webp"];
 
@@ -45,12 +45,18 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === "/yaman-live-logo.webp" || /\.(?:js|css|woff2?|png|jpe?g|webp|svg)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-      const network = fetch(request).then((response) => {
-        if (response && response.ok) void cache.put(request, response.clone());
+      // Hashed JS/CSS chunks must be checked against the current deployment first.
+      // Cache-first can keep a stale HTML/chunk pair and break lazy routes with
+      // "Failed to fetch dynamically imported module" after a web update.
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response && response.ok) {
+          await cache.put(request, response.clone());
+        }
         return response;
-      }).catch(() => cached);
-      return cached || network;
+      } catch {
+        return (await cache.match(request)) || Response.error();
+      }
     })());
   }
 });
