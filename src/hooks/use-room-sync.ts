@@ -132,7 +132,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const activeMemberIds = memberRows
       // room_members is the authoritative audience list. Allow a longer mobile
       // heartbeat grace period so background throttling cannot hide real guests.
-      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 15 * 60 * 1000)
+      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 45 * 1000)
       .map((member) => member.user_id);
     // The gift RPC validates that every receiver is a real room_members row.
     // Keep the picker aligned with that same authoritative, visibility-filtered RPC;
@@ -144,14 +144,10 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     // room_members membership before charging the sender.
     const roomUserIds = [...new Set([...liveRecipientIds, ...activeMemberIds])]
       .filter((id) => !!id);
-    // Keep the visible member roster resilient to heartbeat/RPC gaps by also
-    // including authenticated occupied seats and the room owner. Gift recipients
-    // remain restricted to roomUserIds below.
-    const rosterIds = [...new Set([
-      ...roomUserIds,
-      roomResult.data.owner_id,
-      ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
-    ])].filter((id) => !!id);
+    // Only users with a fresh room heartbeat (or returned by the guarded
+    // live-recipient RPC) belong in the visible roster. A stale occupied seat
+    // must never make an offline user appear as present in the room.
+    const rosterIds = roomUserIds;
     const profileIds = [...new Set([
       ...rosterIds,
       ...chatRows.map((message) => message.sender_id),
@@ -227,19 +223,16 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const activeMemberIds = memberRows
       // room_members is the authoritative audience list. Allow a longer mobile
       // heartbeat grace period so background throttling cannot hide real guests.
-      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 15 * 60 * 1000)
+      .filter((member) => !!member.last_seen_at && new Date(member.last_seen_at).getTime() > Date.now() - 45 * 1000)
       .map((member) => member.user_id);
     // The RPC applies stealth and recent-heartbeat rules. Merge it with the
     // authenticated room_members view: the gift transaction validates membership,
     // and mobile browsers can pause timers long enough to miss the short RPC window.
     const giftIds = [...new Set([...liveRecipientIds, ...activeMemberIds])]
       .filter((id) => !!id);
-    const rosterIds = [...new Set([
-      ...giftIds,
-      userId,
-      room?.owner_id,
-      ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
-    ])].filter((id) => !!id);
+    // Do not resurrect offline users from stale seat rows or room ownership.
+    // The current user is retained only while their room_members heartbeat is fresh.
+    const rosterIds = giftIds;
     const profileResult = rosterIds.length
       ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,uid,public_id,special_id,gift_value").in("id", rosterIds)
       : { data: [], error: null };
@@ -337,7 +330,14 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void pulseRoom();
     };
+    // Best-effort immediate leave when the WebView/app is closed. If the OS
+    // kills the process without dispatching pagehide, the short heartbeat
+    // expiry still removes the user from the live roster.
+    const onPageHide = () => {
+      if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
+    };
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", onPageHide);
     const channel = supabase.channel(`room-state:${roomId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_seats", filter: `room_id=eq.${roomId}` }, () => scheduleRosterRefresh())
       .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => { if (payload.eventType === "DELETE" && (payload.old as { user_id?: string })?.user_id === userId) { if (active) setRemovedFromRoom(true); return; } scheduleRosterRefresh(); })
@@ -497,6 +497,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       if (rosterRefreshTimer !== undefined) window.clearInterval(rosterRefreshTimer);
       if (rosterDebounceTimer !== undefined) window.clearTimeout(rosterDebounceTimer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", onPageHide);
       void supabase.removeChannel(channel);
       if (joinedRoom) void supabase.rpc("leave_room", { p_room_id: roomId });
     };
