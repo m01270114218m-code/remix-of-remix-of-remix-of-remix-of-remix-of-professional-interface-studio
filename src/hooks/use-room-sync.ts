@@ -455,12 +455,12 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       setJoinedAt(new Date().toISOString());
       joinedRoom = true;
       setReady(true);
-      heartbeat = window.setInterval(() => { if (active) void pulseRoom(); }, 15000);
-      // Realtime delivers immediate roster changes; keep a slower fallback poll
-      // only for missed mobile/background events to reduce repeated database reads.
+      heartbeat = window.setInterval(() => { if (active) void pulseRoom(); }, 5000);
+      // Realtime delivers immediate roster changes; reconcile the complete room roster
+      // every 5 seconds as one batched refresh for all members.
       rosterRefreshTimer = window.setInterval(() => {
         if (active) scheduleRosterRefresh();
-      }, 60000);
+      }, 5000);
       phase = "room_background_initialization";
       void (async () => {
         const [visit] = await Promise.all([
