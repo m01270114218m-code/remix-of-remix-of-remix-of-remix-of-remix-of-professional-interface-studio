@@ -161,7 +161,7 @@ function SeatView({
         )}
       >
         {speaking && !staticFrame && voiceWave?.url ? (
-          <span aria-hidden="true" className="pointer-events-none absolute left-[calc(50%+18px)] top-[calc(50%+22px)] z-0 block -translate-x-1/2 -translate-y-1/2" style={{ width: voiceWave.width, height: voiceWave.width, transform: `translate(-50%, -50%) scale(${voiceWave.size})`, animationDuration: `${1 / Math.max(.25, voiceWave.speed)}s` }}>
+          <span aria-hidden="true" className="pointer-events-none absolute left-[calc(50%+22px)] top-[calc(50%+22px)] z-0 block -translate-x-1/2 -translate-y-1/2" style={{ width: voiceWave.width, height: voiceWave.width, transform: `translate(-50%, -50%) scale(${voiceWave.size})`, animationDuration: `${1 / Math.max(.25, voiceWave.speed)}s` }}>
             {voiceWave.mime.toLowerCase().includes("svga") ? <SvgaAssetPlayer src={voiceWave.url} className="size-full" loops={0} muteAudio /> : voiceWave.mime.toLowerCase().startsWith("video/") ? <video src={voiceWave.url} autoPlay muted loop playsInline className="size-full object-contain" /> : <img src={voiceWave.url} alt="" className="size-full object-contain" />}
           </span>
         ) : speaking && !staticFrame ? (
@@ -1925,7 +1925,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           </span>
         </div>
       ) : null}
-      {Object.entries(mic.remoteStreams).map(([id, stream]) => <audio key={id} autoPlay playsInline muted={false} className="hidden" ref={(node) => { if (!node) return; if (node.srcObject !== stream) node.srcObject = stream; node.muted = false; node.volume = 1; if (node.paused) void node.play().catch((error) => console.warn("Remote room audio playback was blocked", { userId: id, error })); }} />)}
       <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
       <img
         src={bgSrc}
