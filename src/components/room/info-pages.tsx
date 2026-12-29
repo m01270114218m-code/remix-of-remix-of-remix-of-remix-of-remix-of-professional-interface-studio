@@ -269,6 +269,17 @@ export function RoomInfo({
         <p className="flex items-center gap-1.5 px-5 pb-1 text-xs text-sheet-muted">
           <Users className="size-4" aria-hidden /> <span>{members.length} عضو</span>
         </p>
+        <div className="no-scrollbar flex shrink-0 gap-3 overflow-x-auto overscroll-x-contain px-4 py-3 touch-pan-x" aria-label="التنقل بين أعضاء الغرفة">
+          {members.map((member) => (
+            <button key={member.id} type="button" onClick={() => onMemberClick(member)} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
+              <span className={cn("relative block size-12 rounded-full p-[2px]", member.owner ? "bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-800" : "bg-gradient-to-br from-sky-300 via-blue-500 to-indigo-700")}>
+                <ProfileAvatar userId={member.id} src={member.img} className="size-full rounded-full border-2 border-sheet object-cover" />
+                {member.owner ? <Crown className="absolute -bottom-1 -end-1 size-4 rounded-full bg-amber-300 p-[2px] text-amber-950" aria-label="صاحب الغرفة" /> : null}
+              </span>
+              <span className="w-full truncate text-center text-[10px] text-sheet-muted">{member.name}</span>
+            </button>
+          ))}
+        </div>
         <Group>
           <ul className="divide-y divide-sheet-line">
             {members.map((m) => (
