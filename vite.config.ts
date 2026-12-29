@@ -6,13 +6,13 @@
 // Never set ssr.external or resolve.external: the Worker has no runtime module resolution, so
 // the build fails. Never add compression (compressPublicAssets, vite-plugin-compression):
 // hosting already compresses at the edge.
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
   tanstackStart: {
-    // Keep the known Cloudflare Pages server build mode; SPA mode caused the
-    // deployment to miss its generated dist/server/server.js entry.
+    // Emit a local SPA shell only for the Android packaging workflow.
+    // Cloudflare Pages keeps its server output and avoids a missing dist/server entry.
+    spa: { enabled: process.env.CAPACITOR === "1" },
     server: { entry: "server" },
   },
 });
