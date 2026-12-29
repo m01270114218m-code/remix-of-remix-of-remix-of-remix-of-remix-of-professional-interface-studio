@@ -14,8 +14,13 @@ type RoomMessage = { id: string; senderId: string; text: string; senderName: str
 
 function roomDiagnostic(error: unknown, phase: string) {
   const value = error as { message?: string; code?: string; details?: string; hint?: string } | null;
+  const rawMessage = value?.message || (error instanceof Error ? error.message : String(error ?? ""));
+  // P0001 is raised for an active room ban. Do not present it as a temporary kick.
+  const message = phase === "join_room" && value?.code === "P0001" && /تم طردك من هذه الغرفة/.test(rawMessage)
+    ? "تم حظرك من هذه الغرفة؛ اطلب من صاحب الغرفة رفع الحظر."
+    : rawMessage;
   const parts = [
-    value?.message || (error instanceof Error ? error.message : String(error ?? "")),
+    message,
     value?.code ? `الكود: ${value.code}` : "",
     value?.details ? `التفاصيل: ${value.details}` : "",
     value?.hint ? `اقتراح الخادم: ${value.hint}` : "",
