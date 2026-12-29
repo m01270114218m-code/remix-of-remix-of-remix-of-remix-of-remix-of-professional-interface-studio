@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Search, X } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { Avatar, GenderBadge, Presence, RoomBadge, Screen, TopBar } from "@/components/messenger-demo-ui";
 import { useChatStore } from "@/lib/messenger-demo-store";
@@ -20,18 +22,32 @@ export const Route = createFileRoute("/messages/friends")({
 
 function FriendsPage() {
   const { friends, blocked } = useChatStore();
+  const [query, setQuery] = useState("");
+  const shown = useMemo(() => {
+    const value = query.trim();
+    if (!value) return friends;
+    const numericId = value.match(/^(?:(?:uid|id)\\s*[:#-]?\\s*)?(\\d+)$/i)?.[1];
+    if (numericId) return friends.filter((person) => person.uid === numericId);
+    const normalized = value.toLocaleLowerCase();
+    return friends.filter((person) => person.name.toLocaleLowerCase().includes(normalized));
+  }, [friends, query]);
 
   return (
     <Screen className="bg-card">
       <TopBar title={`الأصدقاء(${friends.length})`} />
-      <main className="flex-1 pt-2">
-        {friends.length === 0 && (
+      <label className="mx-4 mb-2 flex h-11 items-center gap-2.5 rounded-full bg-surface px-4">
+        <Search className="size-5 shrink-0 text-muted-foreground" />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث عن صديق بالاسم أو ID" className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-hidden placeholder:text-muted-foreground" />
+        {query ? <button type="button" aria-label="مسح البحث" onClick={() => setQuery("")}><X className="size-4 text-muted-foreground" /></button> : null}
+      </label>
+      <main className="min-h-0 flex-1 overflow-y-auto pt-1">
+        {shown.length === 0 && (
           <p className="px-4 py-16 text-center text-sm text-muted-foreground">
-            لا يوجد أصدقاء حتى الآن
+            {query ? "لا يوجد صديق بهذا الاسم أو المعرّف" : "لا يوجد أصدقاء حتى الآن"}
           </p>
         )}
         <ul>
-          {friends.map((person) => (
+          {shown.map((person) => (
             <li key={person.id}>
               <Link
                 to="/messages/$userId"
