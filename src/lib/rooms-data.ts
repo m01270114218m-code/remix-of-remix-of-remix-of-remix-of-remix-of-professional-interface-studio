@@ -68,7 +68,7 @@ export async function fetchProfile(userId: string) {
   const profileSelect = "*";
   const value = userId.trim();
   if (!value) return null;
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const lookup = async (column: string, candidate: string | number) =>
     unwrap(await supabase.from("profiles").select(profileSelect).eq(column, candidate).limit(1).maybeSingle());
   if (uuid.test(value)) {
@@ -77,18 +77,21 @@ export async function fetchProfile(userId: string) {
   }
   const numericId = value.match(/^(?:uid\s*[:#-]?\s*)?(\d+)$/i)?.[1];
   if (numericId && Number.isSafeInteger(Number(numericId))) {
-    const byUid = await lookup("uid", Number(numericId));
+    // UID and public ID are independent indexed lookups; run them together
+    // instead of making the profile wait for two network round trips.
+    const [byUid, byPublicId] = await Promise.all([
+      lookup("uid", Number(numericId)),
+      lookup("public_id", numericId),
+    ]);
     if (byUid) return byUid;
-    const byPublicId = await lookup("public_id", numericId);
     if (byPublicId) return byPublicId;
   }
-  for (const column of ["public_id", "username", "display_name", "name", "id"]) {
-    const row = await lookup(column, value);
-    if (row) return row;
-  }
-  return null;
+  // Preserve the existing lookup priority while avoiding serial network waits.
+  const matches = await Promise.all(
+    ["public_id", "username", "display_name", "name", "id"].map((column) => lookup(column, value)),
+  );
+  return matches.find((row) => !!row) ?? null;
 }
-
 export async function fetchProfileLiveRoom(userId: string) {
   const { data, error } = await supabase.rpc("get_profile_live_room", { p_user_id: userId });
   if (error) throw error;
