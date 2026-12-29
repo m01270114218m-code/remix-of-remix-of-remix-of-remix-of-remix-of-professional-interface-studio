@@ -139,7 +139,7 @@ function DevelopmentNotice() {
       dir="rtl"
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+10px)] z-[9999] flex justify-center px-3"
+      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+10px)] z-[20002] flex justify-center px-3"
     >
       <div className="flex max-w-[min(94vw,390px)] items-center gap-2.5 rounded-full border border-red-200/50 bg-gradient-to-l from-red-700 via-red-600 to-rose-700 px-4 py-2.5 text-white shadow-[0_8px_28px_rgba(127,29,29,0.38)] ring-1 ring-white/15">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
@@ -379,11 +379,11 @@ function RootComponent() {
 
   return (
     <>
+      <DevelopmentNotice />
       {isOnline === null ? <ConnectivitySplash /> : null}
       {isOnline === false ? <ConnectivitySplash /> : null}
       {isOnline === true ? (
         <QueryClientProvider client={queryClient}>
-          <DevelopmentNotice />
           <PersistentRoomProvider>
             <AuthenticatedRoutes />
             <BanNotice />
