@@ -527,6 +527,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="android-build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" yaman-live-android-packages.zip \
+          gh release create "$TAG" yaman-live-android-packages.zip release-package/*.apk release-package/*.aab \
             --title "Yaman Live Android build ${GITHUB_RUN_NUMBER}" \
             --notes "Android build outputs for Yaman Live. If PLAY-STORE-SIGNING-STATUS.txt is present, the release APK/AAB are unsigned and must be signed with the app owner's upload key before Google Play submission. The debug APK is for testing only."
