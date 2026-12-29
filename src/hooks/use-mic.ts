@@ -93,6 +93,11 @@ export function useMic(roomId: string, userId: string) {
         remoteAnalyzersRef.current.set(remoteId, { context, frame });
       } catch (error) { console.warn("Remote voice activity detection unavailable", error); }
     };
+    // If the mic is enabled while an earlier recv-only offer is still being
+    // answered, renegotiate as soon as signaling returns to stable.
+    pc.onnegotiationneeded = () => {
+      if (streamRef.current) void makeOffer(remoteId);
+    };
     pc.onicecandidate = (event) => {
       if (event.candidate) send({ from: userId, to: remoteId, kind: "candidate", candidate: event.candidate.toJSON() });
     };
