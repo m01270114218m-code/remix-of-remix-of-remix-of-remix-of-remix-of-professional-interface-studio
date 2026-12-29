@@ -2481,6 +2481,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           banned={roomSync.bannedMembers}
           admins={admins}
           canManageMembers={canManageRoomSeats}
+          isOwner={isRoomOwner}
           canEditRoom={isRoomOwner}
           tag={tag}
           onChange={saveRoomInfo}
