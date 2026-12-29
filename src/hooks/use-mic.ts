@@ -117,7 +117,7 @@ export function useMic(roomId: string, userId: string) {
     };
     peersRef.current.set(remoteId, pc);
     return pc;
-  }, [send, userId]);
+  }, [send, userId, makeOffer]);
 
   useEffect(() => {
     if (!roomId || !userId) return;
