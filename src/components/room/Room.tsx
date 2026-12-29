@@ -405,6 +405,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [seatMenu, setSeatMenu] = useState<number | null>(null);
   const [cardSeat, setCardSeat] = useState<number | null>(null);
   const [selectedCardUser, setSelectedCardUser] = useState<CardUser | null>(null);
+  const [inviteCandidate, setInviteCandidate] = useState<{ uid: string; name: string } | null>(null);
+  const seenGuestIds = useRef(new Set<string>());
   const [following, setFollowing] = useState<string[]>([]);
   const followRequests = useRef(new Set<string>());
   const [tab, setTab] = useState<Tab>("all");
@@ -1384,6 +1386,19 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, publicId: g.publicId, name: g.name, img: g.img || IMG.avatar, owner: g.uid === roomOwnerId })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id)).map((m) => ({ ...m, followsRoom: roomFollowers.includes(m.id) }));
+  useEffect(() => {
+    if (!roomSync.ready) return;
+    const currentIds = roomSync.guests.map((guest) => guest.uid);
+    if (seenGuestIds.current.size === 0) {
+      currentIds.forEach((id) => seenGuestIds.current.add(id));
+      return;
+    }
+    const newcomer = roomSync.guests.find((guest) => !seenGuestIds.current.has(guest.uid));
+    currentIds.forEach((id) => seenGuestIds.current.add(id));
+    if (newcomer && isRoomOwner && !banned.includes(newcomer.uid) && !kicked.includes(newcomer.uid)) {
+      setInviteCandidate({ uid: newcomer.uid, name: newcomer.name });
+    }
+  }, [roomSync.ready, roomSync.guests, isRoomOwner, banned, kicked]);
   const recordRoomAction = async (actionKey: string, targetUserId: string | null = null, metadata: Record<string, unknown> = {}) => {
     const { error } = await (supabase as any).rpc("record_room_action", {
       p_room_id: roomId, p_action_key: actionKey, p_target_user_id: targetUserId, p_metadata: metadata,
@@ -2136,7 +2151,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             <Trophy className="size-3.5 fill-gold text-gold" aria-hidden /> ترتيب الهدايا
           </button>
         </div>
-        <button type="button" aria-label="قائمة أعضاء الغرفة" onClick={() => setPanel("members")} className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 ps-0.5 pe-2 text-[10px]">
+        <button type="button" aria-label="أعضاء أونلاين في الغرفة" onClick={() => setPanel("members")} className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 ps-0.5 pe-2 text-[10px]">
           <img src={IMG.avatar} alt="" className="size-4 rounded-full object-cover" />
           <Users className="size-3" aria-hidden /> {members.length}
         </button>
@@ -2274,6 +2289,26 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           </button>
         </div>
       </div>
+
+      {isRoomOwner && inviteCandidate && panel === null && (
+        <div className="absolute bottom-[calc(env(safe-area-inset-bottom,0px)+4.8rem)] left-3 right-3 z-30 flex items-center gap-3 rounded-2xl border border-amber-300/35 bg-gradient-to-l from-amber-950/95 via-slate-900/95 to-slate-950/95 px-3 py-2.5 text-white shadow-[0_8px_28px_rgba(0,0,0,.4)]" dir="rtl">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-400/15 text-amber-300"><Mic className="size-5" aria-hidden /></span>
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold">انضم {inviteCandidate.name} إلى الغرفة</span>
+          <button type="button" onClick={() => {
+            const freeSeat = room.seats.find((seat) => !seat.locked && !seat.occupied);
+            if (!freeSeat) { toast("لا يوجد مقعد متاح على المايك"); return; }
+            const guest = roomSync.guests.find((item) => item.uid === inviteCandidate.uid);
+            if (!guest) { setInviteCandidate(null); return; }
+            void roomSync.inviteToSeat(guest.uid, freeSeat.no - 1).then(() => {
+              toast.success(`تمت دعوة ${guest.name} إلى المايك`);
+              setInviteCandidate(null);
+            }).catch((error) => toast.error(error instanceof Error ? error.message : "تعذرت دعوة المستخدم إلى المايك"));
+          }} className="flex shrink-0 items-center gap-1.5 rounded-full border border-amber-300/60 bg-gradient-to-b from-amber-300 to-yellow-600 px-3 py-2 text-[11px] font-bold text-amber-950 shadow-md">
+            <span>دعوة إلى المايك</span><ChevronUp className="size-4" aria-hidden />
+          </button>
+          <button type="button" aria-label="إخفاء الدعوة" onClick={() => setInviteCandidate(null)} className="shrink-0 text-white/65">×</button>
+        </div>
+      )}
 
       {/* Bottom bar */}
       <nav aria-label="أدوات الغرفة" className="relative z-10 flex items-center gap-[15px] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] ps-[18px] pe-[11px] pt-2">
