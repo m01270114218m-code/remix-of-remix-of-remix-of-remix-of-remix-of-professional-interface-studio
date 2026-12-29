@@ -18,15 +18,24 @@ export function useMic(roomId: string, userId: string) {
   // on background autoplay of hidden HTMLAudioElements.
   const remotePlaybackContextRef = useRef<AudioContext | null>(null);
   const remotePlaybackNodesRef = useRef(new Map<string, MediaStreamAudioSourceNode>());
+  const remotePlaybackStreamsRef = useRef(new Map<string, MediaStream>());
   const remoteStreamsRef = useRef(new Map<string, MediaStream>());
   const connectRemotePlayback = useCallback((remoteId: string, stream: MediaStream) => {
     remoteStreamsRef.current.set(remoteId, stream);
     const context = remotePlaybackContextRef.current;
-    if (!context || remotePlaybackNodesRef.current.has(remoteId)) return;
+    if (!context) return;
+    const previousStream = remotePlaybackStreamsRef.current.get(remoteId);
+    if (previousStream === stream && remotePlaybackNodesRef.current.has(remoteId)) return;
+    // A peer can reconnect with a new MediaStream under the same user ID.
+    // Replace the old source instead of leaving playback attached to a dead stream.
+    remotePlaybackNodesRef.current.get(remoteId)?.disconnect();
+    remotePlaybackNodesRef.current.delete(remoteId);
+    remotePlaybackStreamsRef.current.delete(remoteId);
     try {
       const source = context.createMediaStreamSource(stream);
       source.connect(context.destination);
       remotePlaybackNodesRef.current.set(remoteId, source);
+      remotePlaybackStreamsRef.current.set(remoteId, stream);
       if (context.state === "suspended") void context.resume().catch((error) => console.warn("Remote voice audio context resume failed", error));
     } catch (error) {
       console.warn("Remote voice playback connection failed", { remoteId, error });
@@ -130,6 +139,10 @@ export function useMic(roomId: string, userId: string) {
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        remotePlaybackNodesRef.current.get(remoteId)?.disconnect();
+        remotePlaybackNodesRef.current.delete(remoteId);
+        remotePlaybackStreamsRef.current.delete(remoteId);
+        remoteStreamsRef.current.delete(remoteId);
         setRemoteStreams((current) => { const next = { ...current }; delete next[remoteId]; return next; });
         setRemoteSpeaking((current) => { const next = { ...current }; delete next[remoteId]; return next; });
         const analyzer = remoteAnalyzersRef.current.get(remoteId);
@@ -206,6 +219,7 @@ export function useMic(roomId: string, userId: string) {
       makingOfferRef.current.clear();
       for (const source of remotePlaybackNodesRef.current.values()) source.disconnect();
       remotePlaybackNodesRef.current.clear();
+      remotePlaybackStreamsRef.current.clear();
       remoteStreamsRef.current.clear();
       void remotePlaybackContextRef.current?.close();
       remotePlaybackContextRef.current = null;
