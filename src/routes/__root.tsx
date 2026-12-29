@@ -10,7 +10,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -250,6 +250,62 @@ function AuthenticatedRoutes() {
   return <Navigate to="/new-user" replace />;
 }
 
+function PullToRefresh({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const enabled = pathname === "/" || pathname === "/events" || pathname.startsWith("/messages") || pathname.startsWith("/profile");
+  const startY = useRef<number | null>(null);
+  const [distance, setDistance] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [armed, setArmed] = useState(false);
+
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!enabled || refreshing || window.scrollY > 2 || event.touches.length !== 1) return;
+    startY.current = event.touches[0].clientY;
+  };
+  const onTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (startY.current === null || refreshing) return;
+    const delta = Math.max(0, event.touches[0].clientY - startY.current);
+    const next = Math.min(96, delta * 0.48);
+    setDistance(next);
+    setArmed(next >= 58);
+  };
+  const onTouchEnd = () => {
+    if (startY.current === null) return;
+    startY.current = null;
+    if (armed && !refreshing) {
+      setRefreshing(true);
+      setDistance(68);
+      void Promise.all([
+        queryClient.invalidateQueries(),
+        router.invalidate(),
+      ]).finally(() => {
+        setRefreshing(false);
+        setDistance(0);
+        setArmed(false);
+      });
+    } else {
+      setDistance(0);
+      setArmed(false);
+    }
+  };
+
+  return (
+    <div onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} className="min-h-dvh">
+      {enabled && distance > 0 ? (
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-[19000] flex justify-center" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)", opacity: Math.min(1, distance / 48) }} aria-live="polite" role="status">
+          <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-4 py-2 text-white shadow-[0_8px_28px_rgba(0,0,0,.28)] backdrop-blur-xl">
+            <span className={`size-4 rounded-full border-2 border-white/30 border-t-white ${refreshing ? "animate-spin" : armed ? "rotate-180" : ""}`} />
+            <span className="text-xs font-semibold">{refreshing ? "جاري التحميل…" : armed ? "اترك للتحديث" : "اسحب للتحديث"}</span>
+          </div>
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -398,7 +454,7 @@ function RootComponent() {
       {isOnline === true ? (
         <QueryClientProvider client={queryClient}>
           <PersistentRoomProvider>
-            <AuthenticatedRoutes />
+            <PullToRefresh><AuthenticatedRoutes /></PullToRefresh>
             <BanNotice />
             <PersistentRoomHost />
           </PersistentRoomProvider>
