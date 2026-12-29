@@ -16,6 +16,7 @@ type AgoraClient = {
   subscribe: (user: AgoraRemoteUser, mediaType: "audio" | "video") => Promise<void>;
   renewToken: (token: string) => Promise<void>;
   enableAudioVolumeIndicator?: () => void;
+  remoteUsers?: AgoraRemoteUser[];
   on: (event: string, callback: (...args: unknown[]) => void) => void;
 };
 type AgoraCredentials = { appId: string; channel: string; uid: number; token: string; role?: "publisher" | "subscriber" };
@@ -69,6 +70,7 @@ export function useMic(roomId: string, userId: string, enabled = true) {
     let disposed = false;
     let speakingTimer: ReturnType<typeof setInterval> | null = null;
     let client: AgoraClient | null = null;
+    const subscribedRemoteUids = new Set<string>();
 
     const connect = async () => {
       connectErrorRef.current = null;
@@ -93,19 +95,31 @@ export function useMic(roomId: string, userId: string, enabled = true) {
           if (joinedUidRef.current !== null) setSpeaking(active.has(String(joinedUidRef.current)));
         });
 
-        instance.on("user-published", async (...args: unknown[]) => {
+        // Subscribe exactly once per remote publisher. Agora can deliver the same
+        // publish notification more than once during reconnects or rapid seat changes.
+        const subscribeRemoteAudio = async (user: AgoraRemoteUser) => {
+          if (!user || disposed) return;
+          const uid = String(user.uid);
+          remoteUsersRef.current.set(uid, user);
+          if (subscribedRemoteUids.has(uid)) return;
+          subscribedRemoteUids.add(uid);
+          try {
+            await instance.subscribe(user, "audio");
+            if (disposed || !user.audioTrack) return;
+            user.audioTrack.play();
+            setRemoteSpeaking(current => ({ ...current, [uid]: false }));
+            console.info("[Agora] remote audio subscribed", { uid });
+          } catch (error) {
+            subscribedRemoteUids.delete(uid);
+            console.error("[Agora] remote audio subscription failed", { uid, error });
+          }
+        };
+
+        instance.on("user-published", (...args: unknown[]) => {
           const user = args[0] as AgoraRemoteUser;
           const mediaType = args[1] as "audio" | "video";
           if (!user || mediaType !== "audio") return;
-          try {
-            await instance.subscribe(user, mediaType);
-            if (disposed || !user.audioTrack) return;
-            remoteUsersRef.current.set(String(user.uid), user);
-            user.audioTrack.play();
-            setRemoteSpeaking(current => ({ ...current, [String(user.uid)]: false }));
-          } catch (error) {
-            console.error("[Agora] remote audio subscription failed", error);
-          }
+          void subscribeRemoteAudio(user);
         });
 
         instance.on("user-unpublished", (...args: unknown[]) => {
@@ -113,6 +127,7 @@ export function useMic(roomId: string, userId: string, enabled = true) {
           const mediaType = args[1] as "audio" | "video";
           if (mediaType !== "audio" || !user) return;
           remoteUsersRef.current.delete(String(user.uid));
+          subscribedRemoteUids.delete(String(user.uid));
           setRemoteSpeaking(current => { const next = { ...current }; delete next[String(user.uid)]; return next; });
         });
 
@@ -138,6 +153,11 @@ export function useMic(roomId: string, userId: string, enabled = true) {
         if (disposed) {
           await instance.leave();
           return;
+        }
+        // A listener can join after other users have already published. Process
+        // Agora's current remote-user snapshot as well as future user-published events.
+        for (const remoteUser of instance.remoteUsers ?? []) {
+          if (remoteUser.audioTrack) void subscribeRemoteAudio(remoteUser);
         }
         speakingTimer = setInterval(() => {
           if (disposed) return;
