@@ -214,6 +214,10 @@ jobs:
           import android.os.Bundle;
           import android.view.WindowManager;
           import android.webkit.WebView;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
+          import com.getcapacitor.BridgeWebViewClient;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
@@ -258,6 +262,38 @@ jobs:
                   if (webView != null) {
                       webView.setLongClickable(false);
                       webView.setOnLongClickListener(view -> true);
+                  }
+
+                  // Keep Capacitor's bridge client (plugins/navigation stay intact), but
+                  // replace failed top-level loads with the bundled Yaman loading screen.
+                  if (getBridge() != null) {
+                      getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
+                          private void showYamanLoadingScreen(WebView view) {
+                              view.post(() -> view.loadUrl("file:///android_asset/public/error.html"));
+                          }
+
+                          @Override
+                          public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                              if (request != null && request.isForMainFrame()) {
+                                  showYamanLoadingScreen(view);
+                              }
+                              // Ignore failed images/API subresources; do not replace the whole app.
+                          }
+
+                          @Override
+                          public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+                              if (request != null && request.isForMainFrame()) {
+                                  showYamanLoadingScreen(view);
+                              }
+                              // HTTP failures for secondary resources stay inside the app.
+                          }
+
+                          @Override
+                          @SuppressWarnings("deprecation")
+                          public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                              showYamanLoadingScreen(view);
+                          }
+                      });
                   }
               }
 
