@@ -307,7 +307,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
           if (active && (joinFailure.includes("ROOM_PASSWORD_REQUIRED") || joinFailure.includes("ROOM_PASSWORD_INVALID") || joinFailure.includes("ROOM_PASSWORD_RATE_LIMIT"))) {
             setPasswordRequired(true);
             setPasswordError(joinFailure.includes("ROOM_PASSWORD_INVALID") ? "كلمة المرور غير صحيحة" : joinFailure.includes("ROOM_PASSWORD_RATE_LIMIT") ? "تم إيقاف المحاولات 5 دقائق بعد 5 كلمات مرور خاطئة." : null);
-          } else if (active) setSyncError(joinFailure || "تعذر إعادة دخول الغرفة.");
+          } else if (active) setSyncError(roomDiagnostic(joined.error ?? new Error(joinFailure || "تعذر إعادة دخول الغرفة."), "join_room"));
           return;
         }
         if (active && previousSeat?.seat_status === "occupied") {
