@@ -517,15 +517,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const idRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const mic = useMic(roomId, authUserId, roomSync.ready);
-  // The live seat state is authoritative: a muted or removed user must stop publishing.
-  useEffect(() => {
-    if (!roomSync.ready) return;
-    const ownSeat = roomSync.seats.find((seat) => seat.user_id === authUserId);
-    if (!ownSeat || ownSeat.seat_status !== "occupied" || !ownSeat.mic_enabled) {
-      mic.stop();
-      setRoom((current) => current.micOn ? setMic(current, false) : current);
-    }
-  }, [roomSync.ready, roomSync.seats, authUserId, mic.stop]);
   const [voiceWaveConfig, setVoiceWaveConfig] = useState<Record<string, any>>({});
   const [voiceWaveAssets, setVoiceWaveAssets] = useState<Record<string, { url: string; mime: string }>>({});
   useEffect(() => {
