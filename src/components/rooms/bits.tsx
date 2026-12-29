@@ -186,7 +186,7 @@ export function ProfileAvatar({ userId, src, className = "size-6", imageClassNam
       }
     });
   }, [queryClient, userId]);
-  return <span className={"relative inline-block shrink-0 " + className}><img src={src || defaultAvatar.url} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className={"size-full rounded-full object-cover " + imageClassName} /><AvatarFrame asset={frame} /></span>;
+  return <span className={"relative inline-block shrink-0 " + className}><img src={src || defaultAvatar.url} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = defaultAvatar.url; }} className={"absolute inset-[2%] size-[96%] rounded-full object-cover " + imageClassName} /><AvatarFrame asset={frame} /></span>;
 }
 
 /** A family's logo, or its first letter on a tile when it has none. */
@@ -220,9 +220,9 @@ export function UserPublicId({ uid, className = "" }: { uid: string | number; cl
 export function AvatarFrame({ asset, mic = false }: { asset: ProfileCatalogAsset | null; mic?: boolean }) {
   if (!asset?.url) return null;
   const mime = String(asset.mimeType ?? "").toLowerCase();
-  const mediaClass = "pointer-events-none absolute -inset-[42%] z-10 size-[184%]";
+  const mediaClass = "pointer-events-none absolute -inset-[38%] z-10 size-[176%]";
   if (mime.includes("svga") || asset.url.toLowerCase().includes(".svga")) {
-    const svgaClass = mic ? "pointer-events-none absolute -inset-[48%] z-10 size-[196%]" : mediaClass;
+    const svgaClass = mic ? "pointer-events-none absolute -inset-[44%] z-10 size-[188%]" : mediaClass;
     return <SvgaAssetPlayer src={asset.url} className={svgaClass} loops={0} muteAudio contentMode="AspectFit" />;
   }
   if (mime.startsWith("video/")) {
