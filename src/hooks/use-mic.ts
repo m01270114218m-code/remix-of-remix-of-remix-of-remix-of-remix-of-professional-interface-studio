@@ -135,6 +135,7 @@ export function useMic(roomId: string, userId: string, enabled = true) {
         instance.on("user-left", (...args: unknown[]) => {
           const user = args[0] as AgoraRemoteUser;
           if (!user) return;
+          user.audioTrack?.stop?.();
           remoteUsersRef.current.delete(String(user.uid));
           subscribedRemoteUids.delete(String(user.uid));
           setRemoteSpeaking(current => { const next = { ...current }; delete next[String(user.uid)]; return next; });
