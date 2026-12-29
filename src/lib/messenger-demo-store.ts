@@ -365,11 +365,13 @@ export async function fetchChatPerson(personId: string): Promise<Person | null> 
     const row = await lookup("id", value);
     if (row) return toPerson(row);
   }
-  if (/^\d+$/.test(value)) {
-    const byUid = await lookup("uid", Number(value));
+  const numericId = value.match(/^(?:(?:uid|id)\s*[:#-]?\s*)?(\d+)$/i)?.[1];
+  if (numericId) {
+    const byUid = await lookup("uid", Number(numericId));
     if (byUid) return toPerson(byUid);
-    const byPublicId = await lookup("public_id", value);
+    const byPublicId = await lookup("public_id", numericId);
     if (byPublicId) return toPerson(byPublicId);
+    return null;
   }
   for (const column of ["public_id", "username", "display_name", "name", "id"]) {
     const row = await lookup(column, value);
