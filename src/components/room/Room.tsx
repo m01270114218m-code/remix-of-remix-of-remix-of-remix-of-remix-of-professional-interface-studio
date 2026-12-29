@@ -439,6 +439,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playing, setPlaying] = useState<string | null>(null);
   const [musicStartedAt, setMusicStartedAt] = useState<number | null>(null);
+  const [musicStartedBy, setMusicStartedBy] = useState<string | null>(null);
   const musicChannelRef = useRef<any>(null);
   const musicChannelReadyRef = useRef(false);
   const pendingMusicCommandRef = useRef<{ action: "play"; trackId: string; startedAt: number } | { action: "pause" } | null>(null);
@@ -611,13 +612,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (!roomSync.ready) return;
     const channel = supabase.channel(`room-music:${roomId}`);
     musicChannelRef.current = channel;
-    channel.on("broadcast", { event: "music-control" }, ({ payload }: { payload: { action?: string; trackId?: string; startedAt?: number } }) => {
+    channel.on("broadcast", { event: "music-control" }, ({ payload }: { payload: { action?: string; trackId?: string; startedAt?: number; startedById?: string } }) => {
       if (payload.action === "play" && payload.trackId) {
         setPlaying(payload.trackId);
         setMusicStartedAt(Number(payload.startedAt) || Date.now());
+        setMusicStartedBy(payload.startedById || null);
       } else if (payload.action === "pause") {
         setPlaying(null);
         setMusicStartedAt(null);
+        setMusicStartedBy(null);
       }
     }).subscribe((status: string) => {
       if (status !== "SUBSCRIBED") return;
@@ -640,6 +643,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (playing === id) {
       setPlaying(null);
       setMusicStartedAt(null);
+      setMusicStartedBy(null);
       const command = { action: "pause" as const };
       if (musicChannelReadyRef.current) void musicChannelRef.current?.send({ type: "broadcast", event: "music-control", payload: command });
       else pendingMusicCommandRef.current = command;
@@ -648,7 +652,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const startedAt = Date.now();
     setPlaying(id);
     setMusicStartedAt(startedAt);
-    const command = { action: "play" as const, trackId: id, startedAt };
+    setMusicStartedBy(authUserId);
+    const command = { action: "play" as const, trackId: id, startedAt, startedById: authUserId };
     if (musicChannelReadyRef.current) void musicChannelRef.current?.send({ type: "broadcast", event: "music-control", payload: command });
     else pendingMusicCommandRef.current = command;
   };
@@ -2105,7 +2110,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             guestAdmin={admins.includes(guestAt(s.no)?.uid ?? "")}
             guestMuted={micMuted.includes(guestAt(s.no)?.uid ?? "")}
             micOn={room.micOn}
-            speaking={!!playing || (s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[String(guestAt(s.no)?.publicId ?? "")])}
+            speaking={(() => { const speakerId = s.no === room.mySeat ? authUserId : guestAt(s.no)?.uid; const isOccupied = s.no === room.mySeat || !!guestAt(s.no); const isTalking = s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[String(guestAt(s.no)?.publicId ?? "")]; return isOccupied && (isTalking || (!!playing && musicStartedBy === speakerId)); })()}
             staticFrame={staticFrames}
             frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
             voiceWave={waveFor(s.no === room.mySeat ? authUserId : (guestAt(s.no)?.uid ?? ""), s.no === room.mySeat ? user.uid : guestAt(s.no)?.publicId, s.no === room.mySeat ? user.specialId : guestAt(s.no)?.specialId)}
