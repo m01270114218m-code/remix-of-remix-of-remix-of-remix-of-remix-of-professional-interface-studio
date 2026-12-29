@@ -1,15 +1,21 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
+const previewUrl = 'https://e0f3b339.voice-rooms-integration-preview.pages.dev';
+
 const config: CapacitorConfig = {
   appId: 'com.yamanlive.app',
   appName: 'Yaman Live',
   webDir: 'www',
-  // The complete Yaman Live web bundle is packaged in native/www.
-  // No preview or hosted app origin is used as the WebView entry point.
+  // Load the published preview as the live app UI. Native Android plugins
+  // (microphone permissions and audio routing) remain packaged in the APK.
   server: {
+    url: previewUrl,
     errorPath: 'error.html',
     cleartext: false,
-    allowNavigation: ['*.supabase.co'],
+    allowNavigation: [
+      'e0f3b339.voice-rooms-integration-preview.pages.dev',
+      '*.supabase.co',
+    ],
   },
   android: {
     allowMixedContent: false,
