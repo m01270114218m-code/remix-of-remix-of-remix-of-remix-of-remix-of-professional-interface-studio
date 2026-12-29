@@ -245,6 +245,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const rosterIds = [...new Set([
       ...giftIds,
       userId,
+      room?.owner_id,
       ...seatRows.map((seat) => seat.user_id).filter((id): id is string => !!id),
     ])].filter((id) => !!id);
     const profileResult = rosterIds.length
@@ -276,7 +277,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         };
       });
     });
-  }, [roomId, userId]);
+  }, [roomId, userId, room?.owner_id]);
 
   useEffect(() => {
     if (!roomId || !userId) return;
