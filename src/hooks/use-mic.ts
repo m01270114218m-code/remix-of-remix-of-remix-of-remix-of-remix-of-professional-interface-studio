@@ -63,6 +63,8 @@ export function useMic(roomId: string, userId: string) {
   const streamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef(new Map<string, RTCPeerConnection>());
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const channelReadyRef = useRef(false);
+  const queuedSignalsRef = useRef<Signal[]>([]);
   const audioRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const pendingRef = useRef(new Map<string, RTCIceCandidateInit[]>());
@@ -89,7 +91,20 @@ export function useMic(roomId: string, userId: string) {
   }, []);
 
   const send = useCallback((signal: Signal) => {
-    void channelRef.current?.send({ type: "broadcast", event: "signal", payload: signal });
+    const channel = channelRef.current;
+    if (!channel || !channelReadyRef.current) {
+      queuedSignalsRef.current.push(signal);
+      return;
+    }
+    void channel.send({ type: "broadcast", event: "signal", payload: signal }).then((status) => {
+      if (status !== "ok") {
+        console.warn("[voice-diag] signaling broadcast not acknowledged", { kind: signal.kind, to: signal.to, status });
+        queuedSignalsRef.current.push(signal);
+      }
+    }).catch((error) => {
+      console.warn("[voice-diag] signaling broadcast failed", { kind: signal.kind, to: signal.to, error });
+      queuedSignalsRef.current.push(signal);
+    });
   }, []);
 
   const makeOffer = useCallback(async (remoteId: string) => {
@@ -232,10 +247,12 @@ export function useMic(roomId: string, userId: string) {
       for (const remoteId of Object.keys(members)) {
         if (remoteId === userId) continue;
         ensurePeer(remoteId);
-        if (streamRef.current) {
-          if (userId.localeCompare(remoteId) < 0) void makeOffer(remoteId);
-          else send({ from: userId, to: remoteId, kind: "request-offer" });
-        }
+        // Establish a receive-only peer link as soon as both users are present.
+        // This removes the race where a user enables the mic before the other
+        // participant's presence snapshot has finished syncing. The link is
+        // upgraded to sendrecv only by the participant who actually has a mic.
+        if (userId.localeCompare(remoteId) < 0) void makeOffer(remoteId);
+        else send({ from: userId, to: remoteId, kind: "request-offer" });
       }
     };
     channel.on("broadcast", { event: "signal" }, async ({ payload }) => {
@@ -275,10 +292,32 @@ export function useMic(roomId: string, userId: string) {
       } catch (error) { console.warn("Room voice signaling failed", error); }
     });
     channel.on("presence", { event: "sync" }, syncPresentPeers);
+    channelReadyRef.current = false;
+    queuedSignalsRef.current = [];
     void channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
         await channel.track({ user_id: userId, joined_at: new Date().toISOString() });
+        channelReadyRef.current = true;
+        // Flush any offer/candidate/request generated during subscription.
+        const queued = queuedSignalsRef.current.splice(0);
+        for (let index = 0; index < queued.length; index++) {
+          const signal = queued[index];
+          try {
+            const result = await channel.send({ type: "broadcast", event: "signal", payload: signal });
+            if (result !== "ok") {
+              queuedSignalsRef.current.push(...queued.slice(index));
+              console.warn("[voice-diag] queued signaling flush not acknowledged", { status: result, remaining: queued.length - index });
+              break;
+            }
+          } catch (error) {
+            queuedSignalsRef.current.push(...queued.slice(index));
+            console.warn("[voice-diag] queued signaling flush failed", error);
+            break;
+          }
+        }
         syncPresentPeers();
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        channelReadyRef.current = false;
       }
     });
     return () => {
@@ -309,6 +348,8 @@ export function useMic(roomId: string, userId: string) {
       setRemoteSpeaking({});
       for (const analyzer of remoteAnalyzersRef.current.values()) { cancelAnimationFrame(analyzer.frame); void analyzer.context.close(); }
       remoteAnalyzersRef.current.clear();
+      channelReadyRef.current = false;
+      queuedSignalsRef.current = [];
       void channel.untrack();
       void supabase.removeChannel(channel);
       channelRef.current = null;
