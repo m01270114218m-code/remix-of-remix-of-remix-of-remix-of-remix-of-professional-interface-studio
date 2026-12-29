@@ -246,13 +246,15 @@ export function useMic(roomId: string, userId: string) {
       const members = channel.presenceState();
       for (const remoteId of Object.keys(members)) {
         if (remoteId === userId) continue;
+        // Create the peer object when another participant appears, but do not
+        // negotiate an empty receive-only session. Start the mesh negotiation
+        // only after this client has a live microphone track (start() handles
+        // every participant in the current presence snapshot).
         ensurePeer(remoteId);
-        // Establish a receive-only peer link as soon as both users are present.
-        // This removes the race where a user enables the mic before the other
-        // participant's presence snapshot has finished syncing. The link is
-        // upgraded to sendrecv only by the participant who actually has a mic.
-        if (userId.localeCompare(remoteId) < 0) void makeOffer(remoteId);
-        else send({ from: userId, to: remoteId, kind: "request-offer" });
+        if (streamRef.current) {
+          if (userId.localeCompare(remoteId) < 0) void makeOffer(remoteId);
+          else send({ from: userId, to: remoteId, kind: "request-offer" });
+        }
       }
     };
     channel.on("broadcast", { event: "signal" }, async ({ payload }) => {
