@@ -5,7 +5,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 const NativeMicPermission = registerPlugin<{ requestPermission: () => Promise<{ granted: boolean }> }>("NativeMicrophonePermission");
 const NativeAudio = registerPlugin<{ activateVoiceMode: () => Promise<{ active: boolean }>; deactivateVoiceMode: () => Promise<void> }>("NativeAudio");
 
-type AgoraRemoteAudioTrack = { play: () => void; stop?: () => void; getVolumeLevel?: () => number };
+type AgoraRemoteAudioTrack = { play: () => void; getVolumeLevel?: () => number };
 type AgoraLocalAudioTrack = { stop: () => void; close: () => void; getVolumeLevel?: () => number };
 type AgoraRemoteUser = { uid: string | number; hasAudio?: boolean; audioTrack?: AgoraRemoteAudioTrack };
 type AgoraClient = {
@@ -126,7 +126,6 @@ export function useMic(roomId: string, userId: string, enabled = true) {
           const user = args[0] as AgoraRemoteUser;
           const mediaType = args[1] as "audio" | "video";
           if (mediaType !== "audio" || !user) return;
-          user.audioTrack?.stop?.();
           remoteUsersRef.current.delete(String(user.uid));
           subscribedRemoteUids.delete(String(user.uid));
           setRemoteSpeaking(current => { const next = { ...current }; delete next[String(user.uid)]; return next; });
