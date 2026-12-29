@@ -14,6 +14,24 @@ export function useMic(roomId: string, userId: string) {
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const [remoteSpeaking, setRemoteSpeaking] = useState<Record<string, boolean>>({});
   const remoteAnalyzersRef = useRef(new Map<string, { context: AudioContext; frame: number }>());
+  // Route remote voice through Web Audio so Android WebView does not depend
+  // on background autoplay of hidden HTMLAudioElements.
+  const remotePlaybackContextRef = useRef<AudioContext | null>(null);
+  const remotePlaybackNodesRef = useRef(new Map<string, MediaStreamAudioSourceNode>());
+  const remoteStreamsRef = useRef(new Map<string, MediaStream>());
+  const connectRemotePlayback = useCallback((remoteId: string, stream: MediaStream) => {
+    remoteStreamsRef.current.set(remoteId, stream);
+    const context = remotePlaybackContextRef.current;
+    if (!context || remotePlaybackNodesRef.current.has(remoteId)) return;
+    try {
+      const source = context.createMediaStreamSource(stream);
+      source.connect(context.destination);
+      remotePlaybackNodesRef.current.set(remoteId, source);
+      if (context.state === "suspended") void context.resume().catch((error) => console.warn("Remote voice audio context resume failed", error));
+    } catch (error) {
+      console.warn("Remote voice playback connection failed", { remoteId, error });
+    }
+  }, []);
   const streamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef(new Map<string, RTCPeerConnection>());
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -68,6 +86,7 @@ export function useMic(roomId: string, userId: string) {
     }
     pc.ontrack = (event) => {
       const stream = event.streams[0] ?? new MediaStream([event.track]);
+      connectRemotePlayback(remoteId, stream);
       setRemoteStreams((current) => ({ ...current, [remoteId]: stream }));
       const previous = remoteAnalyzersRef.current.get(remoteId);
       if (previous) { cancelAnimationFrame(previous.frame); void previous.context.close(); }
@@ -117,7 +136,7 @@ export function useMic(roomId: string, userId: string) {
     };
     peersRef.current.set(remoteId, pc);
     return pc;
-  }, [send, userId, makeOffer]);
+  }, [send, userId, makeOffer, connectRemotePlayback]);
 
   useEffect(() => {
     if (!roomId || !userId) return;
@@ -177,6 +196,11 @@ export function useMic(roomId: string, userId: string) {
       }
       peersRef.current.clear();
       makingOfferRef.current.clear();
+      for (const source of remotePlaybackNodesRef.current.values()) source.disconnect();
+      remotePlaybackNodesRef.current.clear();
+      remoteStreamsRef.current.clear();
+      void remotePlaybackContextRef.current?.close();
+      remotePlaybackContextRef.current = null;
       pendingRef.current.clear();
       setRemoteStreams({});
       setRemoteSpeaking({});
@@ -207,6 +231,12 @@ export function useMic(roomId: string, userId: string) {
 
   const start = useCallback(async () => {
     if (streamRef.current) return;
+    // Resume output synchronously from the microphone button gesture before
+    // awaiting Android permission/media capture, then attach all active peers.
+    const playbackContext = remotePlaybackContextRef.current ?? new AudioContext();
+    remotePlaybackContextRef.current = playbackContext;
+    void playbackContext.resume().catch((error) => console.warn("Could not resume room speaker audio", error));
+    for (const [remoteId, remoteStream] of remoteStreamsRef.current) connectRemotePlayback(remoteId, remoteStream);
     if (Capacitor.isNativePlatform()) {
       const permission = await NativeMicPermission.requestPermission();
       if (!permission?.granted) {
@@ -217,6 +247,7 @@ export function useMic(roomId: string, userId: string) {
       throw new Error("خدمة الميكروفون غير متاحة في WebView الخاص بأندرويد. حدّث Android System WebView ثم أعد فتح التطبيق.");
     }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    stream.getAudioTracks().forEach((track) => { track.enabled = true; });
     streamRef.current = stream;
     const ctx = new AudioContext();
     audioRef.current = ctx;
@@ -251,7 +282,7 @@ export function useMic(roomId: string, userId: string) {
       if (userId.localeCompare(remoteId) < 0) await makeOffer(remoteId);
       else send({ from: userId, to: remoteId, kind: "request-offer" });
     }
-  }, [ensurePeer, makeOffer, send, userId]);
+  }, [ensurePeer, makeOffer, send, userId, connectRemotePlayback]);
 
   useEffect(() => stop, [stop]);
   return { start, stop, speaking, remoteStreams, remoteSpeaking };
