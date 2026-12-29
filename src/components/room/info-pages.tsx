@@ -265,56 +265,26 @@ export function RoomInfo({
 
   if (view === "members") {
     return (
-      <Shell title="قائمة الأعضاء" onBack={onClose} fullScreen>
-        <p className="flex items-center gap-1.5 px-5 pb-1 text-xs text-sheet-muted">
-          <Users className="size-4" aria-hidden /> <span>{members.length} عضو</span>
-        </p>
-        <div className="no-scrollbar flex shrink-0 gap-3 overflow-x-auto overscroll-x-contain px-4 py-3 touch-pan-x" aria-label="التنقل بين أعضاء الغرفة">
-          {members.map((member) => (
-            <button key={member.id} type="button" onClick={() => onMemberClick(member)} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
-              <span className={cn("relative block size-12 rounded-full p-[2px]", member.owner ? "bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-800" : "bg-gradient-to-br from-sky-300 via-blue-500 to-indigo-700")}>
-                <ProfileAvatar userId={member.id} src={member.img} className="size-full rounded-full border-2 border-sheet object-cover" />
-                {member.owner ? <Crown className="absolute -bottom-1 -end-1 size-4 rounded-full bg-amber-300 p-[2px] text-amber-950" aria-label="صاحب الغرفة" /> : null}
-              </span>
-              <span className="w-full truncate text-center text-[10px] text-sheet-muted">{member.name}</span>
-            </button>
-          ))}
-        </div>
-        <Group>
-          <ul className="divide-y divide-sheet-line">
-            {members.map((m) => (
-              <MemberRow key={m.id} m={m} tag={tag} admin={admins.includes(m.id)} onOpen={() => onMemberClick(m)}>
-                {canManageMembers && !m.owner && (
-                  <button
-                    type="button"
-                    aria-label={`حظر ${m.name}`}
-                    onClick={() => setAskBan(m)}
-                    className="flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs text-destructive ring-1 ring-destructive/60"
-                  >
-                    <Ban className="size-3.5" aria-hidden /> حظر
-                  </button>
-                )}
-              </MemberRow>
+      <div className="fixed inset-0 z-[500] flex items-end justify-center bg-black/35 px-4 pb-24 pt-8" onClick={onClose}>
+        <section role="dialog" aria-label="أعضاء أونلاين في الغرفة" onClick={(event) => event.stopPropagation()} className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/15 bg-sheet text-sheet-foreground shadow-2xl animate-pop-in">
+          <header className="flex items-center justify-between px-4 pb-2 pt-4">
+            <h2 className="flex items-center gap-2 text-base font-bold"><Users className="size-4" aria-hidden /> أعضاء أونلاين في الغرفة</h2>
+            <span className="text-xs text-sheet-muted">{members.length} عضو</span>
+          </header>
+          <div className="no-scrollbar flex max-w-full gap-3 overflow-x-auto overscroll-x-contain px-4 pb-4 pt-2 touch-pan-x" aria-label="التنقل بين أعضاء الغرفة">
+            {members.map((member) => (
+              <button key={member.id} type="button" onClick={() => onMemberClick(member)} className="flex w-[68px] shrink-0 flex-col items-center gap-2 rounded-xl px-1 py-2 transition active:scale-95">
+                <span className={cn("relative block size-12 rounded-full p-[2px]", member.owner ? "bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-800" : "bg-gradient-to-br from-sky-300 via-blue-500 to-indigo-700")}>
+                  <ProfileAvatar userId={member.id} src={member.img} className="size-full rounded-full border-2 border-sheet object-cover" />
+                  {member.owner ? <Crown className="absolute -bottom-1 -end-1 size-4 rounded-full bg-amber-300 p-[2px] text-amber-950" aria-label="صاحب الغرفة" /> : null}
+                </span>
+                <span className="w-full truncate text-center text-[10px] text-sheet-foreground">{member.name}</span>
+              </button>
             ))}
-          </ul>
-        </Group>
-        {askBan && (
-          <Dialog label="حظر العضو" onClose={() => setAskBan(null)}>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                onBan(askBan.id);
-                setAskBan(null);
-              }}
-            >
-              <p className="text-center text-base leading-relaxed">
-                هل تريد حظر <bdi className="font-bold">{askBan.name}</bdi>؟ سيخرج من الغرفة ولن يستطيع الدخول.
-              </p>
-              {dialogButtons(() => setAskBan(null), "حظر")}
-            </form>
-          </Dialog>
-        )}
-      </Shell>
+            {members.length === 0 && <p className="w-full py-5 text-center text-xs text-sheet-muted">لا يوجد أعضاء أونلاين</p>}
+          </div>
+        </section>
+      </div>
     );
   }
 
