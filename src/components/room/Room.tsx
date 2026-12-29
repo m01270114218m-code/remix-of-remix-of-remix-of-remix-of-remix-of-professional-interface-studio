@@ -1246,8 +1246,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const toggleMic = async () => {
     if (room.micOn) {
       mic.stop();
-      void roomSync.setMicEnabled(false).catch((error) => toast.error(error.message));
       setRoom((r) => setMic(r, false));
+      try {
+        await roomSync.setMicEnabled(false);
+        await mic.refreshRole();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "تعذر إغلاق الميكروفون");
+      }
       return;
     }
     if (room.mySeat === null) {
@@ -1265,10 +1270,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }
     }
     try {
+      // Commit the mic-seat state first; the Agora token service only grants publish rights to active speakers.
+      await roomSync.setMicEnabled(true);
       await mic.start();
-      try { await roomSync.setMicEnabled(true); setRoom((r) => setMic(r, true)); } catch (error) { mic.stop(); toast.error(error instanceof Error ? error.message : "تعذر تشغيل الميكروفون"); }
-    } catch {
-      toast.error("لم يتم السماح باستخدام الميكروفون. فعّل الإذن من إعدادات المتصفح.");
+      setRoom((r) => setMic(r, true));
+    } catch (error) {
+      mic.stop();
+      await roomSync.setMicEnabled(false).catch(() => undefined);
+      await mic.refreshRole().catch(() => undefined);
+      toast.error(error instanceof Error ? error.message : "تعذر تشغيل الميكروفون");
     }
   };
 
