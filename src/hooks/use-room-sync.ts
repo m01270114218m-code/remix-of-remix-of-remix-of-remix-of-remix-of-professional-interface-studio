@@ -152,29 +152,28 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       ...rosterIds,
       ...chatRows.map((message) => message.sender_id),
     ])];
-    const profileRows = profileIds.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,gift_value,uid,public_id,special_id").in("id", profileIds)
-      : { data: [], error: null };
+    const [profileRows, sentGiftRows] = await Promise.all([
+      profileIds.length
+        ? supabase.from("profiles").select("id,display_name,name,avatar_url,avatar,vip,vip_until,gift_value,uid,public_id,special_id").in("id", profileIds)
+        : Promise.resolve({ data: [], error: null }),
+      profileIds.length
+        ? (supabase as any).from("room_gift_events")
+            .select("sender_id,total_price")
+            .eq("room_id", roomId)
+            .eq("is_refunded", false)
+            .in("sender_id", profileIds)
+            .order("created_at", { ascending: false })
+            .limit(1000)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
     if (profileRows.error) console.warn("Room profile details unavailable; showing members with fallback names", profileRows.error.message);
     const profiles = new Map((profileRows.data ?? []).map((profile) => [profile.id, profile]));
     const sentGiftTotals = new Map<string, number>();
-    if (profileIds.length) {
-      try {
-        for (let offset = 0; ; offset += 1000) {
-          const { data, error } = await (supabase as any).from("room_gift_events")
-            .select("sender_id,total_price")
-            .in("sender_id", profileIds)
-            .eq("is_refunded", false)
-            .order("created_at", { ascending: true })
-            .range(offset, offset + 999);
-          if (error) throw error;
-          for (const event of data ?? []) {
-            sentGiftTotals.set(event.sender_id, (sentGiftTotals.get(event.sender_id) ?? 0) + Math.max(0, Number(event.total_price ?? 0)));
-          }
-          if ((data ?? []).length < 1000) break;
-        }
-      } catch (error) {
-        console.warn("Room gift totals unavailable; recipient roster remains usable", error);
+    if (sentGiftRows.error) {
+      console.warn("Room gift totals unavailable; recipient roster remains usable", sentGiftRows.error);
+    } else {
+      for (const event of sentGiftRows.data ?? []) {
+        sentGiftTotals.set(event.sender_id, (sentGiftTotals.get(event.sender_id) ?? 0) + Math.max(0, Number(event.total_price ?? 0)));
       }
     }
 
