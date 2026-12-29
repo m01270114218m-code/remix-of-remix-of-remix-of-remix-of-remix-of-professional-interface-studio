@@ -26,7 +26,7 @@ function FriendsPage() {
   const shown = useMemo(() => {
     const value = query.trim();
     if (!value) return friends;
-    const numericId = value.match(/^(?:(?:uid|id)\\s*[:#-]?\\s*)?(\\d+)$/i)?.[1];
+    const numericId = value.match(/^(?:(?:uid|id)\s*[:#-]?\s*)?(\d+)$/i)?.[1];
     if (numericId) return friends.filter((person) => person.uid === numericId);
     const normalized = value.toLocaleLowerCase();
     return friends.filter((person) => person.name.toLocaleLowerCase().includes(normalized));
