@@ -191,7 +191,12 @@ export function useMic(roomId: string, userId: string) {
           await pc.setLocalDescription(answer);
           send({ from: userId, to: signal.from, kind: "answer", sdp: pc.localDescription ?? answer });
         } else if (signal.kind === "answer" && signal.sdp) {
-          if (pc.signalingState === "have-local-offer") await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+          if (pc.signalingState === "have-local-offer") {
+            await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+            // ICE candidates may arrive before the answer over Realtime; apply them once SDP is ready.
+            for (const candidate of pendingRef.current.get(signal.from) ?? []) await pc.addIceCandidate(candidate);
+            pendingRef.current.delete(signal.from);
+          }
         } else if (signal.kind === "candidate" && signal.candidate) {
           if (pc.remoteDescription) await pc.addIceCandidate(signal.candidate);
           else pendingRef.current.set(signal.from, [...(pendingRef.current.get(signal.from) ?? []), signal.candidate]);
