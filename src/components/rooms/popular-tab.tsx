@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, ListFilter, Lock, Pause, Play } from "lucide-react";
+import { ListFilter, Lock, Pause, Play } from "lucide-react";
 
 import roomFrame1 from "@/assets/room-frame1.webp";
 import roomFrame2 from "@/assets/room-frame2.webp";
@@ -18,7 +18,7 @@ import quran2 from "@/assets/quran2.webp";
 import { useAuthUser } from "@/hooks/use-auth";
 import { usePersistentRoom } from "@/components/room/persistent-room";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchFollowing, fetchRooms, fetchRankBoard, followRoom, keys, unfollowRoom } from "@/lib/rooms-data";
+import { fetchRooms, fetchRankBoard, keys } from "@/lib/rooms-data";
 import { Equalizer, Flag, LetterTile, ProfileAvatar, UserDisplayName, countryFlagCode, type Country } from "./bits";
 
 const countries = ["الجزائر", "الإمارات", "الأردن", "البحرين", "السعودية", "السودان", "الصومال", "العراق", "الكويت", "المغرب", "اليمن", "تركيا", "تونس", "جزر القمر", "جيبوتي", "سوريا", "عُمان", "فلسطين", "قطر", "لبنان", "ليبيا", "مصر", "موريتانيا"];
@@ -68,12 +68,10 @@ const sampleRooms: Card[] = [
 function RoomCard({
   card,
   rank,
-  follow,
   onOpen,
 }: {
   card: Card;
   rank: number | null;
-  follow: { followed: boolean; busy: boolean; onToggle: () => void } | null;
   onOpen?: () => void;
 }) {
   const frame = rank !== null ? rankFrames[rank] : undefined;
@@ -132,18 +130,6 @@ function RoomCard({
             <span className="absolute bottom-1.5 right-2 text-xs font-semibold text-on-media text-outline-dark" dir="ltr">
               ID:{card.publicId}
             </span>
-          ) : null}
-          {follow ? (
-            <button
-              type="button"
-              aria-label={follow.followed ? "إلغاء متابعة الغرفة" : "متابعة الغرفة"}
-              aria-pressed={follow.followed}
-              disabled={follow.busy}
-              onClick={(event) => { event.stopPropagation(); follow.onToggle(); }}
-              className={`absolute left-1.5 top-1 grid size-8 place-items-center rounded-full bg-scrim backdrop-blur-sm ${follow.followed ? "text-like" : "text-on-media"}`}
-            >
-              <Heart className="size-[18px]" fill={follow.followed ? "currentColor" : "none"} />
-            </button>
           ) : null}
         </div>
         {frame ? <img src={frame.art} alt="" className="pointer-events-none absolute inset-0 size-full drop-shadow-md" /> : null}
@@ -293,7 +279,6 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
     },
     staleTime: 10_000,
   });
-  const following = useQuery({ queryKey: keys.following(userId), queryFn: () => fetchFollowing(userId), enabled: !!user });
   const charismaTop = useQuery({ queryKey: ["ranking-preview", "charisma"], queryFn: () => fetchRankBoard("charisma"), refetchInterval: 30_000, staleTime: 0 });
   const giftsTop = useQuery({ queryKey: ["ranking-preview", "gifts"], queryFn: () => fetchRankBoard("gifts"), refetchInterval: 30_000, staleTime: 0 });
   const luckTop = useQuery({ queryKey: ["ranking-preview", "luck"], queryFn: () => fetchRankBoard("luck"), refetchInterval: 30_000, staleTime: 0 });
@@ -316,13 +301,6 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [queryClient]);
-  const followedIds = new Set((following.data ?? []).map((f) => f.room_id));
-  const toggle = useMutation({
-    mutationFn: ({ roomId, follow }: { roomId: string; follow: boolean }) =>
-      follow ? followRoom(userId, roomId) : unfollowRoom(userId, roomId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.following(userId) }),
-  });
-
   const cards: Card[] = [
     ...(rooms.data ?? []).map((r) => ({
       key: String(r.room_uid ?? r.id),
@@ -486,8 +464,6 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
       <section className="mt-3 grid grid-cols-2 items-start gap-x-2.5 gap-y-3 px-3" aria-label="الغرف">
         {visibleCards.map((card, i) => {
           const roomId = card.roomId;
-          const canFollow = roomId !== undefined && card.ownerId !== userId;
-          const followed = roomId !== undefined && followedIds.has(roomId);
           return (
             <RoomCard
               key={card.key}
@@ -498,15 +474,6 @@ export function PopularTab({ searchQuery = "" }: { searchQuery?: string }) {
                 if (card.privateRoom) openRoomEntry(roomId);
                 else void navigate({ to: "/room/$roomId", params: { roomId } });
               } : undefined}
-              follow={
-                canFollow && roomId !== undefined
-                  ? {
-                      followed,
-                      busy: toggle.isPending,
-                      onToggle: () => (user ? toggle.mutate({ roomId, follow: !followed }) : void navigate({ to: "/auth" })),
-                    }
-                  : null
-              }
             />
           );
         })}
