@@ -393,7 +393,13 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const waitForSubscription = () => new Promise<void>((resolve, reject) => {
       const timeout = window.setTimeout(() => reject(new Error("انتهت مهلة الاتصال المباشر بالغرفة. تحقق من اتصال الإنترنت ثم أعد المحاولة.")), 15000);
       channel.subscribe((status, error) => {
-        if (status === "SUBSCRIBED") { window.clearTimeout(timeout); resolve(); }
+        if (status === "SUBSCRIBED") {
+          window.clearTimeout(timeout);
+          resolve();
+          // Reconcile seats and room members immediately after every realtime
+          // reconnect so a missed event cannot leave stale occupancy on screen.
+          if (active && joinedRoom) void refreshRoster().catch((refreshError) => console.warn("Room roster reconnect sync failed", refreshError));
+        }
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           window.clearTimeout(timeout);
           reject(error ?? new Error("تعذر إنشاء اتصال مباشر بالغرفة."));
