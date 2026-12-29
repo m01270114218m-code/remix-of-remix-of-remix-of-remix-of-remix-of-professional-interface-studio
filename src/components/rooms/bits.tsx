@@ -220,9 +220,9 @@ export function UserPublicId({ uid, className = "" }: { uid: string | number; cl
 export function AvatarFrame({ asset, mic = false }: { asset: ProfileCatalogAsset | null; mic?: boolean }) {
   if (!asset?.url) return null;
   const mime = String(asset.mimeType ?? "").toLowerCase();
-  const mediaClass = "pointer-events-none absolute -inset-[40%] z-10 size-[180%]";
+  const mediaClass = "pointer-events-none absolute -inset-[42%] z-10 size-[184%]";
   if (mime.includes("svga") || asset.url.toLowerCase().includes(".svga")) {
-    const svgaClass = mic ? "pointer-events-none absolute -inset-[46%] z-10 size-[192%]" : mediaClass;
+    const svgaClass = mic ? "pointer-events-none absolute -inset-[48%] z-10 size-[196%]" : mediaClass;
     return <SvgaAssetPlayer src={asset.url} className={svgaClass} loops={0} muteAudio contentMode="AspectFit" />;
   }
   if (mime.startsWith("video/")) {
