@@ -438,6 +438,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const [customBg, setCustomBg] = useState<string | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [musicStartedAt, setMusicStartedAt] = useState<number | null>(null);
+  const musicChannelRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const currentTrack = tracks.find((t) => t.id === playing)?.url;
   const [followed, setFollowed] = useState(false);
@@ -567,7 +569,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (!roomSync.ready || panel !== "music") return;
+    if (!roomSync.ready) return;
     let active = true;
     const loadTracks = async () => {
       const { data, error } = await (supabase as any).from("room_music_tracks")
@@ -599,10 +601,41 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       window.clearInterval(interval);
       window.removeEventListener("focus", onFocus);
     };
-  }, [roomId, roomSync.ready, panel]);
+  }, [roomId, roomSync.ready]);
 
+  // Synchronize one room-wide music timeline. Each listener plays the same
+  // uploaded room track locally; microphone mute does not affect this player.
+  useEffect(() => {
+    if (!roomSync.ready) return;
+    const channel = supabase.channel(`room-music:${roomId}`);
+    musicChannelRef.current = channel;
+    channel.on("broadcast", { event: "music-control" }, ({ payload }: { payload: { action?: string; trackId?: string; startedAt?: number } }) => {
+      if (payload.action === "play" && payload.trackId) {
+        setPlaying(payload.trackId);
+        setMusicStartedAt(Number(payload.startedAt) || Date.now());
+      } else if (payload.action === "pause") {
+        setPlaying(null);
+        setMusicStartedAt(null);
+      }
+    }).subscribe();
+    return () => {
+      if (musicChannelRef.current === channel) musicChannelRef.current = null;
+      void supabase.removeChannel(channel);
+    };
+  }, [roomId, roomSync.ready]);
 
-
+  const toggleRoomTrack = (id: string) => {
+    if (playing === id) {
+      setPlaying(null);
+      setMusicStartedAt(null);
+      void musicChannelRef.current?.send({ type: "broadcast", event: "music-control", payload: { action: "pause" } });
+      return;
+    }
+    const startedAt = Date.now();
+    setPlaying(id);
+    setMusicStartedAt(startedAt);
+    void musicChannelRef.current?.send({ type: "broadcast", event: "music-control", payload: { action: "play", trackId: id, startedAt } });
+  };
 
   useEffect(() => {
     let active = true;
@@ -1227,8 +1260,20 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       return;
     }
     a.src = currentTrack;
-    a.play().catch(() => setPlaying(null));
-  }, [currentTrack]);
+    const startedAt = musicStartedAt;
+    const syncAndPlay = () => {
+      if (!active) return;
+      if (startedAt) a.currentTime = Math.max(0, (Date.now() - startedAt) / 1000);
+      a.play().catch(() => {
+        // Playback can be blocked until the listener interacts with the app.
+        console.warn("Room music playback awaits user interaction");
+      });
+    };
+    let active = true;
+    if (a.readyState >= 1) syncAndPlay();
+    else a.addEventListener("loadedmetadata", syncAndPlay, { once: true });
+    return () => { active = false; a.removeEventListener("loadedmetadata", syncAndPlay); };
+  }, [currentTrack, musicStartedAt]);
   useEffect(() => {
     if (audioRef.current) audioRef.current.muted = muted;
   }, [muted]);
@@ -2044,7 +2089,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             guestAdmin={admins.includes(guestAt(s.no)?.uid ?? "")}
             guestMuted={micMuted.includes(guestAt(s.no)?.uid ?? "")}
             micOn={room.micOn}
-            speaking={s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[String(guestAt(s.no)?.publicId ?? "")]}
+            speaking={!!playing || (s.no === room.mySeat ? mic.speaking : !!mic.remoteSpeaking[String(guestAt(s.no)?.publicId ?? "")])}
             staticFrame={staticFrames}
             frame={s.no === room.mySeat ? seatFrames[authUserId] : seatFrames[guestAt(s.no)?.uid ?? ""]}
             voiceWave={waveFor(s.no === room.mySeat ? authUserId : (guestAt(s.no)?.uid ?? ""), s.no === room.mySeat ? user.uid : guestAt(s.no)?.publicId, s.no === room.mySeat ? user.specialId : guestAt(s.no)?.specialId)}
@@ -2461,7 +2506,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           playing={playing}
           userId={authUserId}
           onAdd={addTracks}
-          onToggle={(id) => setPlaying((p) => (p === id ? null : id))}
+          onToggle={toggleRoomTrack}
           onRemove={removeTrack}
         />
       )}
