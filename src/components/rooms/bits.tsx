@@ -222,8 +222,7 @@ export function AvatarFrame({ asset, mic = false }: { asset: ProfileCatalogAsset
   const mime = String(asset.mimeType ?? "").toLowerCase();
   const mediaClass = "pointer-events-none absolute -inset-[34%] z-10 size-[168%]";
   if (mime.includes("svga") || asset.url.toLowerCase().includes(".svga")) {
-    const svgaClass = mic ? "pointer-events-none absolute -inset-[40%] z-10 size-[180%]" : mediaClass;
-    return <SvgaAssetPlayer src={asset.url} className={svgaClass} loops={0} muteAudio contentMode="AspectFit" />;
+    return <SvgaAssetPlayer src={asset.url} className={mediaClass} loops={0} muteAudio contentMode="AspectFit" />;
   }
   if (mime.startsWith("video/")) {
     return <video src={asset.url} autoPlay muted loop playsInline preload="metadata" className={mediaClass + " object-contain"} />;
