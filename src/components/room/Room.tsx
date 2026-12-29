@@ -1357,8 +1357,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   /** People in the room who are not on a seat and can be invited onto the mic. */
   const offMic = roomSync.guests.filter((g) => g.uid !== authUserId && !banned.includes(g.uid) && !kicked.includes(g.uid) && !seatOf[g.uid]);
   const everyone: Member[] = [
-    { id: authUserId, name: ME.name, img: IMG.avatar, owner: authUserId === roomOwnerId },
-    ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, name: g.name, img: g.img || IMG.avatar, owner: false })),
+    { id: authUserId, publicId: user.uid, name: ME.name, img: IMG.avatar, owner: authUserId === roomOwnerId },
+    ...roomSync.guests.filter((g) => g.uid !== authUserId).map((g) => ({ id: g.uid, publicId: g.publicId, name: g.name, img: g.img || IMG.avatar, owner: false })),
   ];
   const members = everyone.filter((m) => !banned.includes(m.id)).map((m) => ({ ...m, followsRoom: roomFollowers.includes(m.id) }));
   const banFromRoom = async (id: string) => {
@@ -2474,6 +2474,17 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           onPrivate={setPrivate}
           onBan={banFromRoom}
           onUnban={unban}
+          onMemberClick={(member) => {
+            const guest = roomSync.guests.find((item) => item.uid === member.id);
+            const profile: CardUser = member.id === authUserId
+              ? { no: room.mySeat, name: ME.name, img: IMG.avatar, uid: authUserId, publicId: user.uid, vip: 0, wealth: ME.wealth, city: ME.city, gifts: ME.gifts, fans: ME.fans }
+              : guest
+                ? { no: seatOf[guest.uid] ?? -1, ...guest }
+                : { no: -1, name: member.name, img: member.img, uid: member.id, publicId: member.publicId, vip: 0, wealth: 0, city: "", gifts: 0, fans: 0 };
+            setSelectedCardUser(profile);
+            setCardSeat(null);
+            setPanel(null);
+          }}
           onTag={(t) => {
             void (async () => {
               if (!isRoomOwner) return toast.error("تعديل علامة العضو من صلاحية صاحب الغرفة فقط");
