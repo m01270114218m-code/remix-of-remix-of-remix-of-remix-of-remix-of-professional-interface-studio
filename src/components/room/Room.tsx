@@ -171,7 +171,7 @@ function SeatView({
           </>
         ) : null}
         {mine || guest ? (
-          <span className="relative z-10 block size-full scale-[1.08]">
+          <span className="relative z-10 block size-full scale-[0.96]">
             <SeatPhoto src={mine ? IMG.avatar : (guest?.img || IMG.avatar)} name={mine ? ME.name : (guest?.name ?? "")} frame={frame} />
           </span>
         ) : (
