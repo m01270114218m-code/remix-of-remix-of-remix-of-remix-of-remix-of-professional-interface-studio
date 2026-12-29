@@ -91,7 +91,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       supabase.from("room_members").select("user_id,role,last_seen_at").eq("room_id", roomId),
       supabase.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id", roomId).eq("message_type", "text").is("deleted_at", null).order("created_at", { ascending: true }).limit(100),
       supabase.from("room_moderators").select("user_id").eq("room_id", roomId),
-      supabase.from("room_bans").select("user_id").eq("room_id", roomId),
+      supabase.from("room_bans").select("user_id,action_type,expires_at").eq("room_id", roomId),
       supabase.from("rooms").select("id,owner_id,name,title,description,notice,cover_url,cover,background_url,country,room_uid,room_type,status,mode_id,seat_count,member_tag_text,member_tag_style,updated_at").eq("id", roomId).single(),
       supabase.from("room_gift_events").select("id,sender_id,receiver_id,catalog_id,gift_name,quantity,total_price,created_at,metadata").eq("room_id", roomId).order("created_at", { ascending: false }).limit(100),
       (supabase as any).rpc("get_room_gift_recipient_ids", { p_room_id: roomId }),
@@ -110,10 +110,12 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
     const memberRows = memberResult.data ?? [];
     const moderatorIds = new Set((moderatorResult.data ?? []).map((row) => row.user_id));
     setAdmins(memberRows.filter((member) => member.role === "admin" || moderatorIds.has(member.user_id)).map((member) => member.user_id));
-    const bannedIds = (banResult.data ?? []).map((row) => row.user_id);
+    const activeBanRows = (banResult.data ?? []).filter((row) => !row.expires_at || new Date(row.expires_at).getTime() > Date.now());
+    const bannedIds = activeBanRows.map((row) => row.user_id);
     setBanned(bannedIds);
-    const bannedProfiles = bannedIds.length
-      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar").in("id", bannedIds)
+    const permanentBanIds = activeBanRows.filter((row) => row.action_type !== "kick").map((row) => row.user_id);
+    const bannedProfiles = permanentBanIds.length
+      ? await supabase.from("profiles").select("id,display_name,name,avatar_url,avatar").in("id", permanentBanIds)
       : { data: [], error: null };
     if (bannedProfiles.error) throw bannedProfiles.error;
     setBannedMembers((bannedProfiles.data ?? []).map((profile) => ({ id: profile.id, name: profile.display_name || profile.name || "مستخدم", img: profile.avatar_url || profile.avatar || "" })));
