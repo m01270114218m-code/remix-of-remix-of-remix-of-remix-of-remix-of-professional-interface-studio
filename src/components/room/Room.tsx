@@ -72,7 +72,7 @@ import {
 
 type Panel =
   | null | "emoji" | "games" | "giftbox" | "tools" | "level" | "ranking" | "parties" | "input" | "info"
-  | "mode" | "effects" | "frames" | "log" | "chatSettings" | "backgrounds" | "music";
+  | "mode" | "effects" | "frames" | "log" | "chatSettings" | "backgrounds" | "music" | "members";
 type Msg = { id: number; kind: "share" | "join" | "chat" | "gift" | "lucky"; text: string; senderId?: string; senderName?: string };
 type Tab = "all" | "chat" | "gift";
 /** How long the repeat-send button stays after a gift. */
@@ -2025,10 +2025,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             <Trophy className="size-3.5 fill-gold text-gold" aria-hidden /> ترتيب الهدايا
           </button>
         </div>
-        <span className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 ps-0.5 pe-2 text-[10px]">
+        <button type="button" aria-label="قائمة أعضاء الغرفة" onClick={() => setPanel("members")} className="flex h-5 items-center gap-1 rounded-full bg-foreground/10 ps-0.5 pe-2 text-[10px]">
           <img src={IMG.avatar} alt="" className="size-4 rounded-full object-cover" />
-          <Users className="size-3" aria-hidden /> {activeMicCount}
-        </span>
+          <Users className="size-3" aria-hidden /> {members.length}
+        </button>
       </div>
 
       {/* Seats */}
@@ -2410,8 +2410,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           }}
         />
       )}
-      {panel === "info" && (
+      {(panel === "info" || panel === "members") && (
         <RoomInfo
+          initialView={panel === "members" ? "members" : "main"}
           info={info}
           level={level}
           coverUrl={currentCoverUrl}
