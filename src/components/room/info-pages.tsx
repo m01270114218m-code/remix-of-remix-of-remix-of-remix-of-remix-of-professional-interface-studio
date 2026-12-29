@@ -1,4 +1,4 @@
-import { Ban, Check, ChevronLeft, ChevronRight, Crown, Heart, Lock, ShieldOff, Users } from "lucide-react";
+import { Ban, Check, ChevronLeft, ChevronRight, Crown, Heart, Lock, ShieldOff, Users, Clock } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { isValidPassword } from "@/lib/room";
@@ -9,6 +9,7 @@ import { TAG_STYLES, type MemberTag } from "./data";
 
 export type RoomInfoState = { name: string; topic: string; notice: string; isPrivate: boolean };
 export type Member = { id: string; publicId?: string | number | null; name: string; img: string; owner: boolean; followsRoom?: boolean };
+export type KickedMember = Member & { kickedAt: string; expiresAt: string | null; durationMinutes: number | null };
 
 export function tagClass(tag: MemberTag) {
   return TAG_STYLES.find((s) => s.id === tag.style)?.cls ?? "member-badge";
@@ -224,6 +225,8 @@ export function RoomInfo({
   onTag,
   onMemberClick,
   isOwner,
+  kickedMembers,
+  onUnkick,
   initialView = "main",
 }: {
   info: RoomInfoState;
@@ -245,9 +248,11 @@ export function RoomInfo({
   onTag: (tag: MemberTag) => void;
   onMemberClick: (member: Member) => void;
   isOwner: boolean;
+  kickedMembers: KickedMember[];
+  onUnkick: (id: string) => void;
   initialView?: "main" | "members";
 }) {
-  const [view, setView] = useState<"main" | "members" | "tag" | "bans">(initialView);
+  const [view, setView] = useState<"main" | "members" | "tag" | "bans" | "kicks">(initialView);
   const [edit, setEdit] = useState<null | { key: "name" | "topic" | "notice"; label: string; value: string }>(null);
   const [askBan, setAskBan] = useState<Member | null>(null);
   const [draftTag, setDraftTag] = useState(tag);
@@ -316,6 +321,30 @@ export function RoomInfo({
                   >
                     إلغاء الحظر
                   </button> : null}
+                </MemberRow>
+              ))}
+            </ul>
+          </Group>
+        )}
+      </Shell>
+    );
+  }
+
+  if (view === "kicks" && isOwner) {
+    const durationLabel = (minutes: number | null) => minutes === null ? "دائم" : minutes === 60 ? "ساعة" : minutes === 1440 ? "يوم" : minutes === 2880 ? "يومين" : "محدد";
+    return (
+      <Shell title="قائمة الطرد" onBack={back}>
+        {kickedMembers.length === 0 ? (
+          <Empty icon={<Clock className="size-12" aria-hidden />}>لا يوجد أعضاء مطرودون حالياً</Empty>
+        ) : (
+          <Group>
+            <ul className="divide-y divide-sheet-line">
+              {kickedMembers.map((m) => (
+                <MemberRow key={m.id} m={m} tag={tag}>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-[11px] text-sheet-muted">{durationLabel(m.durationMinutes)}</span>
+                    <button type="button" onClick={() => onUnkick(m.id)} className="rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground">إلغاء الطرد</button>
+                  </div>
                 </MemberRow>
               ))}
             </ul>
@@ -434,6 +463,7 @@ export function RoomInfo({
         </InfoRow>
         <InfoRow label="دولة الغرفة" value="الجزائر 🇩🇿" />
         {isOwner && <InfoRow label="قائمة الحظر" value={banned.length ? `${banned.length} شخص` : ""} onClick={() => setView("bans")} />}
+        {isOwner && <InfoRow label="قائمة الطرد" value={kickedMembers.length ? `${kickedMembers.length} شخص` : ""} onClick={() => setView("kicks")} />}
       </Group>
 
       {edit && (
