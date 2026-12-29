@@ -287,7 +287,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
       rosterDebounceTimer = window.setTimeout(() => {
         rosterDebounceTimer = undefined;
         if (active) void refreshRoster().catch((error) => console.warn("Live room roster refresh failed", error));
-      }, 120);
+      }, 30);
     };
     // Refresh this user's room presence immediately after joining and whenever
     // the app returns to the foreground. Waiting for the first 25s interval
