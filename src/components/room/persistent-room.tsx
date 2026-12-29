@@ -7,6 +7,7 @@ import { fetchCoinBalance, fetchProfile, fetchSentGiftWealth } from "@/lib/rooms
 import { supabase } from "@/integrations/supabase/client";
 import type { RoomIdentity } from "@/components/room/data";
 import { wealthLevel } from "@/lib/wealth-catalog";
+import logo from "@/assets/yaman-live-logo.png";
 
 type PersistentRoomState = {
   activeRoomId: string | null;
@@ -116,9 +117,27 @@ export function PersistentRoomHost() {
     staleTime: 15_000,
   });
 
-  // Only the room record is required to reveal the already-mounted room UI.
-  // Profile, wallet and gift totals hydrate from cache/background without delaying restore.
-  if (!activeRoomId || loading || !user || room.isPending) return null;
+  // Keep the room UI hidden until its essential room record is ready, while
+  // showing an immediate branded loading surface instead of an empty screen.
+  // Profile, wallet and gift totals continue hydrating in the background.
+  if (!activeRoomId) return null;
+  if (!minimized && (loading || (!!user && room.isPending))) {
+    return (
+      <main dir="rtl" role="status" aria-live="polite" aria-label="جارٍ تحميل الغرفة"
+        className="fixed inset-0 z-[500] flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-black text-white">
+        <div className="flex flex-col items-center">
+          <img src={logo} alt="Yaman Live" className="h-36 w-36 animate-pulse object-contain" />
+          <div className="mt-5 text-base font-bold tracking-wide">جارٍ تجهيز الغرفة...</div>
+          <div className="mt-4 flex items-center gap-2" aria-hidden="true">
+            {[0, 1, 2].map((dot) => (
+              <span key={dot} className="size-1.5 animate-pulse rounded-full bg-[#ffc72c]" style={{ animationDelay: `${dot * 180}ms` }} />
+            ))}
+          </div>
+        </div>
+      </main>
+    );
+  }
+  if (loading || !user || room.isPending) return null;
   if (room.isError || !room.data) {
     const error = room.error as { message?: string; code?: string; details?: string; hint?: string } | null;
     const diagnostic = [
