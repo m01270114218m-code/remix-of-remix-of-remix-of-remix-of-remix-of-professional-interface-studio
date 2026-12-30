@@ -104,10 +104,15 @@ export async function signMediaMany(values: string[]) {
       }
       const missing = batch.filter(path => !signedMedia.get(path)?.url || (signedMedia.get(path)?.until ?? 0) < now);
       if (error || missing.length) {
-        for (const path of missing) {
-          const { data: one, error: oneError } = await supabase.storage.from('media').createSignedUrl(path, SIGN_SECONDS);
-          if (!oneError && one?.signedUrl) signedMedia.set(path, { url: one.signedUrl, until: now + (SIGN_SECONDS - 600) * 1000 });
-          else console.warn('[cloud] profile media signing failed:', path, oneError?.message ?? error?.message ?? 'signed URL missing');
+        // Retry a small bounded group concurrently; sequential signing made
+        // profile lists wait on one network round-trip per avatar.
+        for (let retryOffset = 0; retryOffset < missing.length; retryOffset += 6) {
+          const retryBatch = missing.slice(retryOffset, retryOffset + 6);
+          await Promise.all(retryBatch.map(async path => {
+            const { data: one, error: oneError } = await supabase.storage.from('media').createSignedUrl(path, SIGN_SECONDS);
+            if (!oneError && one?.signedUrl) signedMedia.set(path, { url: one.signedUrl, until: now + (SIGN_SECONDS - 600) * 1000 });
+            else console.warn('[cloud] profile media signing failed:', path, oneError?.message ?? error?.message ?? 'signed URL missing');
+          }));
         }
       }
     }
@@ -499,7 +504,7 @@ export function CloudBridge() {
     if (!data?.profile?.id) return;
     const heartbeat = () => { void cloudAction("activity", { kind: "app" }).catch(error => console.warn("[cloud] app heartbeat failed:", error)); };
     heartbeat();
-    const timer = window.setInterval(heartbeat, 30000);
+    const timer = window.setInterval(heartbeat, 60000);
     return () => window.clearInterval(timer);
   }, [data?.profile?.id]);
   useEffect(() => {
