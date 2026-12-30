@@ -1596,9 +1596,12 @@ function UsersList({ d, action, setUid, go, refresh }: P) {
     try {
       const { error } = await (supabase as any).rpc('admin_set_user_special_id', { p_user_id: u.id, p_new_special_id: value });
       if (error) throw new Error(error.message);
-      toast.success('تم تعيين ID الجديد');
+      const { data: saved, error: readError } = await db.from('profiles').select('id,special_id').eq('id', u.id).maybeSingle();
+      if (readError) throw new Error(readError.message);
+      if (!saved || String(saved.special_id ?? '') !== value) throw new Error('قاعدة البيانات لم تؤكد حفظ ID الجديد على الحساب المحدد');
+      toast.success('تم حفظ ID ' + value + ' على حساب ' + u.name);
       setEditing(null);
-      await refresh();
+      await Promise.all([refresh(), usersQuery.refetch()]);
     } catch (e) { toast(e instanceof Error ? e.message : 'تعذّر تغيير ID'); }
     finally { setSavingUid(''); }
   };
