@@ -123,7 +123,7 @@ export function SpecialId({ uid, sid, className = "" }: { uid: string; sid: stri
   const style: CSSProperties = enabled
     ? { backgroundImage, backgroundSize: gradient?.animation === "pulse" ? "100% 100%" : "220% 220%", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent", ["--yaman-gradient-duration" as string]: `${Math.max(0.4, Math.min(10, Number(gradient?.speed) || 2.5))}s` }
     : colors.id_color ? { color: colors.id_color } : {};
-  return <span className={`${className} ${enabled ? animation : ""}`.trim()} dir="ltr" style={style}>{colors.special_id || sid || uid}</span>;
+  return <span className={`${className} ${enabled ? animation : ""}`.trim()} dir="ltr" style={style}>{sid?.startsWith("UID:") ? `UID:${colors.special_id || uid}` : (colors.special_id || sid || uid)}</span>;
 }
 export function UserName({ uid, name, className = "" }: { uid: string; name: string; className?: string }) {
   const colors = useProfileColors(uid);
