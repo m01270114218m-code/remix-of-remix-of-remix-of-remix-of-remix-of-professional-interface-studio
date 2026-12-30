@@ -601,13 +601,21 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       setPlaying((current) => current && rows.some((track) => track.id === current) ? current : null);
     };
     void loadTracks();
-    const interval = window.setInterval(() => void loadTracks(), 5000);
+    // Realtime keeps the playlist current without downloading the full list
+    // every five seconds. A slower safety refresh covers transient disconnects.
+    const channel = supabase.channel(`room-music-tracks:${roomId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_music_tracks", filter: `room_id=eq.${roomId}` }, () => {
+        void loadTracks();
+      })
+      .subscribe();
+    const interval = window.setInterval(() => void loadTracks(), 30000);
     const onFocus = () => void loadTracks();
     window.addEventListener("focus", onFocus);
     return () => {
       active = false;
       window.clearInterval(interval);
       window.removeEventListener("focus", onFocus);
+      void supabase.removeChannel(channel);
     };
   }, [roomId, roomSync.ready]);
 
@@ -710,6 +718,15 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   useEffect(() => {
     let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const watchedAssetIds = new Set<string>();
+    const watchedAssetKeys = new Set<string>();
+    const scheduleSettingsRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        void loadRoomDisplaySettings().catch(error => console.warn("Room display settings refresh failed", error));
+      }, 300);
+    };
     const loadRoomDisplaySettings = async () => {
       const [gamesResult, rouletteResult, farmResult, barsResult] = await Promise.all([
         (supabase as any).from("app_settings").select("value").eq("key", "room_games").maybeSingle(),
@@ -720,6 +737,16 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       if (!active) return;
       const rouletteSettings = (rouletteResult.data?.value ?? {}) as Record<string, unknown>;
       const farmSettings = (farmResult.data?.value ?? {}) as Record<string, unknown>;
+      watchedAssetIds.clear();
+      watchedAssetKeys.clear();
+      for (const config of [gamesResult.data?.value, rouletteSettings, farmSettings, barsResult.data?.value]) {
+        if (!config || typeof config !== "object") continue;
+        for (const [key, value] of Object.entries(config as Record<string, unknown>)) {
+          if (typeof value !== "string" || !value) continue;
+          if (key.endsWith("_asset_id")) watchedAssetIds.add(value);
+          if (key.endsWith("_asset_key")) watchedAssetKeys.add(value);
+        }
+      }
       if (!gamesResult.error && gamesResult.data?.value) {
         const value = gamesResult.data.value as Record<string, unknown>;
         setGameStripSize({
@@ -835,11 +862,27 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       }
     };
     void loadRoomDisplaySettings().catch(error => console.warn("Room display settings unavailable", error));
+    const relevantSettings = new Set(["room_games", "roulette_game", "farm_wheel_game", "room_gift_bars"]);
     const channel = supabase.channel("room-display-settings")
-      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, () => { void loadRoomDisplaySettings(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, () => { void loadRoomDisplaySettings(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, (payload: any) => {
+        const row = payload.new as Record<string, unknown> | undefined;
+        const previous = payload.old as Record<string, unknown> | undefined;
+        const key = String(row?.key ?? previous?.key ?? "");
+        if (relevantSettings.has(key)) scheduleSettingsRefresh();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_assets" }, (payload: any) => {
+        const row = payload.new as Record<string, unknown> | undefined;
+        const previous = payload.old as Record<string, unknown> | undefined;
+        const id = String(row?.id ?? previous?.id ?? "");
+        const assetKey = String(row?.asset_key ?? previous?.asset_key ?? "");
+        if ((id && watchedAssetIds.has(id)) || (assetKey && watchedAssetKeys.has(assetKey))) scheduleSettingsRefresh();
+      })
       .subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
+    return () => {
+      active = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void supabase.removeChannel(channel);
+    };
   }, []);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
