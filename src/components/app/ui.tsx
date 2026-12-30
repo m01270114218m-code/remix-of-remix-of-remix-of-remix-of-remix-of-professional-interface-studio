@@ -50,6 +50,7 @@ function ensureProfileColorRealtime() {
       name_color: typeof row.name_color === "string" ? row.name_color : null,
       id_color: typeof row.id_color === "string" ? row.id_color : null,
       name_gradient: row.name_gradient && typeof row.name_gradient === "object" ? row.name_gradient as NameGradient : null,
+      special_id: row.special_id !== null && row.special_id !== undefined && String(row.special_id).trim() !== "" ? String(row.special_id) : null,
     });
   });
   profileColorChannel = channel;
@@ -92,6 +93,7 @@ function useProfileColors(uid: string) {
             name_color: data?.name_color ?? null,
             id_color: data?.id_color ?? null,
             name_gradient: (data as any)?.name_gradient ?? null,
+            special_id: data?.special_id !== null && data?.special_id !== undefined && String(data.special_id).trim() !== "" ? String(data.special_id) : null,
           };
           if (data) publishProfileColors([uid, data.id, data.uid, data.public_id, data.special_id].filter(v => v !== null && v !== undefined).map(String), result);
           return result;
