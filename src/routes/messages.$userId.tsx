@@ -34,8 +34,6 @@ function ChatPage() {
   const { userId } = Route.useParams();
   const id = userId;
   const { user: currentUser } = useAuthUser();
-  const myBubble = useQuery({ queryKey: ["chat-bubble", currentUser?.id], queryFn: () => fetchBubble(currentUser!.id), enabled: !!currentUser?.id, staleTime: 60_000 });
-  const theirBubble = useQuery({ queryKey: ["chat-bubble", id], queryFn: () => fetchBubble(id), enabled: !!id, staleTime: 60_000 });
   const { friends, chats, blocked } = useChatStore();
   const [text, setText] = useState("");
   const [resolvedPerson, setResolvedPerson] = useState<Person | null>(null);
@@ -51,6 +49,8 @@ function ChatPage() {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [recording, setRecording] = useState(false);
   const person = friends.find((f) => f.id === id) ?? resolvedPerson;
+  const myBubble = useQuery({ queryKey: ["chat-bubble", currentUser?.id], queryFn: () => fetchBubble(currentUser!.id), enabled: !!currentUser?.id, staleTime: 30 * 60_000, refetchInterval: 45 * 60_000 });
+  const theirBubble = useQuery({ queryKey: ["chat-bubble", person?.id ?? id], queryFn: () => fetchBubble(person?.id ?? id), enabled: !!(person?.id ?? id), staleTime: 30 * 60_000, refetchInterval: 45 * 60_000 });
   const chatId = person?.id ?? id;
   const messages = chats[chatId] ?? [];
   const count = messages.length;
