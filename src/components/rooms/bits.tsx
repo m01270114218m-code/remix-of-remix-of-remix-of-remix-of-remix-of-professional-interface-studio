@@ -177,7 +177,7 @@ function subscribeToProfileFrameChanges(listener: (userId?: string) => void) {
 /** Shared profile avatar: every viewer resolves the same equipped frame from Supabase. */
 export function ProfileAvatar({ userId, src, className = "size-6", imageClassName = "" }: { userId?: string | null; src: string; className?: string; imageClassName?: string }) {
   const queryClient = useQueryClient();
-  const frame = useQuery({ queryKey: ["profile-frame", userId], queryFn: () => fetchFrame(userId!), enabled: !!userId, staleTime: 60_000 }).data ?? null;
+  const frame = useQuery({ queryKey: ["profile-frame", userId], queryFn: () => fetchFrame(userId!), enabled: !!userId, staleTime: 30 * 60_000, refetchInterval: 45 * 60_000 }).data ?? null;
   useEffect(() => {
     if (!userId) return;
     return subscribeToProfileFrameChanges((changedUserId) => {
