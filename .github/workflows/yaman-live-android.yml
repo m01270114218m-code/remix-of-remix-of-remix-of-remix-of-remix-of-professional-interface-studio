@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - yaman-live-native-packaging
+      - fix/yaman-live-new-supabase-2026-12-30
 
 permissions:
   contents: write
@@ -38,6 +39,8 @@ jobs:
           # Pin npm to a stable Arborist release; npm 10.9.9 crashed with `edgesOut` on this dependency graph.
           npm install --global npm@10.8.2
           npm install --legacy-peer-deps --no-audit --no-fund --package-lock=false
+          npm run test
+          npm run lint
           CAPACITOR=1 npm run build
           WEB_DIR=".output/public"
           test -d "$WEB_DIR"
