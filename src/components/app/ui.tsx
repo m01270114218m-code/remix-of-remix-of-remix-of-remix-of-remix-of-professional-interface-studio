@@ -15,13 +15,13 @@ export function Media({ src, mime = "", alt = "", className = "", controls = fal
   return <img src={src} alt={alt} className={className} loading="lazy" />;
 }
 type NameGradient = { enabled?: boolean; colors?: string[]; direction?: "horizontal" | "vertical" | "diagonal" | "radial"; animation?: "shift" | "flow" | "pulse" | "none"; speed?: number } | null;
-type ProfileColors = { name_color: string | null; id_color: string | null; name_gradient: NameGradient };
+type ProfileColors = { name_color: string | null; id_color: string | null; name_gradient: NameGradient; special_id: string | null };
 const profileColorCache = new Map<string, ProfileColors>();
 const profileColorRequests = new Map<string, Promise<ProfileColors>>();
 const profileColorListeners = new Map<string, Set<(value: ProfileColors) => void>>();
 let profileColorChannel: ReturnType<typeof supabase.channel> | null = null;
 let profileColorChannelStarting = false;
-const emptyProfileColors: ProfileColors = { name_color: null, id_color: null, name_gradient: null };
+const emptyProfileColors: ProfileColors = { name_color: null, id_color: null, name_gradient: null, special_id: null };
 function publishProfileColors(keys: string[], value: ProfileColors) {
   for (const key of keys.filter(Boolean)) {
     profileColorCache.set(key, value);
@@ -121,7 +121,7 @@ export function SpecialId({ uid, sid, className = "" }: { uid: string; sid: stri
   const style: CSSProperties = enabled
     ? { backgroundImage, backgroundSize: gradient?.animation === "pulse" ? "100% 100%" : "220% 220%", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent", ["--yaman-gradient-duration" as string]: `${Math.max(0.4, Math.min(10, Number(gradient?.speed) || 2.5))}s` }
     : colors.id_color ? { color: colors.id_color } : {};
-  return <span className={`${className} ${enabled ? animation : ""}`.trim()} dir="ltr" style={style}>{sid || uid}</span>;
+  return <span className={`${className} ${enabled ? animation : ""}`.trim()} dir="ltr" style={style}>{colors.special_id || sid || uid}</span>;
 }
 export function UserName({ uid, name, className = "" }: { uid: string; name: string; className?: string }) {
   const colors = useProfileColors(uid);
