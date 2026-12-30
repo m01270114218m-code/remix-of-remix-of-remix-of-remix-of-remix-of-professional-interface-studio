@@ -76,21 +76,6 @@ function ReferenceSignIn() {
         } catch (error) {
           console.error("[auth] Native Google sign-in failed", error);
           const nativeMessage = error instanceof Error ? error.message : String(error ?? "");
-          // Credential Manager may be disabled by the user's Google sign-in prompt preference.
-          // Fall back to the standard OAuth account picker without changing the APK.
-          if (Capacitor.isNativePlatform() && /28439|User disabled the feature|sign-in prompt/i.test(nativeMessage)) {
-            try {
-              const { error: oauthError } = await supabase.auth.signInWithOAuth({
-                provider: "google",
-                options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
-              });
-              if (oauthError) throw oauthError;
-              return;
-            } catch (fallbackError) {
-              console.error("[auth] Google OAuth fallback failed", fallbackError);
-              error = fallbackError;
-            }
-          }
           busy = false;
           const message = error instanceof Error ? error.message : "تعذر تسجيل الدخول باستخدام Google";
           (event.source as Window | null)?.postMessage(
