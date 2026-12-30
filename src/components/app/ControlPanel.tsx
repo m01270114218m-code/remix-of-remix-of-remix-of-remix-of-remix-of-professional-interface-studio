@@ -1494,6 +1494,9 @@ function Levels({ d, uid, setUid, busy, save }: P) {
       if (!saved || String(saved.user_id) !== String(user.id) || Number(saved.new_level) !== nextLevel) {
         throw new Error('لم يتم تأكيد حفظ المستوى الجديد من قاعدة البيانات');
       }
+      const { data: levelReadback, error: levelReadError } = await supabase.from('profiles').select('id,level').eq('id', user.id).maybeSingle();
+      if (levelReadError) throw new Error(levelReadError.message);
+      if (!levelReadback || Number(levelReadback.level) !== nextLevel) throw new Error('قاعدة البيانات لم تؤكد ظهور المستوى الجديد على الحساب');
       qc.setQueriesData({ queryKey: ['cloud'] }, (current: any) => current ? ({
         ...current,
         profiles: (current.profiles ?? []).map((profile: any) => profile.id === user.id ? { ...profile, level: nextLevel } : profile),
@@ -1594,12 +1597,13 @@ function UsersList({ d, action, setUid, go, refresh }: P) {
     if (!value) { toast('اكتب ID جديدًا'); return; }
     setSavingUid(u.id);
     try {
-      const { error } = await (supabase as any).rpc('admin_set_user_special_id', { p_user_id: u.id, p_new_special_id: value });
+      const { data: transfer, error } = await (supabase as any).rpc('admin_transfer_special_id', { p_target_uid: Number(u.uid), p_special_id: value });
       if (error) throw new Error(error.message);
+      if (!transfer?.success || String(transfer.target_uid) !== String(u.uid) || String(transfer.special_id) !== value) throw new Error('قاعدة البيانات لم تؤكد نقل الإيدي للحساب المحدد');
       const { data: saved, error: readError } = await db.from('profiles').select('id,special_id').eq('id', u.id).maybeSingle();
       if (readError) throw new Error(readError.message);
       if (!saved || String(saved.special_id ?? '') !== value) throw new Error('قاعدة البيانات لم تؤكد حفظ ID الجديد على الحساب المحدد');
-      toast.success('تم حفظ ID ' + value + ' على حساب ' + u.name);
+      toast.success('تم استبدال الإيدي القديم بالإيدي ' + value + ' على حساب ' + u.name);
       setEditing(null);
       await Promise.all([refresh(), usersQuery.refetch()]);
     } catch (e) { toast(e instanceof Error ? e.message : 'تعذّر تغيير ID'); }
