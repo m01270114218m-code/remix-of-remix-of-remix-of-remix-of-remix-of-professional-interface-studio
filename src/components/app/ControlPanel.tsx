@@ -1453,9 +1453,12 @@ function SpecialIdSend({ d, uid, setUid, refresh }: P) {
     if (!target || !specialId.trim()) return;
     setWorking(true);
     try {
-      const { error } = await (supabase as any).rpc('admin_send_special_id', { p_target_uid: target.uid, p_special_id: specialId.trim() });
+      const { data, error } = await (supabase as any).rpc('admin_transfer_special_id', { p_target_uid: Number(target.uid), p_special_id: specialId.trim() });
       if (error) throw error;
-      toast.success('تم إرسال الإيدي المميز للمستخدم');
+      if (!data?.success || String(data.target_uid) !== String(target.uid) || data.special_id !== specialId.trim()) {
+        throw new Error('قاعدة البيانات لم تؤكد نقل الإيدي للحساب المحدد');
+      }
+      toast.success('تم حفظ الإيدي المميز على حساب ' + target.name);
       setSpecialId('');
       await refresh();
     } catch (error) { toast(error instanceof Error ? error.message : 'تعذّر نقل الإيدي المميز'); }
