@@ -327,7 +327,7 @@ function ProfilePage() {
                   <Copy className="size-3.5" />
                   <UserPublicId uid={p.uid} />
                 </button>
-                <UserBadges className="justify-center" userId={profileId} level={wealthLevel(Number(p.gift_value ?? 0))} />
+                <UserBadges className="justify-center" userId={profileId} level={Number(p.level ?? 0)} />
               </div>
 
               <dl className="mt-5 flex items-center justify-center gap-6 text-sm">
