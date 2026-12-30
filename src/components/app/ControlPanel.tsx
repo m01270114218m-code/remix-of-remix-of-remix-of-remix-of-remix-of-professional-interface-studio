@@ -1469,14 +1469,44 @@ function SpecialIdSend({ d, uid, setUid, refresh }: P) {
     <Button className="h-11 w-full font-black" disabled={working || !target || !specialId.trim()} onClick={() => void send()}>{working ? 'جارٍ الإرسال…' : 'إرسال الإيدي إلى ' + (target?.name ?? 'المستخدم')}</Button>
   </Block>;
 }
-function Levels({ d, action, uid, setUid, busy, save }: P) {
+function Levels({ d, uid, setUid, busy, save }: P) {
   const user = findProfile(d.profiles, uid);
+  const qc = useQueryClient();
   const { read, update } = useSetting({ d, save });
   const levelCfg = read('gift_level_system');
   const [xpStep, setXpStep] = useState(String(levelCfg['xp_per_level'] ?? '10000'));
-  useEffect(() => setXpStep(String(levelCfg['xp_per_level'] ?? '10000')), [levelCfg['xp_per_level']]);
   const [level, setLevel] = useState('1');
-  useEffect(() => { if (user) setLevel(String(user.level)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [savingLevel, setSavingLevel] = useState(false);
+  useEffect(() => setXpStep(String(levelCfg['xp_per_level'] ?? '10000')), [levelCfg['xp_per_level']]);
+  useEffect(() => { if (user) setLevel(String(user.level)); }, [user?.id, user?.level]);
+  const saveLevel = async () => {
+    if (!user) { toast('حدد المستخدم أولاً'); return; }
+    const nextLevel = Number(level);
+    if (!Number.isInteger(nextLevel) || nextLevel < 1 || nextLevel > 100) { toast('المستوى يجب أن يكون من 1 إلى 100'); return; }
+    setSavingLevel(true);
+    try {
+      const { data, error } = await (supabase as any).rpc('admin_set_user_level', { p_uid: String(user.uid), p_level: nextLevel });
+      if (error) throw new Error(error.message);
+      const saved = Array.isArray(data) ? data[0] : data;
+      if (!saved || String(saved.user_id) !== String(user.id) || Number(saved.new_level) !== nextLevel) {
+        throw new Error('لم يتم تأكيد حفظ المستوى الجديد من قاعدة البيانات');
+      }
+      qc.setQueriesData({ queryKey: ['cloud'] }, (current: any) => current ? ({
+        ...current,
+        profiles: (current.profiles ?? []).map((profile: any) => profile.id === user.id ? { ...profile, level: nextLevel } : profile),
+        profile: current.profile?.id === user.id ? { ...current.profile, level: nextLevel } : current.profile,
+      }) : current);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['cloud'] }),
+        qc.invalidateQueries({ queryKey: ['admin-users-live'] }),
+      ]);
+      toast.success(`تم حفظ مستوى ${nextLevel} للمستخدم ${user.name}`);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'تعذّر حفظ المستوى');
+    } finally {
+      setSavingLevel(false);
+    }
+  };
   return <Block title="مستوى المستخدم">
     <UserPick uid={uid} setUid={setUid} profiles={d.profiles} />
     <Field label="المستوى"><Input type="number" min="1" max="100" className={fieldClass} value={level} onChange={e => setLevel(e.target.value)} /></Field>
@@ -1489,8 +1519,8 @@ function Levels({ d, action, uid, setUid, busy, save }: P) {
         value={xpStep}
         onChange={e => setXpStep(e.target.value.replace(/[^0-9]/g, ''))}
         onBlur={() => {
-          const value = xpStep.replace(/^0+(?=\d)/, '');
-          if (/^[1-9]\d*$/.test(value)) {
+          const value = xpStep.replace(/^0+(?=\\d)/, '');
+          if (/^[1-9]\\d*$/.test(value)) {
             setXpStep(value);
             void update('gift_level_system', { xp_per_level: value, max_level: 100 });
           } else {
@@ -1499,7 +1529,7 @@ function Levels({ d, action, uid, setUid, busy, save }: P) {
         }}
       />
     </Field>
-    <Button disabled={!user} className="h-11 w-full font-black" onClick={() => void action('levels', { uid, level: Number(level) })}>حفظ</Button>
+    <Button disabled={!user || savingLevel || busy} className="h-11 w-full font-black" onClick={() => void saveLevel()}>{savingLevel ? 'جارٍ حفظ المستوى…' : 'حفظ المستوى'}</Button>
   </Block>;
 }
 
