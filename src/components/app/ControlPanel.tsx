@@ -1623,6 +1623,7 @@ function UsersList({ d, action, setUid, go, refresh }: P) {
         <Button variant="secondary" size="sm" className="h-8 px-1 text-[10.5px]" onClick={() => jump(u.uid, 'coins')}>شحن</Button>
         <Button variant="secondary" size="sm" className="h-8 px-1 text-[10.5px]" onClick={() => jump(u.uid, 'grants')}>إرسال</Button>
         <Button variant="secondary" size="sm" className="h-8 px-1 text-[10.5px]" onClick={() => jump(u.uid, 'roles')}>صلاحيات</Button>
+        <Button variant="secondary" size="sm" className="h-8 px-1 text-[10.5px]" onClick={() => jump(u.uid, 'grants')}>رفع المستوى</Button>
         <Button variant="outline" size="sm" className="h-8 px-1 text-[10.5px]" onClick={() => editUid(u)}>{editing === u.id ? 'إغلاق' : 'تعديل ID'}</Button>
         <Button variant="outline" size="sm" className="h-8 px-1 text-[10.5px]" onClick={() => { setPasswordFor(passwordFor === u.id ? null : u.id); setAdminPassword(''); }}><KeyRound className="me-1 h-3 w-3"/>كلمة مرور</Button>
         <Button variant={u.banned ? 'outline' : 'destructive'} size="sm" className="h-8 px-1 text-[10.5px]" disabled={u.id === d.profile?.id} onClick={() => { if (window.confirm(u.banned ? 'إلغاء حظر المستخدم؟' : 'حظر هذا المستخدم؟')) void action('ban', { uid: String(u.uid), enabled: !u.banned }); }}>{u.banned ? 'فك الحظر' : 'حظر'}</Button>
