@@ -126,7 +126,7 @@ export function Avatar({
   className?: string;
   showOnline?: boolean;
 }) {
-  const frame = useQuery({ queryKey: ["chat-avatar-frame", person.id], queryFn: () => fetchFrame(person.id), staleTime: 60_000 });
+  const frame = useQuery({ queryKey: ["chat-avatar-frame", person.id], queryFn: () => fetchFrame(person.id), staleTime: 30 * 60_000, refetchInterval: 45 * 60_000 });
   return (
     <span
       aria-hidden
