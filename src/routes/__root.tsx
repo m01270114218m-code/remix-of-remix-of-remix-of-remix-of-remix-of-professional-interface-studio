@@ -35,20 +35,6 @@ function NotFoundComponent() {
   );
 }
 
-function ConnectivitySplash() {
-  return (
-    <div role="status" aria-live="polite" aria-label="جارٍ التحقق من الاتصال" className="fixed inset-0 z-[20001] flex min-h-dvh items-center justify-center overflow-hidden bg-black">
-      <div className="flex flex-col items-center">
-        <img src={logo} alt="Yaman Live" className="h-[172px] w-[172px] animate-[yaman-root-logo-pulse_1640ms_ease-in-out_infinite] object-contain" />
-        <div className="mt-4 flex items-center gap-2" aria-hidden="true">
-          {[0, 1, 2].map((dot) => <span key={dot} className="size-1.5 rounded-full bg-[#ffc72c] animate-pulse" style={{ animationDelay: dot * 170 + "ms" }} />)}
-        </div>
-      </div>
-      <style>{`@keyframes yaman-root-logo-pulse { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.035); } }`}</style>
-    </div>
-  );
-}
-
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
@@ -310,7 +296,6 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   const router = useRouter();
-  const [isOnline, setIsOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
@@ -319,18 +304,6 @@ function RootComponent() {
     });
   }, []);
 
-  useEffect(() => {
-    // Render the app shell immediately when the device reports a network.
-    // A slow Supabase health probe must not hold every route behind a splash.
-    const syncNetworkState = () => setIsOnline(navigator.onLine);
-    window.addEventListener("online", syncNetworkState);
-    window.addEventListener("offline", syncNetworkState);
-    syncNetworkState();
-    return () => {
-      window.removeEventListener("online", syncNetworkState);
-      window.removeEventListener("offline", syncNetworkState);
-    };
-  }, []);
 
   useEffect(() => {
     // Remove every unapproved external URL from rendered app text and links.
@@ -409,18 +382,14 @@ function RootComponent() {
   return (
     <>
       <DevelopmentNotice />
-      {isOnline === null ? <ConnectivitySplash /> : null}
-      {isOnline === false ? <ConnectivitySplash /> : null}
-      {isOnline === true ? (
-        <QueryClientProvider client={queryClient}>
-          <PersistentRoomProvider>
-            <PullToRefresh><AuthenticatedRoutes /></PullToRefresh>
-            <BanNotice />
-            <PersistentRoomHost />
-          </PersistentRoomProvider>
-          <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
-        </QueryClientProvider>
-      ) : null}
+      <QueryClientProvider client={queryClient}>
+        <PersistentRoomProvider>
+          <PullToRefresh><AuthenticatedRoutes /></PullToRefresh>
+          <BanNotice />
+          <PersistentRoomHost />
+        </PersistentRoomProvider>
+        <Toaster position="bottom-center" dir="rtl" visibleToasts={1} offset={120} mobileOffset={{ bottom: 120 }} duration={2500} />
+      </QueryClientProvider>
     </>
   );
 }
