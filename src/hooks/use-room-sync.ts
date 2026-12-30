@@ -261,7 +261,7 @@ export function useRoomSync(roomId: string, userId: string, password: string | n
         };
       });
     });
-  }, [roomId, userId, room?.owner_id]);
+  }, [roomId, userId]);
 
   useEffect(() => {
     if (!roomId || !userId) return;
