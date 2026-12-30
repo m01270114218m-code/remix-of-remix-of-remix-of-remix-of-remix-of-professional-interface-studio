@@ -281,7 +281,7 @@ export async function fetchMoments(userId: string | null, authorId?: string, aut
   const paths = rows.flatMap((r) => r.image_paths);
   const urls = new Map<string, string>();
   if (paths.length > 0) {
-    const signed = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600);
+    const signed = await supabase.storage.from(BUCKET).createSignedUrls(paths, 24 * 60 * 60);
     if (signed.error) throw new Error(signed.error.message);
     for (const item of signed.data) if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
   }
