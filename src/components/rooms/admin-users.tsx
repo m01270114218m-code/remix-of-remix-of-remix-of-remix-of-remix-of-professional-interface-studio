@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Coins, Search, UserRound } from "lucide-react";
+import { Coins, Search, UserRound, Fingerprint } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthUser } from "@/hooks/use-auth";
@@ -18,13 +18,14 @@ export function AdminUsers() {
   const { user: actor } = useAuthUser();
   const [uid, setUid] = useState("");
   const [lookup, setLookup] = useState("");
+  const [newUid, setNewUid] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<"coins" | "diamonds">("coins");
   const [reason, setReason] = useState("شحن من لوحة الإدارة");
 
   const profile = useQuery({
     queryKey: ["admin-user-lookup", lookup],
-    enabled: /^\d+$/.test(lookup),
+    enabled: /^\\d+$/.test(lookup),
     queryFn: async () => {
       const { data, error } = await db.from("profiles")
         .select("id,uid,display_name,name,avatar_url,avatar,banned")
@@ -38,6 +39,33 @@ export function AdminUsers() {
   });
 
   const refresh = async () => queryClient.invalidateQueries({ queryKey: ["admin-user-lookup", lookup] });
+
+  const assignUid = useMutation({
+    mutationFn: async () => {
+      const target = profile.data;
+      const value = Number(newUid);
+      if (!target) throw new Error("ابحث عن المستخدم أولاً");
+      if (!/^\\d+$/.test(newUid.trim()) || !Number.isSafeInteger(value) || value <= 0) {
+        throw new Error("أدخل UID رقميًا صحيحًا");
+      }
+      if (value === Number(target.uid)) throw new Error("هذا هو UID الحالي بالفعل");
+      const { data, error } = await db.rpc("admin_set_user_uid", {
+        p_user_id: target.id,
+        p_new_uid: value,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async () => {
+      const value = String(Number(newUid));
+      toast.success("تم تعيين UID الجديد للحساب");
+      setUid(value);
+      setLookup(value);
+      setNewUid("");
+      await queryClient.invalidateQueries();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذر تغيير UID"),
+  });
 
   const charge = useMutation({
     mutationFn: async () => {
@@ -84,7 +112,7 @@ export function AdminUsers() {
       <form className={card + " space-y-2"} onSubmit={(event) => { event.preventDefault(); setLookup(uid.trim()); }}>
         <h2 className="flex items-center gap-2 font-bold"><Search className="size-4" /> البحث عن حساب بواسطة UID</h2>
         <input value={uid} onChange={(event) => setUid(event.target.value)} inputMode="numeric" placeholder="UID المستخدم" className="h-10 w-full rounded-xl bg-surface px-3 text-sm" />
-        <button className={primary + " w-full"} type="submit" disabled={!/^\d+$/.test(uid.trim())}>بحث عن الحساب</button>
+        <button className={primary + " w-full"} type="submit" disabled={!/^\\d+$/.test(uid.trim())}>بحث عن الحساب</button>
       </form>
 
       {lookup && (profile.isPending ? <p className="py-5 text-center text-sm text-ink-soft">جارٍ البحث…</p> : profile.isError ? <p role="alert" className="py-5 text-center text-sm text-destructive">تعذر تحميل الحساب</p> : !target ? <p className="py-5 text-center text-sm text-ink-soft">لا يوجد حساب بهذا UID</p> : (
@@ -98,6 +126,12 @@ export function AdminUsers() {
               </div>
               <span className={target.banned ? "rounded-full bg-destructive/10 px-2 py-1 text-xs font-bold text-destructive" : "rounded-full bg-teal/10 px-2 py-1 text-xs font-bold text-teal"}>{target.banned ? "محظور" : "نشط"}</span>
             </div>
+            <form className="space-y-2 rounded-xl bg-surface p-3" onSubmit={(event) => { event.preventDefault(); assignUid.mutate(); }}>
+              <h3 className="flex items-center gap-2 text-sm font-bold"><Fingerprint className="size-4" /> تعيين UID مميز للمستخدم</h3>
+              <input value={newUid} onChange={(event) => setNewUid(event.target.value)} inputMode="numeric" placeholder={String(target.uid)} className="h-10 w-full rounded-xl bg-page px-3 text-sm" />
+              <p className="text-xs text-ink-soft">سيصبح المعرّف الجديد هو المستخدم في الملف الشخصي والبحث وتسجيل الدخول.</p>
+              <button type="submit" disabled={assignUid.isPending || !/^\\d+$/.test(newUid.trim())} className={primary + " w-full"}>{assignUid.isPending ? "جارٍ حفظ UID…" : "حفظ UID الجديد"}</button>
+            </form>
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="rounded-xl bg-surface p-2"><p className="text-xs text-ink-soft">العملات</p><p className="font-bold">{target.coins.toLocaleString("en-US")}</p></div>
               <div className="rounded-xl bg-surface p-2"><p className="text-xs text-ink-soft">الماسات</p><p className="font-bold">{target.diamonds.toLocaleString("en-US")}</p></div>
