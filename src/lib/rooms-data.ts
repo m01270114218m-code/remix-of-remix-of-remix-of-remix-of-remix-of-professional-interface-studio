@@ -111,13 +111,13 @@ export async function fetchProfileLevelExperience(userId: string): Promise<Profi
 }
 
 export type LevelEntranceType = "wealth" | "charm" | "active" | "game";
-export type LevelEntranceInfo = { type: LevelEntranceType | null; level: number; assetName: string | null };
+export type LevelEntranceInfo = { type: LevelEntranceType | null; level: number; assetName: string | null; levels: Record<LevelEntranceType, number> };
 const LEVEL_ENTRANCE_KEYS: LevelEntranceType[] = ["wealth", "charm", "active", "game"];
 const LEVEL_ENTRANCE_TABS: Record<LevelEntranceType, number> = { wealth: 0, charm: 1, active: 2, game: 3 };
 
-/** Current category level and the account's selected original Zaffa entrance strip. */
+/** Current category levels and the account's selected original Zaffa entrance strip. */
 export async function fetchLevelEntrance(userId: string): Promise<LevelEntranceInfo> {
-  if (!userId) return { type: null, level: 1, assetName: null };
+  if (!userId) return { type: null, level: 1, assetName: null, levels: { wealth: 1, charm: 1, active: 1, game: 1 } };
   const [profile, experience] = await Promise.all([
     supabase.from("profiles").select("metadata").eq("id", userId).maybeSingle(),
     fetchProfileLevelExperience(userId),
@@ -127,19 +127,19 @@ export async function fetchLevelEntrance(userId: string): Promise<LevelEntranceI
     ? profile.data.metadata as Record<string, unknown> : {};
   const rawType = metadata.level_entrance_type;
   const type = LEVEL_ENTRANCE_KEYS.includes(rawType as LevelEntranceType) ? rawType as LevelEntranceType : null;
-  if (!type) return { type: null, level: 1, assetName: null };
   const wealthStep = Math.max(1, Number(experience?.wealth_config?.xp_per_level ?? 1_500_000));
   const gameStep = Math.max(1, Number(experience?.game_config?.xp_per_level ?? 1_500_000));
   const maxLevel = Math.max(1, Number(experience?.wealth_config?.max_level ?? experience?.game_config?.max_level ?? 100));
-  const levels: Record<LevelEntranceType, number> = {
+  const rawLevels: Record<LevelEntranceType, number> = {
     wealth: Number(experience?.wealth_level) || Math.floor(Math.max(0, Number(experience?.wealth_xp ?? 0)) / wealthStep) + 1,
     charm: Math.floor(Math.max(0, Number(experience?.charm_xp ?? 0)) / 1_500_000) + 1,
     active: Math.floor(Math.max(0, Number(experience?.activity_xp ?? 0)) / 1_500_000) + 1,
     game: Math.floor(Math.max(0, Number(experience?.game_xp ?? 0)) / gameStep) + 1,
   };
-  const level = Math.max(1, Math.min(maxLevel, Math.floor(levels[type]) || 1));
+  const levels = Object.fromEntries(LEVEL_ENTRANCE_KEYS.map((key) => [key, Math.max(1, Math.min(maxLevel, Math.floor(rawLevels[key]) || 1))])) as Record<LevelEntranceType, number>;
+  const level = type ? levels[type] : 1;
   const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
-  return { type, level, assetName: `anim-${LEVEL_ENTRANCE_TABS[type]}-${tier}.svga` };
+  return { type, level, assetName: type ? `anim-${LEVEL_ENTRANCE_TABS[type]}-${tier}.svga` : null, levels };
 }
 
 /** Save the chosen strip on the authenticated user's profile; profile RLS enforces ownership. */
