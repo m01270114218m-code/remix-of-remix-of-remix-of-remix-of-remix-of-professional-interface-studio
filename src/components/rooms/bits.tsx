@@ -9,6 +9,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { UserName, SpecialId } from "@/components/app/ui";
 import { UserAccountLevels } from "./user-account-levels";
+import { fetchProfileLevelExperience } from "@/lib/rooms-data";
+import { GAME_TITLES, gameTitleIndex } from "@/lib/level";
 
 export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma" | "bh" | "sd" | "so" | "kw" | "tr" | "tn" | "km" | "dj" | "sy" | "om" | "ps" | "qa" | "lb" | "ly" | "mr";
 
@@ -118,10 +120,25 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
     refetchOnWindowFocus: true,
   });
   const badges = (grantedBadges.data ?? []).filter((badge) => !!badge.url);
+  const levelExperience = useQuery({
+    queryKey: ["public-level-experience", userId ?? ""],
+    queryFn: () => fetchProfileLevelExperience(userId!),
+    enabled: !!userId,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+  });
+  const gameXp = Math.max(0, Number(levelExperience.data?.game_xp ?? 0));
+  const gameStep = Math.max(1, Number(levelExperience.data?.game_config?.xp_per_level ?? 1_500_000));
+  const gameLevel = Math.max(1, Number(levelExperience.data?.game_level) || Math.floor(gameXp / gameStep) + 1);
+  const gameTitle = GAME_TITLES[gameTitleIndex({ level: gameLevel, next_level: gameLevel + 1, current: gameXp, low: 0, next: gameStep })] ?? GAME_TITLES[0];
 
   return (
     <div className={`flex min-w-0 flex-col items-center gap-0.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
       <UserAccountLevels userId={userId} fallbackLevel={level} />
+      <span title={"لقب الألعاب: " + gameTitle} aria-label={"لقب الألعاب: " + gameTitle} className="flex h-8 min-w-[76px] items-center justify-center rounded-full border border-gold/70 bg-gradient-to-r from-[#332044] via-[#6a3a85] to-[#332044] px-3 text-[10px] font-extrabold text-amber-100 shadow-sm">
+        {gameTitle}
+      </span>
       {badges.length > 0 ? (
         <ul className="flex max-w-full flex-wrap items-center justify-center gap-1" aria-label="الشارات الممنوحة">
           {badges.map((badge) => (
