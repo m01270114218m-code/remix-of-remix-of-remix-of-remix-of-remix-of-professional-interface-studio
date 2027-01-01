@@ -20,6 +20,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame } from "@/hooks/use-wallet";
 import { levelAsset } from "@/lib/level-assets";
+import { levelIconIndex } from "@/lib/level";
 import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchUserFollowersCount, keys, unbanUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
@@ -434,7 +435,7 @@ function ProfilePage() {
                       </div>
                       <span className="grid size-10 place-items-center">
                         <img
-                          src={levelAsset(`icon-0-${Math.min(10, Math.floor((Math.max(1, Math.min(100, Number(p.level) || 1)) - 1) / 10))}.png`)}
+                          src={levelAsset(`icon-0-${levelIconIndex(Math.max(1, Math.min(100, Number(p.level) || 1)))}.png`)}
                           alt=""
                           loading="lazy"
                           className="size-10 object-contain"
