@@ -120,10 +120,10 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
   const badges = (grantedBadges.data ?? []).filter((badge) => !!badge.url);
 
   return (
-    <div className={`flex min-w-0 flex-col items-center gap-1.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
+    <div className={`flex min-w-0 flex-col items-center gap-0.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
       <UserAccountLevels userId={userId} fallbackLevel={level} />
       {badges.length > 0 ? (
-        <ul className="flex max-w-full flex-wrap items-center justify-center gap-2" aria-label="الشارات الممنوحة">
+        <ul className="flex max-w-full flex-wrap items-center justify-center gap-1" aria-label="الشارات الممنوحة">
           {badges.map((badge) => (
             <li key={badge.id} className="flex size-11 shrink-0 items-center justify-center">
               <img
