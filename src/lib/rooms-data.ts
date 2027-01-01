@@ -903,7 +903,7 @@ export async function fetchUserBadges(userId: string): Promise<UserCatalogItem[]
 
 /** The user's actual owned tools and cosmetic items, not the public store catalog. */
 export async function fetchMyTools(userId: string): Promise<UserCatalogItem[]> {
-  return fetchUserCatalogItems(userId, ["frame", "entry", "entry_bar", "bubble", "sid", "seat", "badge", "vip"]);
+  return fetchUserCatalogItems(userId, ["frame", "entry", "bubble", "sid", "seat", "badge", "vip"]);
 }
 
 /** Account-scoped rewards recorded by the gift reward ledger and host task claims. */
@@ -1109,7 +1109,7 @@ export async function decideRecharge(requestId: string, approve: boolean) {
 
 /* ---- Store purchases and VIP, paid from the coin balance inside the database ---- */
 
-export type StoreCatalogKind = "frame" | "entry" | "entry_bar" | "bubble" | "sid" | "seat" | "badge" | "vip";
+export type StoreCatalogKind = "frame" | "entry" | "bubble" | "sid" | "seat" | "badge" | "vip";
 export type StoreCatalogItem = {
   id: string;
   kind: StoreCatalogKind;
@@ -1307,9 +1307,9 @@ export async function buyVip(level: number) {
 }
 
 /** The picture frame an account wears: its newest running frame from the store, or null. */
-export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" | "entry_bar" | "bubble"; createdAt?: string };
+export type ProfileCatalogAsset = { id: string; name: string; url: string; mimeType: string; kind: "frame" | "entry" | "bubble"; createdAt?: string };
 
-async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry" | "entry_bar" | "bubble", limit: number) {
+async function fetchEquippedCatalogAssets(userId: string, kind: "frame" | "entry" | "bubble", limit: number) {
   if (!userId) return [] as ProfileCatalogAsset[];
   const catalog = unwrap(await supabase.from("app_catalog")
     .select("id,name,kind,asset_id")
