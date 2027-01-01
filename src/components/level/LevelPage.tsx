@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 
-import { levelAsset } from "@/lib/level-assets";
+import { levelAsset, levelAssetFallback } from "@/lib/level-assets";
 import {
   DESCRIPTIONS,
   DESCRIPTION_TITLES,
@@ -31,6 +31,14 @@ const AVATAR =
   );
 
 const bg = (name: string) => ({ backgroundImage: `url(${levelAsset(name)})` });
+
+function setAssetFallback(event: React.SyntheticEvent<HTMLImageElement>, name: string) {
+  const image = event.currentTarget;
+  if (image.dataset.fallback !== "true") {
+    image.dataset.fallback = "true";
+    image.src = levelAssetFallback(name);
+  }
+}
 
 const onActivate = (run: () => void) => (event: KeyboardEvent) => {
   if (event.key === "Enter" || event.key === " ") {
@@ -175,13 +183,14 @@ export function LevelPage({ tab, onTabChange, levels, avatar }: Props) {
                     <span>{range}</span>
                     {isGame && (
                       <div className="game_title_box">
-                        <img src={levelAsset(`game-title-${i}.png`)} alt="" />
+                        <img src={levelAsset(`game-title-${i}.png`)} onError={(event) => setAssetFallback(event, `game-title-${i}.png`)} alt="" />
                         <span>{GAME_TITLES[i + 1]}</span>
                       </div>
                     )}
                     <div className={isGame ? "img_box img_box_game" : "img_box"}>
                       <img
                         src={levelAsset(`icon-${tab}-${i}.png`)}
+                        onError={(event) => setAssetFallback(event, `icon-${tab}-${i}.png`)}
                         alt={`أيقونة المستوى ${range}`}
                       />
                     </div>
@@ -198,7 +207,7 @@ export function LevelPage({ tab, onTabChange, levels, avatar }: Props) {
                         onClick={open}
                         onKeyDown={onActivate(open)}
                       >
-                        <img src={levelAsset(`effect-${tab}-${i}.png`)} alt="" />
+                        <img src={levelAsset(`effect-${tab}-${i}.png`)} onError={(event) => setAssetFallback(event, `effect-${tab}-${i}.png`)} alt="" />
                       </div>
                     )}
                   </li>
