@@ -36,33 +36,48 @@ function WealthPreview() {
 
   useEffect(() => {
     let active = true;
+    let channel: any;
     const load = async () => {
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return;
-      const { data, error } = await (supabase as any).rpc("get_my_level_experience");
-      if (error || !data || !active) {
-        if (error) console.error("[levels] Failed to load account experience", error);
-        return;
-      }
-      const result = data as unknown as Record<string, unknown>;
-      const wealthConfig = (result.wealth_config ?? {}) as Record<string, unknown>;
-      const gameConfig = (result.game_config ?? {}) as Record<string, unknown>;
-      const wealthStep = Math.max(1, Number(wealthConfig.xp_per_level) || 1_500_000);
-      const gameStep = Math.max(1, Number(gameConfig.xp_per_level) || wealthStep);
-      const maxLevel = Math.min(100, Math.max(1, Number(gameConfig.max_level) || 100));
-      const levels = {
-        wealth: makeLevel(result.wealth_xp, wealthStep, maxLevel),
-        charm: makeLevel(result.charm_xp, wealthStep, maxLevel),
-        active: makeLevel(result.activity_xp, wealthStep, maxLevel),
-        game: makeLevel(result.game_xp, gameStep, maxLevel),
+      if (!auth.user || !active) return;
+
+      const refresh = async () => {
+        const { data, error } = await (supabase as any).rpc("get_my_level_experience");
+        if (error || !data || !active) {
+          if (error) console.error("[levels] Failed to load account experience", error);
+          return;
+        }
+        const result = data as Record<string, unknown>;
+        const wealthConfig = (result.wealth_config ?? {}) as Record<string, unknown>;
+        const gameConfig = (result.game_config ?? {}) as Record<string, unknown>;
+        const wealthStep = Math.max(1, Number(wealthConfig.xp_per_level) || 1_500_000);
+        const gameStep = Math.max(1, Number(gameConfig.xp_per_level) || wealthStep);
+        const maxLevel = Math.min(100, Math.max(1, Number(gameConfig.max_level) || 100));
+        setPayload({
+          levels: {
+            wealth: makeLevel(result.wealth_xp, wealthStep, maxLevel),
+            charm: makeLevel(result.charm_xp, wealthStep, maxLevel),
+            active: makeLevel(result.activity_xp, wealthStep, maxLevel),
+            game: makeLevel(result.game_xp, gameStep, maxLevel),
+          },
+          avatar: String(result.avatar_url ?? ""),
+        });
       };
-      setPayload({
-        levels,
-        avatar: String(result.avatar_url ?? ""),
-      });
+
+      const db = supabase as any;
+      channel = db.channel(`level-experience-${auth.user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${auth.user.id}` }, () => void refresh())
+        .on("postgres_changes", { event: "*", schema: "public", table: "roulette_bets", filter: `user_id=eq.${auth.user.id}` }, () => void refresh())
+        .on("postgres_changes", { event: "*", schema: "public", table: "farm_wheel_rounds", filter: `user_id=eq.${auth.user.id}` }, () => void refresh())
+        .subscribe();
+      await refresh();
     };
+
     void load();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (channel) void (supabase as any).removeChannel(channel);
+    };
   }, []);
 
   const sendData = () => {
