@@ -39,7 +39,7 @@ function WealthPreview() {
     const load = async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return;
-      const { data, error } = await supabase.rpc("get_my_level_experience" as never);
+      const { data, error } = await (supabase as any).rpc("get_my_level_experience");
       if (error || !data || !active) {
         if (error) console.error("[levels] Failed to load account experience", error);
         return;
