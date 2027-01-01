@@ -2076,11 +2076,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             <img
               src={entryEffect.guest.img || IMG.avatar}
               alt=""
-              className="absolute left-[12%] top-1/2 size-11 -translate-y-1/2 rounded-full border-2 border-amber-200 object-cover shadow-lg"
+              className="absolute left-[29%] top-1/2 size-[42px] -translate-y-1/2 rounded-full border border-amber-200 object-cover shadow-lg"
             />
-            <span className="absolute left-[31%] top-1/2 flex max-w-[58%] -translate-y-1/2 flex-col items-center text-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
-              <span className="max-w-full truncate text-xs font-black">{entryEffect.guest.name}</span>
-              <span className="text-[10px] font-extrabold text-amber-200">{entryEffect.label} · LV.{entryEffect.level}</span>
+            <span className="absolute left-[48%] top-1/2 flex max-w-[43%] -translate-y-1/2 flex-col items-center text-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+              <span className="max-w-full truncate text-[11px] font-black">{entryEffect.guest.name}</span>
+              <span className="text-[9px] font-extrabold text-amber-200">{entryEffect.label} · LV.{entryEffect.level}</span>
             </span>
           </div>
         </div>
