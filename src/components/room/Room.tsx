@@ -33,7 +33,7 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchBubble, fetchEntries, fetchEntryBar, fetchFrame, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { ErrorReportButton } from "@/components/app/ErrorReportButton";
@@ -884,7 +884,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       void supabase.removeChannel(channel);
     };
   }, []);
-  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset; bar: ProfileCatalogAsset | null } | null>(null);
+  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
   const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; senderName: string; quantity: number; expected: number; timer: number | null }>());
@@ -1099,11 +1099,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
-    void Promise.all([fetchEntries(entering.uid), fetchEntryBar(entering.uid)]).then(([assets, bar]) => {
+    void fetchEntries(entering.uid).then((assets) => {
       const asset = assets[0];
       if (!asset) return;
       if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
-      setEntryEffect({ guest: entering, asset, bar });
+      setEntryEffect({ guest: entering, asset });
       const mime = asset.mimeType.toLowerCase();
       if (!mime.includes("svga") && !mime.startsWith("video/") && !mime.startsWith("audio/")) {
         entryTimer.current = window.setTimeout(() => setEntryEffect(null), 4500);
@@ -2101,22 +2101,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           >
             تخطي ×
           </button>
-          <div className="absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] flex h-16 items-center justify-between overflow-hidden rounded-xl border border-amber-200/80 bg-gradient-to-r from-[#153f45] via-[#245f60] to-[#9b6a32] px-3 shadow-[0_8px_28px_rgba(0,0,0,.45)]" dir="rtl">
-            {entryEffect.bar ? (
-              entryEffect.bar.mimeType.toLowerCase().includes("svga") ? (
-                <SvgaAssetPlayer src={entryEffect.bar.url} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFill" />
-              ) : entryEffect.bar.mimeType.toLowerCase().startsWith("video/") ? (
-                <video src={entryEffect.bar.url} autoPlay muted playsInline loop className="absolute inset-0 size-full object-cover" />
-              ) : (
-                <img src={entryEffect.bar.url} alt="" className="absolute inset-0 size-full object-cover" />
-              )
-            ) : null}
-            <span className="absolute inset-0 bg-black/15" aria-hidden="true" />
-            <span className="relative z-10 flex min-w-0 items-center gap-2.5">
-              <img src={entryEffect.guest.img || IMG.avatar} alt="" className="size-11 shrink-0 rounded-full border-2 border-amber-200 object-cover shadow-md" />
-              <span className="max-w-[65vw] truncate text-base font-extrabold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,.9)]">{entryEffect.guest.name}</span>
-            </span>
-          </div>
         </div>
       ) : null}
       <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
