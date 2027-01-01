@@ -51,11 +51,11 @@ export function UserAccountLevels({
     game: boundedLevel(Math.floor(Math.max(0, Number(data?.game_xp ?? 0)) / gameStep) + 1, maxLevel),
   };
 
-  const iconSize = compact ? "size-[26px]" : "size-8";
+  const iconSize = compact ? "size-8" : "size-10";
 
   return (
     <ul
-      className={`flex min-w-0 flex-nowrap items-center justify-center gap-1.5 ${className}`}
+      className={`flex min-w-0 flex-nowrap items-center justify-center gap-2 ${className}`}
       aria-label="مستويات الثروة والسحر والنشاط والألعاب"
     >
       {LEVEL_TYPES.map(({ key, label, tab }) => {
