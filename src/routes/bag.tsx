@@ -51,7 +51,7 @@ function Bag() {
   const userId = user?.id ?? "";
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
   const catalog = useQuery({ queryKey: ["bag-catalog", userId], queryFn: () => fetchBagCatalog(userId), enabled: !!user, staleTime: 30_000 });
-  const levelEntrance = useQuery({ queryKey: ["level-entrance", userId], queryFn: () => fetchLevelEntrance(userId), enabled: !!user, staleTime: 15_000, refetchOnWindowFocus: true });
+  const levelEntrance = useQuery({ queryKey: ["level-entrance", userId], queryFn: () => fetchLevelEntrance(userId), enabled: !!user, staleTime: 60_000, refetchOnWindowFocus: true });
   const queryClient = useQueryClient();
   const equip = useMutation({
     mutationFn: ({ id, equipped }: { id: string; equipped: boolean }) => setCatalogItemEquipped(id, equipped),
