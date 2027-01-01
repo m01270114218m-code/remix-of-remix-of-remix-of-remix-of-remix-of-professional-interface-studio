@@ -110,6 +110,53 @@ export async function fetchProfileLevelExperience(userId: string): Promise<Profi
   return (data ?? null) as ProfileLevelExperience | null;
 }
 
+export type LevelEntranceType = "wealth" | "charm" | "active" | "game";
+export type LevelEntranceInfo = { type: LevelEntranceType | null; level: number; assetName: string | null };
+const LEVEL_ENTRANCE_KEYS: LevelEntranceType[] = ["wealth", "charm", "active", "game"];
+const LEVEL_ENTRANCE_TABS: Record<LevelEntranceType, number> = { wealth: 0, charm: 1, active: 2, game: 3 };
+
+/** Current category level and the account's selected original Zaffa entrance strip. */
+export async function fetchLevelEntrance(userId: string): Promise<LevelEntranceInfo> {
+  if (!userId) return { type: null, level: 1, assetName: null };
+  const [profile, experience] = await Promise.all([
+    supabase.from("profiles").select("metadata").eq("id", userId).maybeSingle(),
+    fetchProfileLevelExperience(userId),
+  ]);
+  if (profile.error) throw new Error(profile.error.message);
+  const metadata = profile.data?.metadata && typeof profile.data.metadata === "object"
+    ? profile.data.metadata as Record<string, unknown> : {};
+  const rawType = metadata.level_entrance_type;
+  const type = LEVEL_ENTRANCE_KEYS.includes(rawType as LevelEntranceType) ? rawType as LevelEntranceType : null;
+  if (!type) return { type: null, level: 1, assetName: null };
+  const wealthStep = Math.max(1, Number(experience?.wealth_config?.xp_per_level ?? 1_500_000));
+  const gameStep = Math.max(1, Number(experience?.game_config?.xp_per_level ?? 1_500_000));
+  const maxLevel = Math.max(1, Number(experience?.wealth_config?.max_level ?? experience?.game_config?.max_level ?? 100));
+  const levels: Record<LevelEntranceType, number> = {
+    wealth: Number(experience?.wealth_level) || Math.floor(Math.max(0, Number(experience?.wealth_xp ?? 0)) / wealthStep) + 1,
+    charm: Math.floor(Math.max(0, Number(experience?.charm_xp ?? 0)) / 1_500_000) + 1,
+    active: Math.floor(Math.max(0, Number(experience?.activity_xp ?? 0)) / 1_500_000) + 1,
+    game: Math.floor(Math.max(0, Number(experience?.game_xp ?? 0)) / gameStep) + 1,
+  };
+  const level = Math.max(1, Math.min(maxLevel, Math.floor(levels[type]) || 1));
+  const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
+  return { type, level, assetName: `anim-${LEVEL_ENTRANCE_TABS[type]}-${tier}.svga` };
+}
+
+/** Save the chosen strip on the authenticated user's profile; profile RLS enforces ownership. */
+export async function saveLevelEntrance(userId: string, type: LevelEntranceType) {
+  if (!LEVEL_ENTRANCE_KEYS.includes(type)) throw new Error("نوع شريط الدخول غير صالح");
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user || auth.user.id !== userId) throw new Error("يجب تسجيل الدخول إلى الحساب نفسه");
+  const current = unwrap(await supabase.from("profiles").select("metadata").eq("id", userId).maybeSingle());
+  if (!current) throw new Error("تعذر العثور على الحساب");
+  const metadata = current.metadata && typeof current.metadata === "object" ? current.metadata as Record<string, unknown> : {};
+  const updated = await supabase.from("profiles").update({
+    metadata: { ...metadata, level_entrance_type: type },
+  }).eq("id", userId).select("id").maybeSingle();
+  if (updated.error || !updated.data) throw new Error(updated.error?.message || "تعذر حفظ شريط الدخول");
+  return type;
+}
+
 export async function fetchProfileLiveRoom(userId: string) {
   const { data, error } = await supabase.rpc("get_profile_live_room", { p_user_id: userId });
   if (error) throw error;
