@@ -208,7 +208,7 @@ function SeatView({
       {(mine || guest) ? (
         <UserAccountLevels
           userId={mine ? authUserId : guest?.uid}
-          fallbackLevel={mine ? user.wealth : guest?.wealth ?? 0}
+          fallbackLevel={mine ? 0 : guest?.wealth ?? 0}
           compact
           className="mt-0.5 max-w-full text-white"
         />
