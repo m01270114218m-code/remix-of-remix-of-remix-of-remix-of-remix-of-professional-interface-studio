@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
+import { UserAccountLevels } from "@/components/rooms/user-account-levels";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { ErrorReportButton } from "@/components/app/ErrorReportButton";
 
@@ -204,6 +205,14 @@ function SeatView({
           </span>
         )}
       </div>
+      {(mine || guest) ? (
+        <UserAccountLevels
+          userId={mine ? authUserId : guest?.uid}
+          fallbackLevel={mine ? user.wealth : guest?.wealth ?? 0}
+          compact
+          className="mt-0.5 max-w-full text-white"
+        />
+      ) : null}
       {showHearts && (
         <span dir="ltr" className={cn("flex h-3 w-[43px] items-center justify-between rounded-full bg-panel/35 ps-2.5 text-[9px] leading-none", compact ? "mt-0.5" : "mt-1")}>
           <span>{new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(Math.max(0, supportValue))}</span>
