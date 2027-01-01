@@ -108,7 +108,7 @@ function Bag() {
                     <li key={entry.id} className={`relative h-[132px] w-full overflow-hidden rounded-2xl border-2 ${active ? "border-gold shadow-[0_0_0_1px_rgba(242,195,65,.25)]" : "border-store-line/70"} bg-teal-deep`}>
                       {asset ? <SvgaAssetPlayer src={asset} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" /> : null}
                       <div className="pointer-events-none absolute inset-0">
-                        <img src={user?.avatarUrl || ""} alt="" className="absolute left-[15%] top-1/2 size-10 -translate-y-1/2 rounded-full border-2 border-amber-200 object-cover shadow-lg" />
+                        <img src={user?.avatarUrl || emptyArt} alt="" className="absolute left-[15%] top-1/2 size-10 -translate-y-1/2 rounded-full border-2 border-amber-200 object-cover shadow-lg" />
                         <div className="absolute left-[29%] top-1/2 flex max-w-[48%] -translate-y-1/2 flex-col items-center text-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
                           <span className="max-w-full truncate text-[13px] font-black">{entry.label}</span>
                           <span className="text-[12px] font-extrabold text-amber-200">LV.{level}</span>
