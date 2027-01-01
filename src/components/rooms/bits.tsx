@@ -116,8 +116,8 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
     queryKey: ["profile-granted-badges", userId ?? ""],
     queryFn: () => fetchUserBadges(userId!),
     enabled: !!userId,
-    staleTime: 15_000,
-    refetchInterval: 30_000,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
     refetchOnWindowFocus: true,
   });
   const badges = (grantedBadges.data ?? []).filter((badge) => !!badge.url);
