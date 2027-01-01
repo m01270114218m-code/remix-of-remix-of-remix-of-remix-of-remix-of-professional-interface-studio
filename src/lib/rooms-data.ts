@@ -138,7 +138,7 @@ export async function fetchLevelEntrance(userId: string): Promise<LevelEntranceI
   };
   const levels = Object.fromEntries(LEVEL_ENTRANCE_KEYS.map((key) => [key, Math.max(1, Math.min(maxLevel, Math.floor(rawLevels[key]) || 1))])) as Record<LevelEntranceType, number>;
   const level = type ? levels[type] : 1;
-  const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
+  const tier = level >= 100 ? 10 : Math.max(0, Math.floor((level - 1) / 10));
   return { type, level, assetName: type ? `anim-${LEVEL_ENTRANCE_TABS[type]}-${tier}.svga` : null, levels };
 }
 
