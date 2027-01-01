@@ -2,8 +2,7 @@ import { Armchair, AtSign, Ban, ChevronLeft, LogOut, MapPin, MicOff, Mic, Settin
 import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { AvatarFrame, UserDisplayName, UserPublicId } from "@/components/rooms/bits";
-import { UserAccountLevels } from "@/components/rooms/user-account-levels";
+import { AvatarFrame, UserBadges, UserDisplayName, UserPublicId } from "@/components/rooms/bits";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 import { IMG, type MemberTag } from "./data";
@@ -122,7 +121,7 @@ export function UserCard({
         </div>
 
         <div className="mt-3 flex min-h-7 items-center justify-center border-t border-gold/25 pt-3">
-          <UserAccountLevels userId={user.uid} fallbackLevel={user.wealth} className="text-foreground" />
+          <UserBadges userId={user.uid} level={user.wealth} className="w-full justify-center text-foreground" />
         </div>
 
         <div className="mt-3 flex items-center border-t border-gold/25 pt-3">
