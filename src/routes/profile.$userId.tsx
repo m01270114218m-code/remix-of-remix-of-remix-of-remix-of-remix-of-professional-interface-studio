@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Ban, ChevronLeft, ChevronRight, Copy, Check, Gem, Heart, MessageCircle, Plus, ShieldBan, SquarePen } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, Copy, Check, Heart, MessageCircle, Plus, ShieldBan, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGoBack } from "@/hooks/use-back";
@@ -19,7 +19,7 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame } from "@/hooks/use-wallet";
-import { wealthLevel } from "@/lib/wealth-catalog";
+import { levelAsset } from "@/lib/level-assets";
 import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchUserFollowersCount, keys, unbanUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
@@ -429,11 +429,16 @@ function ProfilePage() {
                       <div className="min-w-0">
                         <p className="truncate text-xs text-on-media">مستوى الثروة</p>
                         <p className="text-lg font-bold leading-6 text-on-media" dir="ltr" style={{ textAlign: "right" }}>
-                          Lv.{wealthLevel(Number(p.gift_value ?? 0))}
+                          Lv.{Math.max(1, Math.min(100, Number(p.level) || 1))}
                         </p>
                       </div>
-                      <span className="plate-silver grid size-10 place-items-center rounded-full text-ink-soft">
-                        <Gem className="size-5" />
+                      <span className="grid size-10 place-items-center">
+                        <img
+                          src={levelAsset(`icon-0-${Math.min(10, Math.floor((Math.max(1, Math.min(100, Number(p.level) || 1)) - 1) / 10))}.png`)}
+                          alt=""
+                          loading="lazy"
+                          className="size-10 object-contain"
+                        />
                       </span>
                     </Link>
 
