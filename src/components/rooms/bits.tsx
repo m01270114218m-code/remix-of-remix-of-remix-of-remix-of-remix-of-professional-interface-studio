@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import emptyArt from "@/assets/empty.webp";
 import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
-import { fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { UserName, SpecialId } from "@/components/app/ui";
@@ -107,11 +107,37 @@ export function EmptyPanel({ text }: { text: string }) {
   );
 }
 
-// The account shows only its four original progression emblems; unrelated granted badges are not mixed into this row.
+// Show the four progression emblems first, then only the artwork of badges granted from the admin panel.
 export function UserBadges({ className = "", level = 0, userId }: { className?: string; vip?: number; level?: number; userId?: string }) {
+  const grantedBadges = useQuery({
+    queryKey: ["profile-granted-badges", userId ?? ""],
+    queryFn: () => fetchUserBadges(userId!),
+    enabled: !!userId,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+  });
+  const badges = (grantedBadges.data ?? []).filter((badge) => !!badge.url);
+
   return (
-    <div className={`flex min-w-0 items-center ${className}`} aria-label="مستويات الحساب الأربعة">
+    <div className={`flex min-w-0 flex-col items-center gap-1.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
       <UserAccountLevels userId={userId} fallbackLevel={level} />
+      {badges.length > 0 ? (
+        <ul className="flex max-w-full flex-wrap items-center justify-center gap-2" aria-label="الشارات الممنوحة">
+          {badges.map((badge) => (
+            <li key={badge.id} className="flex size-11 shrink-0 items-center justify-center">
+              <img
+                src={badge.url!}
+                alt=""
+                aria-label="شارة ممنوحة"
+                loading="lazy"
+                decoding="async"
+                className="size-11 object-contain drop-shadow"
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
