@@ -12,8 +12,12 @@ for (const [path, url] of Object.entries(urls)) {
   byName.set(file, url);
 }
 
+export function levelAssetOrNull(name: string): string | null {
+  return byName.get(name) ?? null;
+}
+
 export function levelAsset(name: string): string {
-  const url = byName.get(name);
+  const url = levelAssetOrNull(name);
   if (!url) throw new Error(`Missing original Zaffa level asset: ${name}`);
   return url;
 }
