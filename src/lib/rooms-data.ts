@@ -1109,7 +1109,7 @@ export async function decideRecharge(requestId: string, approve: boolean) {
 
 /* ---- Store purchases and VIP, paid from the coin balance inside the database ---- */
 
-export type StoreCatalogKind = "frame" | "entry" | "bubble" | "sid" | "seat" | "badge" | "vip";
+export type StoreCatalogKind = "frame" | "entry" | "entry_bar" | "bubble" | "sid" | "seat" | "badge" | "vip";
 export type StoreCatalogItem = {
   id: string;
   kind: StoreCatalogKind;
@@ -1132,7 +1132,7 @@ export async function fetchStoreCatalog(): Promise<StoreCatalogItem[]> {
     .not("asset_id", "is", null)
     .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`);
   const rows = unwrap(await catalogQuery
-    .in("kind", ["frame", "entry", "bubble", "sid", "seat", "badge", "vip"])
+    .in("kind", ["frame", "entry", "entry_bar", "bubble", "sid", "seat", "badge", "vip"])
     .order("position", { ascending: true })
     .order("rank", { ascending: true })
     .order("name", { ascending: true })
