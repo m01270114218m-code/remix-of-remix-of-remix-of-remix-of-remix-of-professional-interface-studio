@@ -98,22 +98,23 @@ function Bag() {
                 <h2 id="level-entrance-title" className="text-sm font-bold text-gold-light">شرائط دخول المستويات</h2>
                 <span className="text-[10px] text-on-media/65">اختر شريطًا واحدًا</span>
               </div>
-              <ul className="grid grid-cols-2 gap-2.5">
+              <ul className="flex flex-col gap-2.5">
                 {LEVEL_ENTRANCE_TYPES.map((entry) => {
                   const level = levelEntrance.data!.levels[entry.id] ?? 1;
                   const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
                   const active = levelEntrance.data!.type === entry.id;
                   const asset = levelAssetOrNull("anim-" + entry.tab + "-" + tier + ".svga");
                   return (
-                    <li key={entry.id} className="flex h-[190px] min-w-0 flex-col items-center overflow-hidden rounded-2xl border-2 border-store-line/60 bg-store-card pb-2">
-                      <span className="flex w-full items-center justify-between bg-store-line/70 px-2.5 py-1 text-xs text-gold-light">
-                        <span>دائم</span><span className="font-bold">{entry.label} · LV.{level}</span>
-                      </span>
-                      <span className="relative flex h-[105px] w-full shrink-0 items-center justify-center overflow-hidden px-1">
-                        {asset ? <SvgaAssetPlayer src={asset} className="size-full" loops={0} muteAudio contentMode="AspectFit" /> : <span className="text-xs text-on-media/60">الشريط غير متاح</span>}
-                      </span>
-                      <span className="mt-1 h-5 w-full truncate px-2 text-center text-[12px] leading-5 text-on-media">{"شريط دخول " + entry.label}</span>
-                      <button type="button" disabled={activateLevelEntrance.isPending || active} onClick={() => activateLevelEntrance.mutate(entry.id)} className={active ? "mt-1 h-8 min-h-8 shrink-0 rounded-full border border-gold/70 bg-gold/15 px-4 text-xs font-bold text-gold-light disabled:opacity-50" : "btn-gold mt-1 h-8 min-h-8 shrink-0 rounded-full px-4 text-xs font-bold disabled:opacity-50"}>
+                    <li key={entry.id} className={`relative h-[132px] w-full overflow-hidden rounded-2xl border-2 ${active ? "border-gold shadow-[0_0_0_1px_rgba(242,195,65,.25)]" : "border-store-line/70"} bg-teal-deep`}>
+                      {asset ? <SvgaAssetPlayer src={asset} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" /> : null}
+                      <div className="pointer-events-none absolute inset-0">
+                        <img src={user?.avatarUrl || ""} alt="" className="absolute left-[15%] top-1/2 size-10 -translate-y-1/2 rounded-full border-2 border-amber-200 object-cover shadow-lg" />
+                        <div className="absolute left-[29%] top-1/2 flex max-w-[48%] -translate-y-1/2 flex-col items-center text-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+                          <span className="max-w-full truncate text-[13px] font-black">{entry.label}</span>
+                          <span className="text-[12px] font-extrabold text-amber-200">LV.{level}</span>
+                        </div>
+                      </div>
+                      <button type="button" disabled={activateLevelEntrance.isPending || active} onClick={() => activateLevelEntrance.mutate(entry.id)} className={active ? "absolute bottom-2 right-2 z-10 rounded-full border border-gold/80 bg-black/45 px-3 py-1 text-[11px] font-bold text-gold-light disabled:opacity-60" : "absolute bottom-2 right-2 z-10 rounded-full border border-gold/80 bg-black/55 px-3 py-1 text-[11px] font-bold text-white disabled:opacity-60"}>
                         {active ? "مفعّل" : activateLevelEntrance.isPending ? "جارٍ الحفظ…" : "تفعيل"}
                       </button>
                     </li>
