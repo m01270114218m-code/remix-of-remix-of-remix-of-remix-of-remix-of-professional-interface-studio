@@ -92,6 +92,24 @@ export async function fetchProfile(userId: string) {
   );
   return matches.find((row) => !!row) ?? null;
 }
+export type ProfileLevelExperience = {
+  wealth_xp?: number | string;
+  wealth_level?: number | string;
+  charm_xp?: number | string;
+  activity_xp?: number | string;
+  game_xp?: number | string;
+  wealth_config?: { xp_per_level?: number | string; max_level?: number };
+  game_config?: { xp_per_level?: number | string; max_level?: number };
+};
+
+/** Public progression values used by every account surface; the database exposes only level totals. */
+export async function fetchProfileLevelExperience(userId: string): Promise<ProfileLevelExperience | null> {
+  if (!userId) return null;
+  const { data, error } = await (supabase as any).rpc("get_profile_level_experience", { p_user_id: userId });
+  if (error) throw error;
+  return (data ?? null) as ProfileLevelExperience | null;
+}
+
 export async function fetchProfileLiveRoom(userId: string) {
   const { data, error } = await supabase.rpc("get_profile_live_room", { p_user_id: userId });
   if (error) throw error;
@@ -1373,6 +1391,12 @@ export async function fetchRoomEmojis(): Promise<RoomEmojiAsset[]> {
       mimeType: row.mime_type ?? "image/webp",
     }] : [];
   });
+}
+
+/** The equipped entrance strip shown alongside the account name across the app. */
+export async function fetchEntryBar(userId: string) {
+  const bars = await fetchEquippedCatalogAssets(userId, "entry_bar", 20);
+  return bars[0] ?? null;
 }
 
 export async function fetchEntries(userId: string) {
