@@ -423,15 +423,6 @@ function ProfilePage() {
                 </>
               ) : (
                 <>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <Link to="/wealth" className="flex h-16 min-w-0 items-center rounded-lg bg-wealth px-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs text-on-media">مستويات الحساب</p>
-                        <UserBadges className="justify-start" userId={profileId} level={Number(p.level ?? 0)} />
-                      </div>
-                    </Link>
-
-                  </div>
                   {gallery.length > 0 ? (
                     <>
                       <h2 className="pt-1 text-base">الصور</h2>
