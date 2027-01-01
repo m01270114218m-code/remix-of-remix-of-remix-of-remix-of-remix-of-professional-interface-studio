@@ -52,7 +52,6 @@ export function UserAccountLevels({
   };
 
   const iconSize = compact ? "size-[26px]" : "size-8";
-  const labelSize = compact ? "text-[8px]" : "text-[9px]";
 
   return (
     <ul
@@ -83,7 +82,6 @@ export function UserAccountLevels({
               decoding="async"
               className={`${iconSize} object-contain drop-shadow`}
             />
-            <span className={`${labelSize} whitespace-nowrap font-bold leading-none text-current`}>{level}</span>
           </li>
         );
       })}
