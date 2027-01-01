@@ -75,7 +75,8 @@
     "zod": "^4.6.7",
     "country-flag-icons": "^1.6.20",
     "@capacitor/core": "^7.4.3",
-    "agora-rtc-sdk-ng": "^4.24.10"
+    "agora-rtc-sdk-ng": "^4.24.10",
+    "svga": "^2.1.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
