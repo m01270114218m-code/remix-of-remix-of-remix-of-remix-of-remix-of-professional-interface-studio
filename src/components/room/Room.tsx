@@ -33,7 +33,8 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchBubble, fetchEntries, fetchFrame, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchBubble, fetchFrame, fetchLevelEntrance, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { levelAsset } from "@/lib/level-assets";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 import { ErrorReportButton } from "@/components/app/ErrorReportButton";
@@ -504,8 +505,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   const seenGameWinnerIds = useRef(new Set<string>());
   const [seatFrames, setSeatFrames] = useState<Record<string, ProfileCatalogAsset | null>>({});
   const [seatBubbles, setSeatBubbles] = useState<Record<string, ProfileCatalogAsset | null>>({});
-  const entryTimer = useRef<number | null>(null);
-  useEffect(() => () => { if (entryTimer.current !== null) window.clearTimeout(entryTimer.current); }, []);
   const playedEntryUsers = useRef<Set<string>>(new Set());
   const [inviteSeat, setInviteSeat] = useState<number | null>(null);
   const [cast, setCast] = useState<Broadcast | null>(null);
@@ -884,7 +883,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       void supabase.removeChannel(channel);
     };
   }, []);
-  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; asset: ProfileCatalogAsset } | null>(null);
+  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string; level: number; label: string } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
   const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; senderName: string; quantity: number; expected: number; timer: number | null }>());
@@ -1099,18 +1098,18 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
-    void fetchEntries(entering.uid).then((assets) => {
-      const asset = assets[0];
-      if (!asset) return;
-      if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
-      setEntryEffect({ guest: entering, asset });
-      const mime = asset.mimeType.toLowerCase();
-      if (!mime.includes("svga") && !mime.startsWith("video/") && !mime.startsWith("audio/")) {
-        entryTimer.current = window.setTimeout(() => setEntryEffect(null), 4500);
-      }
+    void fetchLevelEntrance(entering.uid).then((selected) => {
+      if (!selected.type || !selected.assetName) return;
+      const labels: Record<string, string> = { wealth: "الثروة", charm: "السحر", active: "النشاط", game: "الألعاب" };
+      setEntryEffect({
+        guest: entering,
+        src: levelAsset(selected.assetName),
+        level: selected.level,
+        label: labels[selected.type] ?? "المستوى",
+      });
     }).catch((error) => {
       playedEntryUsers.current.delete(entering.uid);
-      console.warn("[room-entry] Could not load entrance asset", error);
+      console.warn("[room-entry] Could not load selected level entrance strip", error);
     });
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.wealth, user.city, user.gifts, user.fans]);
 
@@ -2065,42 +2064,27 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   return (
     <main data-room-mini={isMinimized ? "true" : "false"} aria-hidden={isMinimized || undefined} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", "h-dvh min-h-[100dvh]")} style={isMinimized ? { position: "fixed", left: "-10000px", top: 0, width: "1px", height: "1px", minHeight: 0, maxHeight: "1px", overflow: "hidden", opacity: 0, pointerEvents: "none", zIndex: -1 } : undefined}>
       {entryEffect ? (
-        <div className="pointer-events-none absolute inset-0 z-40 flex h-full w-full items-center justify-center overflow-hidden bg-black/35">
-          {entryEffect.asset.mimeType.toLowerCase().includes("svga") ? (
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/25">
+          <div className="relative flex w-[94%] max-w-[420px] flex-col items-center justify-center">
             <SvgaAssetPlayer
-              src={entryEffect.asset.url}
-              className="absolute inset-0 size-full"
+              src={entryEffect.src}
+              className="h-[220px] w-full"
               loops={1}
               contentMode="AspectFit"
               onFinished={() => setEntryEffect(null)}
             />
-          ) : entryEffect.asset.mimeType.startsWith("video/") ? (
-            <video
-              src={entryEffect.asset.url}
-              autoPlay
-              playsInline
-              loop={false}
-              onEnded={() => setEntryEffect(null)}
-              onError={() => setEntryEffect(null)}
-              className="absolute inset-0 size-full object-cover"
-            />
-          ) : entryEffect.asset.mimeType.startsWith("audio/") ? (
-            <div className="grid place-items-center gap-2 text-white">
-              <span className="text-4xl">♫</span>
-              <audio src={entryEffect.asset.url} autoPlay onEnded={() => setEntryEffect(null)} onError={() => setEntryEffect(null)} />
+            <div className="absolute left-1/2 top-1/2 flex max-w-[82%] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-white/25 bg-black/55 px-3 py-1.5 text-white shadow-lg backdrop-blur-[2px]">
+              <img
+                src={entryEffect.guest.img || IMG.avatar}
+                alt=""
+                className="size-10 shrink-0 rounded-full border border-white/60 object-cover"
+              />
+              <span className="min-w-0 text-center">
+                <span className="block max-w-[180px] truncate text-sm font-extrabold">{entryEffect.guest.name}</span>
+                <span className="block text-[10px] font-bold text-amber-200">{entryEffect.label} LV.{entryEffect.level}</span>
+              </span>
             </div>
-          ) : (
-            <img src={entryEffect.asset.url} alt="" className="absolute inset-0 size-full object-contain" />
-          )}
-          <button
-            type="button"
-            aria-label="تخطي الدخولية وإغلاقها"
-            onClick={() => setEntryEffect(null)}
-            className="pointer-events-auto absolute end-4 z-50 rounded-full border border-white/30 bg-black/65 px-5 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-sm"
-            style={{ top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}
-          >
-            تخطي ×
-          </button>
+          </div>
         </div>
       ) : null}
       <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
