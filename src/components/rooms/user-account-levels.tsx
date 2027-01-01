@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { fetchProfileLevelExperience } from "@/lib/rooms-data";
 import { levelIconIndex } from "@/lib/level";
-import { levelAsset } from "@/lib/level-assets";
+import { levelAsset, levelAssetFallback } from "@/lib/level-assets";
 
 const LEVEL_TYPES = [
   { key: "wealth", label: "الثروة", tab: 0 },
@@ -71,6 +71,13 @@ export function UserAccountLevels({
           >
             <img
               src={levelAsset(`icon-${tab}-${iconIndex}.png`)}
+              onError={(event) => {
+                const image = event.currentTarget;
+                if (image.dataset.fallback !== "true") {
+                  image.dataset.fallback = "true";
+                  image.src = levelAssetFallback(`icon-${tab}-${iconIndex}.png`);
+                }
+              }}
               alt={`أيقونة مستوى ${label}`}
               loading="lazy"
               decoding="async"
