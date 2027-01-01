@@ -120,7 +120,7 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
   return (
     <div className={`flex min-w-0 flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى ولقب اللعبة وشريط الدخول والشارات">
       <UserAccountLevels userId={userId} fallbackLevel={level} />
-      {earned.map((badge) => (
+      {earned.filter((badge) => !!badge.url).map((badge) => (
         <span key={badge.id} title={badge.name} aria-label={badge.name} className="grid size-12 shrink-0 place-items-center">
           {badge.url ? (
             <img src={badge.url} alt={badge.name} loading="lazy" decoding="async" className="size-12 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]" />
