@@ -51,7 +51,7 @@ export function UserAccountLevels({
     game: boundedLevel(Math.floor(Math.max(0, Number(data?.game_xp ?? 0)) / gameStep) + 1, maxLevel),
   };
 
-  const iconSize = compact ? "size-8" : "size-10";
+  const iconSize = compact ? "size-9" : "size-11";
 
   return (
     <ul
