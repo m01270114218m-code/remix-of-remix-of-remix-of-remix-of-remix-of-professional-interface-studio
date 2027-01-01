@@ -92,55 +92,6 @@ function Bag() {
         <div className="store-sky absolute inset-x-0 top-0 h-72" />
         <div className="relative">
           <ScreenHeader title="حقيبتي" />
-          <section className="mx-3 mt-3 rounded-2xl border border-store-line/70 bg-store-card/90 p-3" aria-labelledby="level-entrance-title">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 id="level-entrance-title" className="text-sm font-bold text-gold-light">شرائط دخول المستويات</h2>
-              <span className="text-[10px] text-on-media/65">اختر شريطًا واحدًا</span>
-            </div>
-            {!user ? (
-              <p className="py-4 text-center text-xs text-on-media/70">سجّل الدخول لاختيار شريط الدخول وحفظه.</p>
-            ) : levelEntrance.isPending ? (
-              <p className="py-4 text-center text-xs text-on-media/70">جارٍ تحميل شرائط الدخول…</p>
-            ) : levelEntrance.isError ? (
-              <p role="alert" className="py-4 text-center text-xs text-on-media/70">تعذر تحميل شرائط المستويات.</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-2.5">
-                {LEVEL_ENTRANCE_TYPES.map((entry) => {
-                  const level = levelEntrance.data?.levels[entry.id] ?? 1;
-                  const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
-                  const active = levelEntrance.data?.type === entry.id;
-                  const asset = levelAsset(`anim-${entry.tab}-${tier}.svga`);
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      disabled={activateLevelEntrance.isPending || active}
-                      onClick={() => activateLevelEntrance.mutate(entry.id)}
-                      aria-pressed={active}
-                      className={active
-                        ? "relative flex min-h-[174px] flex-col overflow-hidden rounded-2xl border-2 border-gold bg-store-card text-on-media shadow-[var(--shadow-card)]"
-                        : "relative flex min-h-[174px] flex-col overflow-hidden rounded-2xl border-2 border-store-line/60 bg-store-card text-on-media"}
-                    >
-                      <span className="flex w-full items-center justify-between bg-store-line/70 px-2.5 py-1.5 text-xs">
-                        <span className="font-bold text-gold-light">{entry.label}</span>
-                        <span className="font-bold text-gold-light">LV.{level}</span>
-                      </span>
-                      <span className="flex h-[112px] w-full items-center justify-center overflow-hidden bg-black/15 px-1">
-                        <SvgaAssetPlayer src={asset} className="h-full w-full" loops={0} muteAudio contentMode="AspectFit" />
-                      </span>
-                      <span className={active
-                        ? "mt-auto flex min-h-9 w-full items-center justify-center bg-gold/15 px-2 text-xs font-bold text-gold-light"
-                        : "mt-auto flex min-h-9 w-full items-center justify-center bg-store-line/40 px-2 text-xs font-bold text-on-media"}>
-                        {active ? "مفعّل على حسابك" : activateLevelEntrance.isPending ? "جارٍ الحفظ…" : "تفعيل على الحساب"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <p className="mt-2 text-center text-[10px] text-on-media/55">يُحفظ اختيارك على حسابك، ويتحدّث الشريط تلقائيًا عند ترقية المستوى.</p>
-          </section>
-
           <nav className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-3 pb-3" aria-label="أقسام الحقيبة">
             {STORE_CATEGORIES.map((entry) => {
               const active = entry.id === category;
@@ -181,6 +132,26 @@ function Bag() {
             </div>
           ) : (
             <ul className="grid grid-cols-2 gap-2.5 px-3">
+              {user && levelEntrance.data ? LEVEL_ENTRANCE_TYPES.map((entry) => {
+                const level = levelEntrance.data!.levels[entry.id] ?? 1;
+                const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
+                const active = levelEntrance.data!.type === entry.id;
+                const asset = levelAsset("anim-" + entry.tab + "-" + tier + ".svga");
+                return (
+                  <li key={"level-entrance-" + entry.id} className="flex h-[224px] flex-col items-center overflow-hidden rounded-2xl border-2 border-store-line/60 bg-store-card pb-3">
+                    <span className="flex w-full items-center justify-between bg-store-line/70 px-2.5 py-1 text-xs text-gold-light">
+                      <span>دائم</span><span className="font-bold">{entry.label} · LV.{level}</span>
+                    </span>
+                    <span className="relative flex h-[126px] w-[88%] shrink-0 items-center justify-center overflow-hidden py-1">
+                      <SvgaAssetPlayer src={asset} className="size-full" loops={0} muteAudio contentMode="AspectFit" />
+                    </span>
+                    <span className="h-5 w-full truncate px-2 text-center text-[13px] leading-5">{"شريط دخول " + entry.label}</span>
+                    <button type="button" disabled={activateLevelEntrance.isPending || active} onClick={() => activateLevelEntrance.mutate(entry.id)} className={active ? "mt-2 h-8 min-h-8 shrink-0 rounded-full border border-gold/70 bg-gold/15 px-4 text-xs font-bold text-gold-light disabled:opacity-50" : "btn-gold mt-2 h-8 min-h-8 shrink-0 rounded-full px-4 text-xs font-bold disabled:opacity-50"}>
+                      {active ? "مفعّل" : activateLevelEntrance.isPending ? "جارٍ الحفظ…" : "تفعيل"}
+                    </button>
+                  </li>
+                );
+              }) : null}
               {owned.map((item) => (
                 <li key={item.id} className="flex h-[224px] flex-col items-center overflow-hidden rounded-2xl border-2 border-store-line/60 bg-store-card pb-3">
                   <span className="flex w-full">
