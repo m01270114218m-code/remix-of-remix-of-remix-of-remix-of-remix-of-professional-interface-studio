@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { AvatarFrame, UserDisplayName, UserPublicId } from "@/components/rooms/bits";
-import { WealthEmblem } from "@/components/rooms/wealth-emblem";
+import { UserAccountLevels } from "@/components/rooms/user-account-levels";
 import type { ProfileCatalogAsset } from "@/lib/rooms-data";
 
 import { IMG, type MemberTag } from "./data";
@@ -121,13 +121,8 @@ export function UserCard({
           </p>
         </div>
 
-        <div className="mt-3 flex items-center justify-center gap-3 border-t border-gold/25 pt-3">
-          <span className="flex items-center gap-2 rounded-lg bg-primary px-2.5 py-1">
-            <span className="text-end text-[9px] leading-tight text-foreground/80">
-              مستوى الثروة<br /><span className="text-xs text-foreground" dir="ltr">Lv.{user.wealth}</span>
-            </span>
-            <WealthEmblem level={user.wealth} className="size-5" />
-          </span>
+        <div className="mt-3 flex min-h-7 items-center justify-center border-t border-gold/25 pt-3">
+          <UserAccountLevels userId={user.uid} fallbackLevel={user.wealth} className="text-foreground" />
         </div>
 
         <div className="mt-3 flex items-center border-t border-gold/25 pt-3">
