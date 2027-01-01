@@ -830,20 +830,24 @@ async function fetchUserCatalogItems(userId: string, kinds: string[]): Promise<U
   const ids = [...new Set(owned.map((row: any) => row.catalog_id).filter(Boolean))];
   if (!ids.length) return [];
   const catalogQuery = db.from("app_catalog")
-    .select("id,kind,name,asset_id,metadata,in_store")
+    .select("id,kind,name,asset_id,metadata,in_store,enabled,publish_until")
     .in("id", ids)
     .in("kind", kinds);
-  if (kinds.length === 1 && kinds[0] === "badge") catalogQuery.eq("in_store", false);
+  if (kinds.length === 1 && kinds[0] === "badge") {
+    // Only show admin-granted badges that are currently published and not sold in the store.
+    catalogQuery.eq("in_store", false).eq("enabled", true)
+      .or(`publish_until.is.null,publish_until.gt.${new Date().toISOString()}`);
+  }
   const catalog = unwrap(await catalogQuery) ?? [];
   const assetIds = [...new Set(catalog.map((row: any) => row.asset_id).filter(Boolean))];
   // Owned inventory must keep rendering its assigned original asset even if an admin
   // later disables that asset in the public catalog.
   const assetsResult = assetIds.length
-    ? await db.from("app_assets").select("id,storage_path,path,mime_type,mime,section").in("id", assetIds)
+    ? await db.from("app_assets").select("id,storage_path,path,mime_type,mime,section,is_active").in("id", assetIds)
     : { data: [], error: null };
   const allAssets = unwrap(assetsResult) ?? [];
   const assets = kinds.length === 1 && kinds[0] === "badge"
-    ? allAssets.filter((asset: any) => ["badge", "badges"].includes(String(asset.section ?? "").toLowerCase()))
+    ? allAssets.filter((asset: any) => asset.is_active === true && ["badge", "badges"].includes(String(asset.section ?? "").toLowerCase()))
     : allAssets;
   const validAssets = assets.filter((asset: any) => !!(asset.storage_path ?? asset.path));
   const metadataPath = (item: any) => {
