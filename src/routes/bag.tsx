@@ -93,35 +93,37 @@ function Bag() {
         <div className="relative">
           <ScreenHeader title="حقيبتي" />
           {user && levelEntrance.data ? (
-            <section className="mx-3 mt-3 rounded-2xl border border-store-line/70 bg-store-card/90 p-3" aria-labelledby="level-entrance-title">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 id="level-entrance-title" className="text-sm font-bold text-gold-light">شرائط دخول المستويات</h2>
-                <span className="text-[10px] text-on-media/65">اختر شريطًا واحدًا</span>
+            <section className="mx-3 mt-3" aria-labelledby="level-entrance-title">
+              <div className="mb-2 flex items-center justify-between px-1">
+                <h2 id="level-entrance-title" className="text-sm font-bold text-gold-light">تأثير الدخول</h2>
+                <span className="text-[10px] text-on-media/65">اختر تأثيرًا واحدًا</span>
               </div>
-              <ul className="flex flex-col gap-2.5">
+              <ul className="flex flex-col gap-2">
                 {LEVEL_ENTRANCE_TYPES.map((entry) => {
                   const level = levelEntrance.data!.levels[entry.id] ?? 1;
                   const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
                   const active = levelEntrance.data!.type === entry.id;
                   const asset = levelAssetOrNull("anim-" + entry.tab + "-" + tier + ".svga");
+                  const accountName = String(user.user_metadata?.display_name ?? user.user_metadata?.name ?? user.email?.split("@")[0] ?? "المستخدم");
                   return (
-                    <li key={entry.id} className={`relative h-[132px] w-full overflow-hidden rounded-2xl border-2 ${active ? "border-gold shadow-[0_0_0_1px_rgba(242,195,65,.25)]" : "border-store-line/70"} bg-teal-deep`}>
-                      {asset ? <SvgaAssetPlayer src={asset} className="absolute inset-0 size-full" loops={0} muteAudio contentMode="AspectFit" /> : null}
-                      <div className="pointer-events-none absolute inset-0">
-                        <img src={user?.avatarUrl || emptyArt} alt="" className="absolute left-[15%] top-1/2 size-10 -translate-y-1/2 rounded-full border-2 border-amber-200 object-cover shadow-lg" />
-                        <div className="absolute left-[29%] top-1/2 flex max-w-[48%] -translate-y-1/2 flex-col items-center text-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
-                          <span className="max-w-full truncate text-[13px] font-black">{entry.label}</span>
-                          <span className="text-[12px] font-extrabold text-amber-200">LV.{level}</span>
+                    <li key={entry.id} className={`relative isolate flex min-h-[104px] items-center overflow-hidden rounded-2xl border-2 px-3 py-3 ${active ? "border-gold shadow-[0_0_0_1px_rgba(242,195,65,.25)]" : "border-store-line/70"} bg-teal-deep`}>
+                      {asset ? <SvgaAssetPlayer src={asset} className="pointer-events-none absolute inset-0 -z-10 size-full" loops={0} muteAudio contentMode="AspectFit" /> : null}
+                      <div className="pointer-events-none absolute inset-0 -z-[5] bg-gradient-to-l from-black/55 via-black/20 to-black/55" aria-hidden="true" />
+                      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-3">
+                        <img src={user.avatarUrl || emptyArt} alt="" className="size-12 shrink-0 rounded-full border-2 border-amber-200 object-cover shadow-lg" />
+                        <div className="min-w-0 flex-1 text-start text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+                          <p className="truncate text-[13px] font-black">{accountName}</p>
+                          <p className="mt-0.5 text-[12px] font-bold text-amber-200">{entry.label} · LV.{level}</p>
                         </div>
+                        <button type="button" disabled={activateLevelEntrance.isPending || active} onClick={() => activateLevelEntrance.mutate(entry.id)} className={active ? "pointer-events-auto shrink-0 rounded-full border border-gold/80 bg-black/55 px-3 py-2 text-[11px] font-bold text-gold-light disabled:opacity-60" : "pointer-events-auto shrink-0 rounded-full border border-gold/80 bg-black/65 px-3 py-2 text-[11px] font-bold text-white disabled:opacity-60"}>
+                          {active ? "مفعّل" : activateLevelEntrance.isPending ? "جارٍ الحفظ…" : "تفعيل"}
+                        </button>
                       </div>
-                      <button type="button" disabled={activateLevelEntrance.isPending || active} onClick={() => activateLevelEntrance.mutate(entry.id)} className={active ? "absolute bottom-2 right-2 z-10 rounded-full border border-gold/80 bg-black/45 px-3 py-1 text-[11px] font-bold text-gold-light disabled:opacity-60" : "absolute bottom-2 right-2 z-10 rounded-full border border-gold/80 bg-black/55 px-3 py-1 text-[11px] font-bold text-white disabled:opacity-60"}>
-                        {active ? "مفعّل" : activateLevelEntrance.isPending ? "جارٍ الحفظ…" : "تفعيل"}
-                      </button>
                     </li>
                   );
                 })}
               </ul>
-              <p className="mt-3 text-center text-[10px] text-on-media/55">يُحفظ اختيارك على حسابك ويتحدّث الشريط تلقائيًا عند ترقية المستوى.</p>
+              <p className="mt-2 text-center text-[10px] text-on-media/55">يُحفظ اختيارك على حسابك ويتحدّث التأثير تلقائيًا عند ترقية المستوى.</p>
             </section>
           ) : null}
           <nav className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-3 pb-3" aria-label="أقسام الحقيبة">
