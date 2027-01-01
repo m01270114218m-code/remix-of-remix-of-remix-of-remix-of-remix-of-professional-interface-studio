@@ -11,7 +11,7 @@ import { UserName, SpecialId } from "@/components/app/ui";
 import { UserAccountLevels } from "./user-account-levels";
 import { fetchProfileLevelExperience } from "@/lib/rooms-data";
 import { GAME_TITLES, gameTitleIndex, type LevelInfo } from "@/lib/level";
-import { levelAsset } from "@/lib/level-assets";
+import { levelAssetOrNull } from "@/lib/level-assets";
 
 export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma" | "bh" | "sd" | "so" | "kw" | "tr" | "tn" | "km" | "dj" | "sy" | "om" | "ps" | "qa" | "lb" | "ly" | "mr";
 
@@ -135,15 +135,15 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
   const gameInfo: LevelInfo = { level: gameLevel, next_level: gameLevel + 1, current: gameXp, low: 0, next: gameStep };
   const titleIndex = gameTitleIndex(gameInfo);
   const gameTitle = GAME_TITLES[titleIndex] ?? GAME_TITLES[0];
-  const titleAssetIndex = titleIndex === 0 ? 0 : Math.min(10, titleIndex - 1);
+  const gameIconIndex = Math.min(10, Math.max(0, Math.ceil(gameLevel / 10) - 1));
+  const gameBadge = levelAssetOrNull("icon-3-" + gameIconIndex + ".png");
 
   return (
     <div className={`flex min-w-0 flex-col items-center gap-0.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
         <UserAccountLevels userId={userId} fallbackLevel={level} />
-        <span title={"لقب الألعاب: " + gameTitle} aria-label={"لقب الألعاب: " + gameTitle} className="relative flex h-11 w-[82px] shrink-0 items-center justify-center">
-          <img src={levelAsset("game-title-" + titleAssetIndex + ".png")} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-contain" />
-          <span className="relative z-10 max-w-[72px] truncate text-center text-[9px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">{gameTitle}</span>
+        <span title={"لقب الألعاب: " + gameTitle} aria-label={"لقب الألعاب: " + gameTitle} className="flex size-11 shrink-0 items-center justify-center">
+          {gameBadge ? <img src={gameBadge} alt={"لقب الألعاب " + gameTitle} loading="lazy" decoding="async" className="size-11 object-contain drop-shadow" /> : null}
         </span>
       </div>
       {badges.length > 0 ? (
