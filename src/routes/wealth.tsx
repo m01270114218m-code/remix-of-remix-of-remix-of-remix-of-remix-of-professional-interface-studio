@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { screenHead } from "@/lib/head";
 
-const LEVEL_ORIGIN = "https://zaffa-level-experience-69.pages.dev";
+const LEVEL_ORIGIN = "https://yaman-level-integration-preview.zaffa-level-experience-69.pages.dev";
 const LEVEL_URL = LEVEL_ORIGIN + "/";
 
 type ExperiencePayload = {
