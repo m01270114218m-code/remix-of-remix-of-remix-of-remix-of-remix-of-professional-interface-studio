@@ -2064,24 +2064,24 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
   return (
     <main data-room-mini={isMinimized ? "true" : "false"} aria-hidden={isMinimized || undefined} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", "h-dvh min-h-[100dvh]")} style={isMinimized ? { position: "fixed", left: "-10000px", top: 0, width: "1px", height: "1px", minHeight: 0, maxHeight: "1px", overflow: "hidden", opacity: 0, pointerEvents: "none", zIndex: -1 } : undefined}>
       {entryEffect ? (
-        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/25">
-          <div className="relative flex w-[94%] max-w-[420px] flex-col items-center justify-center">
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden">
+          <div className="flex w-[92%] max-w-[390px] flex-col items-center overflow-hidden rounded-2xl border border-gold/50 bg-store-card/95 shadow-[var(--shadow-card)]">
             <SvgaAssetPlayer
               src={entryEffect.src}
-              className="h-[220px] w-full"
+              className="h-[190px] w-full"
               loops={1}
               contentMode="AspectFit"
               onFinished={() => setEntryEffect(null)}
             />
-            <div className="absolute left-1/2 top-1/2 flex max-w-[82%] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-white/25 bg-black/55 px-3 py-1.5 text-white shadow-lg backdrop-blur-[2px]">
+            <div className="flex min-h-12 w-full items-center justify-center gap-2 border-t border-store-line/70 bg-store-line/50 px-3 py-1.5 text-on-media">
               <img
                 src={entryEffect.guest.img || IMG.avatar}
                 alt=""
-                className="size-10 shrink-0 rounded-full border border-white/60 object-cover"
+                className="size-9 shrink-0 rounded-full border border-gold/70 object-cover"
               />
               <span className="min-w-0 text-center">
-                <span className="block max-w-[180px] truncate text-sm font-extrabold">{entryEffect.guest.name}</span>
-                <span className="block text-[10px] font-bold text-amber-200">{entryEffect.label} LV.{entryEffect.level}</span>
+                <span className="block max-w-[220px] truncate text-sm font-extrabold">{entryEffect.guest.name}</span>
+                <span className="block text-[10px] font-bold text-gold-light">{entryEffect.label} · المستوى {entryEffect.level}</span>
               </span>
             </div>
           </div>
