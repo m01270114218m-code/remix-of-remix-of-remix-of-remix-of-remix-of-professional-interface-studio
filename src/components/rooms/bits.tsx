@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import emptyArt from "@/assets/empty.webp";
 import defaultAvatar from "@/assets/avatar.jpg.asset.json";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
-import { fetchFrame, fetchUserBadges, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchFrame, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { UserName, SpecialId } from "@/components/app/ui";
@@ -107,26 +107,11 @@ export function EmptyPanel({ text }: { text: string }) {
   );
 }
 
-// Shared account markers: original Zaffa wealth icon, game title, equipped entry strip and actually granted badges.
+// The account shows only its four original progression emblems; unrelated granted badges are not mixed into this row.
 export function UserBadges({ className = "", level = 0, userId }: { className?: string; vip?: number; level?: number; userId?: string }) {
-  const earned = useQuery({
-    queryKey: ["profile-earned-badges", userId ?? ""],
-    queryFn: () => fetchUserBadges(userId!),
-    enabled: !!userId,
-    staleTime: 60_000,
-    refetchOnWindowFocus: true,
-  }).data ?? [];
-
   return (
-    <div className={`flex min-w-0 flex-wrap items-center gap-1.5 ${className}`} aria-label="المستوى ولقب اللعبة وشريط الدخول والشارات">
+    <div className={`flex min-w-0 items-center ${className}`} aria-label="مستويات الحساب الأربعة">
       <UserAccountLevels userId={userId} fallbackLevel={level} />
-      {earned.filter((badge) => !!badge.url).map((badge) => (
-        <span key={badge.id} title={badge.name} aria-label={badge.name} className="grid size-12 shrink-0 place-items-center">
-          {badge.url ? (
-            <img src={badge.url} alt={badge.name} loading="lazy" decoding="async" className="size-12 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,.45)]" />
-          ) : null}
-        </span>
-      ))}
     </div>
   );
 }
