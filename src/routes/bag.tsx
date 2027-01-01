@@ -104,30 +104,36 @@ function Bag() {
             ) : levelEntrance.isError ? (
               <p role="alert" className="py-4 text-center text-xs text-on-media/70">تعذر تحميل شرائط المستويات.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 {LEVEL_ENTRANCE_TYPES.map((entry) => {
                   const level = levelEntrance.data?.levels[entry.id] ?? 1;
                   const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
                   const active = levelEntrance.data?.type === entry.id;
                   const asset = levelAsset(`anim-${entry.tab}-${tier}.svga`);
                   return (
-                    <div key={entry.id} className={active ? "rounded-xl border border-gold bg-gold/10 p-2" : "rounded-xl border border-store-line bg-black/15 p-2"}>
-                      <div className="mb-1 flex items-center justify-between text-xs">
-                        <span className="font-bold">{entry.label}</span>
-                        <span className="text-gold-light">LV.{level}</span>
-                      </div>
-                      <div className="flex h-[88px] items-center justify-center overflow-hidden rounded-lg bg-black/20">
+                    <button
+                      key={entry.id}
+                      type="button"
+                      disabled={activateLevelEntrance.isPending || active}
+                      onClick={() => activateLevelEntrance.mutate(entry.id)}
+                      aria-pressed={active}
+                      className={active
+                        ? "relative flex min-h-[174px] flex-col overflow-hidden rounded-2xl border-2 border-gold bg-store-card text-on-media shadow-[var(--shadow-card)]"
+                        : "relative flex min-h-[174px] flex-col overflow-hidden rounded-2xl border-2 border-store-line/60 bg-store-card text-on-media"}
+                    >
+                      <span className="flex w-full items-center justify-between bg-store-line/70 px-2.5 py-1.5 text-xs">
+                        <span className="font-bold text-gold-light">{entry.label}</span>
+                        <span className="font-bold text-gold-light">LV.{level}</span>
+                      </span>
+                      <span className="flex h-[112px] w-full items-center justify-center overflow-hidden bg-black/15 px-1">
                         <SvgaAssetPlayer src={asset} className="h-full w-full" loops={0} muteAudio contentMode="AspectFit" />
-                      </div>
-                      <button
-                        type="button"
-                        disabled={activateLevelEntrance.isPending || active}
-                        onClick={() => activateLevelEntrance.mutate(entry.id)}
-                        className={active ? "mt-2 h-8 w-full rounded-full border border-gold/60 bg-gold/15 text-xs font-bold text-gold-light" : "btn-gold mt-2 h-8 w-full rounded-full text-xs font-bold disabled:opacity-50"}
-                      >
-                        {active ? "مفعّل حاليًا" : activateLevelEntrance.isPending ? "جارٍ التفعيل…" : "تفعيل"}
-                      </button>
-                    </div>
+                      </span>
+                      <span className={active
+                        ? "mt-auto flex min-h-9 w-full items-center justify-center bg-gold/15 px-2 text-xs font-bold text-gold-light"
+                        : "mt-auto flex min-h-9 w-full items-center justify-center bg-store-line/40 px-2 text-xs font-bold text-on-media"}>
+                        {active ? "مفعّل على حسابك" : activateLevelEntrance.isPending ? "جارٍ الحفظ…" : "تفعيل على الحساب"}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
