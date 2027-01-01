@@ -106,3 +106,9 @@ export function displayLevels(tab: number, info: LevelInfo): { level: number; ne
   if (tab === 3 && info.current === 0) return { level: 0, next: 1 };
   return { level: info.level, next: info.next_level };
 }
+
+/** Original icon bands: level 100 has its own final artwork (index 10). */
+export function levelIconIndex(level: number): number {
+  if (level >= 100) return 10;
+  return Math.max(0, Math.min(9, Math.floor((Math.max(1, level) - 1) / 10)));
+}
