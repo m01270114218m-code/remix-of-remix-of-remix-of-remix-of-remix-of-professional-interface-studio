@@ -10,6 +10,15 @@ import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
 import { fetchBag, fetchBagCatalog, keys, setCatalogItemEquipped, type StoreCatalogKind } from "@/lib/rooms-data";
 import { daysLeft } from "@/lib/store-catalog";
+import { levelAsset } from "@/lib/level-assets";
+import { fetchLevelEntrance, saveLevelEntrance, type LevelEntranceType } from "@/lib/rooms-data";
+
+const LEVEL_ENTRANCE_TYPES: { id: LevelEntranceType; label: string; tab: number }[] = [
+  { id: "wealth", label: "الثروة", tab: 0 },
+  { id: "charm", label: "السحر", tab: 1 },
+  { id: "active", label: "النشاط", tab: 2 },
+  { id: "game", label: "الألعاب", tab: 3 },
+];
 
 const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
   { id: "frame", label: "إطارات الصور" },
@@ -42,6 +51,7 @@ function Bag() {
   const userId = user?.id ?? "";
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
   const catalog = useQuery({ queryKey: ["bag-catalog", userId], queryFn: () => fetchBagCatalog(userId), enabled: !!user, staleTime: 30_000 });
+  const levelEntrance = useQuery({ queryKey: ["level-entrance", userId], queryFn: () => fetchLevelEntrance(userId), enabled: !!user, staleTime: 15_000, refetchOnWindowFocus: true });
   const queryClient = useQueryClient();
   const equip = useMutation({
     mutationFn: ({ id, equipped }: { id: string; equipped: boolean }) => setCatalogItemEquipped(id, equipped),
@@ -52,6 +62,14 @@ function Bag() {
       void queryClient.invalidateQueries({ queryKey: ["profile-bubble"] });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "تعذر تغيير العنصر"),
+  });
+  const activateLevelEntrance = useMutation({
+    mutationFn: (type: LevelEntranceType) => saveLevelEntrance(userId, type),
+    onSuccess: async () => {
+      toast.success("تم تفعيل شريط دخول المستوى");
+      await queryClient.invalidateQueries({ queryKey: ["level-entrance", userId] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "تعذر تفعيل شريط الدخول"),
   });
   const isVideoEntry = (item: { kind: StoreCatalogKind; mimeType: string; image: string }) => {
     if (item.kind !== "entry") return false;
@@ -74,6 +92,49 @@ function Bag() {
         <div className="store-sky absolute inset-x-0 top-0 h-72" />
         <div className="relative">
           <ScreenHeader title="حقيبتي" />
+          <section className="mx-3 mt-3 rounded-2xl border border-store-line/70 bg-store-card/90 p-3" aria-labelledby="level-entrance-title">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 id="level-entrance-title" className="text-sm font-bold text-gold-light">شرائط دخول المستويات</h2>
+              <span className="text-[10px] text-on-media/65">اختر شريطًا واحدًا</span>
+            </div>
+            {!user ? (
+              <p className="py-4 text-center text-xs text-on-media/70">سجّل الدخول لاختيار شريط الدخول وحفظه.</p>
+            ) : levelEntrance.isPending ? (
+              <p className="py-4 text-center text-xs text-on-media/70">جارٍ تحميل شرائط الدخول…</p>
+            ) : levelEntrance.isError ? (
+              <p role="alert" className="py-4 text-center text-xs text-on-media/70">تعذر تحميل شرائط المستويات.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {LEVEL_ENTRANCE_TYPES.map((entry) => {
+                  const level = levelEntrance.data?.levels[entry.id] ?? 1;
+                  const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
+                  const active = levelEntrance.data?.type === entry.id;
+                  const asset = levelAsset(`anim-${entry.tab}-${tier}.svga`);
+                  return (
+                    <div key={entry.id} className={active ? "rounded-xl border border-gold bg-gold/10 p-2" : "rounded-xl border border-store-line bg-black/15 p-2"}>
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="font-bold">{entry.label}</span>
+                        <span className="text-gold-light">LV.{level}</span>
+                      </div>
+                      <div className="flex h-[88px] items-center justify-center overflow-hidden rounded-lg bg-black/20">
+                        <SvgaAssetPlayer src={asset} className="h-full w-full" loops={0} muteAudio contentMode="AspectFit" />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={activateLevelEntrance.isPending || active}
+                        onClick={() => activateLevelEntrance.mutate(entry.id)}
+                        className={active ? "mt-2 h-8 w-full rounded-full border border-gold/60 bg-gold/15 text-xs font-bold text-gold-light" : "btn-gold mt-2 h-8 w-full rounded-full text-xs font-bold disabled:opacity-50"}
+                      >
+                        {active ? "مفعّل حاليًا" : activateLevelEntrance.isPending ? "جارٍ التفعيل…" : "تفعيل"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <p className="mt-2 text-center text-[10px] text-on-media/55">يُحفظ اختيارك على حسابك، ويتحدّث الشريط تلقائيًا عند ترقية المستوى.</p>
+          </section>
+
           <nav className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-3 pb-3" aria-label="أقسام الحقيبة">
             {STORE_CATEGORIES.map((entry) => {
               const active = entry.id === category;
