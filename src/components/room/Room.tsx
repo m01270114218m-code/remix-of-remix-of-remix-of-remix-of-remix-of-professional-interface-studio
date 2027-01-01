@@ -2065,7 +2065,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     <main data-room-mini={isMinimized ? "true" : "false"} aria-hidden={isMinimized || undefined} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", "h-dvh min-h-[100dvh]")} style={isMinimized ? { position: "fixed", left: "-10000px", top: 0, width: "1px", height: "1px", minHeight: 0, maxHeight: "1px", overflow: "hidden", opacity: 0, pointerEvents: "none", zIndex: -1 } : undefined}>
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden">
-          <div className="relative h-[150px] w-[min(94%,360px)]">
+          <div className="relative h-[148px] w-[min(96%,390px)]">
             <SvgaAssetPlayer
               src={entryEffect.src}
               className="size-full"
@@ -2076,11 +2076,11 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             <img
               src={entryEffect.guest.img || IMG.avatar}
               alt=""
-              className="absolute left-[29%] top-1/2 size-[42px] -translate-y-1/2 rounded-full border border-amber-200 object-cover shadow-lg"
+              className="absolute left-[17%] top-1/2 size-[46px] -translate-y-1/2 rounded-full border-2 border-amber-200 object-cover shadow-lg"
             />
-            <span className="absolute left-[48%] top-1/2 flex max-w-[43%] -translate-y-1/2 flex-col items-center text-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
-              <span className="max-w-full truncate text-[11px] font-black">{entryEffect.guest.name}</span>
-              <span className="text-[9px] font-extrabold text-amber-200">{entryEffect.label} · LV.{entryEffect.level}</span>
+            <span className="absolute left-[33%] top-1/2 flex max-w-[55%] -translate-y-1/2 flex-col items-center text-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+              <span className="max-w-full truncate text-[12px] font-black">{entryEffect.guest.name}</span>
+              <span className="text-[10px] font-extrabold text-amber-200">{entryEffect.label} · LV.{entryEffect.level}</span>
             </span>
           </div>
         </div>
