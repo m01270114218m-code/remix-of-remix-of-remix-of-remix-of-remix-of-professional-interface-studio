@@ -11,6 +11,7 @@ import { UserName, SpecialId } from "@/components/app/ui";
 import { UserAccountLevels } from "./user-account-levels";
 import { fetchProfileLevelExperience } from "@/lib/rooms-data";
 import { GAME_TITLES, gameTitleIndex, type LevelInfo } from "@/lib/level";
+import { levelAsset } from "@/lib/level-assets";
 
 export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma" | "bh" | "sd" | "so" | "kw" | "tr" | "tn" | "km" | "dj" | "sy" | "om" | "ps" | "qa" | "lb" | "ly" | "mr";
 
