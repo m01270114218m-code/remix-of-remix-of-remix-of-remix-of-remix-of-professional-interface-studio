@@ -14,7 +14,6 @@ import { daysLeft } from "@/lib/store-catalog";
 const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
   { id: "frame", label: "إطارات الصور" },
   { id: "entry", label: "تأثيرات الدخول" },
-  { id: "entry_bar", label: "أشرطة الدخول" },
   { id: "bubble", label: "فقاعات الدردشة" },
   { id: "sid", label: "الأرقام المميزة" },
 ];
@@ -131,7 +130,7 @@ function Bag() {
                     )}
                   </span>
                   <span className="h-5 w-full truncate px-2 text-center text-[13px] leading-5">{item.name}</span>
-                  {(["frame", "entry", "entry_bar", "bubble"] as StoreCatalogKind[]).includes(item.kind) ? (
+                  {(["frame", "entry", "bubble"] as StoreCatalogKind[]).includes(item.kind) ? (
                     <button
                       type="button"
                       disabled={equip.isPending}
