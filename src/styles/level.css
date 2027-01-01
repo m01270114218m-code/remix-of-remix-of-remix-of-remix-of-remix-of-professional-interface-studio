@@ -1,0 +1,457 @@
+/* My level page: styles carried over from the original page.
+   Every size is a multiple of --u, 1/7.5 of the page width (the original 750px design grid). */
+.lvl {
+  --u: calc(min(100vw, 750px) / 7.5);
+  min-height: 100dvh;
+  color: #111;
+  font-size: calc(0.32 * var(--u));
+  line-height: normal;
+  font-family: "San Francisco", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans CJK", "Droid Sans", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition: background-color 0.2s;
+}
+.lvl * {
+  box-sizing: border-box;
+}
+.lvl :where(h1, h2, h3, p, ul, li, img) {
+  margin: 0;
+  padding: 0;
+  font-size: calc(0.32 * var(--u));
+  font-weight: normal;
+  list-style: none;
+}
+.lvl ::-webkit-scrollbar {
+  width: 0;
+  display: none;
+}
+.lvl .pageIndex {
+  max-width: 750px;
+  margin: 0 auto;
+  height: 100dvh;
+}
+.lvl .pageIndex .scroll {
+  height: calc(100dvh - 1.08 * var(--u));
+}
+.lvl .pageIndex #title .back,
+.lvl .pageIndex .scroll .tab span,
+.lvl .pageIndex .scroll ul li .img_box_effect.clickable {
+  cursor: pointer;
+}
+.lvl .pageIndex #title .back {
+  border: 0;
+  padding: 0;
+  background-color: transparent;
+}
+.lvl .pageIndex .scroll .tab span:focus-visible,
+.lvl .pageIndex #title .back:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.lvl #svgaPlayers {
+  display:block;
+  max-width:100%;
+}
+.lvl .hide {
+  width:100%;
+  height:100dvh;
+  position:fixed;
+  top:0;
+  right:0;
+  bottom:0;
+  left:0;
+  z-index:999;
+  background:rgba(0,0,0,.7);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.lvl .hide .dialog {
+  z-index:9999;
+  width:100%;
+  height:100dvh;
+  left:0;
+  top:0;
+  position:fixed;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.lvl .hide .dialog .content {
+  color:#fff;
+  text-align:center;
+  height:calc(2.5 * var(--u));
+}
+.lvl .hide .dialog .content .title {
+  margin-bottom:calc(.4 * var(--u));
+  font-size:calc(.4 * var(--u));
+}
+.lvl .pageIndex {
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  background:#0c0c30;
+  position:relative;
+}
+.lvl .pageIndex .headerBg {
+  background-size:100% 100%;
+  height:calc(6.23 * var(--u));
+  position:relative;
+}
+.lvl .pageIndex #title {
+  width:calc(7.5 * var(--u));
+  height:calc(.88 * var(--u));
+  position:relative;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 auto;
+}
+.lvl .pageIndex #title .back {
+  position:absolute;
+  top:50%;
+  inset-inline-start:calc(.3 * var(--u));
+  transform:translate(0, -50%);
+  width:calc(.48 * var(--u));
+  height:calc(.48 * var(--u));
+  background-repeat:no-repeat;
+  background-size:100% 100%;
+}
+.lvl .pageIndex #title .title_mid span {
+  font-size:calc(.36 * var(--u));
+  font-weight:700;
+  color:#fff;
+  line-height:calc(.32 * var(--u));
+}
+.lvl .pageIndex .scroll {
+  overflow:hidden;
+  overflow-y:scroll;
+  scrollbar-width:none;
+}
+.lvl .pageIndex .scroll .tab {
+  width:calc(6.9 * var(--u));
+  height:calc(.8 * var(--u));
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:rgba(0,0,0,.3);
+  border-radius:calc(.4 * var(--u)) calc(.4 * var(--u)) calc(.4 * var(--u)) calc(.4 * var(--u));
+  margin:0 auto;
+  margin-top:calc(.1 * var(--u));
+  padding:calc(.1 * var(--u));
+}
+.lvl .pageIndex .scroll .tab span {
+  width:calc(2.23 * var(--u));
+  height:calc(.6 * var(--u));
+  border-radius:calc(.4 * var(--u)) calc(.4 * var(--u)) calc(.4 * var(--u)) calc(.4 * var(--u));
+  opacity:1;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:calc(.3 * var(--u));
+  font-weight:500;
+  color:#fff;
+  line-height:calc(.44 * var(--u));
+}
+.lvl .pageIndex .scroll .tab .tabSelect {
+  font-size:calc(.28 * var(--u));
+  font-weight:700;
+  color:#0c0c30;
+  line-height:calc(.42 * var(--u));
+  background:#fff;
+  opacity:1;
+}
+.lvl .pageIndex .scroll .level_card {
+  width:calc(6.9 * var(--u));
+  height:calc(3.62 * var(--u));
+  background:no-repeat;
+  background-size:100% 100%;
+  display:flex;
+  margin:calc(.4 * var(--u)) auto 0;
+  flex-direction:column;
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:0 calc(.3 * var(--u));
+  margin:calc(.3 * var(--u)) auto;
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_left {
+  width:calc(1.2 * var(--u));
+  height:calc(1.2 * var(--u));
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  position:relative;
+  margin-inline-end:calc(.3 * var(--u));
+  border-radius:50%;
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_left img {
+  width:calc(1.1 * var(--u));
+  height:calc(1.1 * var(--u));
+  object-fit:cover;
+  border-radius:50%;
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_left .heard_left_bg {
+  position:absolute;
+  width:calc(1.4 * var(--u));
+  height:calc(.5 * var(--u));
+  background-repeat:no-repeat;
+  background-size:100% 100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 auto;
+  top:calc(.8 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_left .heard_left_bg span {
+  font-size:calc(.24 * var(--u));
+  font-weight:400;
+  color:#662a00;
+  line-height:calc(.24 * var(--u));
+  margin-top:calc(.22 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_right {
+  width:calc(4.8 * var(--u));
+  display:flex;
+  justify-content:center;
+  flex-direction:column;
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_right h2 {
+  font-size:calc(.36 * var(--u));
+  font-weight:700;
+  color:#fff;
+  line-height:calc(.54 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_right .heard_progress_box {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:calc(.08 * var(--u)) auto;
+  position:relative;
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_right .heard_progress_box .heard_progress {
+  display:flex;
+  position:relative;
+  margin:0 auto;
+  width:calc(4.8 * var(--u));
+  height:calc(.14 * var(--u));
+  background:rgba(255,255,255,.3);
+  border-radius:calc(.07 * var(--u)) calc(.07 * var(--u)) calc(.07 * var(--u)) calc(.07 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_right .heard_progress_box .heard_progress .heard_progress_show {
+  max-width:100%;
+  position:absolute;
+  z-index:5;
+  height:calc(.14 * var(--u));
+  background-repeat:no-repeat;
+  background-size:100% 100%;
+  border-radius:calc(.07 * var(--u)) calc(.07 * var(--u)) calc(.07 * var(--u)) calc(.07 * var(--u));
+  opacity:1;
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_right .heard_progress_box .heard_progress .heard_ellipse {
+  background-repeat:no-repeat;
+  background-size:100% 100%;
+  width:calc(.3 * var(--u));
+  height:calc(.3 * var(--u));
+  z-index:10;
+  position:absolute;
+  top:calc(-0.08 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_right .heard_level_box {
+  width:calc(4.8 * var(--u));
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.lvl .pageIndex .scroll .level_card .level_card_heard .heard_right .heard_level_box span {
+  font-size:calc(.24 * var(--u));
+  font-weight:400;
+  color:#fff;
+  line-height:calc(.36 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_bottom {
+  width:calc(6.3 * var(--u));
+  height:calc(1.52 * var(--u));
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 calc(.3 * var(--u));
+  margin-top:calc(.1 * var(--u));
+  border-radius:calc(.3 * var(--u)) calc(.3 * var(--u)) calc(.3 * var(--u)) calc(.3 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_bottom .bottom_box {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 auto;
+  flex-direction:column;
+  position:relative;
+  text-align:center;
+}
+.lvl .pageIndex .scroll .level_card .level_card_bottom .bottom_box h3 {
+  font-size:calc(.4 * var(--u));
+  font-weight:700;
+  color:#fff;
+  line-height:calc(.4 * var(--u));
+  margin-bottom:calc(.16 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_bottom .bottom_box span {
+  font-size:calc(.24 * var(--u));
+  font-weight:400;
+  color:#fff;
+  line-height:calc(.36 * var(--u));
+  width:calc(2.5 * var(--u));
+}
+.lvl .pageIndex .scroll .level_card .level_card_bottom .hr {
+  width:calc(.01 * var(--u));
+  height:calc(.96 * var(--u));
+  background-repeat:no-repeat;
+  background-size:100% 100%;
+}
+.lvl .pageIndex .scroll h1 {
+  font-size:calc(.32 * var(--u));
+  font-weight:700;
+  color:#fff;
+  line-height:calc(.48 * var(--u));
+  padding-inline-start:calc(.3 * var(--u));
+  margin-top:calc(.4 * var(--u));
+  margin-bottom:calc(.16 * var(--u));
+  text-align:center;
+}
+.lvl .pageIndex .scroll p {
+  font-size:calc(.28 * var(--u));
+  font-weight:400;
+  color:#fff;
+  line-height:calc(.42 * var(--u));
+  padding:0 calc(.3 * var(--u));
+  opacity:.6;
+  text-align:center;
+}
+.lvl .pageIndex .scroll ul {
+  margin:calc(.24 * var(--u)) calc(.3 * var(--u)) calc(.4 * var(--u));
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.lvl .pageIndex .scroll ul li {
+  width:calc(6.9 * var(--u));
+  height:calc(.9 * var(--u));
+  display:grid;
+  grid-template-columns:.8fr 1fr 1.2fr;
+  background:rgba(255,255,255,.05);
+}
+.lvl .pageIndex .scroll ul li span {
+  font-size:calc(.3 * var(--u));
+  font-weight:400;
+  color:#fff;
+  line-height:calc(.42 * var(--u));
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 auto;
+}
+.lvl .pageIndex .scroll ul li .img_box {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 auto;
+}
+.lvl .pageIndex .scroll ul li .img_box img {
+  width:calc(1.12 * var(--u));
+  height:calc(.48 * var(--u));
+  object-fit:contain;
+}
+.lvl .pageIndex .scroll ul li .game_title_box {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 auto;
+  width:calc(1.84 * var(--u));
+  position:relative;
+}
+.lvl .pageIndex .scroll ul li .game_title_box img {
+  width:calc(1.84 * var(--u));
+  height:calc(.48 * var(--u));
+  object-fit:contain;
+}
+.lvl .pageIndex .scroll ul li .game_title_box span {
+  position:absolute;
+  top:calc(.03 * var(--u));
+  right:calc(.2 * var(--u));
+  bottom:0;
+  left:calc(.38 * var(--u));
+  margin:0;
+  justify-content:center;
+  font-size:calc(.14 * var(--u));
+  font-weight:700;
+  color:#fff;
+  font-style:oblique;
+  white-space:nowrap;
+}
+.lvl .pageIndex .scroll ul li .img_box_effect {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0 auto;
+}
+.lvl .pageIndex .scroll ul li .img_box_effect img {
+  width:calc(2.5 * var(--u));
+  height:calc(.58 * var(--u));
+  object-fit:contain;
+}
+.lvl .pageIndex .scroll ul li .img_box_game img {
+  width:calc(1.23 * var(--u)) !important;
+}
+.lvl .pageIndex .scroll ul li .img_box img {
+  width:calc(1.12 * var(--u));
+  height:calc(.48 * var(--u));
+}
+.lvl .pageIndex .scroll ul li:nth-child(2n-1) {
+  background:rgba(255,255,255,.1);
+}
+.lvl .pageIndex .scroll ul.game_level_list {
+  border-radius:calc(.3 * var(--u));
+}
+.lvl .pageIndex .scroll ul.game_level_list li {
+  width:calc(9.1 * var(--u));
+  grid-template-columns:calc(1.84 * var(--u)) calc(2.2 * var(--u)) calc(2.3 * var(--u)) calc(2.76 * var(--u));
+}
+.lvl .pageIndex .scroll ul .level_list_top {
+  border-radius:calc(.3 * var(--u)) calc(.3 * var(--u)) 0 0;
+}
+.lvl .pageIndex .scroll ul .level_list_top span {
+  font-size:calc(.3 * var(--u));
+  font-weight:700;
+  color:#fff;
+  line-height:calc(.42 * var(--u));
+}
+.lvl .pageIndex .scroll ul .last {
+  border-radius:0 0 calc(.3 * var(--u)) calc(.3 * var(--u));
+}
+.lvl .pageIndex .scroll ul .last .img_box img {
+  width:calc(1.28 * var(--u));
+  height:calc(.48 * var(--u));
+  object-fit:contain;
+}
+.lvl .pageIndex .scroll ul .last .img_box_game img {
+  width:calc(1.23 * var(--u)) !important;
+}
+.lvl .pageIndex .dialog {
+  z-index:100;
+  width:100%;
+  height:100dvh;
+  left:0;
+  top:0;
+  position:fixed;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.lvl[dir="rtl"] .pageIndex #title .back {
+  transform: translateY(-50%) rotateY(180deg);
+}
