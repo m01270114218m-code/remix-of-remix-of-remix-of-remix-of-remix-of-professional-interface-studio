@@ -17,9 +17,9 @@ type ExperiencePayload = {
   avatar: string;
 };
 
-function makeLevel(value: unknown, step: number, maxLevel: number) {
+function makeLevel(value: unknown, step: number, maxLevel: number, levelOverride?: unknown) {
   const current = Math.max(0, Number(value) || 0);
-  const level = Math.min(maxLevel, Math.floor(current / step) + 1);
+  const computedLevel = Math.floor(current / step) + 1;\n  const level = Math.min(maxLevel, Math.max(computedLevel, Number(levelOverride) || 1));
   const low = (level - 1) * step;
   const next = level * step;
   return { level, next_level: Math.min(maxLevel, level + 1), current, low, next };
@@ -55,7 +55,7 @@ function WealthPreview() {
         const maxLevel = Math.min(100, Math.max(1, Number(gameConfig.max_level) || 100));
         setPayload({
           levels: {
-            wealth: makeLevel(result.wealth_xp, wealthStep, maxLevel),
+            wealth: makeLevel(result.wealth_xp, wealthStep, maxLevel, result.wealth_level),
             charm: makeLevel(result.charm_xp, wealthStep, maxLevel),
             active: makeLevel(result.activity_xp, wealthStep, maxLevel),
             game: makeLevel(result.game_xp, gameStep, maxLevel),
