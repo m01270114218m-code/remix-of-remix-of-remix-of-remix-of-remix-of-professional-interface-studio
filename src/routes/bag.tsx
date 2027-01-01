@@ -10,7 +10,7 @@ import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
 import { fetchBag, fetchBagCatalog, keys, setCatalogItemEquipped, type StoreCatalogKind } from "@/lib/rooms-data";
 import { daysLeft } from "@/lib/store-catalog";
-import { levelAsset } from "@/lib/level-assets";
+import { levelAssetOrNull } from "@/lib/level-assets";
 import { fetchLevelEntrance, saveLevelEntrance, type LevelEntranceType } from "@/lib/rooms-data";
 
 const LEVEL_ENTRANCE_TYPES: { id: LevelEntranceType; label: string; tab: number }[] = [
@@ -101,16 +101,16 @@ function Bag() {
               <ul className="grid grid-cols-2 gap-2.5">
                 {LEVEL_ENTRANCE_TYPES.map((entry) => {
                   const level = levelEntrance.data!.levels[entry.id] ?? 1;
-                  const tier = level >= 100 ? 10 : Math.max(0, Math.floor((level - 1) / 10));
+                  const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
                   const active = levelEntrance.data!.type === entry.id;
-                  const asset = levelAsset("anim-" + entry.tab + "-" + tier + ".svga");
+                  const asset = levelAssetOrNull("anim-" + entry.tab + "-" + tier + ".svga");
                   return (
                     <li key={entry.id} className="flex h-[190px] min-w-0 flex-col items-center overflow-hidden rounded-2xl border-2 border-store-line/60 bg-store-card pb-2">
                       <span className="flex w-full items-center justify-between bg-store-line/70 px-2.5 py-1 text-xs text-gold-light">
                         <span>دائم</span><span className="font-bold">{entry.label} · LV.{level}</span>
                       </span>
                       <span className="relative flex h-[105px] w-full shrink-0 items-center justify-center overflow-hidden px-1">
-                        <SvgaAssetPlayer src={asset} className="size-full" loops={0} muteAudio contentMode="AspectFit" />
+                        {asset ? <SvgaAssetPlayer src={asset} className="size-full" loops={0} muteAudio contentMode="AspectFit" /> : <span className="text-xs text-on-media/60">الشريط غير متاح</span>}
                       </span>
                       <span className="mt-1 h-5 w-full truncate px-2 text-center text-[12px] leading-5 text-on-media">{"شريط دخول " + entry.label}</span>
                       <button type="button" disabled={activateLevelEntrance.isPending || active} onClick={() => activateLevelEntrance.mutate(entry.id)} className={active ? "mt-1 h-8 min-h-8 shrink-0 rounded-full border border-gold/70 bg-gold/15 px-4 text-xs font-bold text-gold-light disabled:opacity-50" : "btn-gold mt-1 h-8 min-h-8 shrink-0 rounded-full px-4 text-xs font-bold disabled:opacity-50"}>
