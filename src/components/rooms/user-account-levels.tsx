@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchEntryBar, fetchProfileLevelExperience } from "@/lib/rooms-data";
-import { GAME_TITLES, gameTitleIndex } from "@/lib/level";
+import { GAME_TITLES, gameTitleIndex, levelIconIndex } from "@/lib/level";
 import { levelAsset } from "@/lib/level-assets";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
 
@@ -57,7 +57,7 @@ export function UserAccountLevels({
   }) : -1;
   const bar = entryBar.data ?? null;
   const barMime = bar?.mimeType.toLowerCase() ?? "";
-  const iconIndex = wealthLevel > 0 ? Math.min(10, Math.floor((wealthLevel - 1) / 10)) : -1;
+  const iconIndex = wealthLevel > 0 ? levelIconIndex(wealthLevel) : -1;
   const size = compact ? "size-[18px]" : "size-6";
 
   if (wealthLevel <= 0 && titleIndex < 0 && !bar) return null;
