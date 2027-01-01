@@ -19,8 +19,6 @@ import { useIsAdmin } from "@/hooks/use-admin";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthUser } from "@/hooks/use-auth";
 import { useFrame } from "@/hooks/use-wallet";
-import { levelAsset } from "@/lib/level-assets";
-import { levelIconIndex } from "@/lib/level";
 import { banUser, cpAction, fetchCp, fetchCpPending, sendCp, canBan, canBlock, canFollow, fetchEntries, fetchIsFollowing, fetchUserFollowingCount, followUser, unfollowUser, fetchIsBanned, fetchMyFamily, fetchProfile, fetchProfilePhotos, fetchProfileLiveRoom, fetchUserFollowersCount, keys, unbanUser } from "@/lib/rooms-data";
 
 type View = "moments" | "medals" | "relations";
@@ -426,21 +424,11 @@ function ProfilePage() {
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-2.5">
-                    <Link to="/wealth" className="grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-wealth px-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs text-on-media">مستوى الثروة</p>
-                        <p className="text-lg font-bold leading-6 text-on-media" dir="ltr" style={{ textAlign: "right" }}>
-                          Lv.{Math.max(1, Math.min(100, Number(p.level) || 1))}
-                        </p>
+                    <Link to="/wealth" className="flex h-16 min-w-0 items-center rounded-lg bg-wealth px-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs text-on-media">مستويات الحساب</p>
+                        <UserBadges className="justify-start" userId={profileId} level={Number(p.level ?? 0)} />
                       </div>
-                      <span className="grid size-10 place-items-center">
-                        <img
-                          src={levelAsset(`icon-0-${levelIconIndex(Math.max(1, Math.min(100, Number(p.level) || 1)))}.png`)}
-                          alt=""
-                          loading="lazy"
-                          className="size-10 object-contain"
-                        />
-                      </span>
                     </Link>
 
                   </div>
