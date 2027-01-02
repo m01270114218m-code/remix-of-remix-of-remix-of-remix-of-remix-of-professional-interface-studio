@@ -55,7 +55,7 @@ export function UserAccountLevels({
 
   return (
     <ul
-      className={`flex min-w-0 flex-nowrap items-center justify-center gap-2 ${className}`}
+      className={`flex min-w-0 flex-nowrap items-center justify-center gap-1 ${className}`}
       aria-label="مستويات الثروة والسحر والنشاط والألعاب"
     >
       {LEVEL_TYPES.map(({ key, label, tab }) => {
