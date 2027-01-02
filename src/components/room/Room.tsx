@@ -883,7 +883,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       void supabase.removeChannel(channel);
     };
   }, []);
-  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string; level: number; label: string } | null>(null);
+  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
   const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; senderName: string; quantity: number; expected: number; timer: number | null }>());
@@ -1100,12 +1100,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     playedEntryUsers.current.add(entering.uid);
     void fetchLevelEntrance(entering.uid).then((selected) => {
       if (!selected.type || !selected.assetName) return;
-      const labels: Record<string, string> = { wealth: "الثروة", charm: "السحر", active: "النشاط", game: "الألعاب" };
       setEntryEffect({
         guest: entering,
         src: levelAsset(selected.assetName),
-        level: selected.level,
-        label: labels[selected.type] ?? "المستوى",
       });
     }).catch((error) => {
       playedEntryUsers.current.delete(entering.uid);
@@ -2071,17 +2068,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
               className="size-full"
               loops={1}
               contentMode="AspectFit"
+              dynamicImage={entryEffect.guest.img || IMG.avatar}
+              dynamicImageKey="Avatar"
+              dynamicText={entryEffect.guest.name || "مستخدم"}
+              dynamicTextKey="test"
               onFinished={() => setEntryEffect(null)}
             />
-            <img
-              src={entryEffect.guest.img || IMG.avatar}
-              alt=""
-              className="absolute left-[17%] top-1/2 size-[46px] -translate-y-1/2 rounded-full border-2 border-amber-200 object-cover shadow-lg"
-            />
-            <div className="absolute left-[33%] top-1/2 flex max-w-[55%] -translate-y-1/2 flex-col items-start gap-0.5 rounded-xl border border-amber-200/90 bg-black/70 px-3 py-1.5 text-right shadow-lg">
-              <span className="max-w-full truncate text-[13px] font-black leading-tight text-white">{entryEffect.guest.name || "مستخدم"}</span>
-              <span className="max-w-full truncate text-[10px] font-bold leading-tight text-amber-200">{"شريط " + entryEffect.label}</span>
-            </div>
           </div>
         </div>
       ) : null}
