@@ -60,7 +60,7 @@ function ensurePlayerLibrary() {
   return playerLibrary;
 }
 
-export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFit", naturalSize = false, onFinished, onDuration }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; naturalSize?: boolean; onFinished?: () => void; onDuration?: (durationMs: number) => void }) {
+export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = false, muteAudio = false, contentMode = "AspectFit", naturalSize = false, dynamicImage, dynamicImageKey, dynamicText, dynamicTextKey, onFinished, onDuration }: { src: string; className?: string; loops?: number; staticFrame?: boolean; muteAudio?: boolean; contentMode?: "AspectFill" | "AspectFit"; naturalSize?: boolean; dynamicImage?: string; dynamicImageKey?: string; dynamicText?: string; dynamicTextKey?: string; onFinished?: () => void; onDuration?: (durationMs: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const onFinishedRef = useRef(onFinished);
   const onDurationRef = useRef(onDuration);
@@ -92,6 +92,17 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       const videoItem = await loadVideoItem(src, host.current, SVGA);
       if (cancelled || !host.current) return;
       player.setVideoItem(videoItem);
+      // Replace the original designer-provided SVGA slots before playback.
+      // These keys are embedded in the original Zaffa entrance-strip assets.
+      if (dynamicImage && dynamicImageKey) player.setImage(dynamicImage, dynamicImageKey);
+      if (dynamicText && dynamicTextKey) {
+        player.setText({
+          text: dynamicText,
+          family: "Arial, Tahoma, sans-serif",
+          size: "22px",
+          color: "#173c3a",
+        }, dynamicTextKey);
+      }
       const frameCount = Number(videoItem?.frames ?? videoItem?.framesCount ?? 0);
       const frameRate = Number(videoItem?.FPS ?? videoItem?.fps ?? videoItem?.frameRate ?? 20);
       if (frameCount > 0 && frameRate > 0) onDurationRef.current?.((frameCount / frameRate) * 1000);
