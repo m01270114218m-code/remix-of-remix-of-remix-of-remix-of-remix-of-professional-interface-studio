@@ -142,8 +142,15 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
     <div className={`flex min-w-0 flex-col items-center gap-0.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
       <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
         <UserAccountLevels userId={userId} fallbackLevel={level} />
-        {gameBadge ? <span className="inline-flex shrink-0 items-center gap-1" title={gameTitleName}><img src={gameBadge} alt={gameTitleName} loading="lazy" decoding="async" className="size-11 shrink-0 object-contain drop-shadow" /><span className="max-w-16 text-[10px] font-semibold leading-tight text-center">{gameTitleName}</span></span> : null}
       </div>
+      {gameBadge ? (
+        <div className="flex max-w-full items-center justify-center py-0.5" aria-label={`لقب الألعاب: ${gameTitleName}`}>
+          <span className="inline-flex shrink-0 items-center gap-1" title={gameTitleName}>
+            <img src={gameBadge} alt={gameTitleName} loading="lazy" decoding="async" className="size-11 shrink-0 object-contain drop-shadow" />
+            <span className="max-w-16 text-[10px] font-semibold leading-tight text-center">{gameTitleName}</span>
+          </span>
+        </div>
+      ) : null}
       {badges.length > 0 ? (
         <ul className="flex max-w-full flex-wrap items-center justify-center gap-1" aria-label="الشارات الممنوحة">
           {badges.map((badge) => (
