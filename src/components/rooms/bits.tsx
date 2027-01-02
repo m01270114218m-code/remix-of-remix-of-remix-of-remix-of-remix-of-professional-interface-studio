@@ -145,9 +145,8 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
       </div>
       {gameBadge ? (
         <div className="flex max-w-full items-center justify-center py-0.5" aria-label={`لقب الألعاب: ${gameTitleName}`}>
-          <span className="inline-flex shrink-0 items-center gap-1" title={gameTitleName}>
+          <span className="inline-flex shrink-0 items-center" title={gameTitleName}>
             <img src={gameBadge} alt={gameTitleName} loading="lazy" decoding="async" className="size-11 shrink-0 object-contain drop-shadow" />
-            <span className="max-w-16 text-[10px] font-semibold leading-tight text-center">{gameTitleName}</span>
           </span>
         </div>
       ) : null}
