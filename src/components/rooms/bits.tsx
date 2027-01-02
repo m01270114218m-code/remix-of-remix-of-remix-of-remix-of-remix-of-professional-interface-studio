@@ -133,7 +133,7 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
   const gameXp = Math.max(0, Number(levelExperience.data?.game_xp ?? 0));
   const gameStep = Math.max(1, Number(levelExperience.data?.game_config?.xp_per_level ?? 1_500_000));
   const gameLevel = Math.max(1, Number(levelExperience.data?.game_level) || Math.floor(gameXp / gameStep) + 1);
-  const gameTitleIndex = gameXp <= 0 ? 0 : Math.min(11, Math.max(1, Math.ceil(gameLevel / 10)));
+  const gameTitleIndex = gameXp <= 0 ? 0 : gameLevel >= 100 ? 11 : Math.max(1, Math.ceil(gameLevel / 10));
   const gameTitleAssetIndex = gameXp <= 0 ? 0 : Math.min(10, gameTitleIndex - 1);
   const gameBadge = levelAssetOrNull("game-title-" + gameTitleAssetIndex + ".png");
   const gameTitleName = GAME_TITLES[gameTitleIndex];
