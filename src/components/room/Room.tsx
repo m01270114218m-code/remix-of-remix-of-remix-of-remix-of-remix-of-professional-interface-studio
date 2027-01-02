@@ -1099,6 +1099,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
     let active = true;
+    let completed = false;
     void Promise.all([
       fetchLevelEntrance(entering.uid),
       fetchEntries(entering.uid),
@@ -1110,6 +1111,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         playedEntryUsers.current.delete(entering.uid);
         return;
       }
+      completed = true;
       setEntryEffect({
         guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
         src,
@@ -1119,7 +1121,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       playedEntryUsers.current.delete(entering.uid);
       console.warn("[room-entry] Could not load the user's entrance animation and level strip", error);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (!completed) playedEntryUsers.current.delete(entering.uid);
+    };
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.wealth, user.city, user.gifts, user.fans]);
 
   const frameUsersKey = [...new Set(roomSync.seats.map((seat) => seat.user_id).filter((id): id is string => !!id))].sort().join("|");
@@ -2096,7 +2101,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                   dynamicTextKey="test"
                   onFinished={() => { if (!entryEffect.src) setEntryEffect(null); }}
                 />
-              ) : entryEffect.normalEntry.mimeType.toLowerCase().startsWith("video/") || /\\.(mp4|webm)/i.test(entryEffect.normalEntry.url) ? (
+              ) : entryEffect.normalEntry.mimeType.toLowerCase().startsWith("video/") || entryEffect.normalEntry.url.toLowerCase().includes(".mp4") || entryEffect.normalEntry.url.toLowerCase().includes(".webm") ? (
                 <video src={entryEffect.normalEntry.url} className="size-full object-contain" autoPlay muted playsInline />
               ) : (
                 <img src={entryEffect.normalEntry.url} alt="" className="size-full object-contain" />
