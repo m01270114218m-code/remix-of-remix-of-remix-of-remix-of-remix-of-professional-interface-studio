@@ -884,11 +884,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     };
   }, []);
   const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string } | null>(null);
-  const entryStripTimer = useRef<number | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
-  useEffect(() => () => {
-    if (entryStripTimer.current !== null) window.clearTimeout(entryStripTimer.current);
-  }, []);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
   const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; senderName: string; quantity: number; expected: number; timer: number | null }>());
   const completedIncomingGiftBatches = useRef(new Set<string>());
@@ -1104,16 +1100,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     playedEntryUsers.current.add(entering.uid);
     void fetchLevelEntrance(entering.uid).then((selected) => {
       if (!selected.type || !selected.assetName) return;
-      // Let the user's normal entrance animation finish first. The level
-      // strip is queued afterwards; it must never replace the entrance effect.
-      if (entryStripTimer.current !== null) window.clearTimeout(entryStripTimer.current);
-      entryStripTimer.current = window.setTimeout(() => {
-        setEntryEffect({
-          guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
-          src: levelAsset(selected.assetName),
-        });
-        entryStripTimer.current = null;
-      }, 2200);
+      // Play the original entrance animation and the selected level strip
+      // together. Keep the real profile avatar URL and display name intact.
+      setEntryEffect({
+        guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
+        src: levelAsset(selected.assetName),
+      });
     }).catch((error) => {
       playedEntryUsers.current.delete(entering.uid);
       console.warn("[room-entry] Could not load selected level entrance strip", error);
