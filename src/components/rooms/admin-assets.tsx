@@ -52,7 +52,7 @@ export function AdminAssets() {
   const queryClient = useQueryClient();
   const { user } = useAuthUser();
   const [section, setSection] = useState<(typeof sections)[number]["value"]>("gift");
-  const [filterSection, setFilterSection] = useState<string>("gift");
+  const [filterSection, setFilterSection] = useState<string>("all");
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("0");
   const [file, setFile] = useState<File | null>(null);
@@ -215,7 +215,7 @@ export function AdminAssets() {
   });
 
   const selected = useMemo(() => catalog.data?.find((x: any) => x.id === catalogId), [catalog.data, catalogId]);
-  const visibleAssets = (assets.data ?? []).filter((asset: any) => filterSection === "all" || asset.section === filterSection);
+  const visibleAssets = (assets.data ?? []).filter((asset: any) => filterSection === "all" || (filterSection === "svga" ? String(asset.mime_type ?? "").toLowerCase().includes("svga") || String(asset.storage_path ?? "").toLowerCase().endsWith(".svga") : asset.section === filterSection));
 
   const editCatalog = useMutation({
     mutationFn: async () => {
@@ -321,6 +321,7 @@ export function AdminAssets() {
         <div className="flex items-center justify-between"><h2 className="font-bold">مكتبة الأصول حسب النوع</h2><button type="button" onClick={() => void refresh()} className={secondary}>تحديث</button></div>
         <select value={filterSection} onChange={(e) => setFilterSection(e.target.value)} className="h-10 w-full rounded-xl bg-surface px-3 text-sm" aria-label="تصفية الأصول حسب القسم">
           <option value="all">كل الأقسام</option>
+          <option value="svga">ملفات SVGA فقط</option>
           {sections.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
         {assets.isPending ? <p className="py-6 text-center text-sm text-ink-soft">جارٍ تحميل المكتبة…</p> : assets.isError ? <p className="py-6 text-center text-sm text-destructive">تعذّر تحميل المكتبة</p> : null}
