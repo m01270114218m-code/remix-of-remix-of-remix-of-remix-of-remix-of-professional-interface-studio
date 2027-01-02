@@ -92,9 +92,13 @@ export function AdminAssets() {
       if (error) throw error;
       const rows = data ?? [];
       const signed = rows.length ? await db.storage.from("app-assets").createSignedUrls(rows.map((a: any) => a.storage_path), 3600) : { data: [] };
+      if (signed.error) throw signed.error;
       const byPath = new Map((signed.data ?? []).map((x: any) => [x.path, x.signedUrl]));
       return rows.map((a: any) => ({ ...a, preview: byPath.get(a.storage_path) ?? null }));
     },
+    staleTime: 45 * 60_000,
+    refetchInterval: 45 * 60_000,
+    refetchOnWindowFocus: true,
   });
 
   const catalog = useQuery({
