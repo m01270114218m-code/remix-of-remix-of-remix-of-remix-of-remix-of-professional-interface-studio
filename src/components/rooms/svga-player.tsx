@@ -91,18 +91,11 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       // Parse each signed asset once and share the parsed item across recipients.
       const videoItem = await loadVideoItem(src, host.current, SVGA);
       if (cancelled || !host.current) return;
-      player.setVideoItem(videoItem);
-      // Replace the original designer-provided SVGA slots before playback.
-      // These keys are embedded in the original Zaffa entrance-strip assets.
+      // Bind the original designer-provided slots before attaching the
+      // VideoItem. The SVGA Web player applies dynamic replacements at load.
       if (dynamicImage && dynamicImageKey) player.setImage(dynamicImage, dynamicImageKey);
-      if (dynamicText && dynamicTextKey) {
-        player.setText({
-          text: dynamicText,
-          family: "Arial, Tahoma, sans-serif",
-          size: "22px",
-          color: "#173c3a",
-        }, dynamicTextKey);
-      }
+      if (dynamicText && dynamicTextKey) player.setText(dynamicText, dynamicTextKey);
+      player.setVideoItem(videoItem);
       const frameCount = Number(videoItem?.frames ?? videoItem?.framesCount ?? 0);
       const frameRate = Number(videoItem?.FPS ?? videoItem?.fps ?? videoItem?.frameRate ?? 20);
       if (frameCount > 0 && frameRate > 0) onDurationRef.current?.((frameCount / frameRate) * 1000);
