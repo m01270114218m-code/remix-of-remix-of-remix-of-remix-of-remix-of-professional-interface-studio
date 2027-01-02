@@ -889,7 +889,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       if (!current || current.guest.uid !== uid) return current;
       if (layer === "level" && current.levelIndex + 1 < current.levelSources.length) {
         const nextIndex = current.levelIndex + 1;
-        return { ...current, levelIndex: nextIndex, src: current.levelSources[nextIndex] };
+        const nextSrc = current.levelSources[nextIndex];
+        if (nextSrc) return { ...current, levelIndex: nextIndex, src: nextSrc };
       }
       const next = layer === "normal" ? { ...current, normalDone: true } : { ...current, levelDone: true };
       return next.normalDone && next.levelDone ? null : next;
