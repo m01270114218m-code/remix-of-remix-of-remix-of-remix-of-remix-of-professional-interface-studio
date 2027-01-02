@@ -203,6 +203,7 @@ export function AssetPicker({ assets, section, value, onChange, userId, onUpload
   const [previewAsset, setPreviewAsset] = useState<AssetRow | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = assets.filter(a => a.is_active !== false
+    && assetType(a.mime || a.mime_type || '') !== 'audio'
     && (all || (a.sections?.includes(section) ?? a.section === section) || a.id === value)
     && (!search.trim() || a.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
   useEffect(() => {
@@ -239,15 +240,7 @@ export function AssetPicker({ assets, section, value, onChange, userId, onUpload
       {list.slice(0, visibleCount).map(a => {
         const kind = assetType(a.mime || a.mime_type || '');
         return <button type="button" key={a.id} title={a.name} onClick={() => { if (!(a.sections?.includes(section) ?? a.section === section)) { void (supabase as any).from('asset_section_assignments').upsert({ asset_id: a.id, section }, { onConflict: 'asset_id,section', ignoreDuplicates: true }).then(({ error }: { error: { message: string } | null }) => { if (error) console.warn('[assets] section assignment failed:', error.message); else void onUploaded(); }); } onChange(a.id); setPreviewAsset(a); }} className={`relative grid aspect-square place-items-center overflow-hidden rounded-xl bg-muted p-1 ${a.id === value ? 'ring-2 ring-primary' : ''}`}>
-          {(a.url || previewUrls[a.id]) && (kind === 'image' || kind === 'gif') ? (
-            <img
-              src={a.url || previewUrls[a.id] || ''}
-              alt={a.name}
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-contain"
-            />
-          ) : (a.url || previewUrls[a.id]) && (kind === 'svga' || kind === 'video') ? (
+          {(a.url || previewUrls[a.id]) && (kind === 'svga' || kind === 'video' || kind === 'gif') ? (
             <Media
               src={a.url || previewUrls[a.id] || ''}
               mime={a.mime || a.mime_type || ''}
@@ -257,12 +250,8 @@ export function AssetPicker({ assets, section, value, onChange, userId, onUpload
               autoPlay
               className="absolute inset-0 h-full w-full object-contain"
             />
-          ) : (a.url || previewUrls[a.id]) && kind === 'audio' ? (
-            <div className="absolute inset-0 flex items-center justify-center p-1">
-              <Media src={a.url || previewUrls[a.id] || ''} mime={a.mime || a.mime_type || ''} alt={a.name} controls className="w-full" />
-            </div>
           ) : (
-            <span className="relative z-[1] px-1 text-center text-[9px] font-bold text-muted-foreground">{kind === 'other' ? 'ملف' : 'جارٍ التحميل'}</span>
+            <span className="relative z-[1] px-1 text-center text-[9px] font-bold text-muted-foreground">{kind === 'image' ? 'أصل ثابت' : kind === 'other' ? 'ملف' : 'جارٍ التحميل'}</span>
           )}
           {a.id === value && <span className="absolute left-1 top-1 z-[2] grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" strokeWidth={3} /></span>}
         </button>;
@@ -276,13 +265,12 @@ export function AssetPicker({ assets, section, value, onChange, userId, onUpload
             const previewUrl = previewAsset.url || previewUrls[previewAsset.id] || '';
             const previewKind = assetType(previewAsset.mime || previewAsset.mime_type || '');
             if (!previewUrl) return <span className="text-xs font-bold text-white">جارٍ تجهيز المعاينة…</span>;
-            if (previewKind === 'audio') return <Media src={previewUrl} mime={previewAsset.mime || previewAsset.mime_type || ''} controls className="w-full" />;
-            if (previewKind === 'other') return <span className="text-xs font-bold text-white">لا تتوفر معاينة لهذا النوع</span>;
+            if (previewKind === 'audio') return <span className="text-xs font-bold text-white">الأصول الصوتية مخفية في لوحة التحكم</span>;
+            if (previewKind === 'image' || previewKind === 'other') return <span className="text-xs font-bold text-white">لا يتم عرض الصور الثابتة أو الملفات غير المتحركة هنا</span>;
             if (previewAs === 'frame' || (!previewAs && section === 'frame')) return <div className="relative grid h-36 w-36 place-items-center">
-              <img src={avatarAt(0)} alt="صورة مستخدم للمعاينة" className="h-24 w-24 rounded-full object-cover" />
               <Media src={previewUrl} mime={previewAsset.mime || previewAsset.mime_type || ''} alt={previewAsset.name} muted loop controls={false} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
             </div>;
-            return <Media src={previewUrl} mime={previewAsset.mime || previewAsset.mime_type || ''} alt={previewAsset.name} muted loop controls={previewKind === 'video'} className="max-h-64 w-full object-contain" />;
+            return <Media src={previewUrl} mime={previewAsset.mime || previewAsset.mime_type || ''} alt={previewAsset.name} muted loop autoPlay={true} controls={false} className="max-h-64 w-full object-contain" />;
           })()}
         </div>
         <p className="text-center text-xs font-bold text-navy">{previewAsset.name}</p>
