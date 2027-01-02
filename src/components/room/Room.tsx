@@ -883,10 +883,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       void supabase.removeChannel(channel);
     };
   }, []);
-  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string | null; normalEntry: ProfileCatalogAsset | null; normalDone: boolean; levelDone: boolean } | null>(null);
+  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string | null; levelSources: string[]; levelIndex: number; normalEntry: ProfileCatalogAsset | null; normalDone: boolean; levelDone: boolean } | null>(null);
   const finishEntryLayer = useCallback((uid: string, layer: "normal" | "level") => {
     setEntryEffect((current) => {
       if (!current || current.guest.uid !== uid) return current;
+      if (layer === "level" && current.levelIndex + 1 < current.levelSources.length) {
+        const nextIndex = current.levelIndex + 1;
+        return { ...current, levelIndex: nextIndex, src: current.levelSources[nextIndex] };
+      }
       const next = layer === "normal" ? { ...current, normalDone: true } : { ...current, levelDone: true };
       return next.normalDone && next.levelDone ? null : next;
     });
@@ -1115,12 +1119,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       void Promise.all([fetchLevelEntrance(entering.uid), fetchEntries(entering.uid)]).then(([selected, entries]) => {
         if (!active) return;
         const normalEntry = entries.find((asset) => !!asset.url) ?? null;
-        const src = selected.type && selected.assetName ? levelAsset(selected.assetName) : null;
-        if (!normalEntry && !src) { playedEntryUsers.current.delete(entering.uid); return; }
+        const levelSources = selected.assetNames.map((assetName) => levelAsset(assetName));
+        const src = levelSources[0] ?? null;
+        if (!normalEntry && levelSources.length === 0) { playedEntryUsers.current.delete(entering.uid); return; }
         completed = true;
         setEntryEffect({
           guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
-          src, normalEntry, normalDone: !normalEntry, levelDone: !src,
+          src, levelSources, levelIndex: 0, normalEntry, normalDone: !normalEntry, levelDone: !src,
         });
       }).catch((error) => {
         playedEntryUsers.current.delete(entering.uid);
@@ -1141,12 +1146,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     void Promise.all([fetchLevelEntrance(entering.uid), fetchEntries(entering.uid)]).then(([selected, entries]) => {
       if (!active) return;
       const normalEntry = entries.find((asset) => !!asset.url) ?? null;
-      const src = selected.type && selected.assetName ? levelAsset(selected.assetName) : null;
-      if (!normalEntry && !src) { playedEntryUsers.current.delete(entering.uid); return; }
+      const levelSources = selected.assetNames.map((assetName) => levelAsset(assetName));
+        const src = levelSources[0] ?? null;
+      if (!normalEntry && levelSources.length === 0) { playedEntryUsers.current.delete(entering.uid); return; }
       completed = true;
       setEntryEffect({
         guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
-        src, normalEntry, normalDone: !normalEntry, levelDone: !src,
+        src, levelSources, levelIndex: 0, normalEntry, normalDone: !normalEntry, levelDone: !src,
       });
     }).catch((error) => {
       playedEntryUsers.current.delete(entering.uid);
