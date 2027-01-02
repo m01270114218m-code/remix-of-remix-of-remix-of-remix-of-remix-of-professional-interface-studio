@@ -107,7 +107,7 @@ export function AdminAssets() {
         const signed = await storage.createSignedUrls(batch.map((a: any) => a.storage_path), 3600);
         for (let index = 0; index < batch.length; index += 1) {
           const requestedPath = batch[index]?.storage_path;
-          const item = (signed.data ?? []).find((entry: any) => entry?.path === requestedPath);
+          const item = (signed.data ?? []).find((entry: any) => entry?.path === requestedPath) ?? signed.data?.[index];
           let signedUrl = item?.signedUrl ?? null;
           if (!signedUrl && requestedPath) {
             const retry = await storage.createSignedUrl(requestedPath, 3600);
@@ -254,7 +254,7 @@ export function AdminAssets() {
   });
 
   const selected = useMemo(() => catalog.data?.find((x: any) => x.id === catalogId), [catalog.data, catalogId]);
-  const visibleAssets = (assets.data ?? []).filter((asset: any) => filterSection === "all" || (filterSection === "svga" ? String(asset.mime_type ?? "").toLowerCase().includes("svga") || String(asset.storage_path ?? "").toLowerCase().endsWith(".svga") : asset.section === filterSection));
+  const visibleAssets = (assets.data ?? []).filter((asset: any) => filterSection === "all" || (filterSection === "svga" ? mediaKind(asset.mime_type, asset.storage_path, asset.metadata?.original_name || asset.title) === "svga" : asset.section === filterSection || asset.category === (sections.find((item) => item.value === filterSection)?.category ?? filterSection)));
 
   const editCatalog = useMutation({
     mutationFn: async () => {
