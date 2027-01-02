@@ -91,10 +91,13 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       // Parse each signed asset once and share the parsed item across recipients.
       const videoItem = await loadVideoItem(src, host.current, SVGA);
       if (cancelled || !host.current) return;
-      // SVGAPlayer-Web accepts image URLs directly. Keep the URL intact so
-      // animated avatar formats remain animated in the original Avatar slot.
+      if (cancelled || !host.current) return;
+      // Install the original SVGA template first, then replace its own named
+      // dynamic slots. Keep the avatar URL unchanged so GIF/animated WebP
+      // sources are not converted to a still image before reaching the player.
+      player.setVideoItem(videoItem);
       if (dynamicImage && dynamicImageKey) player.setImage(dynamicImage, dynamicImageKey);
-      // Replace the template placeholder with the member's actual profile name.
+      // Replace the template's demo text with the account's real display name.
       if (dynamicText && dynamicTextKey) {
         player.setText({
           text: dynamicText,
@@ -104,8 +107,6 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
           offset: { x: 0, y: 0 },
         }, dynamicTextKey);
       }
-      if (cancelled || !host.current) return;
-      player.setVideoItem(videoItem);
       const frameCount = Number(videoItem?.frames ?? videoItem?.framesCount ?? 0);
       const frameRate = Number(videoItem?.FPS ?? videoItem?.fps ?? videoItem?.frameRate ?? 20);
       if (frameCount > 0 && frameRate > 0) onDurationRef.current?.((frameCount / frameRate) * 1000);
