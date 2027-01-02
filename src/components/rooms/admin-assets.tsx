@@ -107,7 +107,7 @@ export function AdminAssets() {
         const signed = await storage.createSignedUrls(batch.map((a: any) => a.storage_path), 3600);
         for (let index = 0; index < batch.length; index += 1) {
           const requestedPath = batch[index]?.storage_path;
-          const item = (signed.data ?? []).find((entry: any) => entry?.path === requestedPath) ?? signed.data?.[index];
+          const item = (signed.data ?? []).find((entry: any) => entry?.path === requestedPath);
           let signedUrl = item?.signedUrl ?? null;
           if (!signedUrl && requestedPath) {
             const retry = await storage.createSignedUrl(requestedPath, 3600);
