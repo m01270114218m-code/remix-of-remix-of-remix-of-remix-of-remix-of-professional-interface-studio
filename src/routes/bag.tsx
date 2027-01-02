@@ -10,10 +10,6 @@ import { useAuthUser } from "@/hooks/use-auth";
 import { screenHead } from "@/lib/head";
 import { fetchBag, fetchBagCatalog, keys, setCatalogItemEquipped, type StoreCatalogKind } from "@/lib/rooms-data";
 import { daysLeft } from "@/lib/store-catalog";
-import { levelAssetOrNull } from "@/lib/level-assets";
-import { fetchLevelEntrance } from "@/lib/rooms-data";
-
-const LEVEL_ENTRANCE_ENTRY = { id: "wealth" as const, label: "الثروة", tab: 0 };
 
 const STORE_CATEGORIES: { id: StoreCatalogKind; label: string }[] = [
   { id: "frame", label: "إطارات الصور" },
@@ -46,7 +42,6 @@ function Bag() {
   const userId = user?.id ?? "";
   const bag = useQuery({ queryKey: keys.bag(userId), queryFn: () => fetchBag(userId), enabled: !!user });
   const catalog = useQuery({ queryKey: ["bag-catalog", userId], queryFn: () => fetchBagCatalog(userId), enabled: !!user, staleTime: 30_000 });
-  const levelEntrance = useQuery({ queryKey: ["level-entrance", userId], queryFn: () => fetchLevelEntrance(userId), enabled: !!user, staleTime: 15_000, refetchInterval: 60_000, refetchOnWindowFocus: true });
   const queryClient = useQueryClient();
   const equip = useMutation({
     mutationFn: ({ id, equipped }: { id: string; equipped: boolean }) => setCatalogItemEquipped(id, equipped),
@@ -107,36 +102,6 @@ function Bag() {
             })}
           </nav>
 
-          {user && levelEntrance.data ? (
-            <section className="mx-3 mt-3 rounded-2xl border border-store-line/70 bg-store-card p-3" aria-labelledby="level-entrance-title">
-              <div className="mb-2 flex items-center justify-between px-1">
-                <h2 id="level-entrance-title" className="text-sm font-bold text-gold-light">شريط الدخول</h2>
-                <span className="text-[10px] text-on-media/65">يتبدّل تلقائيًا حسب مستوى الثروة الحالي</span>
-              </div>
-              <ul className="flex flex-col gap-2">
-                {[LEVEL_ENTRANCE_ENTRY].map((entry) => {
-                  const level = levelEntrance.data!.levels[entry.id] ?? 1;
-                  const tier = Math.min(10, Math.max(1, Math.ceil(level / 10)));
-                  const active = levelEntrance.data!.type === entry.id;
-                  const asset = levelAssetOrNull("anim-" + entry.tab + "-" + tier + ".svga");
-                  return (
-                    <li key={entry.id} className={`relative isolate flex min-h-[104px] items-center overflow-hidden rounded-2xl border-2 px-3 py-3 ${active ? "border-gold shadow-[0_0_0_1px_rgba(242,195,65,.25)]" : "border-store-line/70"} bg-teal-deep`}>
-                      {asset ? <SvgaAssetPlayer src={asset} className="pointer-events-none absolute inset-0 -z-10 size-full" loops={0} muteAudio contentMode="AspectFit" /> : null}
-                      <div className="pointer-events-none absolute inset-0 -z-[5] bg-gradient-to-l from-black/55 via-black/20 to-black/55" aria-hidden="true" />
-                      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-3">
-                        <img src={user.avatarUrl || emptyArt} alt="" className="size-12 shrink-0 rounded-full border-2 border-amber-200 object-cover shadow-lg" />
-                        <div className="min-w-0 flex-1 text-start text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
-                          <span className="inline-flex max-w-full items-center rounded-full border border-amber-200/80 bg-black/60 px-3 py-1 text-[12px] font-black text-amber-100">{`شريط ${entry.label}`}</span>
-                        </div>
-                        <span className="shrink-0 rounded-full border border-gold/80 bg-black/55 px-3 py-2 text-[11px] font-bold text-gold-light">مفعّل تلقائيًا</span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="mt-2 text-center text-[10px] text-on-media/55">يُستبدل شريط الدخول تلقائيًا بالشريط الجديد عند فتح مستوى ثروة أعلى؛ لا حاجة لتفعيله يدويًا.</p>
-            </section>
-          ) : null}
           {loading || (user && (bag.isPending || catalog.isPending)) ? (
             <p className="py-16 text-center text-sm text-on-media/70">جارٍ التحميل…</p>
           ) : bag.isError || catalog.isError ? (
