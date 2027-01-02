@@ -111,9 +111,12 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       const avatarSlot = dynamicImageKey
         ? resolveSlot(dynamicImageKey, ["avatar", "userAvatar", "user_avatar", "profile", "profileAvatar", "photo", "userPhoto", "head", "face"])
         : null;
-      const nameSlot = dynamicTextKey
-        ? resolveSlot(dynamicTextKey, ["name", "userName", "username", "user_name", "nickname", "nickName", "text", "user"])
-        : null;
+      // Entry templates often expose the name slot under one of several
+      // common keys. Resolve it even when callers provide only dynamicText;
+      // otherwise the embedded demo name remains visible in the animation.
+      const nameSlot = resolveSlot(dynamicTextKey || "name", [
+        "name", "userName", "username", "user_name", "nickname", "nickName", "text", "user",
+      ]);
       if (dynamicImage && avatarSlot) player.setImage(dynamicImage, avatarSlot);
       else if (dynamicImage) console.warn("[SVGA] No avatar placeholder found", { src, imageKeys });
       // Replace the template's demo text with the account's real display name.
