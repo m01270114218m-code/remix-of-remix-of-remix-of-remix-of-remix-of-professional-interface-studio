@@ -96,16 +96,37 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       // dynamic slots. Keep the avatar URL unchanged so GIF/animated WebP
       // sources are not converted to a still image before reaching the player.
       player.setVideoItem(videoItem);
-      if (dynamicImage && dynamicImageKey) player.setImage(dynamicImage, dynamicImageKey);
+      // SVGA exports can differ in key casing or naming between level tiers.
+      // Resolve the placeholder against each file's own image map instead of
+      // assuming every original animation uses one hard-coded key.
+      const imageKeys = Object.keys(videoItem?.images ?? {});
+      const resolveSlot = (preferred: string, aliases: string[]) => {
+        const candidates = [preferred, ...aliases].filter(Boolean);
+        for (const candidate of candidates) {
+          const match = imageKeys.find((key: string) => key.toLowerCase() === candidate.toLowerCase());
+          if (match) return match;
+        }
+        return null;
+      };
+      const avatarSlot = dynamicImageKey
+        ? resolveSlot(dynamicImageKey, ["avatar", "userAvatar", "user_avatar", "profile", "profileAvatar", "photo", "userPhoto", "head", "face"])
+        : null;
+      const nameSlot = dynamicTextKey
+        ? resolveSlot(dynamicTextKey, ["name", "userName", "username", "user_name", "nickname", "nickName", "text", "user"])
+        : null;
+      if (dynamicImage && avatarSlot) player.setImage(dynamicImage, avatarSlot);
+      else if (dynamicImage) console.warn("[SVGA] No avatar placeholder found", { src, imageKeys });
       // Replace the template's demo text with the account's real display name.
-      if (dynamicText && dynamicTextKey) {
+      if (dynamicText && nameSlot) {
         player.setText({
           text: dynamicText,
           family: "Arial, Tahoma, sans-serif",
           size: "24px",
           color: "#ffffff",
           offset: { x: 0, y: 0 },
-        }, dynamicTextKey);
+        }, nameSlot);
+      } else if (dynamicText) {
+        console.warn("[SVGA] No name placeholder found", { src, imageKeys });
       }
       const frameCount = Number(videoItem?.frames ?? videoItem?.framesCount ?? 0);
       const frameRate = Number(videoItem?.FPS ?? videoItem?.fps ?? videoItem?.frameRate ?? 20);
