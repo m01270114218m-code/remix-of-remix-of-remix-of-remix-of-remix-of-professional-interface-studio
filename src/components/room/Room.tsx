@@ -33,7 +33,7 @@ import {
 } from "@/lib/room";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchBubble, fetchFrame, fetchLevelEntrance, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
+import { fetchBubble, fetchEntries, fetchFrame, fetchLevelEntrance, fetchRoomEmojis, type ProfileCatalogAsset } from "@/lib/rooms-data";
 import { levelAsset } from "@/lib/level-assets";
 import { AvatarFrame, UserDisplayName } from "@/components/rooms/bits";
 import { SvgaAssetPlayer } from "@/components/rooms/svga-player";
@@ -883,7 +883,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       void supabase.removeChannel(channel);
     };
   }, []);
-  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string } | null>(null);
+  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string | null; normalEntry: ProfileCatalogAsset | null } | null>(null);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
   const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; senderName: string; quantity: number; expected: number; timer: number | null }>());
@@ -1098,18 +1098,28 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
-    void fetchLevelEntrance(entering.uid).then((selected) => {
-      if (!selected.type || !selected.assetName) return;
-      // Play the original entrance animation and the selected level strip
-      // together. Keep the real profile avatar URL and display name intact.
+    let active = true;
+    void Promise.all([
+      fetchLevelEntrance(entering.uid),
+      fetchEntries(entering.uid),
+    ]).then(([selected, entries]) => {
+      if (!active) return;
+      const normalEntry = entries.find((asset) => !!asset.url) ?? null;
+      const src = selected.type && selected.assetName ? levelAsset(selected.assetName) : null;
+      if (!normalEntry && !src) {
+        playedEntryUsers.current.delete(entering.uid);
+        return;
+      }
       setEntryEffect({
         guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
-        src: levelAsset(selected.assetName),
+        src,
+        normalEntry,
       });
     }).catch((error) => {
       playedEntryUsers.current.delete(entering.uid);
-      console.warn("[room-entry] Could not load selected level entrance strip", error);
+      console.warn("[room-entry] Could not load the user's entrance animation and level strip", error);
     });
+    return () => { active = false; };
   }, [roomSync.ready, roomSync.guests, authUserId, user.name, user.avatarUrl, user.wealth, user.city, user.gifts, user.fans]);
 
   const frameUsersKey = [...new Set(roomSync.seats.map((seat) => seat.user_id).filter((id): id is string => !!id))].sort().join("|");
@@ -2072,19 +2082,42 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       <audio ref={audioRef} loop className="hidden" />
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden">
-          <div className="relative h-[148px] w-[min(96%,390px)]">
-            <SvgaAssetPlayer
-              src={entryEffect.src}
-              className="size-full"
-              loops={1}
-              contentMode="AspectFit"
-              dynamicImage={entryEffect.guest.img || IMG.avatar}
-              dynamicImageKey="Avatar"
-              dynamicText={entryEffect.guest.name || "مستخدم"}
-              dynamicTextKey="test"
-              onFinished={() => setEntryEffect(null)}
-            />
-          </div>
+          {entryEffect.normalEntry ? (
+            <div className="absolute inset-0 z-40 flex items-center justify-center">
+              {entryEffect.normalEntry.mimeType.toLowerCase().includes("svga") || entryEffect.normalEntry.url.toLowerCase().includes(".svga") ? (
+                <SvgaAssetPlayer
+                  src={entryEffect.normalEntry.url}
+                  className="size-full"
+                  loops={1}
+                  contentMode="AspectFit"
+                  dynamicImage={entryEffect.guest.img || IMG.avatar}
+                  dynamicImageKey="Avatar"
+                  dynamicText={entryEffect.guest.name || "مستخدم"}
+                  dynamicTextKey="test"
+                  onFinished={() => { if (!entryEffect.src) setEntryEffect(null); }}
+                />
+              ) : entryEffect.normalEntry.mimeType.toLowerCase().startsWith("video/") || /\\.(mp4|webm)/i.test(entryEffect.normalEntry.url) ? (
+                <video src={entryEffect.normalEntry.url} className="size-full object-contain" autoPlay muted playsInline />
+              ) : (
+                <img src={entryEffect.normalEntry.url} alt="" className="size-full object-contain" />
+              )}
+            </div>
+          ) : null}
+          {entryEffect.src ? (
+            <div className="relative z-50 h-[148px] w-[min(96%,390px)]">
+              <SvgaAssetPlayer
+                src={entryEffect.src}
+                className="size-full"
+                loops={1}
+                contentMode="AspectFit"
+                dynamicImage={entryEffect.guest.img || IMG.avatar}
+                dynamicImageKey="Avatar"
+                dynamicText={entryEffect.guest.name || "مستخدم"}
+                dynamicTextKey="test"
+                onFinished={() => setEntryEffect(null)}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
 
