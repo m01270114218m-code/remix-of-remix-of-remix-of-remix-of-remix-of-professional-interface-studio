@@ -49,6 +49,7 @@ function mediaKind(mimeValue: string, pathValue: string, originalName = "") {
   if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "avif", "bmp", "svg"].includes(ext)) return "image";
   if (mime.startsWith("video/") || ["mp4", "webm", "mov", "m4v"].includes(ext)) return "video";
   if (mime.startsWith("audio/") || ["mp3", "wav", "ogg", "m4a", "aac"].includes(ext)) return "audio";
+  if (mime === "application/pdf" || ext === "pdf") return "pdf";
   return "file";
 }
 
@@ -104,7 +105,6 @@ export function AdminAssets() {
       for (let offset = 0; offset < rows.length; offset += 100) {
         const batch = rows.slice(offset, offset + 100);
         const signed = await storage.createSignedUrls(batch.map((a: any) => a.storage_path), 3600);
-        if (signed.error) throw signed.error;
         for (let index = 0; index < batch.length; index += 1) {
           const requestedPath = batch[index]?.storage_path;
           const item = (signed.data ?? []).find((entry: any) => entry?.path === requestedPath) ?? signed.data?.[index];
@@ -368,7 +368,7 @@ export function AdminAssets() {
           {visibleAssets.map((a: any) => (
             <li key={a.id} className="grid grid-cols-[7rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-surface p-2">
               <div className="grid h-28 w-28 place-items-center overflow-hidden rounded-lg bg-page">
-                {a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "svga" ? <SvgaAssetPlayer src={a.preview} className="h-full w-full" loops={0} muteAudio naturalSize /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "video" ? <video src={a.preview} muted autoPlay loop playsInline className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "image" ? <img src={a.preview} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "gif" ? <img src={a.preview} alt="" loading="lazy" className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "audio" ? <audio src={a.preview} controls className="w-full" /> : <span className="px-1 text-center text-xs font-bold">{a.preview ? labelForMime(a.mime_type ?? "") : "تعذرت معاينة الأصل"}</span>}
+                {a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "svga" ? <SvgaAssetPlayer src={a.preview} className="h-full w-full" loops={0} muteAudio naturalSize /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "video" ? <video src={a.preview} muted autoPlay loop playsInline className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "image" ? <img src={a.preview} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "gif" ? <img src={a.preview} alt="" loading="lazy" className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "audio" ? <audio src={a.preview} controls className="w-full" /> : a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "pdf" ? <iframe src={a.preview} title={a.title} className="h-full w-full border-0" /> : a.preview ? <a href={a.preview} target="_blank" rel="noreferrer" className="px-1 text-center text-xs font-bold underline">فتح الأصل</a> : <span className="px-1 text-center text-xs font-bold">تعذرت معاينة الأصل</span>}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{a.title}</p>
