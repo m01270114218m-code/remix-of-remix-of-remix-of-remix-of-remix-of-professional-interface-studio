@@ -98,6 +98,7 @@ export type ProfileLevelExperience = {
   charm_xp?: number | string;
   activity_xp?: number | string;
   game_xp?: number | string;
+  game_level?: number | string;
   wealth_config?: { xp_per_level?: number | string; max_level?: number };
   game_config?: { xp_per_level?: number | string; max_level?: number };
 };
