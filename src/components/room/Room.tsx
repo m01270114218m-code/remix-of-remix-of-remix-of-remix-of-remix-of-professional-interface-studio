@@ -2062,6 +2062,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
 
   return (
     <main data-room-mini={isMinimized ? "true" : "false"} aria-hidden={isMinimized || undefined} className={cn("voice-room relative mx-auto flex w-full min-w-0 max-w-[430px] flex-col overflow-hidden bg-black", "h-dvh min-h-[100dvh]")} style={isMinimized ? { position: "fixed", left: "-10000px", top: 0, width: "1px", height: "1px", minHeight: 0, maxHeight: "1px", overflow: "hidden", opacity: 0, pointerEvents: "none", zIndex: -1 } : undefined}>
+      <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
+      <img
+        src={bgSrc}
+        alt=""
+        fetchPriority="high"
+        className="absolute inset-0 size-full object-cover"
+      />
+      <audio ref={audioRef} loop className="hidden" />
       {entryEffect ? (
         <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden">
           <div className="relative h-[148px] w-[min(96%,390px)]">
@@ -2079,14 +2087,6 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
           </div>
         </div>
       ) : null}
-      <h1 className="sr-only">غرفة الدردشة الصوتية: {info.name}</h1>
-      <img
-        src={bgSrc}
-        alt=""
-        fetchPriority="high"
-        className="absolute inset-0 size-full object-cover"
-      />
-      <audio ref={audioRef} loop className="hidden" />
 
       {(!fx.lucky || !fx.gift) && (
         <>
