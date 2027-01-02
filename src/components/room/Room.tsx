@@ -883,7 +883,14 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       void supabase.removeChannel(channel);
     };
   }, []);
-  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string | null; normalEntry: ProfileCatalogAsset | null } | null>(null);
+  const [entryEffect, setEntryEffect] = useState<{ guest: Guest; src: string | null; normalEntry: ProfileCatalogAsset | null; normalDone: boolean; levelDone: boolean } | null>(null);
+  const finishEntryLayer = useCallback((uid: string, layer: "normal" | "level") => {
+    setEntryEffect((current) => {
+      if (!current || current.guest.uid !== uid) return current;
+      const next = layer === "normal" ? { ...current, normalDone: true } : { ...current, levelDone: true };
+      return next.normalDone && next.levelDone ? null : next;
+    });
+  }, []);
   const previousRoomMemberIds = useRef<Set<string> | null>(null);
   const seenGiftEvents = useRef<{ initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() });
   const pendingIncomingGiftBatches = useRef(new Map<string, { gift: Gift; targets: Set<number>; recipients: Map<number, Recipient>; senderAvatar: string; senderName: string; quantity: number; expected: number; timer: number | null }>());
@@ -1116,6 +1123,8 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
         guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
         src,
         normalEntry,
+        normalDone: !normalEntry,
+        levelDone: !src,
       });
     }).catch((error) => {
       playedEntryUsers.current.delete(entering.uid);
@@ -2099,12 +2108,12 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                   dynamicImageKey="Avatar"
                   dynamicText={entryEffect.guest.name || "مستخدم"}
                   dynamicTextKey="test"
-                  onFinished={() => { if (!entryEffect.src) setEntryEffect(null); }}
+                  onFinished={() => finishEntryLayer(entryEffect.guest.uid, "normal")}
                 />
               ) : entryEffect.normalEntry.mimeType.toLowerCase().startsWith("video/") || entryEffect.normalEntry.url.toLowerCase().includes(".mp4") || entryEffect.normalEntry.url.toLowerCase().includes(".webm") ? (
-                <video src={entryEffect.normalEntry.url} className="size-full object-contain" autoPlay muted playsInline onEnded={() => { if (!entryEffect.src) setEntryEffect(null); }} />
+                <video src={entryEffect.normalEntry.url} className="size-full object-contain" autoPlay muted playsInline onEnded={() => finishEntryLayer(entryEffect.guest.uid, "normal")} />
               ) : (
-                <img src={entryEffect.normalEntry.url} alt="" className="size-full object-contain" onLoad={() => { if (!entryEffect.src) window.setTimeout(() => setEntryEffect((current) => current?.guest.uid === entryEffect.guest.uid ? null : current), 2500); }} />
+                <img src={entryEffect.normalEntry.url} alt="" className="size-full object-contain" onLoad={() => window.setTimeout(() => finishEntryLayer(entryEffect.guest.uid, "normal"), 2500)} />
               )}
             </div>
           ) : null}
@@ -2119,7 +2128,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                 dynamicImageKey="Avatar"
                 dynamicText={entryEffect.guest.name || "مستخدم"}
                 dynamicTextKey="test"
-                onFinished={() => setEntryEffect(null)}
+                onFinished={() => finishEntryLayer(entryEffect.guest.uid, "level")}
               />
             </div>
           ) : null}
