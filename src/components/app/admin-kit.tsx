@@ -239,7 +239,7 @@ export function AssetPicker({ assets, section, value, onChange, userId, onUpload
       {list.slice(0, visibleCount).map(a => {
         const kind = assetType(a.mime || a.mime_type || '');
         return <button type="button" key={a.id} title={a.name} onClick={() => { if (!(a.sections?.includes(section) ?? a.section === section)) { void (supabase as any).from('asset_section_assignments').upsert({ asset_id: a.id, section }, { onConflict: 'asset_id,section', ignoreDuplicates: true }).then(({ error }: { error: { message: string } | null }) => { if (error) console.warn('[assets] section assignment failed:', error.message); else void onUploaded(); }); } onChange(a.id); setPreviewAsset(a); }} className={`relative grid aspect-square place-items-center overflow-hidden rounded-xl bg-muted p-1 ${a.id === value ? 'ring-2 ring-primary' : ''}`}>
-          {(kind === 'image' || kind === 'gif') && (a.url || previewUrls[a.id]) ? (
+          {(a.url || previewUrls[a.id]) && (kind === 'image' || kind === 'gif') ? (
             <img
               src={a.url || previewUrls[a.id] || ''}
               alt={a.name}
@@ -247,8 +247,22 @@ export function AssetPicker({ assets, section, value, onChange, userId, onUpload
               decoding="async"
               className="absolute inset-0 h-full w-full object-contain"
             />
+          ) : (a.url || previewUrls[a.id]) && (kind === 'svga' || kind === 'video') ? (
+            <Media
+              src={a.url || previewUrls[a.id] || ''}
+              mime={a.mime || a.mime_type || ''}
+              alt={a.name}
+              muted
+              loop
+              autoPlay
+              className="absolute inset-0 h-full w-full object-contain"
+            />
+          ) : (a.url || previewUrls[a.id]) && kind === 'audio' ? (
+            <div className="absolute inset-0 flex items-center justify-center p-1">
+              <Media src={a.url || previewUrls[a.id] || ''} mime={a.mime || a.mime_type || ''} alt={a.name} controls className="w-full" />
+            </div>
           ) : (
-            <span className="relative z-[1] px-1 text-center text-[9px] font-bold text-muted-foreground">{kind.toUpperCase()}</span>
+            <span className="relative z-[1] px-1 text-center text-[9px] font-bold text-muted-foreground">{kind === 'other' ? 'ملف' : 'جارٍ التحميل'}</span>
           )}
           {a.id === value && <span className="absolute left-1 top-1 z-[2] grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" strokeWidth={3} /></span>}
         </button>;
