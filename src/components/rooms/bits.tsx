@@ -148,7 +148,7 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
             </li>
           ))}
         </ul>
-      ) : null}/div>
+      ) : null}
     </div>
   );
 }
