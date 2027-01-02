@@ -96,6 +96,12 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       // dynamic slots. Keep the avatar URL unchanged so GIF/animated WebP
       // sources are not converted to a still image before reaching the player.
       player.setVideoItem(videoItem);
+      // Keep the preview surface measurable in compact admin asset cards.
+      host.current.style.display = "block";
+      host.current.style.width = "100%";
+      host.current.style.height = "100%";
+      host.current.style.minWidth = "1px";
+      host.current.style.minHeight = "1px";
       // SVGA exports can differ in key casing or naming between level tiers.
       // Resolve the placeholder against each file's own image map instead of
       // assuming every original animation uses one hard-coded key.
