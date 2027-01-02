@@ -107,8 +107,11 @@ export function AdminAssets() {
         for (let index = 0; index < (signed.data ?? []).length; index += 1) {
           const item = signed.data[index];
           const requestedPath = batch[index]?.storage_path;
-          const resolvedPath = item?.path || requestedPath;
-          if (resolvedPath && item?.signedUrl) byPath.set(resolvedPath, item.signedUrl);
+          const returnedPath = item?.path;
+          if (item?.signedUrl) {
+            if (requestedPath) byPath.set(requestedPath, item.signedUrl);
+            if (returnedPath) byPath.set(returnedPath, item.signedUrl);
+          }
         }
       }
       return rows.map((a: any) => ({ ...a, preview: byPath.get(a.storage_path) ?? null }));
