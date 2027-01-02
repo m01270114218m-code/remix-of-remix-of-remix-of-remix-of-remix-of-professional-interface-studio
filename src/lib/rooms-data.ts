@@ -125,8 +125,8 @@ export async function fetchLevelEntrance(userId: string): Promise<LevelEntranceI
   if (profile.error) throw new Error(profile.error.message);
   const metadata = profile.data?.metadata && typeof profile.data.metadata === "object"
     ? profile.data.metadata as Record<string, unknown> : {};
-  const rawType = metadata.level_entrance_type;
-  const type = LEVEL_ENTRANCE_KEYS.includes(rawType as LevelEntranceType) ? rawType as LevelEntranceType : null;
+  // Room entry is always the original wealth-level strip; its tier follows the user's current wealth level.
+  const type: LevelEntranceType = "wealth";
   const wealthStep = Math.max(1, Number(experience?.wealth_config?.xp_per_level ?? 1_500_000));
   const gameStep = Math.max(1, Number(experience?.game_config?.xp_per_level ?? 1_500_000));
   const maxLevel = Math.max(1, Number(experience?.wealth_config?.max_level ?? experience?.game_config?.max_level ?? 100));
