@@ -86,14 +86,28 @@ export function AdminAssets() {
   const assets = useQuery({
     queryKey: ["admin", "assets"],
     queryFn: async () => {
-      const { data, error } = await db.from("app_assets")
-        .select("id,title,section,category,mime_type,storage_path,is_active,created_at")
-        .order("created_at", { ascending: false }).limit(1000);
-      if (error) throw error;
-      const rows = data ?? [];
-      const signed = rows.length ? await db.storage.from("app-assets").createSignedUrls(rows.map((a: any) => a.storage_path), 3600) : { data: [] };
-      if (signed.error) throw signed.error;
-      const byPath = new Map((signed.data ?? []).map((x: any) => [x.path, x.signedUrl]));
+      const rows: any[] = [];
+      const pageSize = 1000;
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await db.from("app_assets")
+          .select("id,title,section,category,mime_type,storage_path,is_active,created_at")
+          .order("created_at", { ascending: false })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        const page = data ?? [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
+      const byPath = new Map<string, string>();
+      const storage = db.storage.from("app-assets");
+      for (let offset = 0; offset < rows.length; offset += 100) {
+        const batch = rows.slice(offset, offset + 100);
+        const signed = await storage.createSignedUrls(batch.map((a: any) => a.storage_path), 3600);
+        if (signed.error) throw signed.error;
+        for (const item of signed.data ?? []) {
+          if (item.path && item.signedUrl) byPath.set(item.path, item.signedUrl);
+        }
+      }
       return rows.map((a: any) => ({ ...a, preview: byPath.get(a.storage_path) ?? null }));
     },
     staleTime: 45 * 60_000,
