@@ -39,6 +39,18 @@ function mimeFor(file: File) {
   return file.type || "application/octet-stream";
 }
 
+function mediaKind(mimeValue: string, pathValue: string) {
+  const mime = String(mimeValue ?? "").toLowerCase();
+  const path = String(pathValue ?? "").toLowerCase().split("?")[0].split("#")[0];
+  const ext = path.split(".").pop() ?? "";
+  if (mime.includes("svga") || ext === "svga") return "svga";
+  if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "avif", "bmp", "svg"].includes(ext)) return "image";
+  if (mime.startsWith("video/") || ["mp4", "webm", "mov", "m4v"].includes(ext)) return "video";
+  if (mime.startsWith("audio/") || ["mp3", "wav", "ogg", "m4a", "aac"].includes(ext)) return "audio";
+  if (ext === "gif" || mime === "image/gif") return "gif";
+  return "file";
+}
+
 function labelForMime(mime: string) {
   if (mime.includes("svga")) return "SVGA";
   if (mime.startsWith("video/")) return "فيديو";
@@ -329,7 +341,7 @@ export function AdminAssets() {
           {visibleAssets.map((a: any) => (
             <li key={a.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-surface p-2">
               <div className="grid size-14 place-items-center overflow-hidden rounded-lg bg-page">
-                {a.preview && a.mime_type?.includes("svga") ? <SvgaAssetPlayer src={a.preview} className="size-full" loops={1} /> : a.preview && a.mime_type?.startsWith("video/") ? <video src={a.preview} muted autoPlay loop playsInline className="size-full object-contain" /> : a.preview && a.mime_type?.startsWith("image/") ? <img src={a.preview} alt="" className="size-full object-contain" /> : a.preview && a.mime_type?.startsWith("audio/") ? <audio src={a.preview} controls className="w-full" /> : <span className="px-1 text-center text-[10px] font-bold">{labelForMime(a.mime_type ?? "")}</span>}
+                {a.preview && mediaKind(a.mime_type, a.storage_path) === "svga" ? <SvgaAssetPlayer src={a.preview} className="size-full" loops={1} muteAudio /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "video" ? <video src={a.preview} muted autoPlay loop playsInline className="size-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "image" ? <img src={a.preview} alt="" loading="lazy" decoding="async" className="size-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "gif" ? <img src={a.preview} alt="" loading="lazy" className="size-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "audio" ? <audio src={a.preview} controls className="w-full" /> : <span className="px-1 text-center text-[10px] font-bold">{labelForMime(a.mime_type ?? "")}</span>}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{a.title}</p>
