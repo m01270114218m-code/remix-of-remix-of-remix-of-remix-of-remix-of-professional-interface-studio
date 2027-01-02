@@ -91,22 +91,19 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       // Parse each signed asset once and share the parsed item across recipients.
       const videoItem = await loadVideoItem(src, host.current, SVGA);
       if (cancelled || !host.current) return;
-      // SVGA setImage expects an image source, not a URL string. Keep the
-      // HTMLImageElement alive so animated formats (for example GIF) can
-      // continue advancing while the SVGA player redraws its frames.
-      if (dynamicImage && dynamicImageKey) {
-        const avatarImage = new Image();
-        avatarImage.crossOrigin = "anonymous";
-        avatarImage.src = dynamicImage;
-        if (!avatarImage.complete) {
-          await new Promise<void>((resolve) => {
-            avatarImage.onload = () => resolve();
-            avatarImage.onerror = () => resolve();
-          });
-        }
-        if (!cancelled && avatarImage.naturalWidth > 0) player.setImage(avatarImage, dynamicImageKey);
+      // SVGAPlayer-Web accepts image URLs directly. Keep the URL intact so
+      // animated avatar formats remain animated in the original Avatar slot.
+      if (dynamicImage && dynamicImageKey) player.setImage(dynamicImage, dynamicImageKey);
+      // Replace the template placeholder with the member's actual profile name.
+      if (dynamicText && dynamicTextKey) {
+        player.setText({
+          text: dynamicText,
+          family: "Arial, Tahoma, sans-serif",
+          size: "24px",
+          color: "#ffffff",
+          offset: { x: 0, y: 0 },
+        }, dynamicTextKey);
       }
-      if (dynamicText && dynamicTextKey) player.setText(dynamicText, dynamicTextKey);
       if (cancelled || !host.current) return;
       player.setVideoItem(videoItem);
       const frameCount = Number(videoItem?.frames ?? videoItem?.framesCount ?? 0);
