@@ -104,8 +104,11 @@ export function AdminAssets() {
         const batch = rows.slice(offset, offset + 100);
         const signed = await storage.createSignedUrls(batch.map((a: any) => a.storage_path), 3600);
         if (signed.error) throw signed.error;
-        for (const item of signed.data ?? []) {
-          if (item.path && item.signedUrl) byPath.set(item.path, item.signedUrl);
+        for (let index = 0; index < (signed.data ?? []).length; index += 1) {
+          const item = signed.data[index];
+          const requestedPath = batch[index]?.storage_path;
+          const resolvedPath = item?.path || requestedPath;
+          if (resolvedPath && item?.signedUrl) byPath.set(resolvedPath, item.signedUrl);
         }
       }
       return rows.map((a: any) => ({ ...a, preview: byPath.get(a.storage_path) ?? null }));
