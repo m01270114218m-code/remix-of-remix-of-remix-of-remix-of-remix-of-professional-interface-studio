@@ -135,7 +135,7 @@ export function SvgaAssetPlayer({ src, className = "", loops = 1, staticFrame = 
       try { player?.clear(); } catch { /* optional cleanup */ }
     };
 
-  }, [src, loops, staticFrame, muteAudio, contentMode, naturalSize]);
+  }, [src, loops, staticFrame, muteAudio, contentMode, naturalSize, dynamicImage, dynamicImageKey, dynamicText, dynamicTextKey]);
 
   return <div ref={host} className={`overflow-visible ${className}`} aria-label="رسوم متحركة SVGA" />;
 }
