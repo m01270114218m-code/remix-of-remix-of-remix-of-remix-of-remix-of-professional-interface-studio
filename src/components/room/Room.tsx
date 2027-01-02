@@ -2078,9 +2078,10 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
               alt=""
               className="absolute left-[17%] top-1/2 size-[46px] -translate-y-1/2 rounded-full border-2 border-amber-200 object-cover shadow-lg"
             />
-            <span className="absolute left-[33%] top-1/2 inline-flex max-w-[55%] -translate-y-1/2 items-center rounded-full border border-amber-200/90 bg-black/65 px-3 py-1.5 text-center text-[12px] font-black text-amber-100 shadow-lg">
-              <span className="truncate">{"شريط " + entryEffect.label}</span>
-            </span>     </span>
+            <div className="absolute left-[33%] top-1/2 flex max-w-[55%] -translate-y-1/2 flex-col items-start gap-0.5 rounded-xl border border-amber-200/90 bg-black/70 px-3 py-1.5 text-right shadow-lg">
+              <span className="max-w-full truncate text-[13px] font-black leading-tight text-white">{entryEffect.guest.name || "مستخدم"}</span>
+              <span className="max-w-full truncate text-[10px] font-bold leading-tight text-amber-200">{"شريط " + entryEffect.label}</span>
+            </div>
           </div>
         </div>
       ) : null}
