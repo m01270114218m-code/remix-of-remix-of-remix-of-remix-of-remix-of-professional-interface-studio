@@ -132,14 +132,15 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
   const gameXp = Math.max(0, Number(levelExperience.data?.game_xp ?? 0));
   const gameStep = Math.max(1, Number(levelExperience.data?.game_config?.xp_per_level ?? 1_500_000));
   const gameLevel = Math.max(1, Number(levelExperience.data?.game_level) || Math.floor(gameXp / gameStep) + 1);
-  const gameTitleIndex = gameXp <= 0 ? 0 : Math.min(11, Math.max(1, Math.ceil(gameLevel / 10)));
+  const gameTitleIndex = gameXp <= 0 ? 0 : Math.min(10, Math.max(1, Math.ceil(gameLevel / 10)));
   const gameBadge = levelAssetOrNull("game-title-" + gameTitleIndex + ".png");
+  const gameTitleName = gameTitleIndex === 0 ? "بدون لقب" : "لقب الألعاب " + gameTitleIndex;
 
   return (
     <div className={`flex min-w-0 flex-col items-center gap-0.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
       <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
         <UserAccountLevels userId={userId} fallbackLevel={level} />
-        {gameBadge ? <img title={"لقب اللعبة: " + gameLevel} src={gameBadge} alt={"لقب اللعبة " + gameLevel} loading="lazy" decoding="async" className="h-9 w-20 shrink-0 object-contain drop-shadow" /> : null}
+        {gameBadge ? <img title={gameTitleName} src={gameBadge} alt={gameTitleName} loading="lazy" decoding="async" className="h-9 w-20 shrink-0 object-contain drop-shadow" /> : null}
       </div>
       {badges.length > 0 ? (
         <ul className="flex max-w-full flex-wrap items-center justify-center gap-1" aria-label="الشارات الممنوحة">
