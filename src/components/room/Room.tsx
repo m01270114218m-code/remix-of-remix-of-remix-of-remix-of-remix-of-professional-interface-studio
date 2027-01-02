@@ -1099,37 +1099,54 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     if (!roomSync.ready) return;
     const currentIds = new Set(roomSync.guests.map((guest) => guest.uid));
     const previousIds = previousRoomMemberIds.current;
-    previousRoomMemberIds.current = currentIds;
-    // On the first roster snapshot, use the profile-enriched room guest when
-    // available. The local auth bootstrap name can still be a generated
-    // "User<id>" label while the room roster already has the real profile name
-    // and avatar.
     const selfGuest = roomSync.guests.find((guest) => guest.uid === authUserId);
-    const entering = !previousIds
-      ? (selfGuest ?? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: 0, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans })
-      : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
+
+    // "ready" becomes true before the first full roster query has completed.
+    // Do not treat that hydration snapshot as a series of fresh joins: doing so
+    // replays an old member's entrance to somebody who has just arrived.
+    if (!previousIds) {
+      if (!selfGuest) return;
+      previousRoomMemberIds.current = currentIds;
+      const entering = selfGuest;
+      if (playedEntryUsers.current.has(entering.uid)) return;
+      playedEntryUsers.current.add(entering.uid);
+      let active = true;
+      let completed = false;
+      void Promise.all([fetchLevelEntrance(entering.uid), fetchEntries(entering.uid)]).then(([selected, entries]) => {
+        if (!active) return;
+        const normalEntry = entries.find((asset) => !!asset.url) ?? null;
+        const src = selected.type && selected.assetName ? levelAsset(selected.assetName) : null;
+        if (!normalEntry && !src) { playedEntryUsers.current.delete(entering.uid); return; }
+        completed = true;
+        setEntryEffect({
+          guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
+          src, normalEntry, normalDone: !normalEntry, levelDone: !src,
+        });
+      }).catch((error) => {
+        playedEntryUsers.current.delete(entering.uid);
+        console.warn("[room-entry] Could not load the user's entrance animation and level strip", error);
+      });
+      return () => {
+        active = false;
+        if (!completed) playedEntryUsers.current.delete(entering.uid);
+      };
+    }
+
+    previousRoomMemberIds.current = currentIds;
+    const entering = roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
     let active = true;
     let completed = false;
-    void Promise.all([
-      fetchLevelEntrance(entering.uid),
-      fetchEntries(entering.uid),
-    ]).then(([selected, entries]) => {
+    void Promise.all([fetchLevelEntrance(entering.uid), fetchEntries(entering.uid)]).then(([selected, entries]) => {
       if (!active) return;
       const normalEntry = entries.find((asset) => !!asset.url) ?? null;
       const src = selected.type && selected.assetName ? levelAsset(selected.assetName) : null;
-      if (!normalEntry && !src) {
-        playedEntryUsers.current.delete(entering.uid);
-        return;
-      }
+      if (!normalEntry && !src) { playedEntryUsers.current.delete(entering.uid); return; }
       completed = true;
       setEntryEffect({
         guest: { ...entering, name: String(entering.name ?? "").trim() || "مستخدم" },
-        src,
-        normalEntry,
-        normalDone: !normalEntry,
-        levelDone: !src,
+        src, normalEntry, normalDone: !normalEntry, levelDone: !src,
       });
     }).catch((error) => {
       playedEntryUsers.current.delete(entering.uid);
