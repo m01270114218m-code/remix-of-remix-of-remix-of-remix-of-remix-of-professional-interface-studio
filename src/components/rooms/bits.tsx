@@ -136,15 +136,19 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
 
   return (
     <div className={`flex min-w-0 flex-col items-center gap-0.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
-        {gameBadge ? <img title={"مستوى الألعاب: " + gameLevel} src={gameBadge} alt={"مستوى الألعاب " + gameLevel} loading="lazy" decoding="async" className="size-11 shrink-0 object-contain drop-shadow" /> : null}
-        {badges.map((badge) => (
-          <span key={badge.id} className="flex size-11 shrink-0 items-center justify-center">
-            <img src={badge.url!} alt="شارة ممنوحة" loading="lazy" decoding="async" className="size-11 object-contain drop-shadow" />
-          </span>
-        ))}
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
         <UserAccountLevels userId={userId} fallbackLevel={level} />
+        {gameBadge ? <img title={"مستوى الألعاب: " + gameLevel} src={gameBadge} alt={"مستوى الألعاب " + gameLevel} loading="lazy" decoding="async" className="size-11 shrink-0 object-contain drop-shadow" /> : null}
       </div>
+      {badges.length > 0 ? (
+        <ul className="flex max-w-full flex-wrap items-center justify-center gap-1" aria-label="الشارات الممنوحة">
+          {badges.map((badge) => (
+            <li key={badge.id} className="flex size-11 shrink-0 items-center justify-center">
+              <img src={badge.url!} alt="" aria-label="شارة ممنوحة" loading="lazy" decoding="async" className="size-11 object-contain drop-shadow" />
+            </li>
+          ))}
+        </ul>
+      ) : null}/div>
     </div>
   );
 }
