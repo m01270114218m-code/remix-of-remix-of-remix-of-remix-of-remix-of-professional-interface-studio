@@ -39,15 +39,16 @@ function mimeFor(file: File) {
   return file.type || "application/octet-stream";
 }
 
-function mediaKind(mimeValue: string, pathValue: string) {
-  const mime = String(mimeValue ?? "").toLowerCase();
+function mediaKind(mimeValue: string, pathValue: string, originalName = "") {
+  const mime = String(mimeValue ?? "").toLowerCase().split(";")[0].trim();
   const path = String(pathValue ?? "").toLowerCase().split("?")[0].split("#")[0];
-  const ext = path.split(".").pop() ?? "";
+  const original = String(originalName ?? "").toLowerCase().split("?")[0].split("#")[0];
+  const ext = (path.includes(".") ? path : original).split(".").pop() ?? "";
   if (mime.includes("svga") || ext === "svga") return "svga";
+  if (ext === "gif" || mime === "image/gif") return "gif";
   if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "avif", "bmp", "svg"].includes(ext)) return "image";
   if (mime.startsWith("video/") || ["mp4", "webm", "mov", "m4v"].includes(ext)) return "video";
   if (mime.startsWith("audio/") || ["mp3", "wav", "ogg", "m4a", "aac"].includes(ext)) return "audio";
-  if (ext === "gif" || mime === "image/gif") return "gif";
   return "file";
 }
 
@@ -90,7 +91,7 @@ export function AdminAssets() {
       const pageSize = 1000;
       for (let from = 0; ; from += pageSize) {
         const { data, error } = await db.from("app_assets")
-          .select("id,title,section,category,mime_type,storage_path,is_active,created_at")
+          .select("id,title,section,category,mime_type,storage_path,metadata,is_active,created_at")
           .order("created_at", { ascending: false })
           .range(from, from + pageSize - 1);
         if (error) throw error;
@@ -104,14 +105,16 @@ export function AdminAssets() {
         const batch = rows.slice(offset, offset + 100);
         const signed = await storage.createSignedUrls(batch.map((a: any) => a.storage_path), 3600);
         if (signed.error) throw signed.error;
-        for (let index = 0; index < (signed.data ?? []).length; index += 1) {
-          const item = signed.data[index];
+        for (let index = 0; index < batch.length; index += 1) {
           const requestedPath = batch[index]?.storage_path;
-          const returnedPath = item?.path;
-          if (item?.signedUrl) {
-            if (requestedPath) byPath.set(requestedPath, item.signedUrl);
-            if (returnedPath) byPath.set(returnedPath, item.signedUrl);
+          const item = (signed.data ?? []).find((entry: any) => entry?.path === requestedPath) ?? signed.data?.[index];
+          let signedUrl = item?.signedUrl ?? null;
+          if (!signedUrl && requestedPath) {
+            const retry = await storage.createSignedUrl(requestedPath, 3600);
+            if (!retry.error) signedUrl = retry.data?.signedUrl ?? null;
           }
+          if (requestedPath && signedUrl) byPath.set(requestedPath, signedUrl);
+          if (item?.path && signedUrl) byPath.set(item.path, signedUrl);
         }
       }
       return rows.map((a: any) => ({ ...a, preview: byPath.get(a.storage_path) ?? null }));
@@ -365,7 +368,7 @@ export function AdminAssets() {
           {visibleAssets.map((a: any) => (
             <li key={a.id} className="grid grid-cols-[7rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-surface p-2">
               <div className="grid h-28 w-28 place-items-center overflow-hidden rounded-lg bg-page">
-                {a.preview && mediaKind(a.mime_type, a.storage_path) === "svga" ? <SvgaAssetPlayer src={a.preview} className="h-full w-full" loops={0} muteAudio naturalSize /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "video" ? <video src={a.preview} muted autoPlay loop playsInline className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "image" ? <img src={a.preview} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "gif" ? <img src={a.preview} alt="" loading="lazy" className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "audio" ? <audio src={a.preview} controls className="w-full" /> : <span className="px-1 text-center text-xs font-bold">{labelForMime(a.mime_type ?? "")}</span>}
+                {a.preview && mediaKind(a.mime_type, a.storage_path, a.metadata?.original_name || a.title) === "svga" ? <SvgaAssetPlayer src={a.preview} className="h-full w-full" loops={0} muteAudio naturalSize /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "video" ? <video src={a.preview} muted autoPlay loop playsInline className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "image" ? <img src={a.preview} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "gif" ? <img src={a.preview} alt="" loading="lazy" className="h-full w-full object-contain" /> : a.preview && mediaKind(a.mime_type, a.storage_path) === "audio" ? <audio src={a.preview} controls className="w-full" /> : <span className="px-1 text-center text-xs font-bold">{a.preview ? labelForMime(a.mime_type ?? "") : "تعذرت معاينة الأصل"}</span>}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{a.title}</p>
