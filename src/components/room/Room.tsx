@@ -1100,8 +1100,13 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
     const currentIds = new Set(roomSync.guests.map((guest) => guest.uid));
     const previousIds = previousRoomMemberIds.current;
     previousRoomMemberIds.current = currentIds;
+    // On the first roster snapshot, use the profile-enriched room guest when
+    // available. The local auth bootstrap name can still be a generated
+    // "User<id>" label while the room roster already has the real profile name
+    // and avatar.
+    const selfGuest = roomSync.guests.find((guest) => guest.uid === authUserId);
     const entering = !previousIds
-      ? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: 0, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans }
+      ? (selfGuest ?? { seat: 0, name: user.name, img: user.avatarUrl, uid: authUserId, vip: 0, wealth: user.wealth, city: user.city, gifts: user.gifts, fans: user.fans })
       : roomSync.guests.filter((guest) => guest.uid !== authUserId && !previousIds.has(guest.uid)).at(-1);
     if (!entering || playedEntryUsers.current.has(entering.uid)) return;
     playedEntryUsers.current.add(entering.uid);
@@ -2095,7 +2100,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
       />
       <audio ref={audioRef} loop className="hidden" />
       {entryEffect ? (
-        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-end justify-center overflow-hidden pb-[18%]">
           {entryEffect.normalEntry ? (
             <div className="absolute inset-0 z-40 flex items-center justify-center">
               {entryEffect.normalEntry.mimeType.toLowerCase().includes("svga") || entryEffect.normalEntry.url.toLowerCase().includes(".svga") ? (
@@ -2118,7 +2123,7 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
             </div>
           ) : null}
           {entryEffect.src ? (
-            <div className="relative z-50 h-[148px] w-[min(96%,390px)]">
+            <div className="absolute bottom-0 left-1/2 z-50 h-[148px] w-[min(96%,390px)] -translate-x-1/2">
               <SvgaAssetPlayer
                 src={entryEffect.src}
                 className="size-full"
