@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserName, SpecialId } from "@/components/app/ui";
 import { UserAccountLevels } from "./user-account-levels";
 import { fetchProfileLevelExperience } from "@/lib/rooms-data";
-import { GAME_TITLES, gameTitleIndex, type LevelInfo } from "@/lib/level";
+import { levelIconIndex } from "@/lib/level";
 import { levelAssetOrNull } from "@/lib/level-assets";
 
 export type Country = "eg" | "dz" | "ae" | "jo" | "ye" | "sa" | "iq" | "ma" | "bh" | "sd" | "so" | "kw" | "tr" | "tn" | "km" | "dj" | "sy" | "om" | "ps" | "qa" | "lb" | "ly" | "mr";
@@ -132,11 +132,7 @@ export function UserBadges({ className = "", level = 0, userId }: { className?: 
   const gameXp = Math.max(0, Number(levelExperience.data?.game_xp ?? 0));
   const gameStep = Math.max(1, Number(levelExperience.data?.game_config?.xp_per_level ?? 1_500_000));
   const gameLevel = Math.max(1, Number(levelExperience.data?.game_level) || Math.floor(gameXp / gameStep) + 1);
-  const gameInfo: LevelInfo = { level: gameLevel, next_level: gameLevel + 1, current: gameXp, low: 0, next: gameStep };
-  const titleIndex = gameTitleIndex(gameInfo);
-  const gameTitle = GAME_TITLES[titleIndex] ?? GAME_TITLES[0];
-  const titleAssetIndex = titleIndex === 0 ? 0 : Math.min(10, titleIndex - 1);
-  const gameBadge = levelAssetOrNull("game-title-" + titleAssetIndex + ".png");
+  const gameBadge = levelAssetOrNull("icon-3-" + levelIconIndex(gameLevel) + ".png");
 
   return (
     <div className={`flex min-w-0 flex-col items-center gap-0.5 ${className}`} aria-label="مستويات الحساب والشارات الممنوحة">
