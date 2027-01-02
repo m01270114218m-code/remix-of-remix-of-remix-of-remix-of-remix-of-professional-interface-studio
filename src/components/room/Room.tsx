@@ -2102,9 +2102,9 @@ export function Room({ roomId, user, authUserId, roomOwnerId, onExitRoom, onMini
                   onFinished={() => { if (!entryEffect.src) setEntryEffect(null); }}
                 />
               ) : entryEffect.normalEntry.mimeType.toLowerCase().startsWith("video/") || entryEffect.normalEntry.url.toLowerCase().includes(".mp4") || entryEffect.normalEntry.url.toLowerCase().includes(".webm") ? (
-                <video src={entryEffect.normalEntry.url} className="size-full object-contain" autoPlay muted playsInline />
+                <video src={entryEffect.normalEntry.url} className="size-full object-contain" autoPlay muted playsInline onEnded={() => { if (!entryEffect.src) setEntryEffect(null); }} />
               ) : (
-                <img src={entryEffect.normalEntry.url} alt="" className="size-full object-contain" />
+                <img src={entryEffect.normalEntry.url} alt="" className="size-full object-contain" onLoad={() => { if (!entryEffect.src) window.setTimeout(() => setEntryEffect((current) => current?.guest.uid === entryEffect.guest.uid ? null : current), 2500); }} />
               )}
             </div>
           ) : null}
